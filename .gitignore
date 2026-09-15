@@ -1,0 +1,93 @@
+# 폴더 무시하기
+application/home/
+application/api/
+application/cache/
+application/design/
+application/vendor/
+application/common/config/
+phpmyadmin/
+resource/fonts/
+resource/home/
+resource/uploads/
+resource/vendor/
+application/shop/logs/
+application/common/config/database.php
+firebase-service-account.json
+chatting/chat/config
+# =========================
+# 환경 변수 / 보안 정보
+# =========================
+.env
+.env*
+config/*.env
+*.pem
+*.key
+.my.cnf*
+.mysql*
+
+# =========================
+# 의존성 / 빌드 결과물
+# =========================
+node_modules/
+dist/
+build/
+
+# =========================
+# 로그 / 런타임 파일
+# =========================
+logs/
+*.log
+debug_log
+php_log
+chat_log.txt
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# =========================
+# OS / 에디터 관련
+# =========================
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.cursor
+*.swp
+*.swo
+
+# =========================
+# 임시 파일
+# =========================
+tmp/
+temp/
+.cache/
+
+# =========================
+# PM2 / 프로세스 관련
+# =========================
+pids/
+*.pid
+# =========================
+# 모든 숨김 폴더/파일 (.github 제외)
+# =========================
+.*              # 모든 .붙은 것 무시
+!.github        # .github 폴더는 제외
+!.gitignore     # .gitignore 자체는 제외
+!.env.example   # .env.example은 제외 (선택)
+
+# =========================
+# txt
+# =========================
+*.txt
+# =========================
+# xml
+# =========================
+sitemap.xml
+# =========================
+#
+# =========================
+.cursor/
+.well-known/
+.htaccess
+codex-save.sh
+.claude
