@@ -621,6 +621,40 @@ class memberModel extends MY_Model
 		return $this->db_count("st_resume", $where);
 	}
 
+	# 다이렉트 채팅용 이력서 자동 생성
+	function insertDirectChatResume($mm_idx)
+	{
+		// 이미 이력서가 있는지 확인
+		$existing = $this->db_row("st_resume", array("mm_idx" => $mm_idx));
+		if ($existing) {
+			return $existing["ru_idx"];
+		}
+
+		// 회원정보 조회
+		$member = $this->getMember(array("mm_idx" => $mm_idx));
+		if (!$member) {
+			return null;
+		}
+
+		// 기본값으로 이력서 생성
+		$data = array(
+			"mm_idx" => $mm_idx,
+			"ru_name" => $member["mm_name"],  // 이력서명: 회원이름
+			"ru_nationality" => "내국인",      // 국적: 내국인
+			"ru_work" => "생산",                // 희망업무: 생산
+			"ru_work_negotiation" => "N",
+			"ru_work_type" => "주간,야간,2교대", // 근무형태
+			"ru_zone" => "서울특별시 강남구 개포동", // 희망지역
+			"ru_salary_type" => "일급,주급,월급",   // 급여형태
+			"ru_salary_negotiation" => "N",
+			"reg_dt" => get_today(),
+			"up_dt" => get_today()
+		);
+
+		$ru_idx = $this->db_insert("st_resume", $data);
+		return $ru_idx;
+	}
+
 	# 이력서 경력 등록
 	function insertResumeCareer($data)
 	{
@@ -801,16 +835,12 @@ class memberModel extends MY_Model
          ) pm_name,
          (SELECT pm_edate FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
          ) pm_edate,
-         IFNULL((SELECT CONCAT('(', GROUP_CONCAT(DISTINCT rm_idx ORDER BY rm_idx ASC SEPARATOR ', '), ')')
-          FROM st_room
-          WHERE rc_idx = aa.rc_idx
-          AND (ru_idx IN (
-              SELECT mq.ru_idx FROM st_member_request mq
-              INNER JOIN st_resume ru ON mq.ru_idx = ru.ru_idx
-              INNER JOIN st_member mem ON ru.mm_idx = mem.mm_idx
-              WHERE mq.mq_type = 'RECRUIT' AND mq.rc_idx = aa.rc_idx
-              AND mem.mm_status = 'Y'
-          ))
+         IFNULL((SELECT CONCAT('(', GROUP_CONCAT(DISTINCT mq.rm_idx ORDER BY mq.rm_idx ASC SEPARATOR ', '), ')')
+          FROM st_member_request mq
+          INNER JOIN st_resume ru ON mq.ru_idx = ru.ru_idx
+          INNER JOIN st_member mem ON ru.mm_idx = mem.mm_idx
+          WHERE mq.mq_type = 'RECRUIT' AND mq.rc_idx = aa.rc_idx
+          AND mem.mm_status = 'Y'
          ), '()') AS rm_idx_list,
          (SELECT MAX(up_dt) FROM st_room WHERE rc_idx = aa.rc_idx AND reg_dt <> up_dt) AS max_up_dt,
          (SELECT ad_addr FROM st_address WHERE ad_type = 'RECRUIT' AND ad_key = aa.rc_idx LIMIT 1) as ad_addr
@@ -893,16 +923,12 @@ class memberModel extends MY_Model
          ) pm_name,
          (SELECT pm_edate FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
          ) pm_edate,
-         IFNULL((SELECT CONCAT('(', GROUP_CONCAT(DISTINCT rm_idx ORDER BY rm_idx ASC SEPARATOR ', '), ')')
-          FROM st_room
-          WHERE rc_idx = aa.rc_idx
-          AND ru_idx IN (
-              SELECT mq.ru_idx FROM st_member_request mq
-              INNER JOIN st_resume ru ON mq.ru_idx = ru.ru_idx
-              INNER JOIN st_member mem ON ru.mm_idx = mem.mm_idx
-              WHERE mq.mq_type = 'RESUME' AND mq.rc_idx = aa.rc_idx AND mq.mm_idx = '$mm_idx'
-              AND mem.mm_status = 'Y'
-          )
+         IFNULL((SELECT CONCAT('(', GROUP_CONCAT(DISTINCT mq.rm_idx ORDER BY mq.rm_idx ASC SEPARATOR ', '), ')')
+          FROM st_member_request mq
+          INNER JOIN st_resume ru ON mq.ru_idx = ru.ru_idx
+          INNER JOIN st_member mem ON ru.mm_idx = mem.mm_idx
+          WHERE mq.mq_type = 'RESUME' AND mq.rc_idx = aa.rc_idx AND mq.mm_idx = '$mm_idx'
+          AND mem.mm_status = 'Y'
          ), '()') AS rm_idx_list,
          (SELECT MAX(up_dt) FROM st_room WHERE rc_idx = aa.rc_idx AND reg_dt <> up_dt) AS max_up_dt,
          (SELECT ad_addr FROM st_address WHERE ad_type = 'RECRUIT' AND ad_key = aa.rc_idx LIMIT 1) as ad_addr
@@ -965,7 +991,7 @@ class memberModel extends MY_Model
          ) pm_name,
          (SELECT pm_edate FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
          ) pm_edate,
-         (SELECT min(rm_idx) rm_idx FROM st_room room WHERE req.rc_idx = room.rc_idx AND room.ru_idx = req.ru_idx) rm_idx,
+         req.rm_idx,
          (SELECT MAX(up_dt) FROM st_room WHERE rc_idx = aa.rc_idx AND reg_dt <> up_dt) AS max_up_dt
 			FROM st_recruit aa
 			INNER JOIN st_member_request req ON req.rc_idx = aa.rc_idx
@@ -3487,7 +3513,7 @@ class memberModel extends MY_Model
 
 		# 검색 지역 처리
 		$search_addr_step = isset($params["search_addr_step"]) ? $params["search_addr_step"] : [];
-		$addr_condition_aa = $this->make_addr_like_condition("aa.s_addr", $search_addr, $search_addr_step);
+		$addr_condition_aa = $this->make_addr_like_condition("aa.s_addr", $search_addr, $search_addr_step); // aa.s_addr 컬럼에 대해 검색 주소 조건 생성
 		$addr_condition_p0 = $this->make_addr_like_condition("p0.pm_addr", $search_addr, $search_addr_step);
 		$addr_condition_p1 = $this->make_addr_like_condition("p1.pm_addr", $search_addr, $search_addr_step);
 		$addr_condition_p2 = $this->make_addr_like_condition("p2.pm_addr", $search_addr, $search_addr_step);
@@ -4870,7 +4896,7 @@ FROM (
             LEFT JOIN st_promotion p
                 ON p.pm_code = 'M001' AND p.pm_sdate <= NOW() AND p.pm_edate >= NOW() AND p.rc_idx = bb.ru_idx
             LEFT JOIN st_room room
-                        ON room.rc_idx = mq.rc_idx AND room.ru_idx = mq.ru_idx
+                        ON room.rm_idx = mq.rm_idx
                          WHERE 1=1
   AND aa.mm_status = 'Y'
   AND rc.mm_idx = '" . $this->inject($params["mm_idx"]) . "' ";
@@ -4906,7 +4932,7 @@ order by rm_up_dt desc
      ru_month_price, ru_work_type, ru_week_yn,ru_week, ru_work_dt, ru_edu, ru_my_type,
      ru_desc, ru_thumb, ru_img1, ru_img2, ru_img3, ru_img4, ru_img5,
      ru_ip, ru_status, stop_desc, stop_dt, ru_hit, reg_dt, up_dt, target_name,
-     user_name, target_img, user_img, mm_name, mm_nation, mm_sex, mm_thumb, target_id, user_id, ma_age, ad_addr, rc_idx, rc_name, book_yn, pm_idx, MIN(rm_idx) rm_idx, max(rm_up_dt) rm_up_dt
+     user_name, target_img, user_img, mm_name, mm_nation, mm_sex, mm_thumb, target_id, user_id, ma_age, ad_addr, rc_idx, rc_name, book_yn, pm_idx, MIN(rm_idx) rm_idx, max(rm_up_dt) rm_up_dt, MAX(mq_apply_idx) mq_apply_idx, MAX(mq_apply_dt) mq_apply_dt
       FROM (
           SELECT bb.*,
               aa.mm_name AS target_name,
@@ -4925,7 +4951,7 @@ order by rm_up_dt desc
               rc.rc_name,
               (CASE WHEN dd.bk_idx IS NOT NULL THEN 'Y' ELSE 'N' END) AS book_yn,
               p.pm_idx,
-              room.rm_idx, room.up_dt rm_up_dt
+              room.rm_idx, room.up_dt rm_up_dt, mq.mq_idx AS mq_apply_idx, mq.reg_dt AS mq_apply_dt
           FROM st_member aa
           INNER JOIN st_member_info mi
               ON aa.mm_idx = mi.mm_idx
@@ -4947,7 +4973,7 @@ order by rm_up_dt desc
           LEFT JOIN st_promotion p
               ON p.pm_code = 'M001' AND p.pm_sdate <= NOW() AND p.pm_edate >= NOW() AND p.rc_idx = bb.ru_idx
           LEFT JOIN st_room room
-              ON room.rc_idx = mq.rc_idx AND room.ru_idx = mq.ru_idx
+              ON room.rm_idx = mq.rm_idx
           WHERE 1=1
           AND aa.mm_status = 'Y'
           and mq.rc_idx = rc.rc_idx
@@ -4962,7 +4988,7 @@ order by rm_up_dt desc
                ru_month_price, ru_work_type, ru_week_yn,ru_week, ru_work_dt, ru_edu, ru_my_type,
                ru_desc, ru_thumb, ru_img1, ru_img2, ru_img3, ru_img4, ru_img5,
                ru_ip, ru_status, stop_desc, stop_dt, ru_hit, reg_dt, up_dt, target_name,
-               user_name, target_img, user_img, mm_name, mm_nation, mm_thumb, target_id, user_id, ma_age, ad_addr, rc_idx, rc_name, book_yn, pm_idx
+               user_name, target_img, user_img, mm_name, mm_nation, mm_thumb, target_id, user_id, ma_age, ad_addr, rc_idx, rc_name, book_yn, pm_idx, mq_apply_idx, mq_apply_dt
           order by rm_up_dt desc
           LIMIT 0 , 200 ";
 
@@ -5083,7 +5109,7 @@ function getRequestRecruitList2($params){
         left join st_address ad
             on aa.mm_idx = ad.mm_idx and ad.ad_type = 'RESUME' and ad.ad_key = bb.ru_idx
         LEFT JOIN st_room room
-            ON room.rc_idx = mq.rc_idx AND room.ru_idx = mq.ru_idx
+            ON room.rm_idx = mq.rm_idx
 ";
 
 		# 조건
@@ -5144,7 +5170,7 @@ function getRequestRecruitList2($params){
 		$sql .= "  LEFT JOIN st_address ad ";
 		$sql .= "            ON aa.mm_idx = ad.mm_idx AND ad.ad_type = 'RESUME' AND ad.ad_key = bb.ru_idx ";
 		$sql .= "        LEFT JOIN st_room room ";
-		$sql .= "            ON room.rc_idx = mq.rc_idx AND room.ru_idx = mq.ru_idx ";
+		$sql .= "            ON room.rm_idx = mq.rm_idx ";
 		$sql .= "                 WHERE 1=1 ";
 		$sql .= "  AND aa.mm_status = 'Y' ";
 		$sql .= "  AND mq.mm_idx = '" . $this->inject($params["mm_idx"]) . "' ";
@@ -5354,7 +5380,7 @@ SELECT
             LEFT JOIN st_address ad
                 ON aa.mm_idx = ad.mm_idx AND ad.ad_type = 'MEMBER'
             LEFT JOIN st_room room
-                ON room.rc_idx = mq.rc_idx AND room.ru_idx = mq.ru_idx
+                ON room.rm_idx = mq.rm_idx
  WHERE 1=1
   AND aa.mm_status = 'Y'
   AND bb.mm_idx = '" . $this->inject($params["mm_idx"]) . "'
@@ -5951,5 +5977,117 @@ LIMIT 0 , 200
 	function insertBizcallLog($data)
 	{
 		return $this->db_insert("bizcall_logs", $data);
+	}
+
+	# 개인회원이 보낸 다이렉트 채팅 목록 조회
+	function getDirectChatListSentMem($mm_idx)
+	{
+		// 단순 테스트: 먼저 st_member_request에서만 조회
+		$sql_test = "SELECT * FROM st_member_request WHERE mq_type = 'RECRUIT_DIRECT' AND mm_idx = ? LIMIT 5";
+		$test_query = $this->db->query($sql_test, [$mm_idx]);
+		$test_result = $test_query->result_array();
+	
+		if (count($test_result) > 0) {
+			
+		}
+
+		$sql = "
+			SELECT
+				req.rm_idx,
+				IFNULL(rc.rc_name, 'Unknown') AS rc_name,
+				IFNULL(rc.rc_thumb, '') AS rc_thumb,
+				IFNULL(comp.mm_id, 'Unknown') AS mm_id,
+				IFNULL(comp.mm_comp_name, 'Unknown') AS mm_comp_name,
+				IFNULL(comp.mm_thumb, '') AS target_img,
+				'' AS rt_recom_badge,
+				'' AS rt_work_img,
+				req.reg_dt
+			FROM st_member_request req
+			LEFT JOIN st_recruit rc ON req.rc_idx = rc.rc_idx
+			LEFT JOIN st_member comp ON rc.mm_idx = comp.mm_idx
+			WHERE req.mq_type = 'RECRUIT_DIRECT'
+			AND req.mm_idx = ?
+			ORDER BY req.reg_dt DESC
+		";
+		$query = $this->db->query($sql, [$mm_idx]);
+		$result = $query->result_array();
+
+		if (count($result) > 0) {
+			
+		}
+		return $result;
+	}
+
+	# 개인회원이 받은 다이렉트 채팅 목록 조회 (기업이 시작한 것)
+	function getDirectChatListReceivedMem($mm_idx)
+	{
+		$sql = "
+			SELECT
+				req.rm_idx,
+				rc.rc_name,
+				requester.mm_id AS target_id,
+				requester.mm_name AS target_name,
+				IFNULL(requester.mm_thumb, '') AS target_img,
+				requester.mm_sex,
+				comp.mm_comp_name AS mm_comp_name,
+				req.reg_dt
+			FROM st_member_request req
+			INNER JOIN st_resume ru ON req.ru_idx = ru.ru_idx
+			INNER JOIN st_recruit rc ON req.rc_idx = rc.rc_idx
+			INNER JOIN st_member requester ON req.mm_idx = requester.mm_idx
+			INNER JOIN st_member comp ON rc.mm_idx = comp.mm_idx
+			WHERE req.mq_type = 'RESUME_DIRECT'
+			AND ru.mm_idx = ?
+			ORDER BY req.reg_dt DESC
+		";
+		$query = $this->db->query($sql, [$mm_idx]);
+		return $query->result_array();
+	}
+
+	# 기업회원이 보낸 다이렉트 채팅 목록 조회
+	function getDirectChatListSentComp($mm_idx)
+	{
+		$sql = "
+			SELECT
+				req.rm_idx,
+				IFNULL(rc.rc_name, 'Unknown') AS rc_name,
+				mem.mm_id AS target_id,
+				mem.mm_name AS target_name,
+				IFNULL(ru.ru_img1, '') AS target_img,
+				mem.mm_sex,
+				req.reg_dt
+			FROM st_member_request req
+			LEFT JOIN st_recruit rc ON req.rc_idx = rc.rc_idx
+			LEFT JOIN st_resume ru ON req.ru_idx = ru.ru_idx
+			LEFT JOIN st_member mem ON ru.mm_idx = mem.mm_idx
+			WHERE req.mq_type = 'RESUME_DIRECT'
+			AND req.mm_idx = ?
+			ORDER BY req.reg_dt DESC
+		";
+		$query = $this->db->query($sql, [$mm_idx]);
+		return $query->result_array();
+	}
+
+	# 기업회원이 받은 다이렉트 채팅 목록 조회 (개인이 시작한 것)
+	function getDirectChatListReceivedComp($mm_idx)
+	{
+		$sql = "
+			SELECT
+				req.rm_idx,
+				IFNULL(rc.rc_name, 'Unknown') AS rc_name,
+				requester.mm_id AS target_id,
+				requester.mm_name AS target_name,
+				IFNULL(requester.mm_thumb, '') AS target_img,
+				requester.mm_sex,
+				req.reg_dt
+			FROM st_member_request req
+			LEFT JOIN st_recruit rc ON req.rc_idx = rc.rc_idx
+			LEFT JOIN st_member requester ON req.mm_idx = requester.mm_idx
+			WHERE req.mq_type = 'RECRUIT_DIRECT'
+			AND rc.mm_idx = ?
+			ORDER BY req.reg_dt DESC
+		";
+		$query = $this->db->query($sql, [$mm_idx]);
+		return $query->result_array();
 	}
 }

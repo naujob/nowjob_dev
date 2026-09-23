@@ -231,12 +231,12 @@
 			//alert($('#join_type').val());
 			// SNS 인증에서도 NICE 창이 뜨도록 수정
 			location.href = "https://nice.checkplus.co.kr/CheckPlusSafeModel/checkplus.cb?m=checkplusService&EncodeData=<?= $enc_data ?>";
-		} else if (os_type == "android") {
-			// 2025-01-17: 안드로이드 앱 전용 처리 - 팝업 없이 직접 이동 (WebView 보안 정책 문제 해결)
-			// SNS 인증에서도 NICE 창이 뜨도록 수정
-			// location.replace()를 사용하여 PASS 인증 페이지가 히스토리에 남지 않도록 처리
-			location.replace("https://nice.checkplus.co.kr/CheckPlusSafeModel/checkplus.cb?m=checkplusService&EncodeData=<?= $enc_data ?>");
-		} else {
+	} else if (os_type == "android") {
+		// 2025-01-17: 안드로이드 앱 전용 처리 - 팝업 없이 직접 이동 (WebView 보안 정책 문제 해결)
+		// SNS 인증에서도 NICE 창이 뜨도록 수정
+		// Android 뒤로가기를 위해 히스토리에 남도록 처리
+		location.href = "https://nice.checkplus.co.kr/CheckPlusSafeModel/checkplus.cb?m=checkplusService&EncodeData=<?= $enc_data ?>";
+	} else {
 			// 웹 브라우저용 기존 로직
 			//alert('open');
 			//window.open('', 'popupChk' + name_ver, 'width=500, height=550, top=100, left=100, fullscreen=no, menubar=no, status=no, toolbar=no, titlebar=yes, location=no, scrollbar=no');
@@ -338,13 +338,13 @@
 		$("[id=memberType1]").click(function() {
 			// [개인회원] SNS 간편로그인 경로인 경우 PASS 인증 없이 바로 회원가입 진행
 			if (getUrlParameter('join_type') === 'sns') {
-				console.log('SNS 간편로그인 경로 - PASS 인증 없이 바로 회원가입 진행'); // 디버깅 로그
+
 				var params = {};
 				params["type"] = "MEM"; // 개인회원 타입
 				comAjax("/member_proc/join_auth", params, function(ret) {
 					if (ret.code == "00") {
-						// PASS 인증 없이 바로 다음 단계로 이동 (모바일용 경로)
-						location.href = './join_mem_step1';
+						// PASS 인증 없이 바로 다음 단계로 이동 (모바일용 경로) - join_mem_step1은 SNS인 경우 step3으로 리다이렉트하므로 직접 step3으로 이동
+						location.href = './join_mem_step3';
 					} else {
 						commonAlert(ret.msg, function() {});
 					}
@@ -353,7 +353,7 @@
 			}
 
 			// [개인회원] 일반 회원가입 경로 - NICE 본인인증 팝업 호출
-			console.log('개인회원 선택 - NICE 본인인증 팝업 호출'); // 디버깅 로그
+			
 			var params = {};
 			params["type"] = "MEM"; // 개인회원 타입
 			comAjax("/member_proc/join_auth", params, function(ret) {
@@ -371,9 +371,9 @@
 			if (!this.checked) return;
 
 			// [기업회원] SNS 간편로그인 경로인 경우 PASS 인증 없이 바로 회원가입 진행
-			console.log('memberType2 clicked, join_type = ' + getUrlParameter('join_type')); // 디버깅 로그
+		
 			if (getUrlParameter('join_type') === 'sns') {
-				console.log('SNS 간편로그인 경로 - PASS 인증 없이 바로 회원가입 진행'); // 디버깅 로그
+			
 				// 동의 팝업 표시 (PASS 인증 없이)
 				var content = document.getElementById('agreement').innerHTML;
 				openPopup('modal', {
@@ -399,7 +399,7 @@
 			}
 
 			// [기업회원] 일반 회원가입 경로 - 동의 팝업 표시 후 PASS 인증
-			console.log('일반 회원가입 경로 - 동의 팝업 표시'); // 디버깅 로그
+		
 			var content = document.getElementById('agreement').innerHTML;
 			openPopup('modal', {
 				id: 'agreementPopup',
@@ -452,5 +452,4 @@
 		//location.href = '/member/join_mem_toturial';
 	}
 
-	
 </script>

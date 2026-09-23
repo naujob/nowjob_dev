@@ -11,9 +11,110 @@
 $tpl_id           = isset($tpl_id)           ? $tpl_id           : 'tpl_recruit_card';
 $tpl_recomm_class = isset($tpl_recomm_class) ? (bool)$tpl_recomm_class : false;
 ?>
+<style>
+
+  .btn-wrap .btn-detail,
+  .btn-wrap .btn-close {
+    font-size: 1.5rem;
+    padding: 6px 12px;
+    border: 1px solid #cdc8c8;
+
+    background-color: #fff;
+    cursor: pointer;
+    flex: 1;
+    padding: 6px 12px;
+  }
+
+  .btn-detail:hover,
+  .btn-close:hover {
+    background-color: #f5f5f5;
+    border-color: #999;
+  }
+  .btn-wrap {
+    display: flex;
+
+    margin-top: 8px;
+    justify-content: flex-end;
+  }
+  .chat-view-header .result-list-card{
+    padding: 10px 0;
+  }
+  .status-label {
+    font-size: 0.875rem;
+    color: #ffffff;
+    margin: 0;
+    background: #1B9D7D;
+    border: 1px solid #1B9D7D;
+    width: 55px;
+    border-radius: 15px;
+    text-align: center;
+    padding: 2px;
+  }
+  /* chat 화면에서 simple 모드 시 각진 chip 스타일 */
+  .chat-view-header .result-list-card .status-label {
+    width: auto;
+    flex-shrink: 0;
+    padding: 0 1rem;
+    border-radius: 0;
+    min-width: 55px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    white-space: nowrap;
+  }
+  .data-label {
+    font-size: 0.875rem;
+    color: #999;
+    margin: 0;
+  }
+
+  .toggle-expand i {
+    color: #999;
+    font-size: 1.2rem;
+  }
+
+  .chat-view-header .result-list-card .content-info .desc {
+    transition: height 0.3s ease;
+  }
+
+  .simple-content {
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height 0.3s ease, opacity 0.3s ease;
+  }
+
+  .simple-content[data-collapsed="true"] {
+    max-height: 0;
+    opacity: 0;
+  }
+
+  .simple-content[data-collapsed="false"] {
+    max-height: 500px;
+    opacity: 1;
+  }
+    .desc .title-wrap {
+    height: 55px;
+ }
+ .desc .title-wrap .title.ellipsis {
+
+ }
+
+
+ .content-body .desc .simple-content .data-row {
+    height: 27px;
+ }
+ .content-body .desc .simple-content .data-row .data-label {
+    font-size: 17px;
+ }
+ .content-body .desc .simple-content .data-row .status-label {
+    font-size: 17px;
+ }
+</style>
 <template id="<?= $tpl_id ?>">
   <li class="list-item">
-    <div class="content-li<?= $tpl_recomm_class ? ' recomm' : '' ?>" data-rc_idx="{{rc_idx}}">
+    <div class="content-li<?= $tpl_recomm_class ? ' recomm' : '' ?>" data-rc_idx="{{rc_idx}}" data-collapsed="true">
       <div class="content-info">
         <div class="content-body">
           <!-- <div class="img">
@@ -29,10 +130,37 @@ $tpl_recomm_class = isset($tpl_recomm_class) ? (bool)$tpl_recomm_class : false;
             <?php endif; ?>
           </div> -->
           <div class="desc">
+            <?php if (!isset($tpl_simple_mode) || !$tpl_simple_mode): ?>
             <div class="wicon">
               {{rt_recom_badge}}{{rt_work_img}}
             </div>
-            <div class="title ellipsis">{{rc_name}}</div>
+            <?php endif; ?>
+            <?php if (isset($tpl_simple_mode) && $tpl_simple_mode): ?>
+            <!-- 채팅 화면 단순 모드: 제목 + 상태 라벨 한 줄 -->
+            <div style="display: flex; align-items: center; gap: 0; height: 100%; width: 100%;">
+              <div class="title ellipsis" style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{rc_name}}</div>
+              <p class="status-label" style="margin: 0;">{{status_label}}</p>
+            </div>
+            <?php else: ?>
+            <!-- 일반 모드: 토글 가능한 아코디언 카드 -->
+            <div class="title-wrap">
+              <div class="title ellipsis">{{rc_name}}</div>
+              <button class="toggle-expand" type="button">
+                <i class="fa-solid fa-angle-up"></i>
+              </button>
+            </div>
+            <div class="simple-content" data-collapsed="true">
+              <div class="data-row">
+                <p class="data-label"><?= $tpl_data_label ?></p>
+                <p class="status-label">{{status_label}}</p>
+              </div>
+              <div class="btn-wrap">
+                <button class="btn-detail">상세보기</button>
+                <button class="btn-close">닫기</button>
+              </div>
+            </div>
+            <?php endif; ?>
+            <?php if (!isset($tpl_simple_mode) || !$tpl_simple_mode): ?>
             <div class="summary">
               <p>{{rc_nation_nm}}</p>
               <p>{{rc_age_nm}}</p>
@@ -40,7 +168,9 @@ $tpl_recomm_class = isset($tpl_recomm_class) ? (bool)$tpl_recomm_class : false;
             <div class="summary area">
               <p>{{ad_addr}}</p>
             </div>
+            <?php endif; ?>
           </div>
+          <?php if (!isset($tpl_simple_mode) || !$tpl_simple_mode): ?>
           <div class="summary-container">
             <div class="summary3">{{rt_work_type}}</div>
             <div class="summary2">
@@ -48,8 +178,12 @@ $tpl_recomm_class = isset($tpl_recomm_class) ? (bool)$tpl_recomm_class : false;
               <p class="amount">{{rc_price_pay}}</p>
             </div>
           </div>
+          <?php endif; ?>
         </div>
       </div>
     </div>
   </li>
 </template>
+<style>
+  
+</style>

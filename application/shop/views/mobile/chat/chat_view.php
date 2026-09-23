@@ -1,3 +1,5 @@
+<?php require_once(get_base_url() . '/application/shop/views/mobile/_partial/bottom_sheet_template.php'); ?>
+
 <input type="hidden" name="user_type" value="<?= $user_type ?>" />
 <!-- iOS 포함 모든 환경에서 사용자 아이디를 일관되게 참조하기 위한 hidden 필드 -->
  <!-- user_id:현재 로그인한 사용자의 ID -->
@@ -11,22 +13,32 @@
 <input type="hidden" id="individual_user_id" value="<?= htmlspecialchars(isset($individual_user_id) ? $individual_user_id : '', ENT_QUOTES, 'UTF-8') ?>" />
 <!-- 전화 걸 대상 번호 (JS에서 필요시 사용) -->
 <input type="hidden" id="call_target_phone" value="<?= htmlspecialchars(isset($call_target_phone) ? $call_target_phone : '', ENT_QUOTES, 'UTF-8') ?>" />
+<!-- 이 채팅방에 고정된 공고/이력서 (제안하기/지원하기 시 상대방 쪽 값 고정용) -->
+<input type="hidden" id="room_rc_idx" value="<?= isset($recruit['rc_idx']) ? $recruit['rc_idx'] : '' ?>" />
+<input type="hidden" id="room_ru_idx" value="<?= isset($resume['ru_idx']) ? $resume['ru_idx'] : '' ?>" />
 
 <script>
     // 뒤로/나가기 버튼 대상 페이지 결정
     (function() {
-        
-        var params = new URLSearchParams(window.location.search);
-        var from = params.get('from') || '';
-        var backMap = {
-            applied: '/chat/chat_list', // 지원한 공고
-            proposed_job: '/chat/chat_list2', // 제안받은 공고
-            talent_received: '/chat/index_comp', // 제안받은 인재
-            talent_sent: '/chat/chat_list3', // 제안보낸 인재
-            hr_list: '/chat/index_comp' // 인재 리스트
-        };
 
-        var backUrl = backMap[from] || '/chat/chat_list';
+        var params = new URLSearchParams(window.location.search);
+        // backUrl 파라미터로 직접 전달받은 뒤로가기 URL 사용
+        var backUrl = params.get('backUrl') ? decodeURIComponent(params.get('backUrl')) : null;
+
+        // 호환성: 이전 from 파라미터 지원
+        if (!backUrl) {
+            var from = params.get('from') || '';
+            var backMap = {
+                applied: '/chat/chat_list', // 지원한 공고
+                proposed_job: '/chat/chat_list2', // 제안받은 공고
+                talent_received: '/chat/index_comp', // 제안받은 인재
+                talent_sent: '/chat/chat_list3', // 제안보낸 인재
+                hr_list: '/chat/index_comp' // 인재 리스트
+            };
+            backUrl = backMap[from] || '/chat/chat_list';
+        }
+
+        window.backUrl = backUrl;
 
         // iOS WebView에서 더 확실하게 동작하도록 즉시 실행 + DOMContentLoaded 둘 다 처리
         /**
@@ -62,13 +74,13 @@
                 }
                 */
                 // 나가기 기능 주석처리로 인해 뒤로가기만 처리
-                location.href = a.dataset.backUrl || backUrl;
+                location.href = a.dataset.backUrl || window.backUrl;
                 
                 return false;
             }
 
             document.querySelectorAll('.js-chat-back').forEach(function(a) {
-                a.dataset.backUrl = backUrl;
+                a.dataset.backUrl = window.backUrl;
                 
                 // iOS WebView에서 touchstart가 더 안정적 (다른 파일들에서도 사용하는 패턴)
                 a.addEventListener('touchstart', function(e) {
@@ -210,6 +222,7 @@
       }
 
       var row = chatResumeData;
+     
       var $c = tpl.innerHTML;
 
       $c = $c.replaceAll('{{ru_idx}}',        row.ru_idx        || '');
@@ -225,8 +238,12 @@
       $c = $c.replaceAll('{{ru_price_type}}', row.ru_price_type || '');
       $c = $c.replaceAll('{{ru_work_type}}',  row.ru_work_type  || '');
       $c = $c.replaceAll('{{ad_addr}}',       row.ad_addr       || '');
+      $c = $c.replaceAll('{{mm_comp_name}}',  row.mm_comp_name  || '');
+      $c = $c.replaceAll('{{has_chat}}',      'false');
+      $c = $c.replaceAll('{{chat_rm_idx}}',   '');
 
       listContainer.innerHTML = $c;
+      // simple 모드에서는 토글 버튼이 없으므로 이벤트 바인딩 불필요
     }
 
     // DOM이 준비되면 렌더링
@@ -246,10 +263,28 @@
     }
 
     function renderRecruitCard() {
-      var template = document.querySelector('template[id^="tpl_"]');
+      var template = document.getElementById('tpl_chat_recruit');
       if (!template) {
         return;
       }
+
+      // 공고 상태 계산 함수
+      function getStatusLabel(sdate, edate) {
+        var now = new Date();
+        var startDate = new Date(sdate);
+        var endDate = new Date(edate);
+
+        if (startDate <= now && now <= endDate) {
+          return "모집중";
+        } else if (endDate < now) {
+          return "마감";
+        } else if (startDate > now) {
+          return "대기중";
+        }
+        return "";
+      }
+
+      var statusLabel = getStatusLabel(recruitData.rc_sdate, recruitData.rc_edate);
 
       var html = template.innerHTML
         .replaceAll('{{rc_idx}}', recruitData.rc_idx || '')
@@ -263,11 +298,13 @@
         .replaceAll('{{ad_addr}}', fRemoveBigAdrJS(recruitData.ad_addr || ''))
         .replaceAll('{{book_yn}}', (recruitData.book_yn === 'Y') ? 'on' : '')
         .replaceAll('{{rc_price_type}}', recruitData.rt_price_type || '')
-        .replaceAll('{{rc_price_pay}}', recruitData.rt_price_pay || '');
+        .replaceAll('{{rc_price_pay}}', recruitData.rt_price_pay || '')
+        .replaceAll('{{status_label}}', statusLabel);
 
       var listContainer = document.getElementById('chatRecruitCardList');
       if (listContainer) {
         listContainer.innerHTML = html;
+        // simple 모드에서는 토글 버튼이 없으므로 이벤트 바인딩 불필요
       }
     }
 
@@ -284,18 +321,35 @@
     <div class="top-bar top-bar--chat">
         <!--<a href="javascript:_replace('/chat/chat_list');" class="btn-replace"><span class="sr-text">이전으로</span></a>-->
         <a href="javascript:void(0);" class="btn-replace js-chat-back"><span class="sr-text">이전으로</span></a>
-        <h1 class="title" id="rm_subject"><?= !empty($recruit["mm_comp_name"]) ? $recruit["mm_comp_name"] : "1:1채팅" ?></h1>
-        <?php if (!empty($call_target_phone)) : ?>
-            <a href="tel:<?= htmlspecialchars($call_target_phone, ENT_QUOTES, 'UTF-8') ?>" class="btn-call js-call-log" data-show-call="<?= !empty($show_call_btn) ? 'true' : 'false' ?>" style="background-image: url('/resource/shop/mobile/img/phone.png'); background-size: contain; background-repeat: no-repeat; background-position: center;">
-                <span class="sr-text">전화하기</span>
-            </a>
-        <?php endif; ?>
-        <!-- [임시 주석처리: 나중에 다시 사용 예정] 채팅방 나가기 버튼 -->
-        <!--
-        <a href="javascript:void(0);" class="btn-exit js-chat-back" aria-label="채팅방 나가기">
-            <img src="/resource/shop/mobile/img/chat/rm_exit_btn.svg" alt="채팅방 나가기">
-        </a>
-        -->
+        <h1 class="title" id="rm_subject" style="display: flex; align-items: center; gap: 0.7rem; font-size: 1.1rem;max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;margin: -10px 0 0;">
+          <?php if ($user_type == "COMP"): ?>
+            <?php
+            $profileImg = getResumeImg($resume);
+            $mmSex = isset($resume["mm_sex"]) ? trim($resume["mm_sex"]) : "";
+            $defaultAvatar = "/resource/shop/web/img/avatar_resume_w.png";
+            if ($mmSex === "남") {
+              $defaultAvatar = "/resource/shop/web/img/avatar_icon2_m.png";
+            }
+            ?>
+            <div class="img" style="width: 2.5rem; height: 2.5rem; border-radius: 60px; overflow: hidden; flex-shrink: 0;">
+              <img src="<?= $profileImg ?>" alt="프로필" style="width: 100%; height: 100%; object-fit: cover;" onerror="if(this.src.indexOf('avatar_icon2_m.png')===-1 && this.src.indexOf('avatar_resume_w.png')===-1){this.onerror=null; this.src='<?= $defaultAvatar ?>';}">
+            </div>
+            <span><?= !empty($resume["ru_name"]) ? $resume["ru_name"] : $resume["mm_name"] ?></span>
+          <?php else: ?>
+            <div class="img" style="width: 2.5rem; height: 2.5rem; border-radius: 50%; overflow: hidden; flex-shrink: 0;">
+              <img src="<?= !empty($recruit["rc_thumb"]) ? $recruit["rc_thumb"] : "" ?>" alt="공고이미지" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" onerror="this.src='/resource/shop/mobile/img/common/noimage4.png'">
+            </div>
+            <span><?= !empty($recruit["mm_comp_name"]) ? $recruit["mm_comp_name"] : "1:1채팅" ?></span>
+          <?php endif; ?>
+        </h1>
+        <div class="rt-group">
+            <button type="button" class="attach-item js-attach-call" data-attach="call" aria-label="안심콜" style="position: relative;left: -15px;">
+                <img src="/resource/shop/mobile/img/chat_top_call.png" alt="안심콜" style="width: 2rem; height: 2rem;">
+            </button>
+            <button type="button" class="btn-leave-list" id="btnLeaveChatRoom" aria-label="채팅방 나가기">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            </button>
+        </div>
     </div><!-- //top-bar -->
 
     <div class="page-content">
@@ -303,60 +357,41 @@
         <div class="chat-view-header">
             <!-- 채용정보 -->
             <?php if ($user_type == "COMP") : ?>
-                <!-- 인재정보 -->
-                <input type="hidden" id="otherid" value="<?= $resume["mm_id"] ?>">
+                <!-- 기업회원 공고정보 -->
+                <input type="hidden" id="otherid" value="<?= $recruit["mm_id"] ?>">
                 <?php
-                // 이름 정규화: ru_name이 없으면 mm_name 사용
-                $chatRow = $resume;
-                if (empty($chatRow['ru_name'])) {
-                    $chatRow['ru_name'] = isset($chatRow['mm_name']) ? $chatRow['mm_name'] : '';
+                // 공고 상태 계산 함수
+                function getStatusLabel($sdate, $edate) {
+                    $now = new DateTime();
+                    $startDate = new DateTime($sdate);
+                    $endDate = new DateTime($edate);
+
+                    if ($startDate <= $now && $now <= $endDate) {
+                        return "모집중";
+                    } else if ($endDate < $now) {
+                        return "마감";
+                    } else if ($startDate > $now) {
+                        return "대기중";
+                    }
+                    return "";
                 }
 
-                // 나이 계산 (resume_card.php와 동일한 로직)
-                $_chat_age = '';
-                if (!empty($chatRow['mm_birth'])) {
-                    $_chat_age = getKoreanAge($chatRow['mm_birth']);
-                } else {
-                    $_chat_age = isset($chatRow['ma_age']) ? $chatRow['ma_age'] : '';
-                }
+                $statusLabel = getStatusLabel($recruit["rc_sdate"], $recruit["rc_edate"]);
                 ?>
-                <!-- 채팅 인재 카드 데이터를 JS에 전달 -->
+                <!-- 채팅 공고 카드 데이터를 JS에 전달 -->
                 <script>
-                  var chatResumeData = <?php
-                      // resume_proc.php와 동일한 변환 적용
-                      $ru_work_type_html = getWorkTypeWithColor(isset($chatRow['ru_work_type']) ? $chatRow['ru_work_type'] : '');
-                      $ru_price_type_html = getPriceType(isset($chatRow['ru_price_type']) ? $chatRow['ru_price_type'] : '');
-
-                      echo json_encode([
-                          'ru_idx'        => isset($chatRow['ru_idx']) ? $chatRow['ru_idx'] : '',
-                          'mm_idx'        => isset($chatRow['mm_idx']) ? $chatRow['mm_idx'] : '',
-                          'ru_resume_img' => getResumeImg($chatRow),
-                          'ru_work_img'   => getWorkingImg(isset($chatRow['ru_work']) ? $chatRow['ru_work'] : ''),
-                          'mm_name'       => isset($chatRow['ru_name']) ? $chatRow['ru_name'] : '',
-                          'ru_week'       => getWeekYoil(isset($chatRow['ru_week']) ? $chatRow['ru_week'] : ''),
-                          'mm_nation'     => isset($chatRow['mm_nation']) && !empty($chatRow['mm_nation']) ? $chatRow['mm_nation'] : '',
-                          'ma_age'        => ($_chat_age !== '' && $_chat_age != 0) ? $_chat_age . '대' : '',
-                          'ru_price_type' => $ru_price_type_html,
-                          'ru_work_type'  => $ru_work_type_html,
-                          'ad_addr'       => fRemoveBigAdr(isset($chatRow['ad_addr']) ? $chatRow['ad_addr'] : ''),
-                          'book_yn'       => (isset($chatRow['book_yn']) && $chatRow['book_yn'] == 'Y') ? 'on' : '',
-                          'ru_recom_badge' => getRecomBadgeHtml(isset($chatRow['pm_idx']) ? $chatRow['pm_idx'] : null),
-                          'pm_idx' => isset($chatRow['pm_idx']) ? $chatRow['pm_idx'] : null,
-                      ]);
-                  ?>;
+                  var recruitData = <?= isset($recruit) && !empty($recruit) ? json_encode($recruit, JSON_UNESCAPED_UNICODE) : 'null' ?>;
                 </script>
 
-                <!-- 인재 카드 템플릿 포함 -->
+                <!-- 공고 카드 템플릿 포함 -->
                 <?php
-                  $tpl_id           = 'tpl_chat_resume';
-                  $tpl_recomm_class = true;
-                  $tpl_show_mm_idx  = false;
-                  include(APPPATH . 'views/mobile/_partial/resume_card_template.php');
+                  $from = input_get("from");
+                  $tpl_data_label = ($from === "talent_sent") ? "제안보낸 인재" : "지원받은 인재";
                 ?>
-
-                <!-- 채팅 인재 카드 렌더링 컨테이너 -->
-                <ul class="result-list result-list-card" id="chatResumeList"></ul>
-                <!-- //인재정보 -->
+                <?php $tpl_id = 'tpl_chat_recruit'; $tpl_simple_mode = true; ?>
+                <?php include(APPPATH . 'views/mobile/_partial/recruit_card_template.php'); ?>
+                <ul class="result-list result-list-card" id="chatRecruitCardList"></ul>
+                <!-- //기업회원 공고정보 -->
 
                 <div id="comp_top_2" class="chat-appointment" style="display:none;">
                     <div class="container">
@@ -502,11 +537,41 @@
                 <!-- 사용 안 함 - 주석처리 끝 -->
                 <!-- //일정 -->
             <?php else : ?>
+                <!-- 공고정보 -->
                 <input type="hidden" id="otherid" value="<?= $recruit["mm_id"] ?>">
-                <!-- 채용정보 템플릿 -->
+                <?php
+                // 공고 상태 계산 함수
+                function getStatusLabel($sdate, $edate) {
+                    $now = new DateTime();
+                    $startDate = new DateTime($sdate);
+                    $endDate = new DateTime($edate);
+
+                    if ($startDate <= $now && $now <= $endDate) {
+                        return "모집중";
+                    } else if ($endDate < $now) {
+                        return "마감";
+                    } else if ($startDate > $now) {
+                        return "대기중";
+                    }
+                    return "";
+                }
+
+                $statusLabel = getStatusLabel($recruit["rc_sdate"], $recruit["rc_edate"]);
+                ?>
+                <!-- 채팅 공고 카드 데이터를 JS에 전달 -->
+                <script>
+                  var recruitData = <?= isset($recruit) && !empty($recruit) ? json_encode($recruit, JSON_UNESCAPED_UNICODE) : 'null' ?>;
+                </script>
+
+                <!-- 공고 카드 템플릿 포함 -->
+                <?php
+                  $from = input_get("from");
+                  $tpl_data_label = ($from === "proposed_job") ? "제안받은 공고" : "지원한 공고";
+                ?>
+                <?php $tpl_id = 'tpl_chat_recruit'; $tpl_simple_mode = true; ?>
                 <?php include(APPPATH . 'views/mobile/_partial/recruit_card_template.php'); ?>
                 <ul class="result-list result-list-card" id="chatRecruitCardList"></ul>
-                <!-- //채용정보 -->
+                <!-- //공고정보 -->
                 <div id="mem_top_2" class="chat-appointment" style="display:none;">
                     <div class="container">
                         <div class="inline-group">
@@ -533,11 +598,72 @@
 
                 </div>
             </div>
+            <!-- 숨겨진 파일 input (여러 개 선택 가능) -->
+            <input type="file" id="chatPhotoInput" accept="image/*" multiple style="display:none;">
+            <input type="file" id="chatFileInput" multiple style="display:none;">
+
+            <!-- 파일 업로드 진행률 표시 (화면 중앙) -->
+            <div id="uploadProgressContainer" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1000; width: 80%; max-width: 300px; padding: 2rem; background: rgba(0,0,0,0.9); color: white; border-radius: 12px; text-align: center;">
+                <div style="font-size: 14px; margin-bottom: 1rem;">
+                    <span id="uploadFileName" style="font-weight: bold; display: block; margin-bottom: 0.5rem; word-break: break-all;"></span>
+                    <span>업로드 중... </span><span id="uploadPercent" style="font-weight: bold;">0</span>%
+                </div>
+                <div style="background: rgba(255,255,255,0.2); height: 6px; border-radius: 3px; overflow: hidden;">
+                    <div id="uploadProgressBar" style="background: #1a9e7c; height: 100%; width: 0%; transition: width 0.2s ease;"></div>
+                </div>
+            </div>
+
+            <!-- 첨부메뉴 -->
+            <div id="attachMenu" class="attach-menu" data-state="closed">
+                <button type="button" class="attach-item" data-attach="photo">
+                    <svg width="46" height="46" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                        <rect x="3" y="12" width="42" height="30" rx="6" fill="#1a9e7c"></rect>
+                        <path d="M17 12l3.2-4.6A2 2 0 0 1 21.8 6.5h4.4a2 2 0 0 1 1.6.9L31 12z" fill="#1a9e7c"></path>
+                        <circle cx="24" cy="27" r="9" fill="#ffffff"></circle>
+                        <circle cx="24" cy="27" r="5.2" fill="#1a9e7c"></circle>
+                    </svg>
+                    <span>사진</span>
+                </button>
+                <button type="button" class="attach-item" data-attach="file">
+                    <svg width="46" height="46" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                        <path d="M4 12a5 5 0 0 1 5-5h9l4 5h13a5 5 0 0 1 5 5v20a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="#1a9e7c"></path>
+                        <rect x="21.8" y="17" width="4.4" height="17" rx="2.2" fill="#ffffff"></rect>
+                        <rect x="15.5" y="23.3" width="17" height="4.4" rx="2.2" fill="#ffffff"></rect>
+                    </svg>
+                    <span>파일</span>
+                </button>
+                <button type="button" class="attach-item" data-attach="propose">
+                    <svg width="46" height="46" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                        <path d="M9 8a4 4 0 0 1 4-4h15l11 11v25a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4z" fill="#1a9e7c"></path>
+                        <path d="M28 4l11 11H30a2 2 0 0 1-2-2z" fill="#ffffff" opacity="0.55"></path>
+                        <rect x="16" y="22" width="16" height="3.4" rx="1.7" fill="#ffffff"></rect>
+                        <rect x="16" y="29" width="11" height="3.4" rx="1.7" fill="#ffffff"></rect>
+                    </svg>
+                    <span><?= ($user_type == "COMP") ? "제안하기" : "지원하기" ?></span>
+                </button>
+                 <button type="button" class="attach-item js-attach-call" data-attach="call">
+                    <svg width="46" height="46" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                        <path d="M13.6 5.5c1.6-.9 3.6-.4 4.6 1.2l3.4 5.5c1 1.6.6 3.6-.9 4.7l-2.6 2c-.5.4-.7 1.1-.4 1.7 1.9 4.2 5.2 7.5 9.4 9.4.6.3 1.3.1 1.7-.4l2-2.6c1.1-1.5 3.1-1.9 4.7-.9l5.5 3.4c1.6 1 2.1 3 1.2 4.6l-2 3.5c-1.1 1.9-3.3 2.9-5.5 2.4C22.6 38 10 25.4 7.7 12.6c-.4-2.2.6-4.4 2.5-5.5z" fill="#1a9e7c"></path>
+                    </svg>
+                    <span>안심콜</span>
+                </button>
+            </div>
+
             <!-- 입력폼 -->
             <div class="write-form">
+                <button type="button" id="btnAttachToggle" class="btn-attach-toggle" data-state="closed" aria-label="첨부 메뉴 열기/닫기">
+                    <svg class="icon-add" width="46" height="46" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                        <circle cx="24" cy="24" r="24" fill="#57CCAF"></circle>
+                        <path d="M24 14v20M14 24h20" stroke="#ffffff" stroke-width="4.6" stroke-linecap="round"></path>
+                    </svg>
+                    <svg class="icon-close" width="46" height="46" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                        <circle cx="24" cy="24" r="24" fill="#57CCAF"></circle>
+                        <path d="M16.5 16.5l15 15M31.5 16.5l-15 15" stroke="#ffffff" stroke-width="4.6" stroke-linecap="round"></path>
+                    </svg>
+                </button>
                 <label>
                     <span class="sr-text">메세지입력</span>
-                    <input type="text" id="chatTxt" name="chatTxt" autocorrect="off" autocapitalize="off" autocomplete="off" style="text-align:left;" placeholder="메세지를 입력해주세요.">
+                    <textarea id="chatTxt" name="chatTxt" autocorrect="off" autocapitalize="off" autocomplete="off" placeholder="메세지를 입력해주세요." rows="1"></textarea>
                 </label>
                 <button type="button" id="btnSend" class="btn-primary">전송</button>
             </div>
@@ -546,8 +672,73 @@
     </div><!-- //page-content -->
 </div>
 
+<!-- 이미지 라이트박스 -->
+<div id="chatImgLightbox" class="chat-lightbox" style="display:none;">
+    <div class="chat-lightbox-main">
+        <img id="chatImgLightboxImg" src="" alt="">
+    </div>
+    <div id="chatImgLightboxThumbs" class="chat-lightbox-thumbs"></div>
+    <p id="chatImgLightboxCounter" class="chat-lightbox-counter"></p>
+    <button type="button" id="chatImgLightboxDownloadBtn" class="chat-lightbox-download-arrow" aria-label="사진 저장">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+    </button>
+</div>
+
 
 <?php if ($user_type == "COMP") : ?>
+    <!-- 채용정보 + 인재정보 -->
+    <div id="chatSummary" class="layer-panel card-type" tabindex="-1">
+        <div class="panel-container">
+            <div class="panel-header">
+                <h2 class="sr-text">채용주요정보</h2>
+            </div>
+            <div class="panel-body">
+                <div class="panel-content">
+                    <!-- 인재 정보 헤더 (가로 레이아웃) -->
+                    <div class="talent-info-header" style="display: flex; align-items: center; gap: 1rem; padding: 1rem; background-color: #f5f5f5; border-radius: 8px; margin-bottom: 1.5rem;">
+                        <?php
+                        $resumeImg = getResumeImg($resume);
+                        $mmSex = isset($resume["mm_sex"]) ? trim($resume["mm_sex"]) : "";
+                        $defaultAvatar = "/resource/shop/web/img/avatar_resume_w.png";
+                        if ($mmSex === "남") {
+                            $defaultAvatar = "/resource/shop/web/img/avatar_icon2_m.png";
+                        } else if ($mmSex === "여") {
+                            $defaultAvatar = "/resource/shop/web/img/avatar_resume_w.png";
+                        }
+                        ?>
+                        <img src="<?= $resumeImg ?>" alt="인재프로필" style="width: 3.5rem; height: 3.5rem; object-fit: cover; border-radius: 50%; flex-shrink: 0;" onerror="if(this.src.indexOf('avatar_icon2_m.png')===-1 && this.src.indexOf('avatar_resume_w.png')===-1){this.onerror=null; this.src='<?= $defaultAvatar ?>';}">
+                        <div style="flex: 1; min-width: 0;">
+                            <p style="margin: 0; font-size: 0.875rem; color: #666;">지원자</p>
+                            <p style="margin: 0.25rem 0 0 0; font-size: 1rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                <?= !empty($resume["ru_name"]) ? $resume["ru_name"] : $resume["mm_name"] ?>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="item-info-summary">
+                        <div class="title-wrap">
+                            <div class="label-row">
+                                <p class="line-label">채용정보</p>
+                                <a href="/recruit/job_post/<?= $recruit["rc_idx"] ?>" class="view-all">상세보기</a>
+                            </div>
+                            <!-- 제목 -->
+                            <h3 class="secondary-title"><?= $recruit["rc_name"] ?></h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-footer">
+                <div class="sticky-bottom view-footer">
+                    <button type="button" aria-controls="chatSummary" class="btn btn-primary js-toggle-panel">확인</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- //채용정보 + 인재정보 -->
+<?php else : ?>
+    <!-- 인재정보 -->
     <div id="chatSummary" class="layer-panel card-type" tabindex="-1">
         <div class="panel-container">
             <div class="panel-header">
@@ -565,12 +756,9 @@
                             <!-- 제목: 이력서 제목 우선, 없으면 이름 표시 -->
                             <h3 class="secondary-title">
                                 <?php
-                                // getResumeImg() 함수가 이미 성별에 따른 기본 아바타를 반환함
                                 $resumeImg = getResumeImg($resume);
-
-                                // onerror 핸들러용 기본 아바타 경로 설정
                                 $mmSex = isset($resume["mm_sex"]) ? trim($resume["mm_sex"]) : "";
-                                $defaultAvatar = "/resource/shop/web/img/avatar_resume_w.png"; // 기본값은 여성 아바타
+                                $defaultAvatar = "/resource/shop/web/img/avatar_resume_w.png";
                                 if ($mmSex === "남") {
                                     $defaultAvatar = "/resource/shop/web/img/avatar_icon2_m.png";
                                 } else if ($mmSex === "여") {
@@ -580,210 +768,16 @@
                                 <img src="<?= $resumeImg ?>" alt="프로필" style="width: 2.5rem; height: 2.5rem; object-fit: cover; border-radius: 50%; margin-right: 0.7rem; vertical-align: middle;" onerror="if(this.src.indexOf('avatar_icon2_m.png')===-1 && this.src.indexOf('avatar_resume_w.png')===-1){this.onerror=null; this.src='<?= $defaultAvatar ?>';}">
                                 <?= !empty($resume["ru_name"]) ? $resume["ru_name"] : $resume["mm_name"] ?>
                             </h3>
-                            <!-- 모집기간 -->
-                            <div class="person-meta">
-                                <?php if (!empty($resume["ru_work"])) : ?>
-                                    <p><?= getWorkingImg($resume["ru_work"]) ?></p>
-                                <?php endif; ?>
-                                <p><?= $resume["mm_nation"] ?></p>&nbsp;
-                                <span>/</span>
-                                &nbsp;<p><?= $resume["ma_age"] ?>세</p>
-                            </div>
-                        </div>
-                        <table class="info-table">
-                            <caption><span class="sr-text">구인정보</span></caption>
-                            <colgroup>
-                                <col>
-                                <col>
-                            </colgroup>
-                            <tbody>
-                                <tr>
-                                    <td class="label">급여형태</td>
-                                    <td class="value" style="color: #1B9D7D"><?= !empty($resume["ru_price_type"]) ? ((strpos($resume["ru_price_type"], ',') !== false) ? str_replace(',', '|', $resume["ru_price_type"]) : $resume["ru_price_type"]) : '-' ?></td>
-                                </tr>
-                                <tr>
-                                    <td class="label">근무형태</td>
-                                    <td class="value" style="color: #1B9D7D"><?= $resume["ru_work_type"] ?></td>
-                                </tr>
-                                <tr>
-                                    <td class="label">근무요일</td>
-                                    <td class="value">
-                                        <?php
-                                        // 요일무관 체크 여부 확인
-                                        $isWeekUnlimited = (isset($resume["ru_week_yn"]) && $resume["ru_week_yn"] === "Y");
-                                        // 저장된 요일 값 확인
-                                        $ru_week = isset($resume["ru_week"]) ? trim($resume["ru_week"]) : "";
-                                        $week_display = ($ru_week !== "") ? $ru_week : "월,화,수,목,금";
-                                        ?>
-                                        <?php if ($isWeekUnlimited) : ?>
-                                            무관
-                                        <?php else : ?>
-                                            <ul class="working-day">
-                                                <?= getWeekYoil($week_display) ?>
-                                            </ul>
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="label">자기소개</td>
-                                    <td class="value">
-                                        <div class="summary"><?= !empty($resume["ru_desc"]) ? str_replace("\n", "<br/>", $resume["ru_desc"]) : '' ?></div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="label">자격증</td>
-                                    <td class="value">
-                                        <ul class="period-list <?= count($certi_list) == 1 ? 'single-item' : '' ?>">
-                                            <?php foreach ($certi_list as $row) : ?>
-                                                <li>
-                                                    <span><?= $row["rc_name"] ?></span>
-                                                    <em><?= $row["rc_dt"] ?></em>
-                                                </li>
-                                            <?php endforeach; ?>
-                                        </ul>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                </div>
-            </div>
-            <div class="panel-footer">
-                <div class="sticky-bottom view-footer">
-                    <button type="button" aria-controls="chatSummary" class="btn btn-primary js-toggle-panel">확인</button>
-                </div>
-            </div>
-        </div>
-    </div>
-    <!-- //상세 정보 패널 -->
-<?php else : ?>
-    <!-- 상세정보 패널 -->
-    <div id="chatSummary" class="layer-panel card-type" tabindex="-1">
-        <div class="panel-container">
-            <div class="panel-header">
-                <h2 class="sr-text">채용주요정보</h2>
-            </div>
-            <div class="panel-body">
-                <div class="panel-content">
-
-                    <div class="item-info-summary">
-                        <div class="title-wrap">
-                            <div class="label-row">
-                                <p class="line-label">채용정보</p>
-                                <a href="/recruit/job_post/<?= $recruit["rc_idx"] ?>" class="view-all">상세보기</a>
-                            </div>
-                            <!-- 제목 -->
-                            <h3 class="secondary-title"><?= $recruit["rc_name"] ?></h3>
-                            <!-- 모집기간 -->
-                            <p class="recruit-period">
-                                <span>모집기간</span>
-                                <em>
-                                    <?php
-                                    $rc_sdate_fmt = (!empty($recruit["rc_sdate"])) ? date("Y-m-d", strtotime($recruit["rc_sdate"])) : "";
-                                    $rc_edate_fmt = (!empty($recruit["rc_edate"])) ? date("Y-m-d", strtotime($recruit["rc_edate"])) : "";
-                                    ?>
-                                    <?= $rc_sdate_fmt ?> ~ <?= $rc_edate_fmt ?>
-                                </em>
+                            <!-- 지원한/제안받은 이력서 구분 -->
+                            <p style="margin: 0.5rem 0 0 0; font-size: 0.875rem; color: #999;">
+                              <?php
+                              $from = input_get("from");
+                              echo ($from === "proposed_job") ? "제안받은 이력서" : "지원한 이력서";
+                              ?>
                             </p>
                         </div>
-                        <table class="info-table">
-                            <caption><span class="sr-text">구인정보</span></caption>
-                            <colgroup>
-                                <col>
-                                <col>
-                            </colgroup>
-                            <tbody>
-                                <tr>
-                                    <td class="label">업무구분</td>
-                                    <td class="value">
-                                        <!-- 직종라벨 -->
-                                        <?= getWorkingImg($recruit["rc_work"]) ?>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="label">급&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;여</td>
-                                    <td class="value">
-                                        <?php
-                                        // 급여 타입: 원본 문자열을 콤마로 나눠 모두 표시 (시급,주급 동시 노출)
-                                        $priceTypeRaw = isset($recruit["rc_price_type"]) ? $recruit["rc_price_type"] : "";
-                                        $priceType = "";
-                                        if (!empty($priceTypeRaw)) {
-                                            $priceTypes = array_filter(array_map('trim', explode(',', $priceTypeRaw)));
-                                            if (!empty($priceTypes)) {
-                                                $priceType = implode(' | ', array_map(function ($t) {
-                                                    return "<em>" . htmlspecialchars($t, ENT_QUOTES) . "</em>";
-                                                }, $priceTypes));
-                                            }
-                                        }
-                                        ?>
-                                        <span class="pay">
-                                            <em class="amount"><?= getRecuitPrice($recruit) ?></em>
-                                            <span><?= $priceType ?></span>
-                                        </span>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="label">근무형태</td>
-                                    <td class="value"><span class="working-time" style="color:#1B9D7D;"><?= getWorkType($recruit["rc_work_type"]) ?></span></td>
-                                </tr>
-                                <tr>
-                                    <td class="label">근무시간</td>
-                                    <td class="value">
-                                        <?php if (array_search("주간", explode(",", $recruit["rc_work_type"])) !== false) : ?>
-                                            <span class="time"><?= $recruit["rc_am_stime"] ?>~<?= $recruit["rc_am_etime"] ?></span>
-                                        <?php elseif (array_search("야간", explode(",", $recruit["rc_work_type"])) !== false) : ?>
-                                            <span class="time"><?= $recruit["rc_pm_stime"] ?>~<?= $recruit["rc_pm_etime"] ?></span>
-                                        <?php elseif (array_search("2교대", explode(",", $recruit["rc_work_type"])) !== false) : ?>
-                                            <span class="time"><?= $recruit["rc_am_stime"] ?>~<?= $recruit["rc_am_etime"] ?></span>
-                                            <span class="time"><?= $recruit["rc_pm_stime"] ?>~<?= $recruit["rc_pm_etime"] ?></span>
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="label">희망성별</td>
-                                    <td class="value">
-                                        <?php
-                                        // 값이 없으면 기본으로 "무관" 표시
-                                        $rc_sex = isset($recruit["rc_sex"]) ? trim($recruit["rc_sex"]) : "";
-                                        echo $rc_sex !== "" ? $rc_sex : "무관";
-                                        ?>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="label">희망국적</td>
-                                    <td class="value"><?= $recruit["rc_nation_nm"] ?></td>
-                                </tr>
-                                <tr>
-                                    <td class="label">희망나이</td>
-                                    <td class="value">
-                                        <?php
-                                        // 나이 범위를 "20~55세" 형태로 표시, 값이 없으면 "무관"
-                                        $startAge = isset($recruit["rc_sage"]) ? (int) $recruit["rc_sage"] : 0;
-                                        $endAge = isset($recruit["rc_eage"]) ? (int) $recruit["rc_eage"] : 0;
-                                        if ($startAge === 0 && $endAge === 0) {
-                                            echo "무관";
-                                        } elseif ($startAge !== 0 && $endAge !== 0) {
-                                            echo $startAge . "~" . $endAge . "대";
-                                        } elseif ($startAge !== 0) {
-                                            echo $startAge . "세 이상";
-                                        } else {
-                                            echo $endAge . "세 이하";
-                                        }
-                                        ?>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="label">근무요일</td>
-                                    <td class="value">
-                                        <ul class="working-day">
-                                            <?= getWeekYoil($recruit["rc_week"]) ?>
-                                        </ul>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
                     </div>
+
                 </div>
             </div>
             <div class="panel-footer">
@@ -793,9 +787,110 @@
             </div>
         </div>
     </div>
-    <!-- //상세정보 패널 -->
+    <!-- //인재정보 -->
 <?php endif; ?>
 
+<!-- 채팅방 내 제안하기(COMP)/지원하기(MEM) 선택 바텀시트 -->
+<input type="hidden" id="proposeMqType" value="<?= ($user_type == "COMP") ? "RESUME" : "RECRUIT" ?>" />
+<div id="proposeSelectPanel" class="layer-panel card-type" tabindex="-1">
+    <div class="panel-container">
+        <div class="panel-header" style="background: #57CCAF; color: #fff; padding-top: 1.25rem; margin-bottom: 20px;">
+            <h2 class="panel-title" style="color:#fff;"><?= ($user_type == "COMP") ? "제안할 채용공고 선택" : "지원할 이력서 선택" ?></h2>
+            <button type="button" aria-controls="proposeSelectPanel" class="btn-close-panel js-toggle-panel"><span class="sr-text">닫기</span></button>
+        </div>
+        <div class="panel-body" style="padding: 2rem 1.375rem 1.5rem;">
+            <div class="panel-content">
+                <div class="terms-wrap">
+                    <div class="post-list">
+                        <ul class="list">
+                            <?php if ($user_type == "COMP") : ?>
+                                <?php $hasProposeItems = isset($my_recruit_list) && is_array($my_recruit_list) && count($my_recruit_list) > 0; ?>
+                                <?php if ($hasProposeItems) : ?>
+                                    <?php foreach ($my_recruit_list as $row) : ?>
+                                        <?php if (empty($row["rc_idx"])) { continue; } ?>
+                                        <li style="border: 1px solid #ccc; border-radius: 10px; margin-bottom: 10px;">
+                                            <div class="selectable-item">
+                                                <label class="form-checkbox">
+                                                    <input type="radio" name="chk_propose[]" value="<?= htmlspecialchars($row["rc_idx"], ENT_QUOTES, 'UTF-8') ?>" data-propose-id="<?= htmlspecialchars($row["rc_idx"], ENT_QUOTES, 'UTF-8') ?>" data-name="<?= htmlspecialchars(isset($row["rc_name"]) ? $row["rc_name"] : '', ENT_QUOTES, 'UTF-8') ?>">
+                                                    <span class="label"></span>
+                                                    <span class="sr-text">선택</span>
+                                                </label>
+                                                <a href="javascript:void(0);" class="angle-link" style="background:none;">
+                                                    <strong><?= isset($row["rc_name"]) ? $row["rc_name"] : '' ?></strong>
+                                                </a>
+                                            </div>
+                                        </li>
+                                    <?php endforeach; ?>
+                                <?php else : ?>
+                                    <div class="is-empty_v2">
+                                        <p>등록된 채용공고가 없습니다.</p>
+                                    </div>
+                                <?php endif; ?>
+                            <?php else : ?>
+                                <?php $hasProposeItems = isset($my_resume_list) && is_array($my_resume_list) && count($my_resume_list) > 0; ?>
+                                <?php if ($hasProposeItems) : ?>
+                                    <?php foreach ($my_resume_list as $row) : ?>
+                                        <?php if (empty($row["ru_idx"])) { continue; } ?>
+                                        <li style="border: 1px solid #ccc; border-radius: 10px; margin-bottom: 10px;">
+                                            <div class="selectable-item">
+                                                <label class="form-checkbox">
+                                                    <input type="radio" name="chk_propose[]" value="<?= htmlspecialchars($row["ru_idx"], ENT_QUOTES, 'UTF-8') ?>" data-propose-id="<?= htmlspecialchars($row["ru_idx"], ENT_QUOTES, 'UTF-8') ?>" data-name="<?= htmlspecialchars(isset($row["ru_name"]) ? $row["ru_name"] : '', ENT_QUOTES, 'UTF-8') ?>">
+                                                    <span class="label"></span>
+                                                    <span class="sr-text">선택</span>
+                                                </label>
+                                                <a href="javascript:void(0);" class="angle-link" style="background:none;">
+                                                    <strong><?= isset($row["ru_name"]) ? $row["ru_name"] : '' ?></strong>
+                                                </a>
+                                            </div>
+                                        </li>
+                                    <?php endforeach; ?>
+                                <?php else : ?>
+                                    <div class="is-empty_v2">
+                                        <p>등록된 이력서가 없습니다.</p>
+                                    </div>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+             <div class="panel-footer" style="position: relative; margin-top: 60px; ">
+                <div class="sticky-bottom" style="width:100%;">
+                    <button type="button" id="btnProposeSend" style="width:100%;" class="btn btn-primary bottom-sheet-action">보내기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- //채팅방 내 제안하기/지원하기 선택 바텀시트 -->
+
+<!-- 채팅방 나가기 바텀시트 -->
+<?php renderSelectBottomSheet(
+    'leaveChatRoomSheet',
+    '채팅방 나가기',
+    '<p>채팅방을 나가면 목록에서 삭제됩니다.<br>상대방에게는 나가기 알림이 전송되며, 채팅방은 상대방 목록에 그대로 유지됩니다.</p>',
+    '취소', 'btnLeaveCancel', '',
+    '나가기', 'btnLeaveConfirm', ''
+); ?>
+
+<!-- 사진 저장 방식 선택 바텀시트 -->
+<?php renderSelectBottomSheet(
+    'chatImgSaveSheet',
+    '사진 저장',
+    '',
+    '이 사진만 저장하기', 'btnSaveThisImg', '',
+    '모든 사진 저장하기', 'btnSaveAllImg', '',
+    'chat-img-save-sheet'
+); ?>
+
+<!-- 메시지 삭제 확인 바텀시트 -->
+<?php renderSelectBottomSheet(
+    'deleteMessageSheet',
+    '메시지 삭제',
+    '<p>이 메시지를 삭제하시겠습니까?<br>상대방이 이미 읽은 메시지는 삭제할 수 없습니다.</p>',
+    '취소', 'btnDeleteMsgCancel', '',
+    '삭제', 'btnDeleteMsgConfirm', ''
+); ?>
 
 <script>
     // background-image 이미지 로드 실패 시 기본 이미지로 교체
@@ -822,6 +917,23 @@
             });
         });
     })();
+
+    // ===== 네이티브 통신: 팝업 상태 확인/제어 (뒤로가기 제어용) =====
+    window.isPopupOpen = function() {
+        return ($("#chatImgLightbox").is(':visible') ||
+                $("#chatImgSaveSheet").hasClass('on'));
+    };
+
+    window.closeAllPopups = function() {
+        if ($("#chatImgLightbox").is(':visible')) {
+            $("#chatImgLightbox").hide();
+            lightboxImages = [];
+            lightboxIndex = 0;
+        }
+        if ($("#chatImgSaveSheet").hasClass('on')) {
+            closePanel(document.getElementById("chatImgSaveSheet"));
+        }
+    };
 
     var last_send_dt = "";
     var rm_idx = "<?= $rm_idx ?>";
@@ -875,9 +987,9 @@
                 var isKeyboardVisible = currentVisualHeight < layoutViewportHeight - 50;
 
                 if (isKeyboardVisible) {
-                    // 키보드가 열려 있음: 실제 보이는 영역에 맞춰 높이 강제 설정
+                    // 키보드가 열려 있음: 실제 보이는 영역에 맞춰 높이 강제 설정 + 스크롤 활성화
                     pageChatView.style.height = currentVisualHeight + 'px';
-                    pageChatView.style.overflowY = 'hidden';
+                    pageChatView.style.overflowY = 'auto';
 
                     // 스크롤 강제 복원 (여러 번 실행하여 확실히 함)
                     restoreScrollPosition();
@@ -893,10 +1005,10 @@
             // 강력한 스크롤 복원 (multiple fallbacks)
             scrollBottom();
 
-            // 직접 스크롤 컨테이너 제어
-            var chatBody = document.getElementById('chat_body');
-            if (chatBody) {
-                chatBody.scrollTop = chatBody.scrollHeight; // 스크롤 위치를 아래로 이동
+            // 직접 스크롤 컨테이너 제어 - .page-chat-view 기준으로 통일
+            var pageChatView = document.querySelector('.page-chat-view') || document.querySelector('.page.page-chat-view');
+            if (pageChatView) {
+                pageChatView.scrollTop = pageChatView.scrollHeight; // 스크롤 위치를 아래로 이동
             }
 
             // 레이아웃 리플로우 후 다시 스크롤 (연속 조정)
@@ -962,30 +1074,115 @@
             el.textContent = fRemoveBigAdrJS(addr);
         });
 
+        // 상단 제목 클릭 시 상세페이지로 이동
+        var rmSubject = document.getElementById('rm_subject');
+        if (rmSubject) {
+            rmSubject.style.cursor = 'pointer';
+            rmSubject.addEventListener('click', function(e) {
+                e.preventDefault();
+                var userType = $("[name='user_type']").val();
+
+                if (userType === "COMP") {
+                    var rcIdx = "<?= isset($recruit['rc_idx']) ? $recruit['rc_idx'] : '' ?>";
+                    if (rcIdx) {
+                        window.location.href = '/recruit/job_post/' + rcIdx;
+                    }
+                } else {
+                    var ruIdx = "<?= isset($resume['ru_idx']) ? $resume['ru_idx'] : '' ?>";
+                    if (ruIdx) {
+                        window.location.href = '/resume/hr_post/' + ruIdx;
+                    }
+                }
+            });
+        }
+
         // 채팅 뷰 헤더의 채용정보/인재정보 카드 클릭 이벤트 처리
         // 링크나 버튼을 클릭한 경우는 기본 동작 유지, 그 외 영역 클릭 시 상세페이지로 이동
-        $(document).on('click', '.chat-view-header .result-list-card .content-li', function(e) {
-            // 링크나 버튼을 클릭한 경우는 기본 동작 유지
-            if ($(e.target).is('a') || $(e.target).closest('a').length > 0 || 
-                $(e.target).is('button') || $(e.target).closest('button').length > 0) {
-                return;
-            }
+        $(document).on('click', '.chat-view-header .result-list-card .btn-detail', function(e) {
+            e.preventDefault();
+            var contentLi = $(this).closest('.content-li');
 
             // 인재정보 카드인 경우 (data-ru_idx가 있으면)
-            var ru_idx = $(this).attr('data-ru_idx');
+            var ru_idx = contentLi.attr('data-ru_idx');
             if (ru_idx) {
                 window.location.href = '/resume/hr_post/' + ru_idx;
                 return;
             }
 
             // 채용정보 카드인 경우 (data-rc_idx가 있으면)
-            var rc_idx = $(this).attr('data-rc_idx');
+            var rc_idx = contentLi.attr('data-rc_idx');
             if (rc_idx) {
                 window.location.href = '/recruit/job_post/' + rc_idx;
                 return;
             }
         });
     });
+
+    // 채팅방 나가기 바텀시트 트리거
+    // 나가기 버튼 클릭
+    $(document).on('click', '#btnLeaveChatRoom', function(e) {
+        e.preventDefault();
+        var userId = ensureValidUserId();
+        if (!userId) return;
+
+        var sheet = document.getElementById('leaveChatRoomSheet');
+        if (sheet && typeof openPanel === 'function') {
+            openPanel(sheet);
+        }
+    });
+
+    // 바텀시트 버튼 이벤트
+    $(document).on('click', '#btnLeaveCancel', function() {
+        var sheet = document.getElementById('leaveChatRoomSheet');
+        if (typeof closePanel === 'function') {
+            closePanel(sheet);
+        }
+    });
+
+    $(document).on('click', '#btnLeaveConfirm', function() {
+        if (typeof confirmLeaveChatRoom === 'function') {
+            confirmLeaveChatRoom();
+        }
+    });
+
+    // 채팅방 나가기 확정 처리
+    function confirmLeaveChatRoom() {
+        var g_user_id = ensureValidUserId();
+        if (!g_user_id || !rm_idx) return;
+
+       //BrowserLogger.info('나가기 요청 시작', { user_id: g_user_id, rm_idx: rm_idx });
+        //g_user_id, rm_idx를 서버로 전송하여 채팅방 나가기 처리 g_user_id:나가는 주체
+        comAjax("/chat_proc/exit_room", { rm_idx: rm_idx }, function(ret) {
+            closePanel(document.getElementById('leaveChatRoomSheet'));
+
+           // BrowserLogger.info('나가기 응답', ret);
+
+            if (ret.code != "00") {
+                BrowserLogger.error('나가기 실패', { msg: ret.msg });
+                commonAlert(ret.msg || "채팅방 나가기에 실패했습니다.", function() {});
+                return;
+            }
+
+            //BrowserLogger.info('나가기 성공', {});
+
+            // 상대방에게 나가기 시스템 메시지 브로드캐스트
+            if (ret.data && ret.data.system_message && typeof socket !== 'undefined' && socket.connected) {
+                var systemMsg = ret.data.system_message;
+                var users = (rm_info && rm_info.rm_users) ? rm_info.rm_users : [
+                    { user_id: $('#otherid').val() },
+                    { user_id: g_user_id }
+                ];
+                socket.emit("message_insert", systemMsg, users);
+            }
+
+            // 원래 들어온 목록으로 이동 (backUrl은 파일 최상단 IIFE에서 계산)
+            if (typeof backUrl !== 'undefined') {
+                window.location.href = backUrl;
+            } else {
+                window.location.href = '/chat/chat_list';
+            }
+        });
+    }
 
     // ✅ 중복 메시지 방지는 DOM 체크로 처리 (processedIdx 제거)
     // DOM에 이미 있는 메시지는 showMessage에서 자동으로 건너뛰기
@@ -1025,6 +1222,74 @@
         return false; // 메시지 요소 없음
     }
 
+    // 메시지 삭제 관련 이벤트 바인딩 ---------------------------------------------------------------
+    var pendingDeleteMgIdx = null;
+    var longPressTimer = null;
+
+    $(document).on('touchstart mousedown', '.msg-item.chat-bubble[id^="mg_idx_"]', function (e) {
+        var $el = $(this);
+        longPressTimer = setTimeout(function () {
+            pendingDeleteMgIdx = $el.attr('id').replace('mg_idx_', '');
+            var sheet = document.getElementById('deleteMessageSheet');
+            if (typeof openPanel === 'function') {
+                openPanel(sheet);
+            }
+        }, 500);
+    });
+
+    $(document).on('touchend touchmove mouseup mouseleave', '.msg-item.chat-bubble[id^="mg_idx_"]', function () {
+        clearTimeout(longPressTimer);
+    });
+
+    $(document).on('click', '#btnDeleteMsgCancel', function() {
+        var sheet = document.getElementById('deleteMessageSheet');
+        pendingDeleteMgIdx = null;
+        if (typeof closePanel === 'function') {
+            closePanel(sheet);
+        }
+    });
+
+    $(document).on('click', '#btnDeleteMsgConfirm', function() {
+        if (!pendingDeleteMgIdx || !rm_idx) return;
+
+        socket.emit('message_delete', {
+            rm_idx: rm_idx,
+            mg_idx: parseInt(pendingDeleteMgIdx),
+            user_id: g_user_id
+        });
+
+        var sheet = document.getElementById('deleteMessageSheet');
+        if (typeof closePanel === 'function') {
+            closePanel(sheet);
+        }
+        pendingDeleteMgIdx = null;
+    });
+
+    // 메시지 삭제 결과 수신 핸들러
+    if (typeof socket !== 'undefined') {
+        socket.on('message_delete_return', function (payload) {
+            var mg_idx = payload.data ? payload.data.mg_idx : payload.mg_idx;
+            $('#mg_idx_' + mg_idx).fadeOut(300, function() {
+                $(this).remove();
+            });
+        });
+
+        socket.on('message_delete_fail', function (payload) {
+            var reason = payload.data ? payload.data.reason : null;
+            var msg = '';
+            if (reason === 'already_read') {
+                msg = '상대방이 이미 읽은 메시지는 삭제할 수 없습니다.';
+            } else if (reason === 'not_owner') {
+                msg = '본인이 보낸 메시지만 삭제할 수 있습니다.';
+            } else if (reason === 'not_found') {
+                msg = '메시지를 찾을 수 없습니다.';
+            } else {
+                msg = '메시지를 삭제할 수 없습니다.';
+            }
+            commonAlert(msg, function() {});
+        });
+    }
+
     // 공통 날짜/시간 유틸 ---------------------------------------------------------------------------------
 
     // getCurrentDate 함수 정의 (iOS/Android 공통 사용)
@@ -1057,8 +1322,16 @@
         // 사용자 타입에 따른 메시지 내용 결정
         var current_user_type = typeof user_type !== 'undefined' ? user_type : $("[name='user_type']").val();
         var messageText = "";
-        
-        if (current_user_type === "COMP") {
+
+        // URL 파라미터에서 from 값 확인
+        var fromParam = new URLSearchParams(window.location.search).get('from');
+
+        if (fromParam === 'direct_chat') {
+            // 다이렉트 채팅인 경우
+            messageText = current_user_type === "COMP"
+                ? "기업회원이 채팅을 요청하였습니다."
+                : "개인회원이 채팅을 요청하였습니다.";
+        } else if (current_user_type === "COMP") {
             // 기업이 개인에게 제안보낼 경우
             messageText = "안녕하세요.\n채용중인 일자리를 제안드립니다.";
         } else {
@@ -1187,7 +1460,7 @@
     // 공통 메시지 출력 처리 함수 (안드로이드/웹 공통 사용) -------------------------------------------
     var user_type = $("[name='user_type']").val();
 
-    function showMessage(info, is_prepend) {
+    function showMessage(info, is_prepend) { // info는 showMessage(info, ...) 함수의 파라미터로, 서버(MongoDB)에서 온 개별 메시지 객체
         var mg_idx = info.mg_idx || 'unknown';
 
         // ✅ 중복 메시지 체크: DOM에 이미 있으면 건너뛰기 (단순하고 확실한 방법)
@@ -1197,11 +1470,11 @@
 
         //유형에 따른 처리
         if (info.mg_type == "timeline") {
-            var content = "<p class='chat-divider'>";
+            var content = "<p class='chat-divider' id='mg_idx_" + info.mg_idx + "'>";
             content += "         " + getFormatDate(new Date(info.mg_dt), 'kor');
             content += "</p>";
         } else {
-            var your_text_yn = (info.user_id == g_user_id ? "Y" : "N");
+            var your_text_yn = (info.user_id == g_user_id ? "Y" : "N"); // 내가 보낸 메시지인지 여부 g_user_id = ""; 현재 로그인한 사용자의 ID를 저장 ,info.user_id — 메시지를 보낸 사람 ID
             var item = info.user_id + "^" + getFormatDate(new Date(info.mg_dt), 'ymd') + "^" + getFormatDate(new Date(info.mg_dt), 'hh:mm');
 
             if (info.mg_type == "text") {
@@ -1232,13 +1505,105 @@
                     content += "    </div>";
                     content += "</div>";
                 }
-            } else if (info.mg_type == "file") {
-
             } else if (info.mg_type == "img") {
+                console.log("[CHAT_RENDER] 이미지 메시지 렌더링:", { mg_img: info.mg_img });
+                var imgUrls = [];
+                try {
+                    // JSON 배열이면 파싱, 아니면 단일 URL 처리 (하위호환성)
+                    var parsed = JSON.parse(info.mg_img || "[]");
+                    imgUrls = Array.isArray(parsed) ? parsed : [info.mg_img];
+                } catch(e) {
+                    imgUrls = info.mg_img ? [info.mg_img] : [];
+                }
 
+                var imgUrlsJson = JSON.stringify(imgUrls).replace(/'/g, "&#39;");
+
+                var bubbleClass = (your_text_yn == "Y") ? "chat-bubble" : "chat-bubble diff";
+                var content = "<div class='msg-item " + bubbleClass + " chat-bubble-img' id='mg_idx_" + info.mg_idx + "' data-info='" + item + "'>";
+                content += "    <div class='bubble-content chat-img-wrap' data-images='" + imgUrlsJson + "'>";
+
+                for (var i = 0; i < imgUrls.length; i++) {
+                    // URL과 index에 특수문자 이스케이프 (file 분기와 일관성)
+                    var escapedUrl = imgUrls[i].replace(/'/g, "&#39;");
+                    var escapedIndex = String(i).replace(/'/g, "&#39;");
+                    content += "        <img src='" + escapedUrl + "' class='chat-img' data-full='" + escapedUrl + "' data-index='" + escapedIndex + "' alt='첨부 이미지'>";
+                }
+
+                if (your_text_yn == "Y") {
+                    var readcount = 0;
+                    for (var icnt = 0; icnt < info.mg_reads.length; icnt++) {
+                        if (info.mg_reads[icnt].read_yn == "N") {
+                            readcount++;
+                        }
+                    }
+                    content += "    <div class='readcount'>" + (readcount > 0 ? readcount : "") + "</div>";
+                }
+
+                content += "    </div>";
+                content += "    <div class='meta'><p class='date-time'>" + getAmPmTime(info.mg_dt) + "</p></div>";
+                content += "</div>";
+            } else if (info.mg_type == "file") {
+                console.log("[CHAT_RENDER] 파일 메시지 렌더링:", { mg_file: info.mg_file, mg_text: info.mg_text });
+                var fileUrls = [];
+                var fileNames = [];
+
+                try {
+                    // JSON 배열이면 파싱, 아니면 단일 파일 처리 (하위호환성)
+                    var parsedUrls = JSON.parse(info.mg_file || "[]");
+                    fileUrls = Array.isArray(parsedUrls) ? parsedUrls : [info.mg_file];
+                } catch(e) {
+                    fileUrls = info.mg_file ? [info.mg_file] : [];
+                }
+
+                try {
+                    var parsedNames = JSON.parse(info.mg_text || "[]");
+                    fileNames = Array.isArray(parsedNames) ? parsedNames : (info.mg_text ? [info.mg_text] : []);
+                } catch(e) {
+                    fileNames = info.mg_text ? [info.mg_text] : [];
+                }
+
+                // 파일 개수만큼 파일명 배열 채우기
+                while (fileNames.length < fileUrls.length) {
+                    fileNames.push("파일");
+                }
+
+                var bubbleClass = (your_text_yn == "Y") ? "chat-bubble" : "chat-bubble diff";
+                var content = "<div class='msg-item " + bubbleClass + " chat-bubble-file' id='mg_idx_" + info.mg_idx + "' data-info='" + item + "'>";
+                content += "    <div class='bubble-content chat-files'>";
+
+                for (var i = 0; i < fileUrls.length; i++) {
+                    var fileName = fileNames[i] || "파일";
+                    // data-url과 data-filename의 특수문자 이스케이프 (img 분기와 일관성)
+                    var escapedUrl = fileUrls[i].replace(/'/g, "&#39;");
+                    var escapedFilename = fileName.replace(/'/g, "&#39;");
+                    content += "        <div class='chat-file' data-url='" + escapedUrl + "' data-filename='" + escapedFilename + "'>";
+                    content += "            <span class='chat-file-icon'></span>";
+                    content += "            <span class='chat-file-name'>" + fileName + "</span>";
+                    content += "            <button type='button' class='chat-file-open-btn' data-url='" + escapedUrl + "' data-filename='" + escapedFilename + "'>열기</button>";
+                    content += "        </div>";
+                }
+
+                if (your_text_yn == "Y") {
+                    var readcount = 0;
+                    for (var icnt = 0; icnt < info.mg_reads.length; icnt++) {
+                        if (info.mg_reads[icnt].read_yn == "N") {
+                            readcount++;
+                        }
+                    }
+                    content += "    <div class='readcount'>" + (readcount > 0 ? readcount : "") + "</div>";
+                }
+
+                content += "    </div>";
+                content += "    <div class='meta'><p class='date-time'>" + getAmPmTime(info.mg_dt) + "</p></div>";
+                content += "</div>";
             } else if (info.mg_type == "system_exit") {
                 // 시스템 메시지: 채팅방 나가기 알림
                 var content = "<p class='msg-item chat-notify' data-info='" + item + "'>";
+                content += info.mg_text;
+                content += "</p>";
+            } else if (info.mg_type == "propose") {
+                // 시스템 메시지: 채팅방 내 제안하기/지원하기 완료 안내
+                var content = "<p class='msg-item chat-notify' id='mg_idx_" + info.mg_idx + "' data-info='" + item + "'>";
                 content += info.mg_text;
                 content += "</p>";
             } else if (info.mg_type == "면접일정확인") {
@@ -1494,10 +1859,11 @@
     // 채팅 화면 스크롤을 맨 아래로 이동하는 공통 함수 (깜빡임 방지)
     function scrollBottom() {
         // ✅ requestAnimationFrame을 사용하여 다음 프레임에 스크롤 실행 (깜빡임 방지)
+        // ✅ 실제 스크롤 컨테이너는 .page-chat-view이다 (CSS에서 .chat-view-body를 overflow: visible로 오버라이드함)
         requestAnimationFrame(function() {
-            var $chatBody = $("#chat_body");
-            if ($chatBody.length > 0 && $chatBody[0]) {
-                $chatBody[0].scrollTop = $chatBody[0].scrollHeight;
+            var $pageChatView = document.querySelector('.page-chat-view') || document.querySelector('.page.page-chat-view');
+            if ($pageChatView) {
+                $pageChatView.scrollTop = $pageChatView.scrollHeight;
             }
         });
     }
@@ -1508,10 +1874,27 @@
         });
     }
 
-    $("#chatTxt").keyup(function(e) {
-        if (e.keyCode === 13) {
-            e.preventDefault();
-            send_message();
+    // textarea 자동 높이 조정 함수
+    function adjustTextareaHeight() {
+        var textarea = document.getElementById('chatTxt');
+        textarea.style.height = 'auto';
+        textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px'; // 최대 높이 120px 제한
+    }
+
+    // textarea 입력 이벤트: 실시간 높이 조정
+    document.getElementById('chatTxt').addEventListener('input', function() {
+        adjustTextareaHeight();
+    });
+
+    // textarea keydown: Shift+Enter로 메시지 전송
+    $("#chatTxt").keydown(function(e) {
+        if (e.keyCode === 13) { // Enter 키
+            if (e.shiftKey) {
+                // Shift+Enter: 메시지 전송
+                e.preventDefault();
+                send_message();
+            }
+            // 일반 Enter: 기본 동작 (줄바꿈)
         }
     });
 
@@ -1718,7 +2101,7 @@
             } else {
                 alert('메시지 전송에 실패했습니다: ' + ret.msg);
             }
-            
+
             // 전송 버튼 활성화
             var $sendBtn = $("#chatTxt").closest('form').find('button[type="submit"], .btn-send, #sendBtn');
             if ($sendBtn.length > 0) {
@@ -1814,6 +2197,609 @@
             scrollBottom();
         });
     });
+
+    // ===== 첨부 메뉴 토글 (공통: 안드로이드/iOS 양쪽 모두에서 동작) =====
+    $(document).on("click", "#btnAttachToggle", function() {
+        var opening = $(this).attr("data-state") === "closed";
+        $(this).attr("data-state", opening ? "open" : "closed");
+        $("#attachMenu").attr("data-state", opening ? "open" : "closed");
+    });
+
+    // 안심콜 버튼 클릭 (헤더, 첨부메뉴 통합)
+    $(document).on("click", ".js-attach-call", function() {
+        var $btn = $(this);
+
+        // 중복 클릭 방지
+        if ($btn.attr('data-loading') === 'true') return;
+
+        var userType = $("input[name='user_type']").val();
+
+        // 첨부메뉴 닫기
+        var closeMenu = function() {
+            $("#btnAttachToggle").attr("data-state", "closed");
+            $("#attachMenu").attr("data-state", "closed");
+        };
+
+        if (userType === "COMP") {
+            // 기업회원 -> 구직자: 050 안심번호로 연결
+            var ruIdx = $("#room_ru_idx").val();
+            if (!ruIdx) {
+                commonAlert("현재 통화 가능한 상태가 아닙니다.", function() {});
+                closeMenu();
+                return;
+            }
+
+            $btn.attr('data-loading', 'true');
+            comAjax("/resume_proc/get_call_number", { ru_idx: ruIdx }, function(ret) {
+                $btn.attr('data-loading', 'false');
+                if (ret.code == "00" && ret.data && ret.data.vn) {
+                    window.location.href = "tel:" + ret.data.vn;
+                } else {
+                    commonAlert(ret.msg || "전화 연결에 실패했습니다.", function() {});
+                }
+            });
+        } else {
+            // 개인회원 -> 기업: 가상번호 미지원, 실번호로 연결 (현행 유지)
+            var phoneNumber = $("#call_target_phone").val() || $("input[name='recruit_phone']").val();
+
+            if (phoneNumber) {
+                // 실제 전화번호로 연결
+                window.location.href = "tel:" + phoneNumber;
+            } else {
+                alert("현재 통화 가능한 상태가 아닙니다.");
+            }
+        }
+
+        closeMenu();
+    });
+
+    // ===== 사진/파일 첨부 기능 =====
+    var CHAT_IMG_MAX_SIZE = 8 * 1024 * 1024;
+    var CHAT_FILE_MAX_SIZE = 40 * 1024 * 1024;
+    var CHAT_FILE_ALLOWED_EXT = ["hwp","xls","doc","xlsx","docx","pdf","jpg","jpeg","gif","png","txt","ppt","pptx","zip"];
+    var CHAT_IMG_ALLOWED_EXT = ["jpg","jpeg","gif","png"];
+
+    $(document).on("click", ".attach-item[data-attach='photo']", function() {
+        $("#chatPhotoInput").val("").trigger("click");
+    });
+    $(document).on("click", ".attach-item[data-attach='file']", function() {
+        $("#chatFileInput").val("").trigger("click");
+    });
+    $(document).on("change", "#chatPhotoInput", function() {
+        handleAttachUploadMultiple(this.files, "img");
+    });
+    $(document).on("change", "#chatFileInput", function() {
+        handleAttachUploadMultiple(this.files, "file");
+    });
+
+    // 여러 첨부파일 업로드 처리
+    function handleAttachUploadMultiple(files, kind) {
+        if (!files || files.length === 0) { return; }
+
+        console.log("[CHAT_ATTACH] " + kind + " 타입으로 " + files.length + "개 파일 선택됨");
+
+        // 이미지 선택 시 콘솔에 표시
+        if (kind === "img") {
+            console.log("[CHAT_ATTACH] 이미지 업로드 시작", files);
+        }
+
+        var fileList = [];
+        for (var i = 0; i < files.length; i++) {
+            fileList.push(files[i]);
+        }
+
+        // 메뉴 닫기
+        $("#btnAttachToggle").attr("data-state", "closed");
+        $("#attachMenu").attr("data-state", "closed");
+
+        // 각 파일을 순차적으로 처리 (첫 파일일 때만 로딩바 표시)
+        uploadFilesSequentially(fileList, kind, 0, true, []);
+    }
+
+    // 파일을 순차적으로 업로드 (모든 파일 완료 후 한 번에 전송)
+    function uploadFilesSequentially(fileList, kind, index, isFirstFile, uploadedUrls) {
+        if (index >= fileList.length) {
+            console.log("[CHAT_ATTACH] 모든 파일 업로드 완료 (총 " + uploadedUrls.length + "개)");
+            // 진행률 UI 숨기기 (완료 표시를 1.5초 동안 유지)
+            setTimeout(function() {
+                $("#uploadProgressContainer").fadeOut(300);
+            }, 1500);
+            // 업로드 성공한 파일이 있으면 한 번에 전송
+            if (uploadedUrls && uploadedUrls.length > 0) {
+                sendAttachMessage(kind, uploadedUrls);
+            }
+            return;
+        }
+
+        var file = fileList[index];
+        var ext = (file.name.split(".").pop() || "").toLowerCase();
+        var maxSize = (kind == "img") ? CHAT_IMG_MAX_SIZE : CHAT_FILE_MAX_SIZE;
+        var allowedExt = (kind == "img") ? CHAT_IMG_ALLOWED_EXT : CHAT_FILE_ALLOWED_EXT;
+
+        console.log("[CHAT_ATTACH] [" + (index + 1) + "/" + fileList.length + "] 파일 처리:", {
+            fileName: file.name,
+            fileSize: (file.size / 1024 / 1024).toFixed(2) + "MB",
+            ext: ext
+        });
+
+        if (allowedExt.indexOf(ext) === -1) {
+            console.log("[CHAT_ATTACH] 확장자 검증 실패:", ext);
+            alert("[" + (index + 1) + "] " + file.name + " - 허용되지 않는 파일 형식입니다.");
+            uploadFilesSequentially(fileList, kind, index + 1, false, uploadedUrls);
+            return;
+        }
+        if (file.size > maxSize) {
+            console.log("[CHAT_ATTACH] 용량 초과:", (file.size / 1024 / 1024).toFixed(2) + "MB");
+            alert("[" + (index + 1) + "] " + file.name + " - 파일 용량은 " + (maxSize / (1024 * 1024)) + "MB 이하만 첨부 가능합니다.");
+            uploadFilesSequentially(fileList, kind, index + 1, false, uploadedUrls);
+            return;
+        }
+        if (typeof rm_info_ready !== 'undefined' && !rm_info_ready) {
+            console.log("[CHAT_ATTACH] 채팅방 미준비");
+            alert("채팅방 정보를 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
+            return;
+        }
+
+        console.log("[CHAT_ATTACH] [" + (index + 1) + "] 검증 통과, 업로드 요청 시작");
+        var formData = new FormData();
+        formData.append("attach_file", file);
+        formData.append("attach_type", kind);
+
+        // 진행률 표시 UI 표시
+        if (isFirstFile) {
+            $("#uploadProgressContainer").show();
+            $("#uploadFileName").text(file.name);
+            $("#uploadPercent").text("0");
+            $("#uploadProgressBar").css("width", "0%");
+        }
+
+        // XMLHttpRequest를 사용하여 진행률 추적
+        var xhr = new XMLHttpRequest();
+
+        // 진행률 이벤트 처리
+        xhr.upload.addEventListener("progress", function(e) {
+            if (e.lengthComputable) {
+                var percentComplete = Math.round((e.loaded / e.total) * 100);
+                console.log("[CHAT_ATTACH] [" + (index + 1) + "] 업로드 진행률:", percentComplete + "%");
+                $("#uploadPercent").text(percentComplete);
+                $("#uploadProgressBar").css("width", percentComplete + "%");
+            }
+        }, false);
+
+        // 완료 이벤트
+        xhr.addEventListener("load", function() {
+            try {
+                var ret = JSON.parse(xhr.responseText);
+                console.log("[CHAT_ATTACH] [" + (index + 1) + "] 업로드 응답:", ret);
+
+                if (ret.code != "00") {
+                    console.log("[CHAT_ATTACH] [" + (index + 1) + "] 업로드 실패:", ret.msg);
+                    alert("[" + (index + 1) + "] " + file.name + " - " + (ret.msg || "업로드에 실패했습니다."));
+                    uploadFilesSequentially(fileList, kind, index + 1, false, uploadedUrls);
+                    return;
+                }
+
+                console.log("[CHAT_ATTACH] [" + (index + 1) + "] 업로드 성공:", {
+                    url: ret.data.url,
+                    file_name: ret.data.file_name
+                });
+
+                // 업로드된 파일 정보를 배열에 추가
+                uploadedUrls.push({
+                    url: ret.data.url,
+                    fileName: ret.data.file_name
+                });
+
+                // 다음 파일 업로드
+                uploadFilesSequentially(fileList, kind, index + 1, false, uploadedUrls);
+            } catch (e) {
+                console.error("[CHAT_ATTACH] [" + (index + 1) + "] JSON 파싱 오류:", e);
+                alert("[" + (index + 1) + "] " + file.name + " - 업로드에 실패했습니다.");
+                uploadFilesSequentially(fileList, kind, index + 1, false, uploadedUrls);
+            }
+        }, false);
+
+        // 에러 이벤트
+        xhr.addEventListener("error", function() {
+            console.error("[CHAT_ATTACH] [" + (index + 1) + "] 업로드 중 오류 발생");
+            alert("[" + (index + 1) + "] " + file.name + " - 업로드 중 오류가 발생했습니다.");
+            uploadFilesSequentially(fileList, kind, index + 1, false, uploadedUrls);
+        }, false);
+
+        // 업로드 취소
+        xhr.addEventListener("abort", function() {
+            console.log("[CHAT_ATTACH] [" + (index + 1) + "] 업로드 취소됨");
+            alert("[" + (index + 1) + "] " + file.name + " - 업로드가 취소되었습니다.");
+            uploadFilesSequentially(fileList, kind, index + 1, false, uploadedUrls);
+        }, false);
+
+        // 요청 전송
+        xhr.open("POST", "/chat_proc/upload_chat_file", true);
+        xhr.send(formData);
+    }
+
+    // 첨부 메시지 전송 (배열 형식으로 여러 파일 지원)
+    function sendAttachMessage(kind, urlArray) {
+        console.log("[CHAT_ATTACH] sendAttachMessage 시작:", { kind: kind, count: urlArray.length });
+
+        var chatotherid = $('#otherid').val();
+
+        // URL 배열과 파일명 배열을 JSON 문자열로 직렬화
+        var imgUrls = [];
+        var fileUrls = [];
+        var fileNames = [];
+
+        if (kind == "img") {
+            imgUrls = urlArray.map(function(item) { return item.url; });
+        } else if (kind == "file") {
+            fileUrls = urlArray.map(function(item) { return item.url; });
+            fileNames = urlArray.map(function(item) { return item.fileName; });
+        }
+
+        var message = {
+            rm_idx: Number(rm_idx),
+            user_id: g_user_id,
+            mg_type: kind,
+            mg_text: (kind == "file") ? JSON.stringify(fileNames) : "",
+            mg_req_dt: "",
+            mg_img: (kind == "img") ? JSON.stringify(imgUrls) : "",
+            mg_file: (kind == "file") ? JSON.stringify(fileUrls) : "",
+            mg_imoti: "",
+            mg_dt: getCurrentDate(),
+            mg_reads: new Array(),
+        };
+
+        for (var icnt = 0; icnt < rm_info.rm_users.length; icnt++) {
+            if (g_user_id == rm_info.rm_users[icnt].user_id) {
+                message.mg_reads.push({ read_yn: "Y", user_id: rm_info.rm_users[icnt].user_id });
+            } else {
+                message.mg_reads.push({ read_yn: "N", user_id: rm_info.rm_users[icnt].user_id });
+            }
+        }
+
+        console.log("[CHAT_ATTACH] 소켓 emit 호출:", { mg_type: kind, imgCount: imgUrls.length, fileCount: fileUrls.length });
+        socket.emit("message_insert", message, rm_info.rm_users);
+    }
+
+    // ===== 채팅방 안 제안하기(COMP)/지원하기(MEM) 기능 =====
+    $(document).on("click", ".attach-item[data-attach='propose']", function() {
+        if (typeof rm_info_ready !== 'undefined' && !rm_info_ready) {
+            alert("채팅방 정보를 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
+            return;
+        }
+
+        // 첨부 메뉴 닫기
+        $("#btnAttachToggle").attr("data-state", "closed");
+        $("#attachMenu").attr("data-state", "closed");
+
+        // 라디오 선택 초기화 후 바텀시트 열기
+        $("[name='chk_propose[]']").prop("checked", false);
+        var $panel = document.getElementById("proposeSelectPanel");
+        if ($panel && typeof openPanel === "function") {
+            openPanel($panel);
+        }
+    });
+
+    $(document).on("click", "#btnProposeSend", function() {
+        var $checked = $("[name='chk_propose[]']:checked");
+        if ($checked.length === 0) {
+            alert("항목을 선택해주세요.");
+            return;
+        }
+
+        var mqType = $("#proposeMqType").val(); // RESUME: 제안하기(COMP) / RECRUIT: 지원하기(MEM)
+        // value 대신 data-propose-id 속성으로 값을 안전하게 추출 (name 배열 형식 jQuery 호환성 문제 회피)
+        var selectedIdx = $checked.data("propose-id") || $checked.val();
+        var selectedName = $checked.data("name") || "";
+
+        var params = {
+            rm_idx: rm_idx,
+            mq_type: mqType,
+            rc_idx: (mqType == "RESUME") ? selectedIdx : $("#room_rc_idx").val(),
+            ru_idx: (mqType == "RESUME") ? $("#room_ru_idx").val() : selectedIdx
+        };
+
+        comAjax("/chat_proc/propose_from_room", params, function(ret) {
+            var $panel = document.getElementById("proposeSelectPanel");
+            if ($panel && typeof closePanel === "function") {
+                closePanel($panel);
+            }
+
+            if (ret.code == "00") {
+                var msgText = (mqType == "RESUME")
+                    ? ("\"" + selectedName + "\" 공고를 제안했습니다.")
+                    : ("\"" + selectedName + "\" 이력서로 지원했습니다.");
+                sendProposeSystemMessage(msgText);
+            } else {
+                // 이미 지원/제안한 이력이 있는 경우(code=90) 등: 안내만 표시, 채팅 메시지 전송 없음
+                alert(ret.msg || "처리에 실패했습니다.");
+            }
+        });
+    });
+
+    // 제안/지원 완료 안내를 채팅창에 시스템 메시지로 전송
+    function sendProposeSystemMessage(msgText) {
+        var message = {
+            rm_idx: Number(rm_idx),
+            user_id: g_user_id,
+            mg_type: "propose",
+            mg_text: msgText,
+            mg_req_dt: "",
+            mg_img: "",
+            mg_file: "",
+            mg_imoti: "",
+            mg_dt: getCurrentDate(),
+            mg_reads: new Array(),
+        };
+
+        for (var icnt = 0; icnt < rm_info.rm_users.length; icnt++) {
+            if (g_user_id == rm_info.rm_users[icnt].user_id) {
+                message.mg_reads.push({ read_yn: "Y", user_id: rm_info.rm_users[icnt].user_id });
+            } else {
+                message.mg_reads.push({ read_yn: "N", user_id: rm_info.rm_users[icnt].user_id });
+            }
+        }
+
+        socket.emit("message_insert", message, rm_info.rm_users);
+    }
+
+    // 제안/지원 선택 바텀시트: 항목 클릭 시 해당 항목의 radio 버튼 선택
+    $(document).on("click", "#proposeSelectPanel .selectable-item", function(e) {
+        if ($(e.target).is("label") || $(e.target).is("input") || $(e.target).closest("label").length > 0) {
+            return;
+        }
+        var $radio = $(this).find("input[type='radio'][name='chk_propose[]']");
+        if ($radio.length > 0) {
+            $radio.prop("checked", true);
+        }
+    });
+
+    // 이미지 라이트박스 (묶음 사진 썸네일 네비게이션 지원)
+    var lightboxImages = [];
+    var lightboxIndex = 0;
+
+    function openImageLightbox(images, index) {
+        lightboxImages = images;
+        lightboxIndex = index;
+        renderLightboxState();
+        $("#chatImgLightbox").css("display", "flex");
+        // 핀치 줌 초기화
+        initChatLightboxPinch();
+    }
+
+    // 라이트박스 이미지 핀치 줌 기능 (job_post.php 패턴 기반)
+    function initChatLightboxPinch() {
+        var imgEl = document.getElementById('chatImgLightboxImg');
+        if (!imgEl || imgEl.dataset.pinchInit) return;
+        imgEl.dataset.pinchInit = '1';
+
+        var scale = 1;
+        var lastScale = 1;
+        var startDist = 0;
+        var originX = 0, originY = 0;
+        var translateX = 0, translateY = 0;
+        var isPinching = false;
+        var isPanning = false;
+        var wasPinching = false;
+        var panStartX = 0, panStartY = 0;
+
+        var MIN_SCALE = 1;
+        var MAX_SCALE = 3;
+
+        function getDistance(t1, t2) {
+            var dx = t2.clientX - t1.clientX;
+            var dy = t2.clientY - t1.clientY;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        function applyTransform() {
+            var cw = imgEl.offsetWidth;
+            var ch = imgEl.offsetHeight;
+            var minTx = -(cw * (scale - 1));
+            var maxTx = 0;
+            var minTy = -(ch * (scale - 1));
+            var maxTy = 0;
+            translateX = Math.max(minTx, Math.min(maxTx, translateX));
+            translateY = Math.max(minTy, Math.min(maxTy, translateY));
+
+            imgEl.style.transform = 'translate(' + translateX + 'px, ' + translateY + 'px) scale(' + scale + ')';
+        }
+
+        imgEl.addEventListener('touchstart', function(e) {
+            if (e.touches.length === 2) {
+                isPinching = true;
+                isPanning = false;
+                wasPinching = false;
+                startDist = getDistance(e.touches[0], e.touches[1]);
+                lastScale = scale;
+
+                var rect = imgEl.getBoundingClientRect();
+                originX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+                originY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+
+                imgEl.classList.add('pinching');
+                e.preventDefault();
+            } else if (e.touches.length === 1 && scale > 1) {
+                isPanning = true;
+                isPinching = false;
+                panStartX = e.touches[0].clientX - translateX;
+                panStartY = e.touches[0].clientY - translateY;
+            }
+        }, { passive: false });
+
+        imgEl.addEventListener('touchmove', function(e) {
+            if (isPinching && e.touches.length === 2) {
+                var dist = getDistance(e.touches[0], e.touches[1]);
+                var newScale = lastScale * (dist / startDist);
+                newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, newScale));
+
+                var scaleChange = newScale / scale;
+                translateX = originX - scaleChange * (originX - translateX);
+                translateY = originY - scaleChange * (originY - translateY);
+
+                scale = newScale;
+                applyTransform();
+                e.preventDefault();
+            } else if (isPanning && e.touches.length === 1 && scale > 1) {
+                translateX = e.touches[0].clientX - panStartX;
+                translateY = e.touches[0].clientY - panStartY;
+                applyTransform();
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        imgEl.addEventListener('touchend', function(e) {
+            if (e.touches.length < 2) {
+                if (isPinching) wasPinching = true;
+                isPinching = false;
+                imgEl.classList.remove('pinching');
+            }
+            if (e.touches.length === 0) {
+                isPanning = false;
+                if (scale <= MIN_SCALE) {
+                    scale = 1;
+                    translateX = 0;
+                    translateY = 0;
+                    applyTransform();
+                }
+            }
+        }, { passive: true });
+    }
+
+    function resetChatLightboxPinch() {
+        var imgEl = document.getElementById('chatImgLightboxImg');
+        if (!imgEl) return;
+        imgEl.style.transform = 'translate(0px, 0px) scale(1)';
+        imgEl.dataset.pinchInit = '';
+    }
+
+    function renderLightboxState() {
+        var url = lightboxImages[lightboxIndex];
+        $("#chatImgLightboxImg").attr("src", url);
+        $("#chatImgLightboxCounter").text(lightboxImages.length + "장 중 " + (lightboxIndex + 1) + "번");
+
+        var thumbHtml = "";
+        for (var i = 0; i < lightboxImages.length; i++) {
+            var activeCls = (i === lightboxIndex) ? " active" : "";
+            thumbHtml += "<img src='" + lightboxImages[i] + "' class='chat-lightbox-thumb" + activeCls + "' data-index='" + i + "' alt=''>";
+        }
+        $("#chatImgLightboxThumbs").html(thumbHtml).toggle(lightboxImages.length > 1);
+    }
+
+    $(document).on("click", ".chat-img", function() {
+        var $wrap = $(this).closest(".chat-img-wrap");
+        var images = [];
+        try {
+            images = JSON.parse($wrap.attr("data-images") || "[]");
+        } catch(e) {
+            images = [$(this).data("full")];
+        }
+        var index = Number($(this).data("index")) || 0;
+        openImageLightbox(images, index);
+    });
+
+    $(document).on("click", ".chat-lightbox-thumb", function(e) {
+        e.stopPropagation();
+        lightboxIndex = Number($(this).data("index"));
+        renderLightboxState();
+    });
+
+    $(document).on("click", "#chatImgLightbox", function() {
+        $(this).hide();
+        $("#chatImgLightboxImg").attr("src", "");
+        lightboxImages = [];
+        lightboxIndex = 0;
+        // 핀치 줌 상태 리셋
+        resetChatLightboxPinch();
+    });
+
+    $(document).on("click", "#chatImgLightboxDownloadBtn", function(e) {
+        e.stopPropagation();
+        openPanel(document.getElementById("chatImgSaveSheet"));
+    });
+
+    $(document).on("click", "#btnSaveThisImg", function() {
+        var $btn = $(this);
+
+        // 이미 다운로드 진행 중이면 무시
+        if ($btn.attr('data-downloading') === 'true') {
+            console.log("[SAVE_THIS_IMG] 다운로드 진행 중, 무시됨");
+            return;
+        }
+
+        $btn.attr('data-downloading', 'true');
+        var url = lightboxImages[lightboxIndex];
+        console.log("[SAVE_THIS_IMG] 사진 다운로드 시작:", { url: url });
+        triggerNativeDownload(url, url.split("/").pop());
+        closePanel(document.getElementById("chatImgSaveSheet"));
+
+        // 2.5초 후 재클릭 가능하도록 해제
+        setTimeout(function() {
+            $btn.attr('data-downloading', 'false');
+        }, 2500);
+    });
+
+    $(document).on("click", "#btnSaveAllImg", function() {
+        var $btn = $(this);
+
+        // 이미 다운로드 진행 중이면 무시
+        if ($btn.attr('data-downloading') === 'true') {
+            console.log("[SAVE_ALL_IMG] 다운로드 진행 중, 무시됨");
+            return;
+        }
+
+        $btn.attr('data-downloading', 'true');
+        console.log("[SAVE_ALL_IMG] 모든 사진 다운로드 시작:", { count: lightboxImages.length });
+
+        for (var i = 0; i < lightboxImages.length; i++) {
+            triggerNativeDownload(lightboxImages[i], lightboxImages[i].split("/").pop());
+        }
+        closePanel(document.getElementById("chatImgSaveSheet"));
+
+        // 2.5초 후 재클릭 가능하도록 해제
+        setTimeout(function() {
+            $btn.attr('data-downloading', 'false');
+        }, 2500);
+    });
+
+    // 파일 다운로드 (중복 클릭 방지)
+    $(document).on("click", ".chat-file", function() {
+        var $this = $(this);
+
+        // 이미 다운로드 진행 중이면 무시
+        if ($this.attr('data-downloading') === 'true') {
+            console.log("[CHAT_FILE_CLICK] 다운로드 진행 중, 무시됨");
+            return;
+        }
+
+        $this.attr('data-downloading', 'true');
+        var url = $this.data("url");
+        var fileName = $this.data("filename");
+        console.log("[CHAT_FILE_CLICK] 파일 탭됨:", { url: url, fileName: fileName });
+        triggerNativeDownload(url, fileName);
+
+        // 2.5초 후 재클릭 가능하도록 해제
+        setTimeout(function() {
+            $this.attr('data-downloading', 'false');
+        }, 2500);
+    });
+
+    // 파일 열기 (열기 버튼 클릭)
+    $(document).on("click", ".chat-file-open-btn", function(e) {
+        e.stopPropagation();
+        var url = $(this).data("url");
+        var fileName = $(this).data("filename");
+        console.log("[CHAT_FILE_OPEN_CLICK] 파일 열기 탭됨:", { url: url, fileName: fileName });
+        triggerNativeOpen(url, fileName);
+    });
+
+    // 바텀시트 Swipe 기능 초기화 (main.js에서 정의된 전역 함수 사용)
+    window.addEventListener('DOMContentLoaded', function() {
+        if (typeof initPanelSwipe === 'function') {
+            initPanelSwipe('chatImgSaveSheet');
+        }
+    });
+
 </script>
 <!-- ===== 앱(WebView) 전용 스크립트 : 안드로이드 WebView에서만 실행 ===== -->
 <?php if ($this->common->getSession("os_type") == "android") : ?>
@@ -2197,7 +3183,8 @@
 
             //채팅창 클리어
             $("#chatTxt").val(""); //.focus();
-            
+            document.getElementById('chatTxt').style.height = '3rem'; // textarea 높이 초기화
+
             // 서버 응답 후 버튼 활성화는 message_insert_return 핸들러에서 처리
         }
         /**
@@ -2828,6 +3815,7 @@
             //채팅방 실시간 쏘기
             socket.emit("message_insert", message, rm_info.rm_users);
             $("#chatTxt").val(""); //.focus();
+            document.getElementById('chatTxt').style.height = '3rem'; // textarea 높이 초기화
             
             // 서버 응답 후 버튼 활성화는 message_insert_return 핸들러에서 처리
 
@@ -3123,6 +4111,7 @@
                 $(".btn-call").attr("data-show-call", "true");
             }
         };
+
     </script>
 <?php endif; ?>
 
@@ -3166,4 +4155,296 @@
         overflow: hidden;
         clip: rect(0, 0, 0, 0);
     }
+
+    .btn-attach-toggle {
+        flex: 0 0 3rem;
+        
+        height: 3rem;
+        padding: 0;
+        border: none;
+        background: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+
+    .btn-attach-toggle svg {
+        width: 100%;
+        height: 100%;
+    }
+
+    .btn-attach-toggle .icon-close {
+        display: none;
+    }
+
+    .btn-attach-toggle[data-state="open"] .icon-add {
+        display: none;
+    }
+
+    .btn-attach-toggle[data-state="open"] .icon-close {
+        display: inline;
+    }
+
+    .attach-menu {
+        display: none;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.5rem;
+        padding: 1rem 0.875rem;
+        background: #fff;
+        position: sticky;
+        bottom: 5.75rem;
+        z-index: 9;
+        border-top: 1px solid #eee;
+            width: 288px;
+        margin-bottom: 10px;
+        margin-left: 26px;
+        border-radius: 13px;
+    }
+
+    .attach-menu[data-state="open"] {
+        display: grid;
+    }
+
+    .attach-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.375rem;
+        background: none;
+        border: none;
+        padding: 0;
+        font-size: 0.75rem;
+        color: #333;
+        cursor: pointer;
+    }
+
+    .attach-item svg {
+        width: 2.875rem;
+        height: 2.875rem;
+    }
+
+    .chat-bubble-img .bubble-content.chat-img-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0.25rem;
+        background: transparent;
+    }
+    .chat-img {
+        max-width: 200px;
+        max-height: 260px;
+        border-radius: 10px;
+        display: block;
+        cursor: pointer;
+        object-fit: cover;
+    }
+
+    .chat-bubble-file .bubble-content.chat-files {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .chat-bubble-file .chat-file {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        max-width: 14rem;
+        cursor: pointer;
+    }
+    .chat-file-icon {
+        flex-shrink: 0;
+        width: 1.75rem;
+        height: 1.75rem;
+        background: rgba(255,255,255,0.25);
+        border-radius: 4px;
+    }
+    .chat-bubble-file.diff .chat-file-icon {
+        background: #eee;
+    }
+    .chat-file-name {
+        font-size: 0.8125rem;
+        word-break: break-all;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1;
+    }
+
+    .chat-file-open-btn {
+        flex-shrink: 0;
+        padding: 0.35rem 0.6rem;
+        font-size: 0.75rem;
+        border: 1px solid rgba(255,255,255,0.4);
+        border-radius: 3px;
+        background: rgba(255,255,255,0.1);
+        color: rgba(255,255,255,0.9);
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .chat-file-open-btn:active {
+        background: rgba(255,255,255,0.2);
+        border-color: rgba(255,255,255,0.6);
+    }
+    .chat-bubble-file.diff .chat-file-open-btn {
+        border-color: #ccc;
+        background: #f5f5f5;
+        color: #333;
+    }
+    .chat-bubble-file.diff .chat-file-open-btn:active {
+        background: #eee;
+        border-color: #999;
+    }
+
+    /* 사진 저장 방식 선택 바텀시트 스타일 */
+    #chatImgSaveSheet .bottom-sheet-header,
+    #chatImgSaveSheet .bottom-sheet-body {
+        display: none;
+    }
+    #chatImgSaveSheet .bottom-sheet-actions--split {
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+   #chatImgSaveSheet #btnSaveAllImg {
+    background-color: #57CCAF;
+}
+    #chatImgSaveSheet .btn-bottom-sheet{
+        width: 100%;
+        font-size: 23px;
+    padding: 25px;
+    }
+    #chatImgSaveSheet .btn-bottom-sheet-secondary {
+        background-color: #1B9D7D;
+        color: #fff;
+        border: none;
+
+    }
+    #chatImgSaveSheet .btn-bottom-sheet-secondary:active,
+    #chatImgSaveSheet .btn-bottom-sheet-secondary:hover {
+        background-color: #158a6f;
+    }
+
+    .chat-lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: rgba(0,0,0,0.85);
+        flex-direction: column;
+        gap: 0.75rem;
+        display: flex;
+    }
+    .chat-lightbox-main {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1;
+        min-height: 0;
+    }
+    .chat-lightbox-main img {
+        max-width: 92vw;
+        max-height: 70vh;
+        object-fit: contain;
+        transform-origin: center center;
+        transition: none;
+        will-change: transform;
+        cursor: zoom-in;
+    }
+    .chat-lightbox-main img.pinching {
+        cursor: grabbing;
+    }
+    .chat-lightbox-thumbs {
+        display: flex;
+        gap: 0.5rem;
+        overflow-x: auto;
+        padding: 0 1rem;
+        max-width: 100vw;
+        justify-content: center;
+    }
+    .chat-lightbox-thumb {
+        width: 3rem;
+        height: 3rem;
+        border-radius: 8px;
+        object-fit: cover;
+        flex-shrink: 0;
+        opacity: 0.5;
+        cursor: pointer;
+        border: 2px solid transparent;
+    }
+    .chat-lightbox-thumb.active {
+        opacity: 1;
+        border-color: #1a9e7c;
+    }
+    .chat-lightbox-counter {
+        color: #fff;
+        font-size: 0.8125rem;
+        text-align: center;
+        margin: 0;
+    }
+    .chat-lightbox-download-arrow {
+        width: 2.75rem;
+        height: 2.75rem;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.2);
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        cursor: pointer;
+    }
+
+    .btn-leave-list {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        color: #fff;
+        font-size: 1.1rem;
+        cursor: pointer;
+        border: none;
+        background: none;
+        padding: 0;
+        text-decoration: none;
+    }
+
+    .chat-view-header {
+     
+        border-bottom: none;
+    }
+    .chat-view-header .result-list-card{
+          padding: 0;
+    
+    }
+    .chat-view-header .result-list-card .list-item {
+        height:  100%;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        border-radius: 4px;
+        transition: box-shadow 0.3s ease;
+    }
+
+    .chat-view-header .result-list-card .list-item:hover {
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    }
+    .chat-view-header .result-list-card .list-item .content-li {
+         height: auto;
+         border-radius: unset;
+         background: #ccc;
+    }
+    .chat-view-header .result-list-card .content-info .content-body{
+        padding: 0;
+        min-height: unset;
+        height: unset;
+    }
+    .result-list-card .content-info .desc{
+        height: 105%;
+    padding-right:0;
+    width: 100%;
+    }
+      .result-list-card .content-info .desc .ellipsis,
+   .result-list-card .data-label{
+    padding-left: 15px;
+  }
+
 </style>

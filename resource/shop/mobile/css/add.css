@@ -49,7 +49,7 @@ body {
 .top-bar .btn-replace {
     position: absolute;
     top: 0;
-    left: 0;
+    left: -13px;
     height: 100%;
     width: 5rem;
     /* 클릭 영역 확장을 위한 충분한 너비 */
@@ -349,4 +349,36 @@ body {
     pointer-events: none;
     opacity: 0.5;
     cursor: not-allowed;
+}
+
+/* 토글 버튼 아이콘 회전 애니메이션 */
+@keyframes toggle-rotate-down {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(180deg);
+    }
+}
+
+@keyframes toggle-rotate-up {
+    from {
+        transform: rotate(180deg);
+    }
+    to {
+        transform: rotate(0deg);
+    }
+}
+
+.toggle-expand i[data-toggle-icon] {
+    display: inline-block;
+    transition: transform 0.3s ease-in-out;
+}
+
+.toggle-expand i[data-toggle-icon][data-state="expanded"] {
+    transform: rotate(180deg);
+}
+
+.toggle-expand i[data-toggle-icon][data-state="collapsed"] {
+    transform: rotate(0deg);
 }

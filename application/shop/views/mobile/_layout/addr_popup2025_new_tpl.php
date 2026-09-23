@@ -492,8 +492,7 @@ if (!isset($addrPopupId)) {
                   <li data-step="1" data-addr="경상남도" class="selectable"><span class="text">경남</span></li>
                   <li data-step="1" data-addr="경상북도" class="selectable"><span class="text">경북</span></li>
                   <li data-step="1" data-addr="대구광역시" class="selectable"><span class="text">대구</span></li>
-                  <li data-step="1" data-addr="광주광역시" class="selectable"><span class="text">광주</span></li>
-                  <li data-step="1" data-addr="전라남도" class="selectable"><span class="text">전남</span></li>
+                  <li data-step="1" data-addr="전남광주통합특별시" class="selectable"><span class="text">전남광주통합특별시</span></li>
                   <li data-step="1" data-addr="전북특별자치도" class="selectable"><span class="text">전북</span></li>
                   <li data-step="1" data-addr="제주특별자치도" class="selectable"><span class="text">제주</span></li>
                 </ul>
@@ -574,14 +573,13 @@ if (!isset($addrPopupId)) {
             }
           }
 
-          // 팝업이 열릴 때 선택 상태를 초기화하는 함수
+          // 팝업이 열릴 때 UI를 초기화하는 함수
           function resetAddrPopupOnOpen() {
             $panel.find('.addr-popup-dept2 ul, .addr-popup-dept3 ul').empty();
             $txtInput.val('');
             $panel.find('li.addr-popup-on').removeClass('addr-popup-on');
             $panel.find('.addr-popup-div2 .addr-popup-selbtn').remove();
             updateSelectedCount();
-            window.selectedRegions = [];
             updateSearchView();
             resetAllRegionFlag();
           }
@@ -1040,16 +1038,10 @@ if (!isset($addrPopupId)) {
                     searchArea: searchArea,
                     searchAreaStr: searchAreaStr
                   };
-                  BrowserLogger.info('onChangeAreaApply 호출됨', {
-                    pageType: window.__addrPopupPageType,
-                    data: callbackData
-                  });
+              
                   window.onChangeAreaApply(callbackData);
                 } catch (e) {
-                  BrowserLogger.error('onChangeAreaApply 실행 오류', {
-                    pageType: window.__addrPopupPageType,
-                    error: e.message
-                  });
+                 
                 }
               }
 
@@ -1163,7 +1155,6 @@ if (!isset($addrPopupId)) {
               "부산광역시": "부산",
               "대구광역시": "대구",
               "인천광역시": "인천",
-              "광주광역시": "광주",
               "대전광역시": "대전",
               "울산광역시": "울산",
               "세종특별자치시": "세종",
@@ -1172,7 +1163,8 @@ if (!isset($addrPopupId)) {
               "충청북도": "충북",
               "충청남도": "충남",
               "전북특별자치도": "전북",
-              "전라남도": "전남",
+              "전라남도": "전남광주통합특별시",
+              "전남광주통합특별시": "전남광주통합특별시",
               "경상북도": "경북",
               "경상남도": "경남",
               "제주특별자치도": "제주"
@@ -1189,7 +1181,6 @@ if (!isset($addrPopupId)) {
               "부산광역시 ": "",
               "대구광역시 ": "",
               "인천광역시 ": "",
-              "광주광역시 ": "",
               "대전광역시 ": "",
               "울산광역시 ": "",
               "세종특별자치시 ": "",
@@ -1199,6 +1190,7 @@ if (!isset($addrPopupId)) {
               "충청남도 ": "",
               "전북특별자치도 ": "",
               "전라남도 ": "",
+              "전남광주통합특별시 ": "",
               "경상북도 ": "",
               "경상남도 ": "",
               "제주특별자치도 ": ""

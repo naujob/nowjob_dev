@@ -496,7 +496,7 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
   }
 
 </style>
-<!-- Google AdSense 인피드 광고 스크립트 -->
+<!-- Google AdSense 인피드 광고 스크립트 (비활성화) -->
 <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3622369584322145"
   crossorigin="anonymous"></script> -->
 <div class="page-recruit">
@@ -1096,6 +1096,7 @@ $tpl_show_chat_mark = true; ?>
       // }, 0); // 비동기 로드 (즉시)
     }
   }
+
 
 
   function getPriceType(price_type) {
@@ -1718,11 +1719,34 @@ $tpl_show_chat_mark = true; ?>
 
       // 로드된 HTML 내 script 태그 실행
       var scripts = popup.querySelectorAll('script');
+      var pendingScripts = 0;
+      var sharePanelScriptLoaded = false;
+
       scripts.forEach(function(script) {
         if (script.src) {
+          pendingScripts++;
           var newScript = document.createElement('script');
           newScript.src = script.src;
           newScript.async = script.async;
+
+          // share-panel.js 로드 완료 후 initializeSharePanel() 호출
+          if (script.src.indexOf('share-panel.js') !== -1) {
+            newScript.onload = function() {
+              sharePanelScriptLoaded = true;
+              if (typeof initializeSharePanel === 'function') {
+                initializeSharePanel();
+              }
+            };
+            newScript.onerror = function() {
+              console.error('[openHrPostPopup] share-panel.js 로드 실패');
+              sharePanelScriptLoaded = true;
+            };
+          }
+
+          newScript.onloadend = function() {
+            pendingScripts--;
+          };
+
           popup.appendChild(newScript);
         } else {
           var newScript = document.createElement('script');
@@ -1751,12 +1775,6 @@ $tpl_show_chat_mark = true; ?>
           }
         }
       );
-
-      // 팝업 로드 후 공유 패널 초기화
-      var shareButton = document.querySelector('#hrPostPopup .btn-share');
-      if (shareButton && typeof initializeSharePanel === 'function') {
-        initializeSharePanel();
-      }
 
       // 팝업 로드 후 이미지 lazy load 초기화
       if (typeof initLazyLoad === 'function') {

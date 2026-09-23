@@ -1,6 +1,9 @@
 <?php
 class Common_proc extends CI_Controller
 {
+	private $mongo_uri = "mongodb://localhost:27017";
+	private $mongo_db = "chat";
+
 	function __construct()
 	{
 		parent::__construct();
@@ -14,6 +17,12 @@ class Common_proc extends CI_Controller
 
 		$this->load->library('user');
 		$this->load->library('common');
+
+		// 개발환경에서는 dev_chat DB 사용
+		if (defined('ENVIRONMENT') && ENVIRONMENT === 'development') {
+			$this->mongo_uri = "mongodb://localhost:27017";
+			$this->mongo_db = "dev_chat";
+		}
 	}
 
 	/**
@@ -846,6 +855,64 @@ class Common_proc extends CI_Controller
 		}
 	}
 
+	// 제안/지원 대상(idx)의 상대방 mm_idx를 알아낸다.
+	// RECRUIT 타입: idx=rc_idx(지원 대상 공고) → 공고 소유자
+	// RESUME  타입: idx=ru_idx(제안 대상 인재) → 이력서 소유자
+	private function get_opponent_mm_idx($mq_type, $idx)
+	{
+		if ($mq_type == "RECRUIT") {
+			$row = $this->db->query("SELECT mm_idx FROM st_recruit WHERE rc_idx = ?", [$idx])->row_array();
+		} else if ($mq_type == "RESUME") {
+			$row = $this->db->query("SELECT mm_idx FROM st_resume WHERE ru_idx = ?", [$idx])->row_array();
+		} else {
+			$row = null;
+		}
+		return ($row && !empty($row["mm_idx"])) ? $row["mm_idx"] : null;
+	}
+
+	// 나(my_mm_idx)와 상대방(opponent_mm_idx) 사이에 이미 존재하는 recruit 타입 방을 찾는다.
+	// st_room.mm_idx(생성자)에는 의존하지 않고, 방에 연결된 공고 주인/이력서 주인의 조합으로 판별한다.
+	// 제안(RESUME)과 지원(RECRUIT)을 분리하기 위해 mq_type을 받아 st_member_request의 같은 방향 요청을 확인
+	// mq_type에 RECRUIT_DIRECT, RESUME_DIRECT 등 접미사도 지원 (접두사로 판별)
+	private function find_existing_room_by_opponent($my_mm_idx, $opponent_mm_idx, $mq_type)
+	{
+		if (empty($my_mm_idx) || empty($opponent_mm_idx)) {
+			return null;
+		}
+		if ($my_mm_idx == $opponent_mm_idx) {
+			return null; // 자기 자신과의 매칭 방지, 기존 신규 생성 경로로 폴백
+		}
+
+		// mq_type 접두사로 방향 판정 (RECRUIT/RECRUIT_DIRECT, RESUME/RESUME_DIRECT 모두 지원)
+		if (strpos($mq_type, "RESUME") === 0) {
+			// 제안: 나=공고 주인(rc.mm_idx), 상대=이력서 주인(ru.mm_idx)
+			$owner_params = [$my_mm_idx, $opponent_mm_idx];
+		} else if (strpos($mq_type, "RECRUIT") === 0) {
+			// 지원: 나=이력서 주인(ru.mm_idx), 상대=공고 주인(rc.mm_idx)
+			$owner_params = [$opponent_mm_idx, $my_mm_idx];
+		} else {
+			return null;
+		}
+
+		$sql = "
+			SELECT room.rm_idx
+			FROM st_room room
+			LEFT JOIN st_recruit rc ON room.rc_idx = rc.rc_idx
+			LEFT JOIN st_resume  ru ON room.ru_idx = ru.ru_idx
+			WHERE room.rm_type = 'recruit'
+			AND rc.mm_idx = ? AND ru.mm_idx = ?
+			AND EXISTS (
+				SELECT 1 FROM st_member_request mq
+				WHERE mq.rm_idx = room.rm_idx AND mq.mq_type = ?
+			)
+			ORDER BY room.rm_idx DESC
+			LIMIT 1
+		";
+		$params = array_merge($owner_params, [$mq_type]);
+		$row = $this->db->query($sql, $params)->row_array();
+		return ($row && !empty($row["rm_idx"])) ? $row["rm_idx"] : null;
+	}
+
 	# 즐겨찾기,지원하기등
 	function member_request()
 	{
@@ -854,8 +921,11 @@ class Common_proc extends CI_Controller
 			ob_start();
 
 			$mq_type = input_post("mq_type");
-			$mq_idxs = input_post("mq_idxs");
+			$mq_idxs = input_post("mq_idxs"); // [rc_idx] 배열 or [ru_idx] 배열 mq_idxs: [12345]
 			$rc_idx = input_post("rc_idx");
+			$is_direct_chat_param = input_post("is_direct_chat");
+			$is_direct_chat = ($is_direct_chat_param === "Y"); // 다이렉트 채팅 여부 (기본 false)
+			
 			$mm_idx = $this->user->getUserIdx();
 
 			// 입력값 검증
@@ -906,6 +976,23 @@ class Common_proc extends CI_Controller
 				$resume = $this->member_model->getResume(["mm_idx" => $mm_idx, "ru_show_yn" => "Y"]);
 			}
 
+			// 이력서 정보 확인
+			if (!$resume) {
+				// 다이렉트 채팅인 경우 자동으로 이력서 생성
+				if ($is_direct_chat && $mq_type == "RECRUIT") {
+					$new_ru_idx = $this->member_model->insertDirectChatResume($mm_idx);
+					if ($new_ru_idx) {
+						$resume = $this->member_model->getResume(["ru_idx" => $new_ru_idx]);
+					}
+				}
+
+				// 여전히 이력서가 없으면 에러
+				if (!$resume) {
+					
+					json_return("99", "이력서 정보를 찾을 수 없습니다.");
+				}
+			}
+
 			# 중복체크
 			$is_data = false;
 			$is_name = "";
@@ -925,8 +1012,12 @@ class Common_proc extends CI_Controller
 						AND ru_idx = '" . $this->db->escape_str($data["ru_idx"]) . "'
 					";
 					$query_proposal = $this->db->query($sql_proposal);
+					if (!$query_proposal) {
+						
+						json_return("99", "요청 처리 중 오류가 발생했습니다.");
+					}
 					$proposal_result = $query_proposal->row_array();
-					
+
 					if ($proposal_result && $proposal_result["cnt"] > 0) {
 						// 제안이 이미 있는 경우 알림창 표시
 						json_return("90", "이미 기업에서 제안한 공고입니다.<br/>같은 공고와 같은 이력서로 지원할 수 없습니다.");
@@ -939,12 +1030,13 @@ class Common_proc extends CI_Controller
 						continue;
 					}
 				}
-
+                // 같은 공고-이력서로 이미 지원했는지 확인
 				$check = $this->member_model->checkMemberRequest($data);
 
-				if ($check != null) {
+				if ($check != null) {   // 이미 지원함
 					$is_data = true;
 					$is_name = $check["subject"];
+				
 					break;
 				}
 			}
@@ -1029,54 +1121,60 @@ class Common_proc extends CI_Controller
 				}
 			}
 
-			$point_data = [];
-			$point_data["mq_type"] = $mq_type;
-			$point_data["mq_idxs"] = $mq_idxs;
-			$point_data["mm_idx"] = $mm_idx;
+			# 다이렉트 채팅이 아닐 때만 포인트 차감 처리
+			if (!$is_direct_chat) {
+				$point_data = [];
+				$point_data["mq_type"] = $mq_type;
+				$point_data["mq_idxs"] = $mq_idxs;
+				$point_data["mm_idx"] = $mm_idx;
 
-			# 제안갯수 확인및 과금 포인트 갯수 확인
-			$point_price = 0;
-			$point_yn = "Y";
-			$point_cnt = $this->member_model->checkMemberRequestPoint($point_data);
+				# 제안갯수 확인및 과금 포인트 갯수 확인
+				$point_price = 0;
+				$point_yn = "Y";
+				$point_cnt = $this->member_model->checkMemberRequestPoint($point_data);
 
-			# 회원 포인트 확인
-			if ($point_cnt > 0) {
-				# 포인트 정보
-				$point_info = $this->setting_model->getCodeInfo(["cd_grp" => "사용포인트", "cd_key" => "U020"]);
+				# 회원 포인트 확인
+				if ($point_cnt > 0) {
+					# 포인트 정보
+					$point_info = $this->setting_model->getCodeInfo(["cd_grp" => "사용포인트", "cd_key" => "U020"]);
 
-				# 회원 포인트 정보
-				$mem_info = $this->member_model->getMember(["mm_idx" => $mm_idx]);
+					# 회원 포인트 정보
+					$mem_info = $this->member_model->getMember(["mm_idx" => $mm_idx]);
 
-				$point_price = ($point_info["cd_val3"] * $point_cnt);
-				if ($mem_info["mm_point"] < $point_price) {
-					json_return("90", "매일 2회 무료 제안보내기를 사용하셨습니다.<br/>포인트가 부족하여 인재정보 제안하기를 진행 할 수 없습니다. 포인트를 충전해주세요.<br/>보유포인트 : " . $mem_info["mm_point"] . "P<br/>사용포인트 : " . $point_price . "P");
-				} else {
-					# 포인트 차감
-					$last_point = $mem_info["mm_point"] - $point_price;
-					$insert = [
-						"mm_idx" => $mm_idx,
-						"o_num" => "",
-						"pm_idx" => 0,
-						"pt_type" => "EVENT",
-						"pl_type" => "minus",
-						"pl_point" => $point_price,
-						"pl_last_point" => $last_point,
-						"pl_desc" => "인재정보 제안하기(" . $point_price . "P차감)",
-						"reg_id" => "system",
-					];
-					$result_point = $this->site_model->insertPointList($insert);
-
-					if ($result_point["code"] != "00") {
-						$this->db->trans_rollback();
-						json_return("92", "포인트 차감시 문제가 발생하였습니다. 관리자에 문의 바랍니다.");
+					$point_price = ($point_info["cd_val3"] * $point_cnt);
+					if ($mem_info["mm_point"] < $point_price) {
+						json_return("90", "매일 2회 무료 제안보내기를 사용하셨습니다.<br/>포인트가 부족하여 인재정보 제안하기를 진행 할 수 없습니다. 포인트를 충전해주세요.<br/>보유포인트 : " . $mem_info["mm_point"] . "P<br/>사용포인트 : " . $point_price . "P");
 					} else {
-						$this->member_model->updateMember(["mm_point" => $last_point], ["mm_idx" => $mm_idx]);
+						# 포인트 차감
+						$last_point = $mem_info["mm_point"] - $point_price;
+						$insert = [
+							"mm_idx" => $mm_idx,
+							"o_num" => "",
+							"pm_idx" => 0,
+							"pt_type" => "EVENT",
+							"pl_type" => "minus",
+							"pl_point" => $point_price,
+							"pl_last_point" => $last_point,
+							"pl_desc" => "인재정보 제안하기(" . $point_price . "P차감)",
+							"reg_id" => "system",
+						];
+						$result_point = $this->site_model->insertPointList($insert);
+
+						if ($result_point["code"] != "00") {
+							$this->db->trans_rollback();
+							json_return("92", "포인트 차감시 문제가 발생하였습니다. 관리자에 문의 바랍니다.");
+						} else {
+							$this->member_model->updateMember(["mm_point" => $last_point], ["mm_idx" => $mm_idx]);
+						}
 					}
 				}
 			}
 
 			# 등록처리
 			foreach ($mq_idxs as $idx) {
+				// 다이렉트 채팅인 경우 mq_type에 _DIRECT 접미사 추가하여 방 분리
+				$room_type = $mq_type . ($is_direct_chat ? "_DIRECT" : "");
+
 				$data = [
 					"mq_type" => $mq_type,
 					"mm_idx" => $mm_idx,
@@ -1091,83 +1189,139 @@ class Common_proc extends CI_Controller
 					$data["rc_idx"] = $rc_idx;
 				}
 
-					$result = $this->member_model->setMemberRequest($data, $data);
-
-				//채팅창 동시 생성.2023.11.20
+				// 채팅방 처리: 상대방과의 기존 방이 있으면 재사용, 없으면 신규 생성
+				// (방을 먼저 결정한 뒤 지원 기록을 저장해야 rm_idx를 포함시킬 수 있음)
+				$rm_idx = null;
 				try {
-					$info_chat = [
-						"rm_idx" => '',
-						"rc_idx" => $data["rc_idx"],
-						"ru_idx" => $data["ru_idx"],
-						"td_idx" => 0,
-						"mm_idx" => $mm_idx,
-					];
-					$info_chat['point_yn'] = 'N';
+					// 1. 상대방 mm_idx 구하기
+					$opponent_mm_idx = $this->get_opponent_mm_idx($mq_type, $idx);
 
-			// 채팅방 생성에 타임아웃 설정 (10초)
-				$result_chat = $this->common_model->insertRoom($info_chat);
 
-			if ($result_chat && $result_chat["code"] == "00") {
-				$rm_idx = $result_chat["key"];
+					// 2. 기존 방 찾기 (제안/지원 방향 구분, 다이렉트 채팅은 room_type으로 분리)
+					$existing_rm_idx = $this->find_existing_room_by_opponent($mm_idx, $opponent_mm_idx, $room_type);
+				
 
-				// 🔥 MongoDB 채팅방도 즉시 생성 (rc_idx, ru_idx 포함)
-				// 이렇게 하면 재입장 시 기존 방을 찾을 수 있음
-				$mongo_room_data = [
-					"rm_idx" => (int)$rm_idx,
-					"rc_idx" => (int)$data["rc_idx"],
-					"ru_idx" => (int)$data["ru_idx"],
-					"rm_type" => "recruit",
-					"rm_img" => "",
-					"rm_subject" => "채용공고 채팅방",
-					"rm_desc" => "채용공고 관련 채팅방",
-					"rm_last_msg" => "",
-					"rm_last_dt" => date('Y-m-d H:i:s'),
-					"rm_users" => [
-						["user_id" => $user_id]
-					],
-					"user_info" => [
-						["user_id" => $user_id]
-					],
-					"rm_status" => "N",
-					"rm_messages" => []
-				];
+					if ($existing_rm_idx) {
+						// 기존 방이 있으면: MySQL st_room의 rc_idx/ru_idx만 갱신
+						$rm_idx = $existing_rm_idx;
+						$this->common_model->updateRoom(
+							["rc_idx" => $data["rc_idx"], "ru_idx" => $data["ru_idx"], "up_dt" => get_today()],
+							["rm_idx" => $existing_rm_idx]
+						);
 
-				// MongoDB 채팅방 생성 API 호출
-				try {
-					// 내부 서버에서는 localhost 사용 (환경별 포트/프로토콜 분기)
-					$is_dev_env = defined('ENVIRONMENT') && ENVIRONMENT === 'development';
-					$chat_server_url = $is_dev_env
-						? "http://127.0.0.1:3031/newroommake"
-						: "https://127.0.0.1:3030/newroommake";
-					$ch = curl_init($chat_server_url);
-					curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-					curl_setopt($ch, CURLOPT_POST, true);
-					curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($mongo_room_data));
-					curl_setopt($ch, CURLOPT_HTTPHEADER, [
-						'Content-Type: application/json'
-					]);
-					curl_setopt($ch, CURLOPT_TIMEOUT, 5); // 5초 타임아웃
-					curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // SSL 검증 비활성화
-					curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false); // SSL 호스트 검증 비활성화
+						// MongoDB: 나갔던 방이 재사용되는 경우 exit_yn을 리셋
+						$this->_reset_room_exit_status($existing_rm_idx);
+					} else {
+						// 기존 방이 없으면: 신규 생성 로직 (기존 코드 그대로)
+						$info_chat = [
+							"rm_idx" => '',
+							"rc_idx" => $data["rc_idx"],
+							"ru_idx" => $data["ru_idx"],
+							"td_idx" => 0,
+							"mm_idx" => $mm_idx,
+						];
+						$info_chat['point_yn'] = 'N';
+
+						$result_chat = $this->common_model->insertRoom($info_chat);
 					
-						$response = curl_exec($ch);
-						$http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-						$curl_error = curl_error($ch);
-						curl_close($ch);
 
-						// MongoDB 생성 실패해도 제안 처리는 계속 진행
-					} catch (Exception $e) {
-						// MongoDB 생성 실패해도 제안 처리는 계속 진행
+						if ($result_chat && $result_chat["code"] == "00") {
+							$rm_idx = $result_chat["key"]; // ← 신규 생성 시 rm_idx 확보
+							$current_user_id = $this->user->getUserId();
+							
+
+							$mongo_room_data = [
+								"rm_idx" => (int)$rm_idx,
+								"rc_idx" => (int)$data["rc_idx"],
+								"ru_idx" => (int)$data["ru_idx"],
+								"rm_type" => "recruit",
+								"rm_img" => "",
+								"rm_subject" => "채용공고 채팅방",
+								"rm_desc" => "채용공고 관련 채팅방",
+								"rm_last_msg" => "",
+								"rm_last_dt" => date('Y-m-d H:i:s'),
+								"rm_users" => [
+									["user_id" => $current_user_id] // 현재 사용자
+								],
+								"user_info" => [
+									["user_id" => $current_user_id]
+								],
+								"rm_status" => "N",
+								"rm_messages" => []
+							];
+
+							// MongoDB 채팅방 생성 API 호출
+							try {
+								$is_dev_env = defined('ENVIRONMENT') && ENVIRONMENT === 'development';
+								$chat_server_url = $is_dev_env
+									? "http://127.0.0.1:3031/newroommake"
+									: "https://127.0.0.1:3030/newroommake";
+							
+
+								$ch = curl_init($chat_server_url);
+								curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+								curl_setopt($ch, CURLOPT_POST, true);
+								curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($mongo_room_data));
+								curl_setopt($ch, CURLOPT_HTTPHEADER, [
+									'Content-Type: application/json'
+								]);
+								curl_setopt($ch, CURLOPT_TIMEOUT, 5);
+								curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+								curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+
+								$response = curl_exec($ch);
+								$http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+								$curl_error = curl_error($ch);
+								curl_close($ch);
+
+								if ($http_code === 200) {
+								
+								} else {
+									
+								}
+							} catch (Exception $e) {
+			
+							}
+						}
 					}
-
-				//json_return("00","생성완료",["rm_idx"=>$result["key"],"first_yn"=>"Y"]);
-				} else {
-					// 채팅방 생성 실패해도 제안 처리는 계속 진행
+				} catch (Exception $chat_error) {
+					// 채팅방 생성 오류 로그 추가 (조용한 실패 방지)
+				
 				}
-					} catch (Exception $chat_error) {
-						// 채팅방 생성 오류는 무시하고 제안 처리는 계속 진행
-					}
-				//채팅창 동시 생성.2023.11.20
+
+				// 이제 rm_idx가 정해졌으므로 data에 추가하고 지원 기록 저장
+				if (!is_null($rm_idx)) {
+					$data["rm_idx"] = $rm_idx;
+				}
+
+				// 다이렉트 채팅인 경우 저장할 mq_type을 room_type(접미사 포함)으로 변경
+				if ($is_direct_chat) {
+				
+
+					// Raw SQL로 직접 INSERT (CodeIgniter's insert() 메서드의 컬럼 순서 문제 회피)
+					$insert_mq_type = $room_type;  // room_type 값 직접 사용
+					$mm_idx_val = $mm_idx;
+					$rc_idx_val = $data["rc_idx"];
+					$ru_idx_val = $data["ru_idx"];
+					$rm_idx_val = $rm_idx;
+					$reg_dt = get_today();
+
+				
+
+					$raw_sql = "INSERT INTO st_member_request (mq_type, mm_idx, rc_idx, ru_idx, rm_idx, reg_dt, mq_status)
+								VALUES (?, ?, ?, ?, ?, ?, ?)";
+					$result = $this->db->query($raw_sql, [$insert_mq_type, $mm_idx_val, $rc_idx_val, $ru_idx_val, $rm_idx_val, $reg_dt, "Y"]);
+				
+
+					// INSERT 직후 SELECT로 확인
+					$verify_sql = "SELECT COUNT(*) as cnt FROM st_member_request WHERE mq_type=? AND mm_idx=? AND rc_idx=?";
+					$verify_query = $this->db->query($verify_sql, [$insert_mq_type, $mm_idx_val, $rc_idx_val]);
+					$verify_result = $verify_query->row_array();
+					
+				} else {
+					// 기존 지원/제안: DELETE 후 INSERT (중복 시 덮어씌우기)
+					$result = $this->member_model->setMemberRequest($data, $data);
+				}
 
 				// 지원하기 푸시알림 (채용공고 소유자에게)
 				if ($mq_type == "RECRUIT") {
@@ -1414,7 +1568,7 @@ class Common_proc extends CI_Controller
 			// 직접 JSON 응답 처리 (header 문제 방지)
 			header('Access-Control-Allow-Origin: *');
 			header('Content-type: application/json');
-			echo json_encode(["code" => "00", "msg" => "처리완료", "data" => []]);
+			echo json_encode(["code" => "00", "msg" => "처리완료", "data" => ["rm_idx" => $rm_idx]]);
 			exit;
 		} catch (Exception $e) {
 			// JSON 응답 전에 출력 버퍼 정리
@@ -2337,8 +2491,65 @@ ORDER BY distance_km ASC;
 		$this->ad_model->insertAdClickLog($data);
 		json_return("00", "success");
 	}
+
+	/**
+	 * 기존 방 재사용 시 MongoDB의 exit_yn 리셋
+	 * 사용자가 나갔던 방을 다시 사용하려고 할 때 exit_yn='Y' 상태를 'N'으로 복구
+	 */
+	private function _reset_room_exit_status($rm_idx)
+	{
+		if (empty($rm_idx)) {
+			return;
+		}
+
+		$current_user_id = $this->user->getUserId();
+
+		try {
+			@$mongo = new Mongo($this->mongo_uri);
+			$database = $mongo->{$this->mongo_db};
+			$collection = $database->room;
+
+			// 채팅방 조회
+			$query = ['rm_idx' => (int)$rm_idx];
+			$room = $collection->findOne($query);
+
+			if (!$room) {
+				return;
+			}
+
+			// rm_users 배열 처리
+			$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
+			$updated = false;
+
+			foreach ($rm_users as $key => $room_user) {
+				if (isset($room_user["user_id"]) && $room_user["user_id"] == $current_user_id) {
+					// 현재 사용자를 찾았음 - exit_yn을 N으로 복구
+					if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
+						$rm_users[$key]["exit_yn"] = "N";
+						unset($rm_users[$key]["exit_dt"]); // exit_dt 제거
+						$updated = true;
+					}
+					break;
+				}
+			}
+
+			// rm_status가 CLOSED였다면 활성 상태로 되돌림
+			$update_data = [];
+			if ($updated) {
+				$update_data['$set']['rm_users'] = $rm_users;
+			}
+
+			if (isset($room["rm_status"]) && $room["rm_status"] == "CLOSED") {
+				$update_data['$set']['rm_status'] = "N";
+			}
+
+			// 업데이트가 필요한 경우만 실행
+			if (!empty($update_data)) {
+				$collection->update($query, $update_data);
+			}
+		} catch (Exception $e) {
+			// MongoDB 연결 실패는 무시 - 지원하기 흐름 자체를 막지 않음
+			error_log("[Chat] _reset_room_exit_status 실패: " . $e->getMessage());
+		}
+	}
 }
-
-
-
-

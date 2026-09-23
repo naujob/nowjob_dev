@@ -10,6 +10,7 @@ $mm_type = $this->user->getUserType();
 $use_server_render = isset($use_server_render) ? $use_server_render : false;
 $initial_recruits = isset($initial_recruits) ? $initial_recruits : ['list' => []];
 $initial_total_count = isset($initial_total_count) ? $initial_total_count : 0;
+$today_recruit_count = isset($today_recruit_count) ? $today_recruit_count : 0;
 $hot_companies = isset($hot_companies) ? $hot_companies : ['chunks' => []];
 $initial_page = isset($initial_page) ? $initial_page : 1;
 
@@ -736,9 +737,53 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
     pointer-events: auto;
   }
 
+  /* 오늘 채용 현황 마퀴 배너 */
+  .recruit-status-banner {
+    overflow: hidden;
+    
+    padding: 8px 0;
+    margin-top: 15px;
+  }
+
+  .recruit-status-banner .marquee-wrap {
+    overflow: hidden;
+    width: 100%;
+  }
+
+  .recruit-status-banner .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: recruit-marquee 18s linear infinite;
+  }
+
+  .recruit-status-banner .marquee-item {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    padding-right: 30px;
+    font-size: var(--page-recruit-font-size-13);
+  }
+
+  .recruit-status-banner .marquee-item .label {
+    color: #000;
+    font-weight: 500;
+    margin-right: 4px;
+  }
+
+  .recruit-status-banner .marquee-item .value {
+    color: #57CCAF;
+    font-weight: 700;
+    font-size: 20px;
+  }
+
+  @keyframes recruit-marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
 </style>
 
-<!-- Google AdSense 인피드 광고 스크립트 -->
+<!-- Google AdSense 인피드 광고 스크립트 (비활성화) -->
 <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3622369584322145"
   crossorigin="anonymous"></script> -->
 
@@ -757,6 +802,27 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
 
 <div class="page-content">
   <?php include(APPPATH . 'views/mobile/_partial/main_visual.php'); ?>
+
+  <!-- 오늘 채용 현황 마퀴 배너 (1페이지에서만 노출) -->
+  <?php
+    $status_items = [
+      ['label' => '오늘날짜', 'value' => date('Y-m-d')],
+      ['label' => '전체채용공고', 'value' => number_format($initial_total_count) . '개'],
+      ['label' => '오늘등록공고', 'value' => number_format($today_recruit_count) . '건'],
+    ];
+    $status_items_html = '';
+    foreach ($status_items as $item) {
+      $status_items_html .= '<span class="marquee-item"><span class="label">' . $item['label'] . '</span>&nbsp;&nbsp;<span class="value">' . $item['value'] . '</span></span>';
+    }
+  ?>
+  <div class="section recruit-status-banner" id="recruitStatusBanner"<?= ($initial_page > 1) ? ' style="display:none;"' : '' ?>>
+    <div class="marquee-wrap">
+      <div class="marquee-track">
+        <?= $status_items_html ?>
+        <?= $status_items_html ?>
+      </div>
+    </div>
+  </div>
 
   <!-- 지금 뜨는 업체 -->
   <div class="section" id="hotListSection"<?= ($initial_page > 1) ? ' style="display:none;"' : '' ?>>
@@ -1331,8 +1397,9 @@ $tpl_recomm_class = true; ?>
   // 현재 페이지가 1페이지인지 여부에 따라 상단 영역들을 보이거나 숨기는 역할
   function updateTopSectionsVisibility() {
     var isFirstPage = (list_page <= 1); //true이면 1페이지, false이면 2페이지 이상
-    $('.main-visual').toggle(isFirstPage);  
+    $('.main-visual').toggle(isFirstPage);
     $('#hotListSection').toggle(isFirstPage);
+    $('#recruitStatusBanner').toggle(isFirstPage);
   }
 
   // ========================================
@@ -1521,6 +1588,29 @@ $tpl_recomm_class = true; ?>
 
   // 브라우저 뒤로가기/앞으로가기 감지
   window.addEventListener('popstate', function(e) {
+    // 팝업이 열려있는지 확인
+    var popup = document.getElementById('jobPostPopup');
+    if (popup && popup.getAttribute('data-state') === 'open') {
+      // 팝업 내 열린 패널 확인 (길찾기 등)
+      var openPanels = popup.querySelectorAll('.layer-panel.on');
+
+      if (openPanels.length > 0) {
+        // 패널이 있으면 패널만 닫기 (팝업은 유지)
+        openPanels.forEach(function(panel) {
+          if (typeof closePanel === 'function') {
+            closePanel(panel);
+          }
+        });
+        // 뒤로가기는 여기서 처리하고 리스트 로드하지 않음
+        return;
+      }
+
+      // 패널이 없으면 팝업 닫기
+      if (typeof window.closeJobPostPopup === 'function') {
+        window.closeJobPostPopup(null);
+      }
+    }
+
     list_page = (e.state && e.state.page) ? e.state.page : getPageFromUrl();
     $(list_id).empty();
     getBoardList("");
@@ -1944,11 +2034,34 @@ $tpl_recomm_class = true; ?>
 
       // 로드된 HTML 내 script 태그 실행
       var scripts = popup.querySelectorAll('script');
+      var pendingScripts = 0;
+      var sharePanelScriptLoaded = false;
+
       scripts.forEach(function(script) {
         if (script.src) {
+          pendingScripts++;
           var newScript = document.createElement('script');
           newScript.src = script.src;
           newScript.async = script.async;
+
+          // share-panel.js 로드 완료 후 initializeSharePanel() 호출
+          if (script.src.indexOf('share-panel.js') !== -1) {
+            newScript.onload = function() {
+              sharePanelScriptLoaded = true;
+              if (typeof initializeSharePanel === 'function') {
+                initializeSharePanel();
+              }
+            };
+            newScript.onerror = function() {
+              console.error('[openJobPostPopup] share-panel.js 로드 실패');
+              sharePanelScriptLoaded = true;
+            };
+          }
+
+          newScript.onloadend = function() {
+            pendingScripts--;
+          };
+
           popup.appendChild(newScript);
         } else {
           var newScript = document.createElement('script');
@@ -1976,12 +2089,6 @@ $tpl_recomm_class = true; ?>
           }
         }
       );
-
-      // 팝업 로드 후 공유 패널 초기화
-      var shareButton = document.querySelector('#jobPostPopup .btn-share');
-      if (shareButton && typeof initializeSharePanel === 'function') {
-        initializeSharePanel();
-      }
 
       // 팝업 로드 후 이미지 lazy load 초기화
       if (typeof initLazyLoad === 'function') {
@@ -2021,6 +2128,17 @@ $tpl_recomm_class = true; ?>
   window.closeJobPostPopup = function(e) {
     if (e) e.preventDefault();
 
+    // 팝업 내 모든 열린 패널 닫기 (길찾기 등)
+    var popup = document.getElementById('jobPostPopup');
+    if (popup) {
+      var openPanels = popup.querySelectorAll('.layer-panel.on');
+      openPanels.forEach(function(panel) {
+        if (typeof closePanel === 'function') {
+          closePanel(panel);
+        }
+      });
+    }
+
     // GSAP으로 팝업 닫기 애니메이션
     gsap.to('#jobPostPopup', {
       duration: 0.5,
@@ -2032,8 +2150,17 @@ $tpl_recomm_class = true; ?>
       }
     });
 
+    // 스크롤 복원 (nested 팝업으로 인한 overflow 오버라이드 방지)
     document.body.style.overflow = 'auto';
+    document.body.style.overflowY = 'auto';
     document.documentElement.style.overflow = 'auto';
+    document.documentElement.style.overflowY = 'auto';
+
+    // 모바일 웹뷰 강제 스크롤 복원
+    if (typeof restoreBodyScroll === 'function') {
+      restoreBodyScroll();
+    }
+
     applyLastClickedHighlight();
   };
 

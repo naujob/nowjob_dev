@@ -132,7 +132,7 @@ container.getUserTokenFromMySQL = async function(user_id, callback){
 			callback(null);
 		}
 	} catch (error) {
-		$common.writeLog('MySQL FCM 토큰 조회 오류: ' + error.message);
+		//$common.writeLog('MySQL FCM 토큰 조회 오류: ' + error.message);
 		callback(null);
 	}
 }
@@ -144,7 +144,7 @@ container.updatePushYnFromMySQL = async function(socket_id, push_yn, callback){
 		var mongo_user = await $db.cs_user.findOne({socket_id : socket_id});
 		
 		if (!mongo_user || !mongo_user.user_id) {
-			$common.writeLog('updatePushYnFromMySQL: socket_id로 사용자를 찾을 수 없음 - socket_id: ' + socket_id);
+			//$common.writeLog('updatePushYnFromMySQL: socket_id로 사용자를 찾을 수 없음 - socket_id: ' + socket_id); 
 			callback(false);
 			return;
 		}
@@ -168,13 +168,44 @@ container.updatePushYnFromMySQL = async function(socket_id, push_yn, callback){
 		
 		await connection.end();
 		
-		$common.writeLog('updatePushYnFromMySQL: push_yn 업데이트 완료 - user_id: ' + user_id + ', push_yn: ' + push_yn);
+		//$common.writeLog('updatePushYnFromMySQL: push_yn 업데이트 완료 - user_id: ' + user_id + ', push_yn: ' + push_yn);
 		callback(true);
 	} catch (error) {
-		$common.writeLog('MySQL push_yn 업데이트 오류: ' + error.message);
+		//$common.writeLog('MySQL push_yn 업데이트 오류: ' + error.message);
 		callback(false);
 	}
 }
+
+//MySQL에서 신뢰 가능한 FCM 토큰 조회 (채팅 푸시 전용)
+container.getTokenFromMySQL = function(user_id) {
+	return new Promise((resolve) => {
+		const $mysql = require("../database/mysql.js");
+		if (!$mysql.db_conn) {
+			console.log('[PUSH][MySQL] db_conn 미초기화 - user_id: ' + user_id);
+			resolve(null);
+			return;
+		}
+		const sql = "SELECT d.token " +
+			"FROM st_member_device d " +
+			"JOIN st_member m ON m.mm_idx = d.mm_idx AND m.mm_status = 'Y' " +
+			"WHERE m.mm_id = ? AND d.push_yn = 'Y' " +
+			"ORDER BY d.up_dt DESC LIMIT 1";
+		$mysql.db_conn.query(sql, [user_id], function(err, results) {
+			if (err) {
+				console.log('[PUSH][MySQL] 조회 오류 - user_id: ' + user_id + ', err: ' + err.message);
+				resolve(null);
+				return;
+			}
+			if (results && results.length > 0 && results[0].token) {
+				console.log('[PUSH][MySQL] 토큰 발견 - user_id: ' + user_id);
+				resolve(results[0].token);
+			} else {
+				console.log('[PUSH][MySQL] 토큰 없음 - user_id: ' + user_id);
+				resolve(null);
+			}
+		});
+	});
+};
 
 
 

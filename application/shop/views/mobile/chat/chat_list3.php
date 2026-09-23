@@ -11,44 +11,16 @@ $top_bar = array(
         <div class="tab-container">
             <ul class="tab-list">
                 <?php if ($user_type == "COMP") : ?>
-                    <li><a href="/chat/index_comp" class="tab">채팅받은 인재<span class="tab-badge"></span></a></li>
-                    <li class="on"><a href="/chat/chat_list3" class="tab">채팅보낸 인재<span class="tab-badge"></span></a></li>
+                    <li><a href="/chat/index_comp" class="tab">제안보낸 인재<span class="tab-badge"></span></a></li>
+                    <li class="on"><a href="/chat/chat_list3" class="tab">지원받은 인재<span class="tab-badge"></span></a></li>
                 <?php endif; ?>
             </ul>
         </div>
 
         <style>
-            .angle-link {
-                background: none;
-            }
+         
 
-            .angle-link::after {
-                content: "";
-                position: absolute;
-                top: 50%;
-                right: 0.2rem;
-                transform: translateY(-50%) rotate(90deg);
-                /* 아이콘을 아래로 회전 */
-                background: url(/resource/shop/mobile/img/ic_angle_link.svg) no-repeat center;
-                width: 1rem;
-                /* 아이콘의 너비 */
-                height: 1rem;
-                /* 아이콘의 높이 */
-                display: block;
-                background-size: contain;
-            }
-
-            .room-item .angle-link::after {
-                transform: translateY(-50%) rotate(0deg);
-                /* 아이콘 기본 상태 (오른쪽) */
-                transition: transform 0.3s ease;
-                /* 부드러운 회전 애니메이션 */
-            }
-
-            .room-item .angle-link.on::after {
-                transform: translateY(-50%) rotate(90deg);
-                /* 아이콘을 아래로 회전 (펼쳐짐 상태) */
-            }
+         
 
             /* 프로필 이미지 border-radius */
             /* 전역 CSS의 .item-info .thumb img { border-radius: inherit; } 스타일을 덮어쓰기 위해 더 구체적인 선택자 사용 */
@@ -59,37 +31,6 @@ $top_bar = array(
             }
         </style>
         <style>
-            .chat-empty {
-                position: absolute;
-                top: 28.518%;
-                left: 0;
-                right: 0;
-                font-size: 0;
-                text-align: center;
-                white-space: nowrap;
-                overflow: hidden;
-                display: none;
-            }
-
-            .chat-empty:before {
-                content: "";
-                display: inline-block;
-                height: 100%;
-                vertical-align: middle;
-            }
-
-            .chat-empty p {
-                display: inline-block;
-                padding: 138px 0 0;
-                font-size: 20px;
-                font-weight: 700;
-                text-align: center;
-                vertical-align: middle;
-                background: url(/resource/shop/web/img/empty_chat.svg) no-repeat 50% 0;
-                background-size: 115px auto;
-                color: #777;
-            }
-
             /* 탭에 읽지 않은 메시지 알림 표시 (빨간 동그라미) */
             .page-chat .tab-container .tab-list li {
                 position: relative;
@@ -147,125 +88,13 @@ $top_bar = array(
                 display: none;
             }
 
-
+          
             /* 지원자 목록 들여쓰기 스타일 */
            
 
-            [class*="resumebox_"] .list-item {
-                margin-left: 8px;
-            }
-
-            /* hr_list.php 형식 스타일 */
-            [class*="resumebox_"] .content-body {
-                position: relative;
-                overflow: hidden;
-                height: 95px;
-               
-            }
-
-            [class*="resumebox_"] .content-body .img {
-                position: absolute;
-                width: 95px;
-                height: 95px;
-                border: 0;
-                border-radius: 5px;
-                color: #888;
-                overflow: hidden;
-            }
-
-            [class*="resumebox_"] .content-body .img img {
-                width: 100%;
-                height: 100%;
-                object-fit: cover;
-                display: block;
-            }
-
-            [class*="resumebox_"] .content-body .desc {
-                position: relative;
-                height: 100%;
-                margin: 0 0 0 110px;
-                cursor: pointer;
-            }
-
-           
-
-            [class*="resumebox_"] .content-body .desc .title {
-                font-size: 20px;
-                font-weight: bold;
-                margin: 1px 0px;
-            }
-
-            [class*="resumebox_"] .content-body .desc .title.ellipsis {
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-            }
-
-            [class*="resumebox_"] .content-body .desc .summary {
-                display: flex;
-                font-size: 15px;
-                gap: 5px;
-                position: relative;
-            }
-
-            [class*="resumebox_"] .content-body .desc .summary p {
-                position: relative;
-                padding-right: 5px;
-                margin: 0;
-                color: #000;
-                font-weight: 600;
-            }
-
-            [class*="resumebox_"] .content-body .desc .summary p:not(:last-child)::after {
-                content: "";
-                position: absolute;
-                top: 0;
-                right: 0;
-                bottom: 0;
-                width: 1px;
-                height: 0.5em;
-                margin: auto;
-                border-right: 1px solid #ACACAC;
-            }
-
-            [class*="resumebox_"] .content-body .desc .summary2 {
-                position: absolute;
-                right: 0px;
-                bottom: 0px;
-                font-size: 16px;
-                font-weight: 600;
-                letter-spacing: 0;
-                color: #1b9d7d;
-                display: flex;
-                flex-direction: column;
-                align-items: flex-end;
-            }
-
-            [class*="resumebox_"] .content-body .desc .summary2 p {
-                margin: 0;
-                text-align: right;
-            }
-
-            [class*="resumebox_"] .content-body .desc .summary3 {
-                position: absolute;
-                right: 0px;
-                top: 0px;
-                font-size: 16px;
-                font-weight: 600;
-                letter-spacing: 0;
-                color: #333;
-                display: flex;
-                flex-direction: column;
-                align-items: flex-end;
-            }
-
-            [class*="resumebox_"] .content-body .desc .summary3 p {
-                margin: 0;
-                text-align: right;
-            }
         </style>
         <div class="tab-panel">
-            <div class="container">
+            <div class="container" style="padding: 0;">
                 <!-- 제안보낸 인재 탭 전용 페이지 (기업회원용) -->
                 <h2 class="sr-text">제안보낸 인재</h2>
 
@@ -276,6 +105,16 @@ $top_bar = array(
                     <div class="chat-empty" id="chat_empty1">
                         <p>목록이 없습니다.</p>
                     </div>
+                </div>
+
+                <!-- 보낸다이렉트채팅 섹션 -->
+                <div class="direct-chat-list-section" style="display: none;">
+                  <h3 class="section-title">보낸채팅</h3>
+                  <div class="chat-list">
+                    <ol class="list result-list-card" id="direct_chat_list_sent_comp">
+
+                    </ol>
+                  </div>
                 </div>
 
             </div>
@@ -290,6 +129,9 @@ $top_bar = array(
 </div>
 
 <script>
+    // 중복 호출 방지 플래그
+    var isLoadingChatList = false;
+
     // 디바운싱을 위한 타이머 변수
     var fSearchNoReadCountTimer = null;
     var noreadCountPollingTimer = null;
@@ -381,7 +223,7 @@ $top_bar = array(
     <?php if ($this->common->getSession("os_type") == "android") : ?>
         // 안드로이드 앱에서 실행
         window.addEventListener('DOMContentLoaded', function() {
-            getChatTargetList(2);
+            getChatTargetList(2); // 콜백 내에서 fSearchDirectChatListReceivedComp() 호출됨
             initRealTimeTabBadgeUpdate();
         });
 
@@ -545,8 +387,7 @@ $top_bar = array(
     <?php else: ?>
         // 웹에서 실행
         $(document).ready(function() {
-            getChatTargetList(2);
-            
+            getChatTargetList(2); // 콜백 내에서 fSearchDirectChatListReceivedComp() 호출됨
             initRealTimeTabBadgeUpdate();
         });
 
@@ -556,209 +397,329 @@ $top_bar = array(
         });
     <?php endif; ?>
 
-    // 제안한 인재탭의 전체 공고 목록 조회 함수 (템플릿: #tpl_chat (공고 목록 템플릿))
+    // 지원받은 인재 목록 조회 함수 (기업회원 전용) - 평탄화 버전
     function getChatTargetList(arg) {
-        // 제안한 인재탭의 전체 공고 목록 조회 API 엔드포인트
-        var getUrl = "get_chat_target_list_recruit2";
-        comAjax("/chat_proc/" + getUrl, {}, function(ret) {
-            $("#chat_list").html("");
+      // 이미 로딩 중이면 중복 요청 방지
+      if (isLoadingChatList) {
+        return;
+      }
 
-            if (ret.code == "00") {
-                var list = ret.data.list;
+      isLoadingChatList = true;
 
-                if (list.length == 0) {
-                    $(".chat-empty").show();
-                    $("#chat_list").hide();
-                    return;
+      // 공고 목록 먼저 조회
+      var getUrl = "get_chat_target_list_recruit2";
+
+      comAjax("/chat_proc/" + getUrl, {}, function(ret) {
+        $("#chat_list").html("");
+
+        if (ret.code == "00") {
+          var recruitList = ret.data.list;
+
+          if (recruitList.length == 0) {
+            $(".chat-empty").show();
+            $("#chat_list").hide();
+            isLoadingChatList = false;
+            return;
+          }
+
+          // 모든 공고의 지원자 조회 AJAX 요청들을 Promise로 묶기
+          var ajaxPromises = [];
+
+          // 각 공고에 대해 지원자 목록 조회 요청 생성 (comAjax 가드를 우회하기 위해 순수 $.ajax 사용)
+          recruitList.forEach(function(recruitRow) {
+            var rc_idx = recruitRow.rc_idx;
+
+            var promise = $.ajax({
+              type: "POST",
+              url: "/chat_proc/get_chat_target_list",
+              data: {
+                ru_idx: rc_idx,
+                chatgbn: 'chatPanel2'
+              }
+            }).then(function(data, textStatus, jqXHR) {
+              // Promise 결과를 항상 [data, textStatus, jqXHR] 형태로 정규화
+              // (공고가 1개일 때와 여러 개일 때 $.when의 동작이 다르므로 필요)
+              return [data, textStatus, jqXHR];
+            });
+
+            ajaxPromises.push(promise);
+          });
+
+          // 모든 요청이 완료될 때까지 기다린 후 렌더링
+          $.when.apply($, ajaxPromises).done(function() {
+            // arguments는 각 $.ajax의 응답 배열 ([data, statusText, jqXHR], ...)
+            var responses = Array.prototype.slice.call(arguments);
+
+            // 모든 응답을 평탄화하여 하나의 배열로 통합
+            var allRows = [];
+            responses.forEach(function(response) {
+              var talentRet = response[0]; // $.when의 결과는 [data, statusText, jqXHR] 형태
+              if (talentRet && talentRet.code == "00") {
+                var talentList = talentRet.data.list;
+                if (talentList && Array.isArray(talentList)) {
+                  allRows = allRows.concat(talentList);
                 }
+              }
+            });
 
-                list.forEach(function(row) {
-                    // 기업회원 전용 템플릿 사용
-                    var $clone = $("#tpl_chat").clone();
-                    if ($clone.length == 0) {
-                        return;
-                    }
+            // 인재(mm_idx)별로 중복 제거하되, 가장 최근 지원(mq_apply_idx 최대)만 남기기
+            var deduped = {};
+            allRows.forEach(function(row) {
+              var mmIdx = row.mm_idx;
+              var applyIdx = parseInt(row.mq_apply_idx) || 0;
 
-                    var $content = $clone.html();
+              if (!deduped[mmIdx] || applyIdx > parseInt(deduped[mmIdx].mq_apply_idx || 0)) {
+                deduped[mmIdx] = row;
+              }
+            });
 
-                    $content = $content.replaceAll("{{rc_idx}}", row.rc_idx || "");
-                    $content = $content.replaceAll("{{room_idx_list}}", row.rm_idx_list || "()");
+            // dedupe 이전의 전체 rm_idx를 추적 (탭 판별용)
+            var currentTabRmIdxSet = new Set();
+            allRows.forEach(function(row) {
+              currentTabRmIdxSet.add(String(row.rm_idx));
+            });
+            window.__chatTab2RmIdxSet = currentTabRmIdxSet; // 지원받은 인재 탭의 모든 rm_idx
 
-                    var rcName = truncateRcTitle(row.rc_name || "");
-                    $content = $content.replaceAll("{{rc_name}}", rcName);
+            // deduped 객체를 배열로 변환
+            var dedupedList = Object.keys(deduped).map(function(key) {
+              return deduped[key];
+            });
 
-                    $content = $content.replaceAll("{{rt_recom_badge}}", row.rt_recom_badge || "");
-                    $content = $content.replaceAll("{{rt_work_img}}", row.rt_work_img || "");
-                    $content = $content.replaceAll("{{rc_nation_nm}}", row.rc_nation_nm || "");
-                    $content = $content.replaceAll("{{rc_age_nm}}", row.rc_age_nm || "");
-                    $content = $content.replaceAll("{{ad_addr}}", row.ad_addr || "");
-                    $content = $content.replaceAll("{{rt_work_type}}", row.rt_work_type || "");
-                    $content = $content.replaceAll("{{rt_price_type}}", row.rt_price_type || "");
-                    $content = $content.replaceAll("{{rt_price_pay}}", row.rt_price_pay || "");
+            // 각 지원자를 tpl_chat_by_recruite로 렌더링
+            dedupedList.forEach(function(row) {
+                  var $clone = $("#tpl_chat_by_recruite").clone();
+                  if ($clone.length == 0) {
+                    return;
+                  }
 
-                    //복사한 내용 다시 넣기
-                    $clone.html($content);
+                  var $content = $clone.html();
 
-                    var htmlContent = $clone.html();
+                  $content = $content.replaceAll("{{ru_idx}}", row.ru_idx);
+                  $content = $content.replaceAll("{{rc_idx}}", row.rc_idx);
+                  $content = $content.replaceAll("{{mm_name}}", row.mm_name);
+                  $content = $content.replaceAll("{{ru_week}}", row.ru_week);
+                  $content = $content.replaceAll("{{distance}}", (row.distance ? row.distance + "km" : ""));
+                  $content = $content.replaceAll("{{ru_work_img}}", row.ru_work_img);
+                  $content = $content.replaceAll("{{ru_recom_badge}}", row.ru_recom_badge || "");
+                  $content = $content.replaceAll("{{mm_nation}}", row.mm_nation);
+                  $content = $content.replaceAll("{{ma_age}}", row.ma_age);
+                  $content = $content.replaceAll("{{ru_price_type}}", row.ru_price_type);
+                  $content = $content.replaceAll("{{ru_my_type}}", row.ru_my_type);
+                  $content = $content.replaceAll("{{ru_work_type}}", row.ru_work_type);
+                  $content = $content.replaceAll("{{ru_resume_img}}", row.ru_resume_img);
+                  $content = $content.replaceAll("{{mm_id}}", row.mm_id);
+                  $content = $content.replaceAll("{{ad_addr}}", row.ad_addr);
+                  $content = $content.replaceAll("{{target_id}}", row.target_id);
+                  $content = $content.replaceAll("{{user_id}}", row.user_id);
+                  $content = $content.replaceAll("{{target_img}}", row.target_img);
+                  $content = $content.replaceAll("{{user_img}}", row.user_img);
+                  $content = $content.replaceAll("{{target_name}}", row.target_name);
+                  $content = $content.replaceAll("{{user_name}}", row.user_name);
+                  $content = $content.replaceAll("{{rc_name}}", row.rc_name);
+                  $content = $content.replaceAll("{{room_idx}}", row.rm_idx);
+                  $content = $content.replaceAll("{{up_dt}}", row.reg_dt);
+                  $content = $content.replaceAll("{{last_msg_preview}}", row.last_msg_preview || "");
 
-                    $("#chat_list").append(htmlContent);
+                  // 프로필 이미지 처리
+                  var maleAvatarPath = "/resource/shop/web/img/avatar_icon2_m.png";
+                  var femaleAvatarPath = "/resource/shop/web/img/avatar_resume_w.png";
+                  var noImagePath = "/resource/shop/mobile/img/common/noimage4.png";
+                  var profileImg = (typeof row.ru_resume_img === "string") ? row.ru_resume_img.trim() : "";
+                  var mmSex = (row.mm_sex || "").trim();
+                  var defaultAvatar = noImagePath;
+                  if (mmSex === "남") {
+                    defaultAvatar = maleAvatarPath;
+                  } else if (mmSex === "여") {
+                    defaultAvatar = femaleAvatarPath;
+                  }
+                  if (!profileImg || profileImg === "" || profileImg.indexOf("noimage4.png") !== -1) {
+                    profileImg = defaultAvatar;
+                  }
+                  $content = $content.replaceAll("{{profile_img}}", profileImg);
+                  $content = $content.replaceAll("{{default_avatar}}", defaultAvatar);
+
+                  // 이름 처리
+                  var ruName = row.ru_name || "";
+                  if (ruName && ruName.length > 18) {
+                    ruName = ruName.substring(0, 18) + '...';
+                  }
+                  $content = $content.replaceAll("{{ru_name}}", ruName);
+
+                  $clone.html($content);
+                  var resumeboxHtml = "<div class='resumebox_'>" + $clone.html() + "</div>";
+                  $("#chat_list").append(resumeboxHtml);
                 });
 
-                //hide show 처리
-                var itemCount = $("#chat_list").find("li").length;
+            // PHP에서 이미 포맷팅된 시간을 표시
+            $("#chat_list .last-chat-time").each(function() {
+              $(this).text($(this).attr('data-time'));
+            });
 
-                if (itemCount == 0) {
-                    $(".chat-empty").show();
-                    $("#chat_list").hide();
-                } else {
-                    $(".chat-empty").hide();
-                    $("#chat_list").show();
-
-                    // 강제로 표시 (CSS 우선순위 문제 해결)
-                    $("#chat_list").css("display", "block");
-                    $(".chat-empty").css("display", "none");
-
-                    // 강제로 부모 요소도 표시
-                    var chatListParent = $("#chat_list").parent();
-                    chatListParent.show();
-                    chatListParent.css("display", "block");
-                }
-
-            } else {
-                commonAlert("일시적인 조회 오류가 발생하였습니다. 관리자에 문의 바랍니다.", function() {});
-                return;
-            }
+            // 목록이 없어도 일단 숨김 (다이렉트 채팅 로드 후 최종 판단)
+            // 렌더링 중 깜빡임 방지
+            var chatListParent = $("#chat_list").parent();
+            chatListParent.show();
+            chatListParent.css("display", "block");
 
             fSearchNoReadCount();
 
-            // URL 파라미터에서 auto_open_rc_idx와 auto_open_ru_idx 확인하여 해당 채팅방 자동 진입
+            // 자동 채팅방 진입 처리
             var urlParams = new URLSearchParams(window.location.search);
             var autoOpenRcIdx = urlParams.get('auto_open_rc_idx');
-            var autoOpenRuIdx = urlParams.get('auto_open_ru_idx'); // ru_idx 파라미터 가져오기
-            if (autoOpenRcIdx && ret.code == "00" && ret.data && ret.data.list) {
-                // URL에서 auto_open_rc_idx와 auto_open_ru_idx 파라미터 제거 (뒤로가기 시 재진입 방지)
-                urlParams.delete('auto_open_rc_idx');
-                urlParams.delete('auto_open_ru_idx');
-                var newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
-                window.history.replaceState({}, '', newUrl);
-                
-                // 목록 로드 완료 후 해당 rc_idx와 ru_idx 모두 일치하는 채팅방 찾기
-                setTimeout(function() {
-                    var targetRmIdx = null;
-                    var chatList = ret.data.list;
-                    var recruitClicked = false;
-                    var checkCount = 0;
-                    var maxCheckCount = 30;
-                    
-                    var checkInterval = setInterval(function() {
-                        checkCount++;
-                        
-                        // 이미 펼쳐진 인재 목록에서 채팅방 찾기 (rc_idx와 ru_idx 모두 확인)
-                        $("#chat_list .room-item").each(function() {
-                            var $item = $(this);
-                            var itemRcIdx = $item.find('.angle-link-resume').data('rc_idx') || 
-                                          $item.find('a[data-rc_idx]').data('rc_idx') ||
-                                          $item.data('rc_idx');
-                            var itemRuIdx = $item.find('.angle-link-resume').data('ru_idx') || 
-                                          $item.find('a[data-ru_idx]').data('ru_idx') ||
-                                          $item.data('ru_idx');
-                            // autoOpenRuIdx가 있으면 rc_idx와 ru_idx 모두 일치해야 함
-                            // autoOpenRuIdx가 없으면 rc_idx만 확인 (기존 로직 유지)
-                            if (itemRcIdx == autoOpenRcIdx) {
-                                if (autoOpenRuIdx) {
-                                    // ru_idx가 전달된 경우: rc_idx와 ru_idx 모두 일치해야 함
-                                    if (itemRuIdx == autoOpenRuIdx) {
-                                        targetRmIdx = $item.data('target_id');
-                                        return false; // break
-                                    }
-                                } else {
-                                    // ru_idx가 전달되지 않은 경우: rc_idx만 확인 (기존 로직)
-                                    targetRmIdx = $item.data('target_id');
-                                    return false; // break
-                                }
-                            }
-                        });
-                        
-                        // 채팅방을 찾았으면 자동으로 진입
-                        if (targetRmIdx) {
-                            clearInterval(checkInterval);
-                            location.href = "/chat/chat_view?rm_idx=" + targetRmIdx + "&auto_send=true&rc_idx=" + autoOpenRcIdx + "&from=talent_sent";
-                            return;
-                        }
-                        
-                        // 공고를 아직 클릭하지 않은 경우
-                        if (!recruitClicked) {
-                            var $targetRecruitItem = null;
-                            $("#chat_list .list-item").each(function() {
-                                var $item = $(this);
-                                var $link = $item.find('a[onclick*="fShowChatListByRecruite"]');
-                                if ($link.length > 0) {
-                                    var onclickAttr = $link.attr('onclick') || '';
-                                    var match = onclickAttr.match(/fShowChatListByRecruite\('(\d+)'/);
-                                    if (match && match[1] == autoOpenRcIdx) {
-                                        $targetRecruitItem = $link;
-                                        return false; // break
-                                    }
-                                }
-                            });
-                            
-                            // 공고를 찾았으면 한 번만 클릭하여 인재 목록 펼치기
-                            if ($targetRecruitItem && $targetRecruitItem.length > 0) {
-                                recruitClicked = true;
-                                $targetRecruitItem.trigger('click');
-                                return;
-                            }
-                        }
-                        
-                        // 최대 시도 횟수에 도달한 경우
-                        if (checkCount >= maxCheckCount) {
-                            clearInterval(checkInterval);
-                            //console.error("채팅방을 찾을 수 없음 - rc_idx:", autoOpenRcIdx, "ru_idx:", autoOpenRuIdx);
-                            // ru_idx와 rc_idx 모두 일치하는 채팅방 찾기 (마지막 시도)
-                            var $matchedChatItem = null;
-                            // $("#chat_list .room-item")가 가리키는 태그는?
-                            // <li class="list-item ... room-item ..."> 인 li 태그임 (채팅방/공고 항목 리스트의 각 아이템)
-                            $("#chat_list .room-item").each(function() {
-                                var $item = $(this);
-                                // itemRcIdx: 각 채팅방 아이템(li)이 나타내는 공고(rc_idx) 값
-                                var itemRcIdx = $item.find('.angle-link-resume').data('rc_idx') || 
-                                              $item.find('a[data-rc_idx]').data('rc_idx') ||
-                                              $item.data('rc_idx');
-                                // itemRuIdx는 각 채팅방(li)의 data-ru_idx 값 (즉, 인재의 ru_idx), 없으면 undefined
-                                var itemRuIdx = $item.find('.angle-link-resume').data('ru_idx') || 
-                                              $item.find('a[data-ru_idx]').data('ru_idx') ||
-                                              $item.data('ru_idx');
-                               
-                                // itemRcIdx가 autoOpenRcIdx(자동으로 열고자 하는 공고의 rc_idx)와 같은지 확인
-                                if (itemRcIdx == autoOpenRcIdx) {
-                                    // autoOpenRuIdx가 전달된 경우: rc_idx와 ru_idx 모두 일치해야 함
-                                    if (autoOpenRuIdx) {
-                                        // ru_idx가 전달된 경우: rc_idx와 ru_idx 모두 일치해야 함
-                                        if (itemRuIdx == autoOpenRuIdx) {
-                                            $matchedChatItem = $item;
-                                            return false; // break
-                                        }
-                                    } else {
-                                        // ru_idx가 전달되지 않은 경우: rc_idx만 확인 (기존 로직)
-                                        $matchedChatItem = $item;
-                                        return false; // break
-                                    }
-                                }
-                            });
-                            
-                            if ($matchedChatItem && $matchedChatItem.length > 0) {
-                                var matchedRmIdx = $matchedChatItem.data('target_id');
-                                if (matchedRmIdx) {
-                                    location.href = "/chat/chat_view?rm_idx=" + matchedRmIdx + "&auto_send=true&rc_idx=" + autoOpenRcIdx + "&from=talent_sent";
-                                }
-                            }
-                            // 매칭되는 채팅방을 찾지 못한 경우: 아무 동작도 하지 않음
-                            // 사용자가 채팅 목록에서 수동으로 선택할 수 있도록 함
-                        }
-                    }, 500); // 0.5초마다 확인
-                }, 500); // 목록 렌더링 대기
+            var autoOpenRuIdx = urlParams.get('auto_open_ru_idx');
+            if (autoOpenRcIdx) {
+              // URL에서 파라미터 제거 (뒤로가기 시 재진입 방지)
+              urlParams.delete('auto_open_rc_idx');
+              urlParams.delete('auto_open_ru_idx');
+              var newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+              window.history.replaceState({}, '', newUrl);
+
+              // 렌더링된 DOM에서 직접 탐색
+              var $matchedChatItem = null;
+              $("#chat_list .angle-link-resume").each(function() {
+                var $link = $(this);
+                var itemRcIdx = $link.data('rc_idx');
+                var itemRuIdx = $link.data('ru_idx');
+
+                if (itemRcIdx == autoOpenRcIdx) {
+                  // autoOpenRuIdx가 있으면 ru_idx도 확인
+                  if (autoOpenRuIdx) {
+                    if (itemRuIdx == autoOpenRuIdx) {
+                      $matchedChatItem = $link.closest('li');
+                      return false; // break
+                    }
+                  } else {
+                    // ru_idx 없으면 rc_idx만 확인
+                    $matchedChatItem = $link.closest('li');
+                    return false; // break
+                  }
+                }
+              });
+
+              // 매칭 아이템 찾음
+              if ($matchedChatItem && $matchedChatItem.length > 0) {
+                var matchedRmIdx = $matchedChatItem.data('target_id');
+                if (matchedRmIdx) {
+                  location.href = "/chat/chat_view?rm_idx=" + matchedRmIdx + "&auto_send=true&rc_idx=" + autoOpenRcIdx + "&backUrl=" + encodeURIComponent('/chat/chat_list3');
+                }
+              }
             }
 
+            isLoadingChatList = false; // 로딩 완료
+
+            // 기본 목록 로드 완료 후 다이렉트 채팅 로드 (순서 보장)
+            if (typeof fSearchDirectChatListSentComp === 'function') {
+              fSearchDirectChatListSentComp();
+            }
+          }).fail(function() {
+            commonAlert("일시적인 조회 오류가 발생하였습니다. 관리자에 문의 바랍니다.", function() {});
+            isLoadingChatList = false; // 에러 발생 시에도 플래그 리셋
+          });
+
+        } else {
+          commonAlert("일시적인 조회 오류가 발생하였습니다. 관리자에 문의 바랍니다.", function() {});
+          isLoadingChatList = false; // 에러 발생 시에도 플래그 리셋
+          return;
+        }
+
+      });
+
+    }
+
+    // 보낸다이렉트채팅 목록 로드 (기업회원이 보낸 것)
+    function fSearchDirectChatListSentComp() {
+        $.ajax({
+            type: "POST",
+            url: "/chat_proc/get_direct_chat_list_sent_comp",
+            data: {},
+            dataType: "json",
+            success: function(ret) {
+                // [로그] 백엔드 응답 확인
+
+                if (ret.code == "00") {
+                    var directChatList = ret.data.list || [];
+                    var $directList = $("#direct_chat_list_sent_comp");
+
+                    // [로그] 데이터 처리 시작
+
+
+                    $directList.empty();
+                    window.__chatDirectRmIdxSetSentComp = new Set();
+
+                    directChatList.forEach(function(row) {
+                        var $clone = $("#tpl_chat_by_recruite").clone();
+                        var $content = $clone.html();
+
+                        $content = $content.replaceAll("{{room_idx}}", row.rm_idx || "");
+                        $content = $content.replaceAll("{{rm_idx}}", row.rm_idx || "");
+                        $content = $content.replaceAll("{{ru_idx}}", row.ru_idx || "");
+                        $content = $content.replaceAll("{{rc_idx}}", row.rc_idx || "");
+                        $content = $content.replaceAll("{{reg_dt}}", row.reg_dt || "");
+                        $content = $content.replaceAll("{{target_id}}", row.target_id || "");
+                        $content = $content.replaceAll("{{user_id}}", row.target_id || "");
+                        $content = $content.replaceAll("{{target_name}}", row.target_name || "");
+                        $content = $content.replaceAll("{{user_name}}", row.target_name || "");
+                        $content = $content.replaceAll("{{ru_name}}", row.target_name || "");
+                        $content = $content.replaceAll("{{target_img}}", row.target_img || "");
+                        $content = $content.replaceAll("{{user_img}}", row.target_img || "");
+                        $content = $content.replaceAll("{{rc_name}}", row.rc_name || "");
+
+                        // 프로필 이미지 처리 (성별 기반 기본 아바타)
+                        var maleAvatarPath = "/resource/shop/web/img/avatar_icon2_m.png";
+                        var femaleAvatarPath = "/resource/shop/web/img/avatar_resume_w.png";
+                        var noImagePath = "/resource/shop/mobile/img/common/noimage4.png";
+                        var profileImg = (typeof row.target_img === "string") ? row.target_img.trim() : "";
+                        var mmSex = (row.mm_sex || "").trim();
+                        var defaultAvatar = noImagePath;
+                        if (mmSex === "남") {
+                            defaultAvatar = maleAvatarPath;
+                        } else if (mmSex === "여") {
+                            defaultAvatar = femaleAvatarPath;
+                        }
+                        if (!profileImg || profileImg === "" || profileImg.indexOf("noimage4.png") !== -1) {
+                            profileImg = defaultAvatar;
+                        }
+                        $content = $content.replaceAll("{{profile_img}}", profileImg);
+                        $content = $content.replaceAll("{{default_avatar}}", defaultAvatar);
+
+                        $content = $content.replaceAll("{{last_msg_preview}}", (row.last_msg_preview || "").replace(/\n/g, "<br/>"));
+                        $content = $content.replaceAll("{{up_dt}}", row.reg_dt || "");
+                        $content = $content.replaceAll("{{ru_work_type}}", "");
+                        $content = $content.replaceAll("{{ru_recom_badge}}", "");
+                        $content = $content.replaceAll("{{ru_work_img}}", "");
+
+                        $clone.html($content);
+                        $directList.append("<div class='recruitbox_'>" + $clone.html() + "</div>");
+                        window.__chatDirectRmIdxSetSentComp.add(String(row.rm_idx));
+                    });
+
+                    if ($directList.find("li").length == 0) {
+                        $directList.closest('.direct-chat-list-section').hide();
+                    } else {
+                        $directList.closest('.direct-chat-list-section').show();
+                    }
+
+                    $("#direct_chat_list_sent_comp .last-chat-time").each(function() {
+                        $(this).text($(this).attr('data-time'));
+                    });
+
+                    // 모든 렌더링 완료 후 empty 상태 재평가
+                    var chatListCount = $("#chat_list").find("li").length;
+                    var directChatCount = $("#direct_chat_list_sent_comp").find("li").length;
+
+                    if (chatListCount === 0 && directChatCount === 0) {
+                        $("#chat_empty1").show();
+                    } else {
+                        $("#chat_empty1").hide();
+                    }
+                } else {
+
+                }
+            },
+            error: function(xhr, status, error) {
+                // [로그] AJAX 에러
+
+            }
         });
     }
 
@@ -779,25 +740,12 @@ $top_bar = array(
             var tab1UnreadCount = 0; // 지원한 인재 탭
             var tab2UnreadCount = 0; // 제안한 인재 탭
 
-            // 공고별 room_idx_list 수집 (공고명 클릭 전에도 확인 가능)
+            // 현재 페이지(#chat_list)에 실제로 렌더링된 채팅방(rm_idx) 목록 수집 (자기 탭 판별용)
             var tab2RoomIdxList = [];
-            // 제안한 인재탭의 공고 목록에 대한 room_idx_list 수집
-            // 이 채팅방이 제안한 인재 탭에 속하는가?를 빠르게 판별하기 위해 room_idx_list를 수집
-            $('#chat_list .content-li').each(function() {
-                var roomIdxList = $(this).attr('data-room_idx_list');
-                if (roomIdxList) {
-                    // roomIdxArray는 data-room_idx_list 속성에서 ()을 제거하고 콤마(,)로 분리한 후, 각 값을 숫자로 변환한 채팅방(room_idx) ID 배열입니다.
-                    var roomIdxArray = roomIdxList.replace(/[()]/g, '').split(',').map(function(idx) {
-                        return Number(idx.trim());
-                    }).filter(function(idx) {
-                        return !isNaN(idx) && idx > 0;
-                    });
-                    roomIdxArray.forEach(function(rmIdx) {
-                        // tab2RoomIdxList 배열에 rmIdx가 없으면 추가
-                        if (tab2RoomIdxList.indexOf(rmIdx) === -1) {
-                            tab2RoomIdxList.push(rmIdx);
-                        }
-                    });
+            $('#chat_list li[data-target_id]').each(function() {
+                var rmIdx = Number($(this).attr('data-target_id'));
+                if (!isNaN(rmIdx) && rmIdx > 0 && tab2RoomIdxList.indexOf(rmIdx) === -1) {
+                    tab2RoomIdxList.push(rmIdx);
                 }
             });
 
@@ -838,16 +786,17 @@ $top_bar = array(
                     }
                 }
 
-                // 탭별 읽지 않은 메시지 개수 계산 (data-room_idx_list 기반)
-                if (tab2RoomIdxList.indexOf(room.rm_idx) !== -1) {
-                    // 탭2에 속한 채팅방 (제안한 인재)
+                // 탭별 읽지 않은 메시지 개수 계산 (추적된 리스트 기반)
+                var belongsToThisTab = window.__chatTab2RmIdxSet && window.__chatTab2RmIdxSet.has(String(room.rm_idx));
+                if (belongsToThisTab) {
+                    // 지원받은 인재 탭 (탭2)
                     if (count > 0) {
                         tab2UnreadCount += count;
-                        // 상위 공고 목록의 뱃지에 카운트 추가 (DOM에 요소가 없어도 data-room_idx_list 기반으로 처리)
+                        // 상위 공고 목록의 뱃지에 카운트 추가
                         fSetNoReadCntRecruit(room.rm_idx, count);
                     }
                 } else {
-                    // 탭1에 속한 채팅방 (지원한 인재)
+                    // 제안보낸 인재 탭 (탭1)
                     if (count > 0) {
                         tab1UnreadCount += count;
                     }
@@ -930,8 +879,8 @@ $top_bar = array(
 
         // target_id는 채팅방의 고유 식별자인 room_idx(채팅방 인덱스)를 의미합니다.
         var target_id = $(this).data("target_id"); // 즉, 해당 li.room-item의 data-target_id 속성값 = room_idx
-        // 제안보낸 인재 탭에서 채팅방으로 이동 (from=talent_sent 파라미터 사용)
-        location.href = "/chat/chat_view?rm_idx=" + target_id + "&from=talent_sent";
+        // 지원받은 인재 탭에서 채팅방으로 이동 (backUrl 파라미터로 뒤로가기 URL 전달)
+        location.href = "/chat/chat_view?rm_idx=" + target_id + "&backUrl=" + encodeURIComponent('/chat/chat_list3');
     });
 
     // [사용되지 않음] 웹 버전 소켓 기반 채팅방 목록 조회 - 현재는 AJAX 기반으로 동작
@@ -1192,7 +1141,7 @@ $top_bar = array(
                         $content = $content.replaceAll("{{rc_name}}", rcNameByRecruit);
                         $content = $content.replaceAll("{{room_idx}}", row.rm_idx);
                         $content = $content.replaceAll("{{target_name}}", row.target_name);
-                        $content = $content.replaceAll("{{up_dt}}", row.up_dt);
+                        $content = $content.replaceAll("{{up_dt}}", row.reg_dt);
                         $content = $content.replaceAll("{{last_msg_preview}}", row.last_msg_preview || "");
 
                         // getResumeImg() 함수와 동일한 로직 적용 (chat_view.php 참고)
@@ -1223,12 +1172,12 @@ $top_bar = array(
                         $content = $content.replaceAll("{{default_avatar}}", defaultAvatar);
 
                         // hr_list.php 형식으로 데이터 처리
-                        // 이력서명이 18자 이상이면 ...으로 자르기
-                        var ru_name = row.ru_name || "";
-                        if (ru_name && ru_name.length > 18) {
-                            ru_name = ru_name.substring(0, 18) + '...';
+                        // 이름이 18자 이상이면 ...으로 자르기
+                        var mm_name = row.mm_name || "";
+                        if (mm_name && mm_name.length > 18) {
+                            mm_name = mm_name.substring(0, 18) + '...';
                         }
-                        $content = $content.replaceAll("{{ru_name}}", ru_name);
+                        $content = $content.replaceAll("{{mm_name}}", mm_name);
 
 
                         // 국적 처리
@@ -1347,7 +1296,7 @@ $top_bar = array(
         <div class="content-info">
           <div class="content-body">
             <div class="desc">
-              <div class="wicon">{{rt_recom_badge}}{{rt_work_img}}</div>
+              <!-- <div class="wicon">{{rt_recom_badge}}{{rt_work_img}}</div> -->
               <div class="title ellipsis">{{rc_name}}</div>
               <div class="summary">
                 <p>{{rc_nation_nm}}</p>
@@ -1385,18 +1334,24 @@ $top_bar = array(
             data-target_name="{{target_name}}"
             data-user_name="{{user_name}}"
             data-subject="{{rc_name}}"
-            onclick="location.href='/chat/chat_view?rm_idx={{room_idx}}&from=talent_sent'; return false;">
+            onclick="location.href='/chat/chat_view?rm_idx={{room_idx}}&backUrl=' + encodeURIComponent('/chat/chat_list3'); return false;">
 
             <div class="content-body" style="position: relative;">
+                <div class="chat-time-row">
+                    <!-- <div class="wicon">{{ru_recom_badge}}{{ru_work_img}}</div> -->
+                    <div class="last-chat-time" data-time="{{up_dt}}"></div>
+                </div>
                 <div class="img" style="border-radius: 60px;">
                     <img src="{{profile_img}}" alt="" onerror="if(this.src.indexOf('avatar_icon2_m.png')===-1 && this.src.indexOf('avatar_resume_w.png')===-1){this.onerror=null; this.src='{{default_avatar}}';}">
                 </div>
                 <div class="desc">
-                    <div class="wicon">{{ru_recom_badge}}{{ru_work_img}}</div>
                     <div class="title ellipsis">{{ru_name}}</div>
 
-                    <div class="summary">
-                        <p class="last-message">{{last_msg_preview}}</p>
+                    <div class="summary-with-badge">
+                        <div class="summary">
+                            <p class="last-message">{{last_msg_preview}}</p>
+                        </div>
+                        <span class="room_unread_cnt" id="room_idx_unread_cnt_{{room_idx}}"></span>
                     </div>
 
                     <div class="summary3">
@@ -1405,9 +1360,9 @@ $top_bar = array(
                 </div>
             </div>
         </a>
+        <div class="recruit-name-section">{{rc_name}}</div>
         <button type="button" onclick="deleteItem(this.parentNode);" class="btn-primary btn-trash js-del-item">
             <span class="sr-text">삭제</span>
         </button>
-        <span class="room_unread_cnt" id="room_idx_unread_cnt_{{room_idx}}"></span>
     </li>
 </template>

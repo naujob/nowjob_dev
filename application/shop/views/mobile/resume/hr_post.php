@@ -86,7 +86,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
 
     .panel-body .post-list {
         position: relative;
-        top: -1.75rem;
+        
     }
 
     
@@ -246,7 +246,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
 <input type="hidden" name="ru_idx" value="<?= $info["ru_idx"] ?>" />
 <div class="post page page-view">
     <div class="top-bar">
-        <a href="#" class="<?= $top_button ?>" onclick="<?= $isPopup ? 'closeHrPostPopup(event)' : 'goBackToEdit(event)' ?>"><span class="sr-text">이전으로</span></a>
+        <a href="#" class="btn-back" onclick="<?= $isPopup ? 'closeHrPostPopup(event)' : 'goBackToEdit(event)' ?>"><span class="sr-text">이전으로</span></a>
         <h1 class="title">인재상세정보</h1>
         <span class="rt-group">
             <!-- <a href="/compage/recruit_list" class="btn-action">채용공고작성</a> -->
@@ -263,6 +263,20 @@ $isPopup = isset($is_popup) ? $is_popup : false;
         var customShareUrl = location.origin + '/resume/hr_post/' + ruIdx + '?shared=true';
         sessionStorage.setItem('resume_highlight_ru_idx', ruIdx);
         sessionStorage.setItem('resume_came_from_hr_post', 'true');
+
+        // 뒤로가기 버튼 처리
+        function goBackToEdit(e) {
+            e.preventDefault();
+
+            // preview 모드일 때 작성 페이지로 이동 (기존 이력서 계속 수정)
+            var isPreviewMode = <?= json_encode($isPreview) ?>;
+            if (isPreviewMode) {
+                window.location.href = '/mypage/resume_write1/' + ruIdx;
+            } else {
+                // 일반 조회 모드: 이력서 목록으로 돌아가기 (무한 루프 방지)
+                location.href = '/resume/hr_list';
+            }
+        }
     </script>
 
     <div class="page-content">
@@ -612,10 +626,14 @@ $isPopup = isset($is_popup) ? $is_popup : false;
                     <span class="action-label">광고</span>
                 </a>
             <?php else : ?>
-                <!-- 기업회원이 볼 때: 제안보내기 + 전화하기 -->
+                <!-- 기업회원이 볼 때: 제안보내기 + 채팅하기 + 전화하기 -->
                 <a href="#" id="btnPropose" class="floating-action-item btnRequest" data-action="propose" title="제안">
                     <img src="/resource/shop/mobile/img/propose.png" alt="제안">
                     <span class="action-label">제안하기</span>
+                </a>
+                <a href="#" id="btnDirectChat" class="floating-action-item" data-action="chat" title="채팅">
+                    <img src="/resource/shop/mobile/img/main_menu/chat_v2.png" alt="채팅">
+                    <span class="action-label">채팅하기</span>
                 </a>
                 <a href="#" id="btnGoChat" class="floating-action-item btnGoChat" data-action="call" title="전화" data-rm_idx="<?= isset($chat_rm_idx) ? htmlspecialchars($chat_rm_idx, ENT_QUOTES, 'UTF-8') : '' ?>">
                     <img src="/resource/shop/mobile/img/call-post.png" alt="전화">
@@ -907,7 +925,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
                     <!-- //목록 -->
                 </div>
             </div>
-            <div class="panel-footer">
+            <div class="panel-footer" style="position: relative; margin-top: 60px; ">
                 <div class="sticky-bottom" style="width:100%;">
                     <button type="button" style="width:100%;" aria-controls="selectPanel" class="btnProcess btn btn-primary js-toggle-panel bottom-sheet-action">보내기</button>
                 </div>
@@ -949,7 +967,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
 
     var check_user_type = "<?= $this->user->getUserType(); ?>";
     // 동적 로드 후에도 바로 이벤트가 등록되도록 document.on 사용
-    $(document).on('click', '#btnPropose', function() {
+    $(document).off('click', '#btnPropose').on('click', '#btnPropose', function() {
         // 인재정보 제안하기 분석 (운영 환경에서만)
         var isProdEnvironment = !window.location.pathname.includes('/dev_nowapk');
         if (isProdEnvironment && typeof my_analytics !== 'undefined') {
@@ -996,12 +1014,204 @@ $isPopup = isset($is_popup) ? $is_popup : false;
         }
 
         $("[name='chk_request[]']").prop("checked", false);
+        currentActionMode = 'propose';
         $("#selectPanel").addClass("on");
 
     });
 
+    // 기업회원 다이렉트 채팅 버튼 클릭 이벤트
+    $(document).off('click', '#btnDirectChat').on('click', '#btnDirectChat', function(e) {
+        e.preventDefault();
+        var $btn = $(this);
+
+        // 중복 클릭 가드
+        if ($btn.attr('data-loading') === 'true') return;
+        $btn.attr('data-loading', 'true');
+
+        //로그인 여부 확인
+        if ($("#is_login").val() != "Y") {
+            $btn.attr('data-loading', 'false');
+            $('#hrPostPopup').css('z-index', '200');
+            var restoreZIndex = function() { $('#hrPostPopup').css('z-index', '1000'); };
+            setTimeout(function() {
+                var $popup = $('.layer-popup.in').last();
+                if ($popup.length) {
+                    $popup.find('.btn-close-popup').one('click', restoreZIndex);
+                    $popup.one('click.popupClose', function(e) { if (e.target === this) restoreZIndex(); });
+                }
+            }, 50);
+
+            openPopup('confirm', {
+                id: 'loginconfirm',
+                content: '<strong>로그인후 이용해주세요!</strong><small></small>',
+                firstButton: '로그인',
+                secondButton: '회원가입',
+                firstCallback: function() {
+                    restoreZIndex();
+                    location.href = "/member/login";
+                },
+                secondCallback: function() {
+                    restoreZIndex();
+                    setCookie('non_mem_last_resume', window.location.href, 1);
+                    location.href = "/member/join_start";
+                },
+            });
+            $('.btn-close-popup').show();
+
+            return;
+        }
+
+        if (check_user_type != "COMP") {
+            $btn.attr('data-loading', 'false');
+            commonAlert("기업 회원만 이용 가능합니다.", function() {});
+            return;
+        }
+
+        // 첫 번째 유효한 공고 자동 선택 후 바로 채팅 시작
+        var $firstValid = $("[name='chk_request[]']:first");
+        if ($firstValid.length > 0) {
+            var rc_idx = $firstValid.val();
+            var ru_title = $firstValid.data('rc_name');
+
+            // rc_idx 유효성 검사
+            if (!rc_idx || rc_idx === "" || rc_idx === undefined || rc_idx === null || rc_idx === "0" || rc_idx === 0 || isNaN(parseInt(rc_idx))) {
+                $btn.attr('data-loading', 'false');
+                commonAlert("등록된 채용공고가 없습니다.", function() {});
+                return;
+            }
+
+            currentActionMode = 'direct_chat';
+            // submitMemberRequest 함수 직접 호출 (click 이벤트 발생 안 함)
+            submitMemberRequest(rc_idx, ru_title);
+        } else {
+            $btn.attr('data-loading', 'false');
+            commonAlert("등록된 채용공고가 없습니다.", function() {});
+        }
+    });
+
+    // submitMemberRequest 함수 정의 (제안/다이렉트채팅 공통 처리)
+    var submitMemberRequest = function(rc_idx, ru_title) {
+        //오늘 제안여부 및 지원 여부 확인
+        var paramsToday = {};
+        paramsToday["ru_idx"] = $("[name='ru_idx']").val();
+        paramsToday["rc_idx"] = rc_idx;
+
+        comAjax("/resume_proc/todayapply", paramsToday, function(ret) {
+            if (ret.code == "00") {
+                var mq_idxs = new Array();
+                mq_idxs.push($("[name='ru_idx']").val());
+                // hrPostPopup의 z-index를 임시로 낮춰서 confirm 팝업이 위에 표시되도록 함
+                $('#hrPostPopup').css('z-index', '200');
+
+                // 팝업 닫힐 때 z-index 복원하는 이벤트 리스너
+                var restoreZIndex = function() {
+                    $('#hrPostPopup').css('z-index', '1000');
+                    $(document).off('click.popupClose', restoreZIndex);
+                    // 다이렉트 채팅 경로라면 로딩 상태 해제
+                    if (currentActionMode === 'direct_chat') {
+                        $("#btnDirectChat").attr('data-loading', 'false');
+                    }
+                };
+
+                // 팝업 배경이나 닫기 버튼 클릭 감지
+                setTimeout(function() {
+                    var $popup = $('.layer-popup.in').last();
+                    if ($popup.length) {
+                        $popup.find('.btn-close-popup').one('click', restoreZIndex);
+                        $popup.one('click.popupClose', function(e) {
+                            if (e.target === this) {
+                                restoreZIndex();
+                            }
+                        });
+                    }
+                }, 50);
+
+                // currentActionMode에 따라 confirm 문구 분기
+                var confirmContent = currentActionMode === 'direct_chat'
+                    ? '<em>' + ru_title + '</em><br>개인회원과 채팅을 시작하시겠습니까?'
+                    : '<em>' + ru_title + '</em> 로<br> 제안을 보내시겠습니까?';
+
+                openPopup('confirm', {
+                    content: confirmContent,
+                    firstCallback: function() {
+                        restoreZIndex();
+                    },
+                    secondCallback: function() {
+                        restoreZIndex();
+                        var params = {};
+                        params["mq_idxs"] = mq_idxs;
+                        params["rc_idx"] = rc_idx;
+                        params["mq_type"] = "RESUME";
+
+                        // 다이렉트 채팅인 경우 is_direct_chat 파라미터 추가
+                        if (currentActionMode === 'direct_chat') {
+                            params["is_direct_chat"] = "Y";
+                        }
+
+                        comAjax("/common_proc/member_request", params, function(ret) {
+                            //console.log(ret);
+                            if (ret.code == "00") {
+                                // 알림창 주석처리 - 바로 채팅방으로 이동
+                                // commonAlert("선택한 채용공고로 제안하였습니다.", function() {
+                                //     $("#selectPanel").removeClass("on");
+                                // });
+
+                                $("#selectPanel").removeClass("on");
+
+                                // 다이렉트 채팅 또는 제안에 따라 이동 경로 분기
+                                if (currentActionMode === 'direct_chat') {
+                                    location.href = "/chat/chat_view?rm_idx=" + ret.data.rm_idx + "&auto_send=true&rc_idx=" + rc_idx + "&from=direct_chat&backUrl=" + encodeURIComponent('/chat/chat_list3');
+                                } else {
+                                    // 제안한 인재 탭으로 이동하고 해당 공고의 채팅방 자동 진입
+                                    // URL 파라미터로 rc_idx와 ru_idx 모두 전달하여 정확한 채팅방 찾기
+                                    var ru_idx = $("[name='ru_idx']").val();
+                                    location.href = "/chat/chat_list3?auto_open_rc_idx=" + rc_idx + "&auto_open_ru_idx=" + ru_idx;
+                                }
+                            } else {
+                                commonAlert(ret.msg, function() {
+                                    $("#selectPanel").removeClass("on");
+                                });
+                                return;
+                            }
+                        });
+                    }
+                });
+                $('.btn-close-popup').hide();
+            } else if (ret.code == "01") {
+                // 5분 제한 - 확인 클릭 시 채팅 목록으로 이동
+                if (currentActionMode === 'direct_chat') {
+                    $("#btnDirectChat").attr('data-loading', 'false');
+                }
+                commonAlert("<em>5분 후</em> 다시 제안이 가능합니다.", function() {
+                    location.href = "/chat/chat_list3";
+                });
+                $('.btn-close-popup').hide(); // X 버튼 숨기기
+                return;
+            } else if (ret.code == "90") {
+                // 지원이 이미 있는 경우
+                if (currentActionMode === 'direct_chat') {
+                    $("#btnDirectChat").attr('data-loading', 'false');
+                }
+                commonAlert(ret.msg, function() {
+                    // 알림 후 패널 닫기
+                    $("#selectPanel").removeClass("on");
+                });
+                return;
+            } else {
+                if (currentActionMode === 'direct_chat') {
+                    $("#btnDirectChat").attr('data-loading', 'false');
+                }
+                commonAlert(ret.msg, function() {
+                    // 알림 후 패널 닫기
+                    $("#selectPanel").removeClass("on");
+                });
+                return;
+            }
+        });
+    };
+
     // 동적 로드 후에도 바로 이벤트가 등록되도록 document.on 사용
-    $(document).on('click', '.btnProcess', function() {
+    $(document).off('click', '.btnProcess').on('click', '.btnProcess', function() {
         // 체크박스 선택 상태 확인
         var $checkedBoxes = $("[name='chk_request[]']:checked");
         if ($checkedBoxes.length == 0) {
@@ -1031,99 +1241,13 @@ $isPopup = isset($is_popup) ? $is_popup : false;
             });
             return;
         }
-        //오늘 제안여부 및 지원 여부 확인
-        var paramsToday = {};
-        paramsToday["ru_idx"] = $("[name='ru_idx']").val();
-        paramsToday["rc_idx"] = rc_idx;
 
-        comAjax("/resume_proc/todayapply", paramsToday, function(ret) {
-            if (ret.code == "00") {
-                var mq_idxs = new Array();
-                mq_idxs.push($("[name='ru_idx']").val());
-                // hrPostPopup의 z-index를 임시로 낮춰서 confirm 팝업이 위에 표시되도록 함
-                $('#hrPostPopup').css('z-index', '200');
-
-                // 팝업 닫힐 때 z-index 복원하는 이벤트 리스너
-                var restoreZIndex = function() {
-                    $('#hrPostPopup').css('z-index', '1000');
-                    $(document).off('click.popupClose', restoreZIndex);
-                };
-
-                // 팝업 배경이나 닫기 버튼 클릭 감지
-                setTimeout(function() {
-                    var $popup = $('.layer-popup.in').last();
-                    if ($popup.length) {
-                        $popup.find('.btn-close-popup').one('click', restoreZIndex);
-                        $popup.one('click.popupClose', function(e) {
-                            if (e.target === this) {
-                                restoreZIndex();
-                            }
-                        });
-                    }
-                }, 50);
-
-                openPopup('confirm', {
-                    content: '<em>' + ru_title + '</em> 로<br> 제안을 보내시겠습니까?',
-                    firstCallback: function() {
-                        restoreZIndex();
-                    },
-                    secondCallback: function() {
-                        restoreZIndex();
-                        var params = {};
-                        params["mq_idxs"] = mq_idxs;
-                        params["rc_idx"] = rc_idx;
-                        params["mq_type"] = "RESUME";
-                        comAjax("/common_proc/member_request", params, function(ret) {
-                            //console.log(ret);
-                            if (ret.code == "00") {
-                                // 알림창 주석처리 - 바로 채팅방으로 이동
-                                // commonAlert("선택한 채용공고로 제안하였습니다.", function() {
-                                //     $("#selectPanel").removeClass("on");
-                                // });
-
-                                $("#selectPanel").removeClass("on");
-
-                                // 제안한 인재 탭으로 이동하고 해당 공고의 채팅방 자동 진입
-                                // URL 파라미터로 rc_idx와 ru_idx 모두 전달하여 정확한 채팅방 찾기
-                                var ru_idx = $("[name='ru_idx']").val();
-                                location.href = "/chat/chat_list3?auto_open_rc_idx=" + rc_idx + "&auto_open_ru_idx=" + ru_idx;
-                            } else {
-                                commonAlert(ret.msg, function() {
-                                    $("#selectPanel").removeClass("on");
-                                });
-                                return;
-                            }
-                        });
-                    }
-                });
-                $('.btn-close-popup').hide();
-            } else if (ret.code == "01") {
-                // 5분 제한 - 확인 클릭 시 채팅 목록으로 이동
-                commonAlert("<em>5분 후</em> 다시 제안이 가능합니다.", function() {
-                    location.href = "/chat/chat_list3";
-                });
-                $('.btn-close-popup').hide(); // X 버튼 숨기기
-                return;
-            } else if (ret.code == "90") {
-                // 지원이 이미 있는 경우
-                commonAlert(ret.msg, function() {
-                    // 알림 후 패널 닫기
-                    $("#selectPanel").removeClass("on");
-                });
-                return;
-            } else {
-                commonAlert(ret.msg, function() {
-                    // 알림 후 패널 닫기
-                    $("#selectPanel").removeClass("on");
-                });
-                return;
-            }
-        });
-
+        // submitMemberRequest 함수 호출
+        submitMemberRequest(rc_idx, ru_title);
     });
 
     // selectable-item 클릭 시 해당 항목의 radio 버튼 선택
-    $(document).on('click', '.selectable-item', function(e) {
+    $(document).off('click', '.selectable-item').on('click', '.selectable-item', function(e) {
         // label이나 input을 직접 클릭한 경우는 기본 동작 유지
         if ($(e.target).is('label') || $(e.target).is('input') || $(e.target).closest('label').length > 0) {
             return;
@@ -1142,7 +1266,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
    
 
     // 개인회원이 자신의 이력서를 볼 때: 수정 버튼 클릭 이벤트
-    $(document).on('click', '#btnEditResume', function() {
+    $(document).off('click', '#btnEditResume').on('click', '#btnEditResume', function() {
         var ruIdx = $("[name=ru_idx]").val();
         if (ruIdx) {
             location.href = "/mypage/resume_view/" + ruIdx;
@@ -1150,7 +1274,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
     });
 
     // 기업이 구직자에게 050 가상번호로 전화 연결
-    $(document).on('click', '#btnGoChat', function(e) {
+    $(document).off('click', '#btnGoChat').on('click', '#btnGoChat', function(e) {
         e.preventDefault();
 
         // 인재정보 전화하기 분석 (운영 환경에서만)
@@ -1214,13 +1338,13 @@ $isPopup = isset($is_popup) ? $is_popup : false;
  
 
     // 이력서 삭제 바텀시트 트리거
-    $(document).on('click', '#btnDeleteResume', function(e) {
+    $(document).off('click', '#btnDeleteResume').on('click', '#btnDeleteResume', function(e) {
         e.preventDefault();
         openPanel(document.getElementById('deleteResumeSheet'));
     });
 
     // 미리보기 등록하기: 최종 확정 (site_log는 이미 저장되어 있으므로 ru_idx만 전송)
-    $(document).on('click', '#btnPreviewRegister', function(e) {
+    $(document).off('click', '#btnPreviewRegister').on('click', '#btnPreviewRegister', function(e) {
         e.preventDefault();
         var ruIdx = $("[name=ru_idx]").val();
         comAjax("/mypage_proc/resume_complete", { ru_idx: ruIdx }, function(ret) {

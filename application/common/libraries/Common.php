@@ -819,6 +819,7 @@ class common
 	{
 		$this->CI = &get_instance();
 		$real_upload_path = "resource/uploads/";
+		// FCPATH: CodeIgniter의 상수로, 애플리케이션의 루트 디렉토리 경로를 나타냅니다. 따라서 업로드된 파일을 저장할 기본 경로를 설정합니다.
 		$upload_base = FCPATH . $real_upload_path;
 
 		// 기존 이미지 URL 및 삭제 여부 확인 (img_upload_url와 동일한 폴백 로직)

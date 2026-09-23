@@ -11,49 +11,13 @@ $top_bar = array(
     <div class="tab-container">
       <ul class="tab-list">
         <?php if ($user_type == "MEM") : ?>
-          <li class="on"><a href="/chat/chat_list" class="tab">채팅보낸 공고<span class="tab-badge"></span></a></li>
-          <li><a href="/chat/chat_list2" class="tab">채팅받은 공고<span class="tab-badge"></span></a></li>
+          <li class="on"><a href="/chat/chat_list" class="tab">지원한 공고<span class="tab-badge"></span></a></li>
+          <li><a href="/chat/chat_list2" class="tab">제안받은 공고<span class="tab-badge"></span></a></li>
         <?php endif; ?>
       </ul>
     </div>
 
     <style>
-      .chat-empty {
-        position: absolute;
-        top: 28.518%;
-        left: 0;
-        right: 0;
-        font-size: 0;
-        text-align: center;
-        white-space: nowrap;
-        overflow: hidden;
-        display: none;
-      }
-
-      .chat-empty:before {
-        content: "";
-        display: inline-block;
-        height: 100%;
-        vertical-align: middle;
-      }
-
-      .chat-empty p {
-        display: inline-block;
-        padding: 138px 0 0;
-        font-size: 20px;
-        font-weight: 700;
-        text-align: center;
-        vertical-align: middle;
-        background: url(/resource/shop/web/img/empty_chat.svg) no-repeat 50% 0;
-        background-size: 115px auto;
-        color: #777;
-      }
-
-      /* content-wrap 클래스에 왼쪽 마진 추가 */
-      .content-wrap {
-        margin-left: 1rem;
-      }
-
       /* 탭에 읽지 않은 메시지 알림 표시 (빨간 동그라미) */
       .page-chat .tab-container .tab-list li {
         position: relative;
@@ -97,7 +61,7 @@ $top_bar = array(
       }
     </style>
     <div class="tab-panel">
-      <div class="container">
+    <div class="container" style="padding: 0;">
         <!-- 지원한공고 탭 전용 페이지 (개인회원용) -->
         <h2 class="sr-text">지원한공고</h2>
 
@@ -107,6 +71,16 @@ $top_bar = array(
           </ol>
           <div class="chat-empty" id="chat_empty1">
             <p>목록이 없습니다.</p>
+          </div>
+        </div>
+
+        <!-- 보낸다이렉트채팅 섹션 -->
+        <div class="direct-chat-list-section" style="display: none;">
+          <h3 class="section-title">보낸채팅</h3>
+          <div class="chat-list">
+            <ol class="list result-list-card" id="direct_chat_list_sent">
+
+            </ol>
           </div>
         </div>
 
@@ -211,7 +185,7 @@ $top_bar = array(
 
   // 페이지 로드 시 지원한공고 목록 조회 및 실시간 업데이트 초기화
   window.addEventListener('DOMContentLoaded', function(e) {
-    getChatTargetList();
+    getChatTargetList(); // 콜백 내에서 fSearchDirectChatListSentMem() 호출됨
     initRealTimeTabBadgeUpdate();
   });
 
@@ -227,7 +201,30 @@ $top_bar = array(
 
       if (ret.code == "00") {
         var list = ret.data.list;
+
+        // 회사(mm_idx)별 중복 제거 - 같은 회사는 마지막 대화(up_dt)가 가장 최근인 행만 남김
+        var deduped = {};
         list.forEach(function(row) {
+          var companyIdx = row.mm_idx;
+          var rowTime = row.up_dt || row.last_msg_time || "";
+          var existing = deduped[companyIdx];
+          if (!existing || rowTime > (existing.up_dt || existing.last_msg_time || "")) {
+            deduped[companyIdx] = row;
+          }
+        });
+
+        var dedupedList = Object.keys(deduped).map(function(key) {
+          return deduped[key];
+        });
+
+        // dedupe 이전의 전체 rm_idx를 추적 (탭 판별용)
+        var currentTabRmIdxSet = new Set();
+        list.forEach(function(row) {
+          currentTabRmIdxSet.add(String(row.rm_idx));
+        });
+        window.__chatTab1RmIdxSet = currentTabRmIdxSet; // 지원한공고 탭의 모든 rm_idx
+
+        dedupedList.forEach(function(row) {
           var $clone = $("#tpl_chat_mem").clone();
           var $content = $clone.html();
 
@@ -236,8 +233,11 @@ $top_bar = array(
           $content = $content.replaceAll("{{reg_dt}}", row.reg_dt || "");
           $content = $content.replaceAll("{{rc_thumb}}", row.rc_thumb || "");
 
-          var rcName = truncateRcTitle(row.rc_name || "");
-          $content = $content.replaceAll("{{rc_name}}", rcName);
+          // 회사명으로 표시
+          $content = $content.replaceAll("{{mm_comp_name}}", row.mm_comp_name || "");
+
+          // 마지막 대화의 공고명
+          $content = $content.replaceAll("{{rc_name}}", row.rc_name || "");
 
           $content = $content.replaceAll("{{rt_recom_badge}}", row.rt_recom_badge || "");
           $content = $content.replaceAll("{{rt_work_img}}", row.rt_work_img || "");
@@ -245,16 +245,22 @@ $top_bar = array(
           // 마지막 메시지 바인딩
           $content = $content.replaceAll("{{last_msg_preview}}", (row.last_msg_preview || "").replace(/\n/g, "<br/>"));
 
+          // 마지막 채팅 시간
+          $content = $content.replaceAll("{{up_dt}}", row.up_dt || "");
+
           // 복사한 내용 다시 넣기
           $clone.html($content);
-          $("#chat_list").append($clone.html());
+          var recruitboxHtml = "<div class='recruitbox_'>" + $clone.html() + "</div>";
+          $("#chat_list").append(recruitboxHtml);
         });
 
-        // 목록이 없을 경우 빈 화면 표시
-        if ($("#chat_list").find("li").length == 0) {
-          $(".chat-empty").show();
-          $("#chat_list").hide();
-        }
+        // 목록이 없어도 일단 숨김 (다이렉트 채팅 로드 후 최종 판단)
+        // 렌더링 중 깜빡임 방지
+
+        // PHP에서 이미 포맷팅된 시간을 표시
+        $("#chat_list .last-chat-time").each(function() {
+          $(this).text($(this).attr('data-time'));
+        });
       } else {
         commonAlert("일시적인 조회 오류가 발생하였습니다. 관리자에 문의 바랍니다.", function() {});
         return;
@@ -262,7 +268,12 @@ $top_bar = array(
 
       // 미확인 채팅건수 조회
       fSearchNoReadCount();
-      
+
+      // 기본 목록 로드 완료 후 다이렉트 채팅 로드 (순서 보장)
+      if (typeof fSearchDirectChatListSentMem === 'function') {
+        fSearchDirectChatListSentMem();
+      }
+
       // URL 파라미터에서 auto_open_rc_idx 확인하여 해당 채팅방 자동 진입
       var urlParams = new URLSearchParams(window.location.search);
       var autoOpenRcIdx = urlParams.get('auto_open_rc_idx');
@@ -306,9 +317,75 @@ $top_bar = array(
           
           // 채팅방을 찾았으면 자동으로 진입 (메시지 자동 전송 플래그 포함)
           if (targetRmIdx) {
-            location.href = "/chat/chat_view?rm_idx=" + targetRmIdx + "&auto_send=true&rc_idx=" + autoOpenRcIdx + "&from=applied";
+            location.href = "/chat/chat_view?rm_idx=" + targetRmIdx + "&auto_send=true&rc_idx=" + autoOpenRcIdx + "&backUrl=" + encodeURIComponent('/chat/chat_list');
           }
         }, 500); // 목록 렌더링 대기
+      }
+    });
+  }
+
+  // 보낸다이렉트채팅 목록 로드
+  function fSearchDirectChatListSentMem() {
+    $.ajax({
+      url: "/chat_proc/get_direct_chat_list_sent_mem",
+      type: "POST",
+      dataType: "json",
+      success: function(ret) {
+        if (ret.code == "00") {
+          var directChatList = ret.data.list || [];
+          var $directList = $("#direct_chat_list_sent");
+
+          $directList.empty();
+          window.__chatDirectRmIdxSetSent = new Set();
+
+          directChatList.forEach(function(row) {
+            var $clone = $("#tpl_chat_mem").clone();
+            var $content = $clone.html();
+
+            $content = $content.replaceAll("{{room_idx}}", row.rm_idx || "");
+            $content = $content.replaceAll("{{reg_dt}}", row.reg_dt || "");
+
+            // 프로필 이미지 처리 (회사 이미지는 기본 처리만)
+            var noImagePath = "/resource/shop/mobile/img/common/noimage4.png";
+            var profileImg = (typeof row.target_img === "string") ? row.target_img.trim() : "";
+            if (!profileImg || profileImg === "" || profileImg.indexOf("noimage4.png") !== -1) {
+              profileImg = noImagePath;
+            }
+            $content = $content.replaceAll("{{target_img}}", profileImg);
+
+            $content = $content.replaceAll("{{rc_thumb}}", row.rc_thumb || "");
+            $content = $content.replaceAll("{{mm_comp_name}}", row.mm_comp_name || "");
+            $content = $content.replaceAll("{{rc_name}}", row.rc_name || "");
+            $content = $content.replaceAll("{{rt_recom_badge}}", row.rt_recom_badge || "");
+            $content = $content.replaceAll("{{rt_work_img}}", row.rt_work_img || "");
+            $content = $content.replaceAll("{{last_msg_preview}}", (row.last_msg_preview || "").replace(/\n/g, "<br/>"));
+            $content = $content.replaceAll("{{up_dt}}", row.up_dt || "");
+
+            $clone.html($content);
+            $directList.append("<div class='recruitbox_'>" + $clone.html() + "</div>");
+            window.__chatDirectRmIdxSetSent.add(String(row.rm_idx));
+          });
+
+          if ($directList.find("li").length == 0) {
+            $directList.closest('.direct-chat-list-section').hide();
+          } else {
+            $directList.closest('.direct-chat-list-section').show();
+          }
+
+          $("#direct_chat_list_sent .last-chat-time").each(function() {
+            $(this).text($(this).attr('data-time'));
+          });
+
+          // 모든 렌더링 완료 후 empty 상태 재평가
+          var chatListCount = $("#chat_list").find("li").length;
+          var directChatCount = $("#direct_chat_list_sent").find("li").length;
+
+          if (chatListCount === 0 && directChatCount === 0) {
+            $("#chat_empty1").show();
+          } else {
+            $("#chat_empty1").hide();
+          }
+        }
       }
     });
   }
@@ -333,19 +410,28 @@ $top_bar = array(
           });
         });
 
-        // 현재 페이지의 chat_list 컨테이너 내에서만 요소 찾기
+        // 탭 판별: DOM 존재 여부가 아니라 dedupe 이전 리스트 기반
+        var belongsToThisTab = window.__chatTab1RmIdxSet && window.__chatTab1RmIdxSet.has(String(room.rm_idx));
         var $unreadElement = $('#chat_list #room_idx_unread_cnt_' + room.rm_idx);
+
+        // DOM에 실제 렌더링된 요소(dedupe 생존자)에만 숫자 표시
         if ($unreadElement.length > 0) {
-          // 현재 페이지에 있는 채팅방 (지원한공고 탭)
           $unreadElement.html(count);
           if (count > 0) {
             $unreadElement.show();
-            tab1UnreadCount += count;
           } else {
             $unreadElement.hide();
           }
+        }
+
+        // 탭별 카운팅: 추적된 리스트 기반
+        if (belongsToThisTab) {
+          // 지원한공고 탭
+          if (count > 0) {
+            tab1UnreadCount += count;
+          }
         } else {
-          // 현재 페이지에 없는 채팅방 (제안받은공고 탭)
+          // 제안받은공고 탭
           if (count > 0) {
             tab2UnreadCount += count;
           }
@@ -385,34 +471,45 @@ $top_bar = array(
       $unreadElement.html(0).hide();
     }
 
-    // 지원한공고 탭에서 채팅방으로 이동 (from=applied 파라미터 사용)
-    location.href = "/chat/chat_view?rm_idx=" + target_id + "&from=applied";
+    // 지원한공고 탭에서 채팅방으로 이동 (backUrl 파라미터로 뒤로가기 URL 전달)
+    location.href = "/chat/chat_view?rm_idx=" + target_id + "&backUrl=" + encodeURIComponent('/chat/chat_list');
   });
 </script>
 
 <!-- 지원한공고 탭 전용 템플릿 (개인회원용) -->
 <template id="tpl_chat_mem">
   <li class="list-item msg-item room-item room_idx_{{room_idx}}" data-target_id="{{room_idx}}" data-regdt="{{reg_dt}}">
-    <a href="#" class="angle-link js-open-view" style="padding:0;" data-regdt="{{reg_dt}}">
-      <div class="item-info person" style="width:100%; position: relative;">
-        <!-- <div class="thumb-wrap">
-          <div class="thumb" style="border-radius: 50%; overflow: hidden;">
-            <img src="{{rc_thumb}}" alt="" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" onerror="this.src='/resource/shop/mobile/img/common/noimage4.png'">
-          </div>
-        </div> -->
-        <div class="content-wrap content-info">
-          <div class="wicon">{{rt_recom_badge}}{{rt_work_img}}</div>
-          <div class="title-wrap">
-            <p class="title"><strong>{{rc_name}}</strong></p>
-          </div>
-          <!-- 추가조건 -->
-          <div class="meta" style="font-size: 12px;">
-            <!-- 마지막 메시지 -->
-            <p class="latest-msg-text" style="color: #999; margin-top: 4px;">{{last_msg_preview}}</p>
-          </div>
+    <a href="#" class="angle-link js-open-view" data-regdt="{{reg_dt}}">
+      <div class="content-body">
+        <div class="chat-time-row">
+            <!-- <div class="wicon">{{rt_recom_badge}}{{rt_work_img}}</div> -->
+            <div class="last-chat-time" data-time="{{up_dt}}"></div>
+          </div> 
+        <div class="img" style="border-radius: 60px;">
+          
+          
+            <img src="{{rc_thumb}}" alt="" onerror="this.src='/resource/shop/mobile/img/common/noimage4.png'">
+          
         </div>
+        
+
+         <div class="desc">
+          <div class="title ellipsis">{{mm_comp_name}}</div>
+
+          <div class="summary-with-badge">
+            <div class="summary">
+              <p class="last-message">{{last_msg_preview}}</p>
+            </div>
+           
+          </div>
+         
+        </div>
+
+
       </div>
     </a>
+    <div class="recruit-name-section">{{rc_name}}</div>
+    
     <span class="room_rec_unread_cnt" id="room_idx_unread_cnt_{{room_idx}}"></span>
   </li>
 </template>

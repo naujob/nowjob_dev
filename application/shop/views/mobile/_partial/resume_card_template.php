@@ -16,9 +16,7 @@ $tpl_show_chat_mark = isset($tpl_show_chat_mark) ? (bool)$tpl_show_chat_mark : f
 ?>
 <template id="<?= $tpl_id ?>">
   <li class="list-item">
-    <div class="content-li<?= $tpl_recomm_class ? ' recomm' : '' ?>"
-      data-ru_idx="{{ru_idx}}"
-      <?= $tpl_show_mm_idx ? 'data-mm_idx="{{mm_idx}}"' : '' ?>>
+    <div class="content-li<?= $tpl_recomm_class ? ' recomm' : '' ?>" data-ru_idx="{{ru_idx}}" data-collapsed="true" <?= $tpl_show_mm_idx ? 'data-mm_idx="{{mm_idx}}"' : '' ?>>
       <div class="content-info">
         <div class="content-body">
           <!-- <div class="img">
@@ -34,8 +32,35 @@ $tpl_show_chat_mark = isset($tpl_show_chat_mark) ? (bool)$tpl_show_chat_mark : f
             <?php endif; ?>
           </div> -->
           <div class="desc">
+            <?php if (!isset($tpl_simple_mode) || !$tpl_simple_mode): ?>
             <div class="wicon">{{ru_recom_badge}}{{ru_work_img}}</div>
-            <div class="title ellipsis">{{mm_name}}</div>
+            <?php endif; ?>
+            <?php if (isset($tpl_simple_mode) && $tpl_simple_mode): ?>
+            <!-- 채팅 화면 단순 모드: 이름 + 회사명 한 줄 -->
+            <div style="display: flex; align-items: center; gap: 0; height: 100%; width: 100%;">
+              <div class="title ellipsis" style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{mm_name}}</div>
+              <p class="company-info" style="margin: 0;">{{mm_comp_name}}</p>
+            </div>
+            <?php else: ?>
+            <!-- 일반 모드: 토글 가능한 아코디언 카드 -->
+            <div class="title-wrap">
+              <div class="title ellipsis">{{mm_name}}</div>
+              <button class="toggle-expand" type="button">
+                <i class="fa-solid fa-angle-up"></i>
+              </button>
+            </div>
+            <div class="simple-content" data-collapsed="true">
+              <div class="data-row">
+                <p class="data-label"><?= $tpl_data_label ?></p>
+                <p class="company-info">{{mm_comp_name}}</p>
+              </div>
+              <div class="btn-wrap">
+                <button class="btn-detail">상세보기</button>
+                <button class="btn-close">닫기</button>
+              </div>
+            </div>
+            <?php endif; ?>
+            <?php if (!isset($tpl_simple_mode) || !$tpl_simple_mode): ?>
             <div class="summary">
               <ul class="working-day">{{ru_week}}</ul>
             </div>
@@ -51,14 +76,126 @@ $tpl_show_chat_mark = isset($tpl_show_chat_mark) ? (bool)$tpl_show_chat_mark : f
             </div>
             <div class="summary3">
               <p class="worktype">{{ru_work_type}}</p>
-              
+
             </div>
             <div class="summary2">
               <p class="pricetype">{{ru_price_type}}</p>
             </div>
+            <?php endif; ?>
           </div>
         </div>
       </div>
     </div>
   </li>
 </template>
+
+<style>
+
+  .btn-wrap .btn-detail,
+  .btn-wrap .btn-close {
+    font-size:  1.5rem;
+    padding: 6px 12px;
+    border: 1px solid #cdc8c8;
+
+    background-color: #fff;
+    cursor: pointer;
+    flex: 1;
+    padding: 6px 12px;
+  }
+
+  .btn-detail:hover,
+  .btn-close:hover {
+    background-color: #f5f5f5;
+    border-color: #999;
+  }
+  .btn-wrap {
+    display: flex;
+
+    margin-top: 8px;
+    justify-content: flex-end;
+  }
+  .result-list-card{
+    padding: 10px 0;
+  }
+  .data-label {
+    font-size: 0.875rem;
+    color: #999;
+    margin: 0;
+  }
+
+  .company-info {
+    font-size: 0.875rem;
+    color: #666;
+    margin: 0;
+    font-weight: 500;
+  }
+
+  /* chat 화면에서 simple 모드 시 각진 chip 스타일 */
+  .chat-view-header .result-list-card .company-info {
+    width: auto;
+    flex-shrink: 0;
+    padding: 0 1rem;
+    border-radius: 0;
+    min-width: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    white-space: nowrap;
+    background: #1B9D7D;
+    color: #ffffff;
+  }
+
+  .toggle-expand i {
+    color: #999;
+    font-size: 1.2rem;
+    display: inline-block;
+    transition: transform 0.3s ease-in-out;
+  }
+
+  .toggle-expand i[data-state="expanded"] {
+    transform: rotate(180deg);
+  }
+
+  .toggle-expand i[data-state="collapsed"] {
+    transform: rotate(0deg);
+  }
+
+  .result-list-card .content-info .desc {
+    transition: height 0.3s ease;
+  }
+
+  .simple-content {
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height 0.3s ease, opacity 0.3s ease;
+  }
+
+  .simple-content[data-collapsed="true"] {
+    max-height: 0;
+    opacity: 0;
+  }
+
+  .simple-content[data-collapsed="false"] {
+    max-height: 500px;
+    opacity: 1;
+  }
+  .desc .title-wrap {
+    height: 55px;
+ }
+ .desc .title-wrap .title.ellipsis {
+
+ }
+
+
+ .content-body .desc .simple-content .data-row {
+    height: 27px;
+ }
+ .content-body .desc .simple-content .data-row .data-label {
+    font-size: 17px;
+ }
+ .content-body .desc .simple-content .data-row .status-label {
+    font-size: 17px;
+ }
+</style>

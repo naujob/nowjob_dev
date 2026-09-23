@@ -113,6 +113,21 @@ function callVibrate(time) {
 // history.back()은 브라우저 기록 그대로 이동 → WebView 환경에서 예상과 다르게 동작 → 그래서 직접 어느 페이지로 갈지 정의
 function customBack() {
     try {
+        // 팝업 내 패널 먼저 확인 (길찾기 등)
+        var popup = document.getElementById('jobPostPopup');
+        if (popup && popup.getAttribute('data-state') === 'open') {
+            var openPanels = popup.querySelectorAll('.layer-panel.on');
+            if (openPanels.length > 0) {
+                // 패널만 닫기 (팝업은 유지)
+                openPanels.forEach(function(panel) {
+                    if (typeof closePanel === 'function') {
+                        closePanel(panel);
+                    }
+                });
+                return;
+            }
+        }
+
         // 팝업이 열려있으면 먼저 닫기
         if (window.isJobPostPopupOpen && window.isJobPostPopupOpen()) {
             window.closeJobPostPopup();
@@ -132,19 +147,23 @@ function customBack() {
         const currentPath = window.location.pathname;
        // URL: https://example.com/chat/chat_view?from=applied
        // currentPath = /chat/chat_view
-        // chat_view 페이지는 자체 뒤로가기 로직 사용 (from 파라미터 기반)
+        // chat_view 페이지는 자체 뒤로가기 로직 사용 (backUrl 또는 from 파라미터)
         if (currentPath.indexOf('/chat/chat_view') > -1 || currentPath.indexOf('/chat/trade_view') > -1) {
-            const params = new URLSearchParams(window.location.search); // params = { from: 'applied' }
-            const from = params.get('from') || '';
+            const params = new URLSearchParams(window.location.search);
+            // backUrl 파라미터 우선 (chat_list*.php에서 전달한 명시적 URL)
+            let backUrl = params.get('backUrl') ? decodeURIComponent(params.get('backUrl')) : null;
 
-            const backMap = {
-                applied: '/chat/chat_list',
-                proposed_job: '/chat/chat_list2',
-                talent_received: '/chat/index_comp',
-                talent_sent: '/chat/chat_list3'
-            };
-
-            const backUrl = backMap[from] || '/chat/chat_list';
+            // backUrl이 없으면 from 파라미터로 대체 (하위 호환성)
+            if (!backUrl) {
+                const from = params.get('from') || '';
+                const backMap = {
+                    applied: '/chat/chat_list',
+                    proposed_job: '/chat/chat_list2',
+                    talent_received: '/chat/index_comp',
+                    talent_sent: '/chat/chat_list3'
+                };
+                backUrl = backMap[from] || '/chat/chat_list';
+            }
 
             const historyStack = JSON.parse(sessionStorage.getItem('historyStack')) || []; 
             if (historyStack.length > 0 && historyStack[historyStack.length - 1].indexOf('/chat/chat_view') > -1) {
@@ -834,6 +853,21 @@ window.isAnyPopupOpen = function() {
  */
 function handleAndroidBack() {
     try {
+        // 팝업 내 패널 먼저 확인 (길찾기 등)
+        var popup = document.getElementById('jobPostPopup');
+        if (popup && popup.getAttribute('data-state') === 'open') {
+            var openPanels = popup.querySelectorAll('.layer-panel.on');
+            if (openPanels.length > 0) {
+                // 패널만 닫기 (팝업은 유지)
+                openPanels.forEach(function(panel) {
+                    if (typeof closePanel === 'function') {
+                        closePanel(panel);
+                    }
+                });
+                return;
+            }
+        }
+
         if (window.isJobPostPopupOpen && window.isJobPostPopupOpen()) {
             window.closeJobPostPopup();
             return;
@@ -913,5 +947,48 @@ function handleAndroidBack() {
             // 히스토리가 없으면 홈으로 이동 (replace 사용)
             location.replace("/");
         }
+    }
+}
+
+// 네이티브 다운로드 브릿지 호출
+function triggerNativeDownload(url, fileName) {
+    if (!url) {
+        console.log("[NATIVE_DOWNLOAD] URL 없음");
+        return;
+    }
+
+    var payload = JSON.stringify({ url: url, fileName: fileName ? fileName : "" });
+   
+
+    if (typeof APP_NOWAPK !== 'undefined' && APP_NOWAPK.downloadFile) {
+    
+        APP_NOWAPK.downloadFile(payload);
+    } else if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.downloadFile) {
+     
+        window.webkit.messageHandlers.downloadFile.postMessage(payload);
+    } else {
+       
+        window.open(url, "_blank");
+    }
+}
+
+function triggerNativeOpen(url, fileName) {
+    if (!url) {
+        console.log("[NATIVE_OPEN] URL 없음");
+        return;
+    }
+
+    var payload = JSON.stringify({ url: url, fileName: fileName ? fileName : "" });
+   
+
+    if (typeof APP_NOWAPK !== 'undefined' && APP_NOWAPK.openFile) {
+       
+        APP_NOWAPK.openFile(payload);
+    } else if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.downloadFile) {
+       
+        window.webkit.messageHandlers.downloadFile.postMessage(payload);
+    } else {
+       
+        window.open(url, "_blank");
     }
 }

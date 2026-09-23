@@ -504,6 +504,7 @@ img {
     height: auto;
     vertical-align: top;
     
+  
 }
 
 table {
@@ -848,6 +849,7 @@ object {
     border: 0;
     background: #57CCAF;
     font-size: 1.3rem;
+    
 }
 
 .btn-primary:active {
@@ -914,7 +916,7 @@ object {
 
 .angle-link {
     display: block;
-    padding: 1.375rem 2.5rem 1.375rem 1.4375rem;
+   
 
     background: url("../img/ic_angle_link.svg") no-repeat calc(100% - 1.4375rem) 50%;
     background-size: auto 0.75rem;
@@ -2303,6 +2305,7 @@ fieldset {
     clip: rect(0 0 0 0);
     clip-path: inset(50%);
 }
+
 .title-section {
     display: flex;
     justify-content: space-between;
@@ -2318,6 +2321,7 @@ fieldset {
     margin: 0;
     text-align: right;
 }
+
 .desc-guide {
     margin: 0 0 0.5rem;
     text-align: center;
@@ -2399,9 +2403,10 @@ fieldset {
 }
 
 .category-label {
+    margin: 0 0 0 0.5rem;
     display: inline-block;
     height: 20px;
-    margin: 0 4px 0 0;
+    
     font-size: 0.6875rem;
     color: #fff;
     vertical-align: middle;
@@ -3375,7 +3380,7 @@ fieldset {
     font-size: 1.125rem;
     color: #000;
     text-align: left;
-    padding: 10px;
+        padding: 10px;
 }
 
 .layer-panel .btn-close-panel {
@@ -3407,7 +3412,6 @@ fieldset {
     flex: 1;
     background: inherit;
     overflow: hidden;
-    overflow-y: auto;
     padding-bottom: 72px;
 }
 
@@ -3426,6 +3430,8 @@ fieldset {
 .layer-panel .panel-content {
     position: relative;
     padding-bottom: 13px;
+    overflow-y: auto;
+    max-height: 100%;
 }
 
 .layer-panel .event-banner img {
@@ -3801,6 +3807,7 @@ fieldset {
 .layer-panel * {
     pointer-events: auto !important;
 }
+
 
 .layer-panel.card-type,
 .layer-panel.card-type .bottom-sheet-container {
@@ -5048,6 +5055,7 @@ body {
     color: #fff;
     background: #57CCAF;
     z-index: 100;
+    height: 60px;
 }
 
 .top-bar.is-transparency {
@@ -5067,12 +5075,10 @@ body {
 
 /* 채팅방 제목 오른쪽으로 살짝 이동 */
 .top-bar #rm_subject {
-    padding-left: 1.5rem;
+    padding-left:  0.5rem;
 }
 
-.top-bar a {
-    text-decoration: underline;
-}
+
 
 .top-bar .action {
     position: absolute;
@@ -7226,7 +7232,6 @@ form#frm {
 
 /* 카드 hover */
 
-
 /* 별점 */
 .result-list-card .content-info .star-rating {
     position: absolute;
@@ -7931,10 +7936,16 @@ form#frm {
 }
 
 /* 채용공고 */
+.post.page-view .page-content{
+  
+}
+.post.page-view .page-content .section {
+    margin-bottom: 3px;
+    
+}
 .page-view .page-content {
     padding-bottom: 0;
 }
-
 
 
 .top-visual {
@@ -8163,7 +8174,8 @@ form#frm {
 
 .view-visual-slider {
     position: relative;
-    height: 66.6666666667vw;
+    aspect-ratio: 16 / 9;
+    width: 100%;
     overflow: hidden;
 }
 
@@ -11084,12 +11096,16 @@ form#frm {
     -webkit-box-flex: 1;
     -ms-flex: 1;
     flex: 1;
+   
 }
-
+.post-list .selectable-item ,
+.resume-list .selectable-item {
+        height: 4.9rem;
+}
 .selectable-item .form-checkbox {
     position: absolute;
-    top: 50%;
-    left: 1.4375rem;
+    top: 45%;
+    left: 1rem;
     margin: -0.9375rem 0 0;
     -webkit-tap-highlight-color: transparent;
 }
@@ -11104,10 +11120,12 @@ form#frm {
     height: 1.75rem;
     background-image: url("../img/ic_chkbox3_on.svg");
 }
-
+.post-list .selectable-item .angle-link {
+    padding-top: 1rem;
+}
 .selectable-item .angle-link {
     padding-top: 1.625rem;
-    padding-left: 4.0625rem;
+    padding-left: 3.5rem;
     padding-bottom: 1.5rem;
     font-size: 1.0625rem;
     word-break: keep-all;
@@ -11295,11 +11313,22 @@ form#frm {
 }
 
 /* 채팅방 */
+.recruit-name-section {
+    padding: 3px 12px;
+    border: 1px solid #d7d2d2;
+    background: #ccc;
+    font-size: 14px;
+    font-weight: 600;
+    
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 .page-chat .tab-panel {
     background: #fff;
     margin-top: 10px;
 }
-
+.resume-chat-list .chat-list .list-item,
 .chat-list .list-item {
     position: relative;
     -webkit-transition: padding 0.3s;
@@ -11307,11 +11336,7 @@ form#frm {
     transition: padding 0.3s;
        
 }
-.resume-chat-list .chat-list .list-item {
-    border: 1.5px solid #999;
-        border-radius: 10px;
-        margin-bottom: 10px;
-}
+
 .chat-list .angle-link {
     display: -webkit-box;
     display: -ms-flexbox;
@@ -11415,35 +11440,37 @@ form#frm {
 .page-chat .angle-link {
     background: none;
     position: relative;
+    height: 80px;
+
 }
 
-.page-chat .angle-link::after {
+/* .page-chat .angle-link::after {
     content: "";
     position: absolute;
     top: 50%;
     right: 0.2rem;
     transform: translateY(-50%) rotate(90deg);
-    /* 아이콘을 아래로 회전 */
+   
     background: url(/resource/shop/mobile/img/ic_angle_link.svg) no-repeat center;
     width: 1rem;
-    /* 아이콘의 너비 */
+   
     height: 1rem;
-    /* 아이콘의 높이 */
+   
     display: block;
     background-size: contain;
-}
+} */
 
-.page-chat .room-item .angle-link::after {
+/* .page-chat .room-item .angle-link::after {
     transform: translateY(-50%) rotate(0deg) !important;
-    /* 아이콘 기본 상태 (오른쪽) */
+  
     transition: transform 0.3s ease;
-    /* 부드러운 회전 애니메이션 */
+   
 }
 
 .page-chat .room-item .angle-link.on::after {
     transform: translateY(-50%) rotate(90deg) !important;
-    /* 아이콘을 아래로 회전 (펼쳐짐 상태) */
-}
+   
+} */
 
 /* 채팅방 목록 - 썸네일 원형 스타일 */
 .page-chat .item-info .thumb-wrap .thumb {
@@ -11460,12 +11487,11 @@ form#frm {
 
 /* 채팅방 목록 - 미확인 메시지 카운트 뱃지 */
 .page-chat .room_unread_cnt {
-    position: absolute;
+    
     width: 26px;
     height: 26px;
     background-color: #F86048;
-    top: 20px;
-    left: 5px;
+    
     border-radius: 100%;
     color: #fff;
     text-align: center;
@@ -11484,9 +11510,10 @@ form#frm {
 }
 
 .chat-view-header {
-    position: relative;
-    background: #fff;
+    position: sticky;
+    top: 60px;
     z-index: 2;
+    background: #fff;
     border-bottom: 1px solid #F4F4F4;
 }
 
@@ -11506,13 +11533,15 @@ form#frm {
 }
 
 .chat-view-header .result-list-card .content-li {
-    height: 115px;
     border: none;
     cursor: pointer;
 }
 
 .chat-view-header .result-list-card .content-info .content-body {
-    height: 115px;
+    display: flex;
+    align-items: center;
+    padding: 0.875rem 1rem;
+    min-height: 44px;
 }
 
 /* 채팅 뷰 헤더 근무요일 배지 (일반 목록보다 작게) */
@@ -11562,10 +11591,11 @@ form#frm {
     display: -ms-flexbox;
     display: flex;
     padding: 0.875rem 0.875rem 0.875rem;
-    background: #F4F4F4;
+    background: #fff;
     position: sticky;
     bottom: 0;
     z-index: 10;
+    gap: 5px;
 }
 
 .chat-view-body .write-form form {
@@ -11588,24 +11618,42 @@ form#frm {
     padding: 0 1.25rem;
     font-size: 17px;
     text-align: center;
-    border-radius: 3.125rem;
+    border-radius:1.125rem;
     border: 0;
-    background: #fff;
+    background: #F4F4F4;
     -webkit-box-shadow: none;
     box-shadow: none;
     outline: 0;
 }
 
+.chat-view-body .write-form textarea {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.75rem 1.25rem;
+    font-size: 17px;
+    font-family: inherit;
+    text-align: left;
+    border-radius: 1.125rem;
+    border: 0;
+    background: #F4F4F4;
+    -webkit-box-shadow: none;
+    box-shadow: none;
+    outline: 0;
+    resize: none;
+    overflow: hidden;
+    line-height: 1.5;
+}
+
 .chat-view-body .write-form .btn-primary {
     width: 3.875rem;
-    height: 2.625rem;
-    margin: 0 0 0 6px;
+    height: 3rem;
+   
     font-size: 0.8125rem;
     -webkit-box-flex: 0;
-    -ms-flex: 0 0 3.875rem;
-    flex: 0 0 3.875rem;
+    -ms-flex: 0 0 3rem;
+    flex: 0 0 3rem;
     line-height: 1;
-    border-radius: 3.125rem;
+    border-radius: 1.125rem;
 }
 
 .chat-appointment {
@@ -11753,7 +11801,7 @@ form#frm {
     background: #1B9D7D;
 }
 
-.chat-bubble .bubble-content:before {
+/* .chat-bubble .bubble-content:before {
     content: "";
     display: block;
     position: absolute;
@@ -11764,7 +11812,7 @@ form#frm {
     border: 6px solid transparent;
     border-right: 0;
     border-left: 8px solid #1B9D7D;
-}
+} */
 
 .chat-bubble.diff .bubble-content {
     margin-right: 0;
@@ -12058,8 +12106,7 @@ h3.secondary-title .menu {
     text-decoration: none;
 }
 
-
-.settings-list .menu:focus {
+h3.secondary-title .menu:focus {
     text-decoration: underline;
 }
 
@@ -12900,16 +12947,17 @@ h3.secondary-title .menu {
     line-height: 25px;
     display: none;
 }
-
+.recruitbox_,
 .resumebox_ {
-    background: #fdfdfd;
-    border: 1.5px solid #999;
-    border-radius: 10px;
-       margin-bottom: 10px;
+    background: #ffffff;
+    /* border: 1.5px solid #999;
+    border-radius: 10px; */
+       
 }
 .resumebox_:last-child{
     margin-bottom: 20px;
 }
+
 /* ============================================================
    인재 카드 공통 스타일 (bookmark_person, hr_list 공유)
    .desc 내부에 summary2/3를 배치하는 절대위치 방식
@@ -13517,6 +13565,7 @@ h3.secondary-title .menu {
 .page-chat-view {
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+        background: #f4f4f4;
 }
 
 .page-chat-view .page-content {
@@ -13539,6 +13588,7 @@ h3.secondary-title .menu {
 /* 채팅 뷰의 카드 컨테이너 패딩 및 overflow 오버라이드 */
 .page-chat-view .result-list-card .content-info {
     padding: 0;
+    height: 100%;
 }
 
 .page-chat-view .result-list-card .content-li {
@@ -13650,7 +13700,7 @@ h3.secondary-title .menu {
 
 /* 채팅 메시지 버블 내용 폰트 크기 설정 및 유동적 너비 */
 .page-chat-view .chat-view-body .msg-item.chat-bubble .bubble-content {
-    font-size: 16px;
+    font-size: 18px;
     width: auto !important;
     min-width: 60px;
     max-width: 70%;
@@ -13936,6 +13986,7 @@ h3.secondary-title .menu {
 .phone-popup input::placeholder{
     text-align: left;
 }
+
 /* 플로팅 액션 버튼 그룹 */
 #floating-actions {
     position: fixed;
@@ -14035,12 +14086,246 @@ h3.secondary-title .menu {
     white-space: nowrap;
     font-weight: 500;
 }
+
 /* page-recruit: AdSense 광고 폰트 크기 */
 .ad-item-adsense {
     font-size: var(--page-recruit-font-size-sm);
 }
- /* 뒤로가기 복귀 시 직전에 클릭한 인재 카드 하이라이트 */
- .result-list-card .content-li.highlight-recent {
+  /* 뒤로가기 복귀 시 직전에 클릭한 인재 카드 하이라이트 */
+  .result-list-card .content-li.highlight-recent {
    
-      background-color: #f6f6f6 !important;
-   }
+     background-color: #f6f6f6 !important;
+  }
+
+/* 채팅 목록 마지막 메시지와 시간 레이아웃 */
+[class*="recruitbox_"] .content-body .desc .summary,
+[class*="resumebox_"] .content-body .desc .summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    position: relative;
+}
+[class*="recruitbox_"] .content-body .desc .summary .last-message,
+[class*="resumebox_"] .content-body .desc .summary .last-message {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+[class*="recruitbox_"] .content-body,
+[class*="resumebox_"] .content-body {
+        position: relative;
+        overflow: hidden;
+        height: 100px;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        top: -17px;
+      }
+      [class*="recruitbox_"] .content-body .img,
+      [class*="resumebox_"] .content-body .img {
+        position: absolute;
+        top: 57%;
+        left: 10px;
+        transform: translateY(-50%);
+        width: 60px;
+        height: 60px;
+        border: 0;
+        border-radius: 5px;
+        color: #888;
+        overflow: hidden;
+      }
+      [class*="recruitbox_"] .content-body .img img,
+      [class*="resumebox_"] .content-body .img img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      [class*="recruitbox_"] .content-body .desc,
+      [class*="resumebox_"] .content-body .desc {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        margin: 0 0 0 110px;
+        cursor: pointer;
+      }
+
+    
+      [class*="recruitbox_"] .content-body .desc .title,
+      [class*="resumebox_"] .content-body .desc .title {
+        font-size: 20px;
+        font-weight: bold;
+        margin: 1px 0px;
+      }
+      [class*="recruitbox_"] .content-body .desc .title.ellipsis,
+      [class*="resumebox_"] .content-body .desc .title.ellipsis {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+     [class*="recruitbox_"] .content-body .desc .summary p,
+      [class*="resumebox_"] .content-body .desc .summary p {
+        position: relative;
+       
+        margin: 0;
+        color: #000;
+
+      }
+
+     
+
+      [class*="resumebox_"] .content-body .desc .summary3 {
+        position: absolute;
+        right: 0px;
+        top: 0px;
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0;
+        color: #333;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+      }
+
+      [class*="resumebox_"] .content-body .desc .summary3 p {
+        margin: 0;
+        text-align: right;
+      }
+
+      /* 채팅 목록 - 추천 뱃지와 시간을 가로로 배치 */
+      .chat-time-row {
+     
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        position: relative;
+        left: 361px;
+        top: 20px;
+        
+      }
+     .chat-time-row .wicon {
+        flex: 1;
+     }
+     .last-chat-time{
+        font-size: 12px
+     }
+      /* 채팅 목록 - 메시지 미리보기와 읽지 않은 메시지 개수 뱃지를 가로로 배치 */
+      .summary-with-badge {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .summary-with-badge .summary {
+        flex: 1;
+      }
+
+      .summary-with-badge .room_unread_cnt {
+        flex-shrink: 0;
+      }
+ 
+ .result-list-card .content-li .desc .title-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .result-list-card .content-li .desc .toggle-expand {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 8px;
+  }
+  .simple-content .data-row {
+    height: 15px; display: flex; gap: 260px; align-items: center; margin-top: 4px; margin-bottom: 6px;
+  }
+
+/* 채팅 인재 카드 고정 위치 */
+#chatResumeList {
+  position: fixed;
+  top: 60px;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 100;
+
+
+  box-sizing: border-box;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+/* ===== Chat Section Common Styles ===== */
+/* 빈 채팅 목록 메시지 */
+.chat-empty {
+  position: absolute;
+  top: 28.518%;
+  left: 0;
+  right: 0;
+  font-size: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  display: none;
+}
+
+.chat-empty:before {
+  content: "";
+  display: inline-block;
+  height: 100%;
+  vertical-align: middle;
+}
+
+.chat-empty p {
+  display: inline-block;
+  padding: 138px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: middle;
+  /* background: url(/resource/shop/web/img/empty_chat.svg) no-repeat 50% 0; */
+  background-size: 115px auto;
+  color: #777;
+}
+
+/* 다이렉트 채팅 섹션 스타일 */
+.direct-chat-list-section {
+  background-color: #f8f9fa;
+  border-top: 2px solid #e9ecef;
+  
+  padding: 0 1rem;
+  
+  margin-left: -1rem;
+  margin-right: -1rem;
+  margin-top: 15px;
+}
+
+.direct-chat-list-section .section-title {
+
+  font-size: 1.1rem !important;
+  font-weight: 700 !important;
+  color: #333 !important;
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* 섹션 제목 앞에 아이콘 추가 */
+.direct-chat-list-section .section-title::before {
+  content: "💬";
+  font-size: 1.2rem;
+}
+
+/* content-wrap 클래스에 왼쪽 마진 추가 */
+.content-wrap {
+  margin-left: 1rem;
+}
