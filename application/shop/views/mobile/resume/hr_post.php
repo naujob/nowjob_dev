@@ -66,6 +66,31 @@ function fRemoveBigAdr($arg)
 }
 */
 $isPopup = isset($is_popup) ? $is_popup : false;
+
+// 상태 계산 블록 (블러 처리를 위해 파일 최상단에서 먼저 정의해야 함)
+$isLogin = $this->user->isLogin();
+$userType = $isLogin ? $this->user->getUserType() : null;
+$isOwnResume = ($userType === "MEM" && isset($info["mm_idx"]) && (int)$info["mm_idx"] === (int)$this->user->getUserIdx());
+$isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
+
+// 관리 아이콘(수정/삭제/광고) 차단 메시지
+$restrict_manage_msg = null; // null = 정상 동작(개인회원 자신의 이력서)
+if (!$isLogin) {
+    $restrict_manage_msg = '__LOGIN_GUIDE__';
+} elseif ($userType === 'COMP') {
+    $restrict_manage_msg = '개인회원만 가능한 기능입니다.';
+} elseif ($userType === 'MEM' && !$isOwnResume) {
+    // 개인회원이지만 자신의 이력서가 아닌 경우
+    $restrict_manage_msg = '본인의 이력서만 가능한 기능입니다.';
+}
+
+// 액션 아이콘(제안/채팅/전화) 차단 메시지
+$restrict_action_msg = null; // null = 정상 동작(기업회원)
+if (!$isLogin) {
+    $restrict_action_msg = '__LOGIN_GUIDE__';
+} elseif ($userType === 'MEM') {
+    $restrict_action_msg = '기업회원만 가능한 기능입니다.';
+}
 ?>
 <style>
     .info-table .working-day>li {
@@ -281,7 +306,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
 
     <div class="page-content">
         <div class="section view-header">
-            <div class="profile">
+            <div class="profile" <?php echo (!$isOwnResume && $userType !== 'COMP') ? 'style="filter: blur(10px);"' : ''; ?>>
                 <div class="container">
                     <div class="thumb-wrap">
                         <div class="thumb">
@@ -583,9 +608,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
         </div -->
 
         <?php
-        // 개인회원이 자신의 이력서를 볼 경우를 판단
-        $isOwnResume = ($this->user->getUserType() === "MEM" && isset($info["mm_idx"]) && $info["mm_idx"] == $this->user->getUserIdx());
-        $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
+        // 상태 변수는 파일 최상단(68줄 이후)에서 이미 정의됨
         ?>
         <!-- view-footer 플로팅 액션 버튼 그룹으로 대체됨 (라인 497~524) -->
         <!-- <div class="view-footer" data-request-state="<?= isset($already_requested) && $already_requested ? 'sent' : 'none' ?>">
@@ -611,30 +634,113 @@ $isPopup = isset($is_popup) ? $is_popup : false;
         <?php if (!$isPreview) : ?>
         <div id="floating-actions" data-state="open">
 
+            <!-- 로그인 버튼 (비로그인 시에만 노출) -->
+            <?php if (!$isLogin) : ?>
+                <a href="#" class="floating-action-item" onclick="window.showLoginGuideFromPopup(); return false;" data-action="login" title="로그인">
+                    <img src="/resource/shop/mobile/img/login-post.png" alt="로그인">
+                    <span class="action-label">로그인</span>
+                </a>
+            <?php endif; ?>
+
+            <!-- 수정 - 본인이력서에서만 표시 -->
             <?php if ($isOwnResume) : ?>
-                <!-- 개인회원이 자신의 이력서를 볼 때: 수정/삭제/광고 -->
                 <a href="/mypage/resume_write1/<?= $info["ru_idx"] ?>" class="floating-action-item" data-action="edit" title="수정">
                     <img src="/resource/shop/mobile/img/modify.png" alt="수정">
                     <span class="action-label">수정</span>
                 </a>
+            <?php endif; ?>
+
+            <!-- 삭제 - 본인이력서에서만 표시 -->
+            <?php if ($isOwnResume) : ?>
                 <a href="#" class="floating-action-item" id="btnDeleteResume" data-action="delete" title="삭제">
                     <img src="/resource/shop/mobile/img/del.png" alt="삭제">
                     <span class="action-label">삭제</span>
                 </a>
+            <?php endif; ?>
+
+            <!-- 광고 - 본인이력서에서만 표시 -->
+            <?php if ($isOwnResume) : ?>
                 <a href="/mypage/point_promotion_buy/<?= $info["ru_idx"] ?>" class="floating-action-item" data-action="promote" title="광고신청">
                     <img src="/resource/shop/mobile/img/ad-post.png" alt="광고">
                     <span class="action-label">광고</span>
                 </a>
+            <?php endif; ?>
+
+            <!-- 제안하기 -->
+            <?php if ($isOwnResume) : ?>
+                <!-- 자신의 이력서: 기업회원만 가능 -->
+                <a href="#" class="floating-action-item" onclick="commonAlert('기업회원만 가능한 기능입니다.', function(){}); return false;" data-action="propose" title="제안">
+                    <img src="/resource/shop/mobile/img/propose.png" alt="제안">
+                    <span class="action-label">제안하기</span>
+                </a>
+            <?php elseif ($restrict_action_msg === '__LOGIN_GUIDE__') : ?>
+                <!-- 로그인 안내 -->
+                <a href="#" class="floating-action-item" onclick="window.showLoginGuideFromPopup(); return false;" data-action="propose" title="제안">
+                    <img src="/resource/shop/mobile/img/propose.png" alt="제안">
+                    <span class="action-label">제안하기</span>
+                </a>
+            <?php elseif ($restrict_action_msg !== null) : ?>
+                <!-- 차단 -->
+                <a href="#" class="floating-action-item" onclick="commonAlert('<?= $restrict_action_msg ?>', function(){}); return false;" data-action="propose" title="제안">
+                    <img src="/resource/shop/mobile/img/propose.png" alt="제안">
+                    <span class="action-label">제안하기</span>
+                </a>
             <?php else : ?>
-                <!-- 기업회원이 볼 때: 제안보내기 + 채팅하기 + 전화하기 -->
+                <!-- 정상 동작: 기업회원 -->
                 <a href="#" id="btnPropose" class="floating-action-item btnRequest" data-action="propose" title="제안">
                     <img src="/resource/shop/mobile/img/propose.png" alt="제안">
                     <span class="action-label">제안하기</span>
                 </a>
+            <?php endif; ?>
+
+            <!-- 채팅하기 -->
+            <?php if ($isOwnResume) : ?>
+                <!-- 자신의 이력서: 기업회원만 가능 -->
+                <a href="#" class="floating-action-item" onclick="commonAlert('기업회원만 가능한 기능입니다.', function(){}); return false;" data-action="chat" title="채팅">
+                    <img src="/resource/shop/mobile/img/main_menu/chat_v2.png" alt="채팅">
+                    <span class="action-label">채팅하기</span>
+                </a>
+            <?php elseif ($restrict_action_msg === '__LOGIN_GUIDE__') : ?>
+                <!-- 로그인 안내 -->
+                <a href="#" class="floating-action-item" onclick="window.showLoginGuideFromPopup(); return false;" data-action="chat" title="채팅">
+                    <img src="/resource/shop/mobile/img/main_menu/chat_v2.png" alt="채팅">
+                    <span class="action-label">채팅하기</span>
+                </a>
+            <?php elseif ($restrict_action_msg !== null) : ?>
+                <!-- 차단 -->
+                <a href="#" class="floating-action-item" onclick="commonAlert('<?= $restrict_action_msg ?>', function(){}); return false;" data-action="chat" title="채팅">
+                    <img src="/resource/shop/mobile/img/main_menu/chat_v2.png" alt="채팅">
+                    <span class="action-label">채팅하기</span>
+                </a>
+            <?php else : ?>
+                <!-- 정상 동작: 기업회원 -->
                 <a href="#" id="btnDirectChat" class="floating-action-item" data-action="chat" title="채팅">
                     <img src="/resource/shop/mobile/img/main_menu/chat_v2.png" alt="채팅">
                     <span class="action-label">채팅하기</span>
                 </a>
+            <?php endif; ?>
+
+            <!-- 전화하기 -->
+            <?php if ($isOwnResume) : ?>
+                <!-- 자신의 이력서: 기업회원만 가능 -->
+                <a href="#" class="floating-action-item" onclick="commonAlert('기업회원만 가능한 기능입니다.', function(){}); return false;" data-action="call" title="전화">
+                    <img src="/resource/shop/mobile/img/call-post.png" alt="전화">
+                    <span class="action-label">전화하기</span>
+                </a>
+            <?php elseif ($restrict_action_msg === '__LOGIN_GUIDE__') : ?>
+                <!-- 로그인 안내 -->
+                <a href="#" class="floating-action-item" onclick="window.showLoginGuideFromPopup(); return false;" data-action="call" title="전화">
+                    <img src="/resource/shop/mobile/img/call-post.png" alt="전화">
+                    <span class="action-label">전화하기</span>
+                </a>
+            <?php elseif ($restrict_action_msg !== null) : ?>
+                <!-- 차단 -->
+                <a href="#" class="floating-action-item" onclick="commonAlert('<?= $restrict_action_msg ?>', function(){}); return false;" data-action="call" title="전화">
+                    <img src="/resource/shop/mobile/img/call-post.png" alt="전화">
+                    <span class="action-label">전화하기</span>
+                </a>
+            <?php else : ?>
+                <!-- 정상 동작: 기업회원 (050 가상번호로 통화) -->
                 <a href="#" id="btnGoChat" class="floating-action-item btnGoChat" data-action="call" title="전화" data-rm_idx="<?= isset($chat_rm_idx) ? htmlspecialchars($chat_rm_idx, ENT_QUOTES, 'UTF-8') : '' ?>">
                     <img src="/resource/shop/mobile/img/call-post.png" alt="전화">
                     <span class="action-label">전화하기</span>
@@ -666,7 +772,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
         </div>
 
         <!-- 개인회원 본인 이력서 삭제 바텀시트 -->
-        <?php if ($isOwnResume) : ?>
+        <?php if (!$isPreview && $isOwnResume) : ?>
             <?php renderSelectBottomSheet(
                 'deleteResumeSheet',
                 '이력서 삭제',
@@ -865,12 +971,12 @@ $isPopup = isset($is_popup) ? $is_popup : false;
 <script src="/resource/shop/mobile/js/share-panel.js"></script>
 
 <!-- 제안 리스트 -->
-<div id="selectPanel" class="layer-panel card-type" tabindex="-1">
+<div id="selectPanel_hrPost" class="layer-panel card-type" tabindex="-1" data-disable-form-reset="true">
     <div class="panel-container">
         <div class="panel-header" style="background: #57CCAF; color: #fff; padding-top: 1.25rem; margin-bottom: 20px;">
             <!-- 약관제목 -->
             <h2 class="panel-title" style="color:#fff;">진행중인 채용공고</h2>
-            <button type="button" aria-controls="selectPanel" class="btn-close-panel js-toggle-panel"><span class="sr-text">닫기</span></button>
+            <button type="button" aria-controls="selectPanel_hrPost" class="btn-close-panel js-toggle-panel"><span class="sr-text">닫기</span></button>
         </div>
         <div class="panel-body" style="padding: 2rem 1.375rem 1.5rem;">
             <div class="panel-content">
@@ -927,7 +1033,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
             </div>
             <div class="panel-footer" style="position: relative; margin-top: 60px; ">
                 <div class="sticky-bottom" style="width:100%;">
-                    <button type="button" style="width:100%;" aria-controls="selectPanel" class="btnProcess btn btn-primary js-toggle-panel bottom-sheet-action">보내기</button>
+                    <button type="button" style="width:100%;" aria-controls="selectPanel_hrPost" class="btnProcess btn btn-primary js-toggle-panel bottom-sheet-action">보내기</button>
                 </div>
             </div>
         </div>
@@ -1015,7 +1121,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
 
         $("[name='chk_request[]']").prop("checked", false);
         currentActionMode = 'propose';
-        $("#selectPanel").addClass("on");
+        $("#selectPanel_hrPost").addClass("on");
 
     });
 
@@ -1068,7 +1174,8 @@ $isPopup = isset($is_popup) ? $is_popup : false;
         }
 
         // 첫 번째 유효한 공고 자동 선택 후 바로 채팅 시작
-        var $firstValid = $("[name='chk_request[]']:first");
+        var $selectPanel = $("#selectPanel_hrPost");
+        var $firstValid = $selectPanel.find("[name='chk_request[]']:first");
         if ($firstValid.length > 0) {
             var rc_idx = $firstValid.val();
             var ru_title = $firstValid.data('rc_name');
@@ -1153,10 +1260,10 @@ $isPopup = isset($is_popup) ? $is_popup : false;
                             if (ret.code == "00") {
                                 // 알림창 주석처리 - 바로 채팅방으로 이동
                                 // commonAlert("선택한 채용공고로 제안하였습니다.", function() {
-                                //     $("#selectPanel").removeClass("on");
+                                //     $("#selectPanel_hrPost").removeClass("on");
                                 // });
 
-                                $("#selectPanel").removeClass("on");
+                                $("#selectPanel_hrPost").removeClass("on");
 
                                 // 다이렉트 채팅 또는 제안에 따라 이동 경로 분기
                                 if (currentActionMode === 'direct_chat') {
@@ -1169,7 +1276,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
                                 }
                             } else {
                                 commonAlert(ret.msg, function() {
-                                    $("#selectPanel").removeClass("on");
+                                    $("#selectPanel_hrPost").removeClass("on");
                                 });
                                 return;
                             }
@@ -1194,7 +1301,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
                 }
                 commonAlert(ret.msg, function() {
                     // 알림 후 패널 닫기
-                    $("#selectPanel").removeClass("on");
+                    $("#selectPanel_hrPost").removeClass("on");
                 });
                 return;
             } else {
@@ -1203,7 +1310,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
                 }
                 commonAlert(ret.msg, function() {
                     // 알림 후 패널 닫기
-                    $("#selectPanel").removeClass("on");
+                    $("#selectPanel_hrPost").removeClass("on");
                 });
                 return;
             }
@@ -1237,7 +1344,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
             console.error("채용공고 선택 오류 - rc_idx:", rc_idx, "checkedBoxes:", $checkedBoxes.length);
             commonAlert("제안하실 공고를 다시 선택해주세요.", function() {
                 // 패널 닫기
-                $("#selectPanel").removeClass("on");
+                $("#selectPanel_hrPost").removeClass("on");
             });
             return;
         }
@@ -1484,4 +1591,65 @@ $isPopup = isset($is_popup) ? $is_popup : false;
             window.openJobPostTutorial();
         }
     }
+</script>
+
+<!-- 비회원 로그인 안내 패널 (hr_post.php 내부) -->
+<?php
+renderBottomSheet(
+  'loginGuidePanelHrPost',
+  '로그인 안내',
+  '<p>로그인이 필요한 서비스입니다.</p><p>로그인 하시겠습니까?</p>',
+  '로그인 및 회원가입',
+  'btnLoginGuideHrPost',
+  '',
+  'bottom-sheet-content-container',
+  'bottom-sheet-content-body'
+);
+?>
+
+<!-- 비회원 로그인 안내 팝업 (팝업 컨텍스트 내부 패널 열기) -->
+<script>
+    // 팝업 내부의 로그인 패널을 직접 열기
+    window.showLoginGuideFromPopup = function() {
+        var loginPanel = document.getElementById('loginGuidePanelHrPost');
+        if (!loginPanel) {
+            console.error('[hr_post.php] loginGuidePanelHrPost를 찾을 수 없음');
+            return;
+        }
+
+        var container = loginPanel.querySelector('.bottom-sheet-container');
+        if (!container) return;
+
+        // 팝업 컨텍스트에서 높이 측정: 강제 reflow + 지연
+        setTimeout(function() {
+            var _ = container.offsetHeight;  // Force reflow
+            var fixedHeight = container.scrollHeight;
+            container.style.height = fixedHeight + 'px';
+
+            // 높이 고정 후 패널 열기
+            requestAnimationFrame(function() {
+                loginPanel.classList.add('on');
+
+                // 팝업 내부 오버플로우 처리
+                var popup = loginPanel.closest('#hrPostPopup') || loginPanel.parentNode;
+                if (popup && popup.style) {
+                    popup.style.overflow = 'visible';
+                }
+            });
+
+            // 애니메이션 완료 후 높이 복구
+            setTimeout(function() {
+                container.style.height = '';
+                if (popup && popup.style) {
+                    popup.style.overflow = 'auto';
+                }
+            }, 400);
+        }, 20);
+
+        // Swipe 기능 초기화
+        if (typeof initPanelSwipe === 'function' && !loginPanel.hasAttribute('data-swipe-initialized')) {
+            initPanelSwipe('loginGuidePanelHrPost');
+            loginPanel.setAttribute('data-swipe-initialized', 'true');
+        }
+    };
 </script>
