@@ -585,7 +585,7 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
   .btn-promotion-icon {
     background-image: url('/resource/shop/web/img/adBtn.svg');
     background-repeat: no-repeat;
-    background-position: 77px center;
+    background-position: 73px center;
     background-size: 35px 35px;
     padding-left: 45px;
   }
