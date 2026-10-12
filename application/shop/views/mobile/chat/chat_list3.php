@@ -416,9 +416,18 @@ $top_bar = array(
           var recruitList = ret.data.list;
 
           if (recruitList.length == 0) {
-            $(".chat-empty").show();
             $("#chat_list").hide();
             isLoadingChatList = false;
+            // 정식 제안/지원 목록이 비어있어도 탭 판별 기준(Set)은 항상 만들어둬야
+            // fSearchNoReadCount()에서 탭 분류가 정상적으로 동작함 (빈 목록 = 빈 Set)
+            window.__chatTab2RmIdxSet = new Set();
+            // 등록된 공고가 없어도 다이렉트 채팅은 있을 수 있으므로 반드시 로드해야 함
+            // (다이렉트 채팅 로드 완료 후 자체적으로 chat-empty 표시 여부를 판단함)
+            if (typeof fSearchDirectChatListSentComp === 'function') {
+              fSearchDirectChatListSentComp();
+            } else {
+              $(".chat-empty").show();
+            }
             return;
           }
 
@@ -561,8 +570,6 @@ $top_bar = array(
             chatListParent.show();
             chatListParent.css("display", "block");
 
-            fSearchNoReadCount();
-
             // 자동 채팅방 진입 처리
             var urlParams = new URLSearchParams(window.location.search);
             var autoOpenRcIdx = urlParams.get('auto_open_rc_idx');
@@ -634,19 +641,17 @@ $top_bar = array(
             data: {},
             dataType: "json",
             success: function(ret) {
-                // [로그] 백엔드 응답 확인
 
                 if (ret.code == "00") {
                     var directChatList = ret.data.list || [];
+
                     var $directList = $("#direct_chat_list_sent_comp");
 
-                    // [로그] 데이터 처리 시작
-
-
                     $directList.empty();
+
                     window.__chatDirectRmIdxSetSentComp = new Set();
 
-                    directChatList.forEach(function(row) {
+                    directChatList.forEach(function(row, index) {
                         var $clone = $("#tpl_chat_by_recruite").clone();
                         var $content = $clone.html();
 
@@ -693,6 +698,7 @@ $top_bar = array(
                         window.__chatDirectRmIdxSetSentComp.add(String(row.rm_idx));
                     });
 
+
                     if ($directList.find("li").length == 0) {
                         $directList.closest('.direct-chat-list-section').hide();
                     } else {
@@ -701,6 +707,13 @@ $top_bar = array(
 
                     $("#direct_chat_list_sent_comp .last-chat-time").each(function() {
                         $(this).text($(this).attr('data-time'));
+                    });
+
+                    // 다이렉트 채팅 rm_idx를 탭2 추적 목록에 병합
+                    window.__chatDirectRmIdxSetSentComp.forEach(function(idx) {
+                        if (window.__chatTab2RmIdxSet) {
+                            window.__chatTab2RmIdxSet.add(idx);
+                        }
                     });
 
                     // 모든 렌더링 완료 후 empty 상태 재평가
@@ -712,13 +725,16 @@ $top_bar = array(
                     } else {
                         $("#chat_empty1").hide();
                     }
-                } else {
 
+                    // DOM 렌더링 완료 후 뱃지 업데이트 (race condition 방지)
+                    fSearchNoReadCount();
+                } else {
+                    console.error("[fSearchDirectChatListSentComp] ERROR: code=" + ret.code + ", msg=" + ret.msg);
                 }
             },
             error: function(xhr, status, error) {
-                // [로그] AJAX 에러
-
+                console.error("[fSearchDirectChatListSentComp] AJAX ERROR: status=" + status + ", error=" + error);
+                console.error("[fSearchDirectChatListSentComp] xhr.status=" + xhr.status + ", xhr.statusText=" + xhr.statusText);
             }
         });
     }
@@ -775,7 +791,7 @@ $top_bar = array(
                 });
 
                 // 하위 인재 리스트의 개별 채팅방 뱃지 업데이트 (DOM에 있는 경우)
-                var $unreadElement = $('#chat_list #room_idx_unread_cnt_' + room.rm_idx);
+                var $unreadElement = $('#room_idx_unread_cnt_' + room.rm_idx);
                 if ($unreadElement.length > 0) {
                     // 현재 페이지에 있는 채팅방 (제안한 인재 탭)
                     $unreadElement.html(count);
@@ -1354,9 +1370,9 @@ $top_bar = array(
                         <span class="room_unread_cnt" id="room_idx_unread_cnt_{{room_idx}}"></span>
                     </div>
 
-                    <div class="summary3">
+                    <!-- <div class="summary3">
                         <p class="worktype">{{ru_work_type}}</p>
-                    </div>
+                    </div> -->
                 </div>
             </div>
         </a>

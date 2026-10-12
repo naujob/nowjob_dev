@@ -14,8 +14,11 @@
 <!-- 전화 걸 대상 번호 (JS에서 필요시 사용) -->
 <input type="hidden" id="call_target_phone" value="<?= htmlspecialchars(isset($call_target_phone) ? $call_target_phone : '', ENT_QUOTES, 'UTF-8') ?>" />
 <!-- 이 채팅방에 고정된 공고/이력서 (제안하기/지원하기 시 상대방 쪽 값 고정용) -->
-<input type="hidden" id="room_rc_idx" value="<?= isset($recruit['rc_idx']) ? $recruit['rc_idx'] : '' ?>" />
-<input type="hidden" id="room_ru_idx" value="<?= isset($resume['ru_idx']) ? $resume['ru_idx'] : '' ?>" />
+<!-- room에 없으면 URL 파라미터에서 참고 (다이렉트 채팅 초기 진입 시 job_post.php에서 전달) -->
+<input type="hidden" id="room_rc_idx" value="<?= isset($room['rc_idx']) && !empty($room['rc_idx']) ? $room['rc_idx'] : (isset($_GET['rc_idx']) ? $_GET['rc_idx'] : '') ?>" />
+<input type="hidden" id="room_ru_idx" value="<?= isset($room['ru_idx']) && !empty($room['ru_idx']) ? $room['ru_idx'] : (isset($_GET['ru_idx']) ? $_GET['ru_idx'] : '') ?>" />
+<!-- 다이렉트 채팅방 여부 (JS에서 지원/제안 시 상대방 값 선택 로직 분기) -->
+<input type="hidden" id="is_direct_chat" value="<?= isset($is_direct_chat) && $is_direct_chat ? 'Y' : 'N' ?>" />
 
 <script>
     // 뒤로/나가기 버튼 대상 페이지 결정
@@ -28,14 +31,54 @@
         // 호환성: 이전 from 파라미터 지원
         if (!backUrl) {
             var from = params.get('from') || '';
-            var backMap = {
-                applied: '/chat/chat_list', // 지원한 공고
-                proposed_job: '/chat/chat_list2', // 제안받은 공고
-                talent_received: '/chat/index_comp', // 제안받은 인재
-                talent_sent: '/chat/chat_list3', // 제안보낸 인재
-                hr_list: '/chat/index_comp' // 인재 리스트
-            };
-            backUrl = backMap[from] || '/chat/chat_list';
+            var currentUserType = $("input[name='user_type']").val() || "MEM";
+            var backMap;
+            var defaultBackUrl;
+
+            if (currentUserType === "COMP") {
+                // 기업회원용 매핑
+                backMap = {
+                    applied: '/chat/chat_list3', // 지원받은 인재
+                    proposed_job: '/chat/index_comp', // 제안 보낸 인재
+                    talent_received: '/chat/index_comp', // 제안받은 인재
+                    talent_sent: '/chat/chat_list3', // 제안보낸 인재
+                    hr_list: '/chat/index_comp' // 인재 리스트
+                };
+                defaultBackUrl = '/chat/chat_list3'; // 기업용 기본값
+            } else {
+                // 개인회원용 매핑 (MEM)
+                backMap = {
+                    applied: '/chat/chat_list', // 지원한 공고
+                    proposed_job: '/chat/chat_list2', // 제안받은 공고
+                    talent_received: '/chat/chat_list2', // 제안받은 공고
+                    talent_sent: '/chat/chat_list', // 지원한 공고
+                    hr_list: '/chat/chat_list' // 지원한 공고
+                };
+                defaultBackUrl = '/chat/chat_list'; // 개인용 기본값
+            }
+
+            backUrl = backMap[from] || defaultBackUrl;
+        }
+
+        // user_type이 다른 경우 backUrl 변환 (발신자와 수신자의 페이지 매핑)
+        var currentUserType = $("input[name='user_type']").val() || "MEM";
+        if (backUrl) {
+            // 개인회원(MEM)이 기업용 backUrl을 받은 경우 변환
+            if (currentUserType === "MEM") {
+                if (backUrl.indexOf('chat_list3') !== -1) {
+                    backUrl = '/chat/chat_list2'; // 기업의 "지원받은 인재" → 개인의 "제안받은 공고"
+                } else if (backUrl.indexOf('index_comp') !== -1) {
+                    backUrl = '/chat/chat_list'; // 기업의 "제안 보낸 인재" → 개인의 "지원한 공고"
+                }
+            }
+            // 기업회원(COMP)이 개인용 backUrl을 받은 경우 변환
+            else if (currentUserType === "COMP") {
+                if (backUrl === '/chat/chat_list') {
+                    backUrl = '/chat/chat_list3'; // 개인의 "지원한 공고" → 기업의 "지원받은 인재"
+                } else if (backUrl === '/chat/chat_list2') {
+                    backUrl = '/chat/index_comp'; // 개인의 "제안받은 공고" → 기업의 "제안 보낸 인재"
+                }
+            }
         }
 
         window.backUrl = backUrl;
@@ -81,13 +124,13 @@
 
             document.querySelectorAll('.js-chat-back').forEach(function(a) {
                 a.dataset.backUrl = window.backUrl;
-                
+
                 // iOS WebView에서 touchstart가 더 안정적 (다른 파일들에서도 사용하는 패턴)
                 a.addEventListener('touchstart', function(e) {
                     e.preventDefault();
                     handleBack.call(this, e);
                 }, { passive: false });
-                
+
                 // touchend도 함께 처리
                 a.addEventListener('touchend', function(e) {
                     e.preventDefault();
@@ -194,6 +237,7 @@
                             };
                         }
                         // 소켓으로 시스템 메시지 전송
+                        systemMsg.backUrl = window.backUrl;
                         socket.emit("message_insert", systemMsg, rm_info.rm_users);
                     }
 
@@ -254,7 +298,51 @@
     }
   })();
 
-  // MEM(개인) 사용자 - recruit_card_template.php 렌더링
+  // 전역 함수: 공고 카드 재렌더링
+  window.renderChatRecruitCard = function(recruitData) {
+    var template = document.getElementById('tpl_chat_recruit');
+    if (!template || !recruitData) return;
+
+    // 공고 상태 계산 함수
+    function getStatusLabel(sdate, edate) {
+      var now = new Date();
+      var startDate = new Date(sdate);
+      var endDate = new Date(edate);
+
+      if (startDate <= now && now <= endDate) {
+        return "모집중";
+      } else if (endDate < now) {
+        return "마감";
+      } else if (startDate > now) {
+        return "대기중";
+      }
+      return "";
+    }
+
+    var statusLabel = getStatusLabel(recruitData.rc_sdate, recruitData.rc_edate);
+
+    var html = template.innerHTML
+      .replaceAll('{{rc_idx}}', recruitData.rc_idx || '')
+      .replaceAll('{{rt_recruit_img}}', recruitData.rt_recruit_img || '')
+      .replaceAll('{{rt_work_img}}', recruitData.rt_work_img || '')
+      .replaceAll('{{rt_recom_badge}}', recruitData.rt_recom_badge || '')
+      .replaceAll('{{rt_work_type}}', recruitData.rt_work_type || '')
+      .replaceAll('{{rc_name}}', recruitData.rc_name || '')
+      .replaceAll('{{rc_nation_nm}}', recruitData.rc_nation_nm || '')
+      .replaceAll('{{rc_age_nm}}', recruitData.rc_age_nm || '')
+      .replaceAll('{{ad_addr}}', fRemoveBigAdrJS(recruitData.ad_addr || ''))
+      .replaceAll('{{book_yn}}', (recruitData.book_yn === 'Y') ? 'on' : '')
+      .replaceAll('{{rc_price_type}}', recruitData.rt_price_type || '')
+      .replaceAll('{{rc_price_pay}}', recruitData.rt_price_pay || '')
+      .replaceAll('{{status_label}}', statusLabel);
+
+    var listContainer = document.getElementById('chatRecruitCardList');
+    if (listContainer) {
+      listContainer.innerHTML = html;
+    }
+  };
+
+  // MEM(개인) 사용자 - recruit_card_template.php 렌더링 (초기화)
   (function() {
     var recruitData = <?= isset($recruit) && !empty($recruit) ? json_encode($recruit, JSON_UNESCAPED_UNICODE) : 'null' ?>;
 
@@ -262,57 +350,11 @@
       return; // recruit 데이터가 없으면 렌더링하지 않음
     }
 
-    function renderRecruitCard() {
-      var template = document.getElementById('tpl_chat_recruit');
-      if (!template) {
-        return;
-      }
-
-      // 공고 상태 계산 함수
-      function getStatusLabel(sdate, edate) {
-        var now = new Date();
-        var startDate = new Date(sdate);
-        var endDate = new Date(edate);
-
-        if (startDate <= now && now <= endDate) {
-          return "모집중";
-        } else if (endDate < now) {
-          return "마감";
-        } else if (startDate > now) {
-          return "대기중";
-        }
-        return "";
-      }
-
-      var statusLabel = getStatusLabel(recruitData.rc_sdate, recruitData.rc_edate);
-
-      var html = template.innerHTML
-        .replaceAll('{{rc_idx}}', recruitData.rc_idx || '')
-        .replaceAll('{{rt_recruit_img}}', recruitData.rt_recruit_img || '')
-        .replaceAll('{{rt_work_img}}', recruitData.rt_work_img || '')
-        .replaceAll('{{rt_recom_badge}}', recruitData.rt_recom_badge || '')
-        .replaceAll('{{rt_work_type}}', recruitData.rt_work_type || '')
-        .replaceAll('{{rc_name}}', recruitData.rc_name || '')
-        .replaceAll('{{rc_nation_nm}}', recruitData.rc_nation_nm || '')
-        .replaceAll('{{rc_age_nm}}', recruitData.rc_age_nm || '')
-        .replaceAll('{{ad_addr}}', fRemoveBigAdrJS(recruitData.ad_addr || ''))
-        .replaceAll('{{book_yn}}', (recruitData.book_yn === 'Y') ? 'on' : '')
-        .replaceAll('{{rc_price_type}}', recruitData.rt_price_type || '')
-        .replaceAll('{{rc_price_pay}}', recruitData.rt_price_pay || '')
-        .replaceAll('{{status_label}}', statusLabel);
-
-      var listContainer = document.getElementById('chatRecruitCardList');
-      if (listContainer) {
-        listContainer.innerHTML = html;
-        // simple 모드에서는 토글 버튼이 없으므로 이벤트 바인딩 불필요
-      }
-    }
-
     // DOM이 준비되면 렌더링
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', renderRecruitCard);
+      document.addEventListener('DOMContentLoaded', function() { window.renderChatRecruitCard(recruitData); });
     } else {
-      renderRecruitCard();
+      window.renderChatRecruitCard(recruitData);
     }
   })();
 </script>
@@ -390,7 +432,7 @@
                 ?>
                 <?php $tpl_id = 'tpl_chat_recruit'; $tpl_simple_mode = true; ?>
                 <?php include(APPPATH . 'views/mobile/_partial/recruit_card_template.php'); ?>
-                <ul class="result-list result-list-card" id="chatRecruitCardList"></ul>
+                <ul class="result-list result-list-card" id="chatRecruitCardList" data-visible="<?= ($from === 'direct_chat') ? 'false' : 'true' ?>"></ul>
                 <!-- //기업회원 공고정보 -->
 
                 <div id="comp_top_2" class="chat-appointment" style="display:none;">
@@ -570,7 +612,7 @@
                 ?>
                 <?php $tpl_id = 'tpl_chat_recruit'; $tpl_simple_mode = true; ?>
                 <?php include(APPPATH . 'views/mobile/_partial/recruit_card_template.php'); ?>
-                <ul class="result-list result-list-card" id="chatRecruitCardList"></ul>
+                <ul class="result-list result-list-card" id="chatRecruitCardList" data-visible="<?= ($from === 'direct_chat') ? 'false' : 'true' ?>"></ul>
                 <!-- //공고정보 -->
                 <div id="mem_top_2" class="chat-appointment" style="display:none;">
                     <div class="container">
@@ -790,7 +832,7 @@
     <!-- //인재정보 -->
 <?php endif; ?>
 
-<!-- 채팅방 내 제안하기(COMP)/지원하기(MEM) 선택 바텀시트 -->
+<!-- 채팅방 내 제안하기(COMP)/지원하기(MEM) 선택 바텀시트 (1단계: 내 항목 선택) -->
 <input type="hidden" id="proposeMqType" value="<?= ($user_type == "COMP") ? "RESUME" : "RECRUIT" ?>" />
 <div id="proposeSelectPanel" class="layer-panel card-type" tabindex="-1">
     <div class="panel-container">
@@ -856,12 +898,88 @@
             </div>
              <div class="panel-footer" style="position: relative; margin-top: 60px; ">
                 <div class="sticky-bottom" style="width:100%;">
-                    <button type="button" id="btnProposeSend" style="width:100%;" class="btn btn-primary bottom-sheet-action">보내기</button>
+                    <button type="button" id="btnProposeNext" style="width:100%;" class="btn btn-primary bottom-sheet-action"><?= (isset($is_direct_chat) && $is_direct_chat) ? "다음" : "보내기" ?></button>
                 </div>
             </div>
         </div>
     </div>
 </div>
+<!-- //1단계: 내 항목 선택 -->
+
+<?php if (isset($is_direct_chat) && $is_direct_chat) : ?>
+<!-- 채팅방 내 제안하기(COMP)/지원하기(MEM) 선택 바텀시트 (2단계: 상대방 항목 선택, 다이렉트 채팅방 전용) -->
+<div id="opponentSelectPanel" class="layer-panel card-type" tabindex="-1">
+    <div class="panel-container">
+        <div class="panel-header" style="background: #57CCAF; color: #fff; padding-top: 1.25rem; margin-bottom: 20px;">
+            <h2 class="panel-title" style="color:#fff;"><?= ($user_type == "COMP") ? "상대방 이력서 선택" : "상대방 채용공고 선택" ?></h2>
+            <button type="button" aria-controls="opponentSelectPanel" class="btn-close-panel js-toggle-panel"><span class="sr-text">닫기</span></button>
+        </div>
+        <div class="panel-body" style="padding: 2rem 1.375rem 1.5rem;">
+            <div class="panel-content">
+                <div class="terms-wrap">
+                    <div class="post-list">
+                        <ul class="list">
+                            <?php if ($user_type == "COMP") : ?>
+                                <?php $hasOpponentItems = isset($opponent_resume_list) && is_array($opponent_resume_list) && count($opponent_resume_list) > 0; ?>
+                                <?php if ($hasOpponentItems) : ?>
+                                    <?php foreach ($opponent_resume_list as $row) : ?>
+                                        <?php if (empty($row["ru_idx"])) { continue; } ?>
+                                        <li style="border: 1px solid #ccc; border-radius: 10px; margin-bottom: 10px;">
+                                            <div class="selectable-item">
+                                                <label class="form-checkbox">
+                                                    <input type="radio" name="chk_opponent[]" value="<?= htmlspecialchars($row["ru_idx"], ENT_QUOTES, 'UTF-8') ?>" data-opponent-id="<?= htmlspecialchars($row["ru_idx"], ENT_QUOTES, 'UTF-8') ?>" data-name="<?= htmlspecialchars(isset($row["ru_name"]) ? $row["ru_name"] : '', ENT_QUOTES, 'UTF-8') ?>">
+                                                    <span class="label"></span>
+                                                    <span class="sr-text">선택</span>
+                                                </label>
+                                                <a href="javascript:void(0);" class="angle-link" style="background:none;">
+                                                    <strong><?= isset($row["ru_name"]) ? $row["ru_name"] : '' ?></strong>
+                                                </a>
+                                            </div>
+                                        </li>
+                                    <?php endforeach; ?>
+                                <?php else : ?>
+                                    <div class="is-empty_v2">
+                                        <p>상대방이 아직 이력서를 등록하지 않아 제안할 수 없습니다.</p>
+                                    </div>
+                                <?php endif; ?>
+                            <?php else : ?>
+                                <?php $hasOpponentItems = isset($opponent_recruit_list) && is_array($opponent_recruit_list) && count($opponent_recruit_list) > 0; ?>
+                                <?php if ($hasOpponentItems) : ?>
+                                    <?php foreach ($opponent_recruit_list as $row) : ?>
+                                        <?php if (empty($row["rc_idx"])) { continue; } ?>
+                                        <li style="border: 1px solid #ccc; border-radius: 10px; margin-bottom: 10px;">
+                                            <div class="selectable-item">
+                                                <label class="form-checkbox">
+                                                    <input type="radio" name="chk_opponent[]" value="<?= htmlspecialchars($row["rc_idx"], ENT_QUOTES, 'UTF-8') ?>" data-opponent-id="<?= htmlspecialchars($row["rc_idx"], ENT_QUOTES, 'UTF-8') ?>" data-name="<?= htmlspecialchars(isset($row["rc_name"]) ? $row["rc_name"] : '', ENT_QUOTES, 'UTF-8') ?>">
+                                                    <span class="label"></span>
+                                                    <span class="sr-text">선택</span>
+                                                </label>
+                                                <a href="javascript:void(0);" class="angle-link" style="background:none;">
+                                                    <strong><?= isset($row["rc_name"]) ? $row["rc_name"] : '' ?></strong>
+                                                </a>
+                                            </div>
+                                        </li>
+                                    <?php endforeach; ?>
+                                <?php else : ?>
+                                    <div class="is-empty_v2">
+                                        <p>상대방이 아직 채용공고를 등록하지 않아 지원할 수 없습니다.</p>
+                                    </div>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+             <div class="panel-footer" style="position: relative; margin-top: 60px; ">
+                <div class="sticky-bottom" style="width:100%;">
+                    <button type="button" id="btnOpponentSend" style="width:100%;" class="btn btn-primary bottom-sheet-action">보내기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- //2단계: 상대방 항목 선택 -->
+<?php endif; ?>
 <!-- //채팅방 내 제안하기/지원하기 선택 바텀시트 -->
 
 <!-- 채팅방 나가기 바텀시트 -->
@@ -936,12 +1054,50 @@
     };
 
     var last_send_dt = "";
+    var requested_rm_idx = "<?= $rm_idx ?>"; // 페이지가 요청한 원래 방 번호 (절대 변경 금지)
     var rm_idx = "<?= $rm_idx ?>";
+    var is_direct_chat = "<?= isset($is_direct_chat) && $is_direct_chat ? 'Y' : 'N' ?>" === "Y";
+    // 다이렉트 채팅방에서 상대방의 실제 이력서/채용공고가 하나라도 있는지 (없으면 지원/제안 자체를 막음)
+    var opponent_has_items = "<?php
+        if ($user_type == 'COMP') {
+            echo (isset($opponent_resume_list) && is_array($opponent_resume_list) && count($opponent_resume_list) > 0) ? 'Y' : 'N';
+        } else {
+            echo (isset($opponent_recruit_list) && is_array($opponent_recruit_list) && count($opponent_recruit_list) > 0) ? 'Y' : 'N';
+        }
+    ?>" === "Y";
+    // 1부: 상대방의 대표이력서 자동 선택용 변수 (다이렉트 채팅, COMP만 사용)
+    var opponentMainResumeIdx = "<?= (isset($opponent_main_resume) && $opponent_main_resume) ? $opponent_main_resume['ru_idx'] : '' ?>";
+    var opponentMainResumeName = <?= (isset($opponent_main_resume) && $opponent_main_resume) ? json_encode($opponent_main_resume['ru_name'], JSON_UNESCAPED_UNICODE) : '""' ?>;
+
+    // 2부: 본인(MEM) 대표이력서 자동 선택용
+    var myMainResumeIdx = "<?= (isset($my_main_resume) && $my_main_resume) ? $my_main_resume['ru_idx'] : '' ?>";
+    var myMainResumeName = <?= (isset($my_main_resume) && $my_main_resume) ? json_encode($my_main_resume['ru_name'], JSON_UNESCAPED_UNICODE) : '""' ?>;
+
+    // 2부: 상대(COMP) 채용공고 자동 선택용 (시작 공고 우선, 없으면 첫 번째)
+    var opponentMainRecruitIdx = "<?= (isset($opponent_main_recruit) && $opponent_main_recruit) ? $opponent_main_recruit['rc_idx'] : '' ?>";
+    var opponentMainRecruitName = <?= (isset($opponent_main_recruit) && $opponent_main_recruit) ? json_encode($opponent_main_recruit['rc_name'], JSON_UNESCAPED_UNICODE) : '""' ?>;
     var rm_info = {};
     var rm_start = 0;
     var rm_length = 20;
     var rm_count = 0;
     var userIdAlertShown = false;
+
+    // ✅ 페이지 이탈 시 소켓 정리: 이전 방에 대한 join 상태와 이벤트 리스너 제거
+    window.addEventListener('pagehide', function() {
+        if (typeof socket !== 'undefined' && socket) {
+            // 현재 방에서 나가기
+            socket.emit("room_leave", { rm_idx: Number(requested_rm_idx) });
+
+            // 이전 방에 대한 이벤트 리스너 정리
+            socket.off("room_info_return");
+            socket.off("message_list_return");
+            socket.off("message_insert_return");
+            socket.off("room_join_return");
+            socket.off("message_read_count_return");
+
+            console.log("[chat_view] 페이지 이탈: room_leave 발송 (rm_idx=" + requested_rm_idx + "), 이벤트 리스너 정리 완료");
+        }
+    });
 
     // 키보드가 올라올 때 입력창 아래 빈 공간 방지 + 스크롤 복원 (mobile webview 호환성)
     (function() {
@@ -1150,12 +1306,12 @@
         var g_user_id = ensureValidUserId();
         if (!g_user_id || !rm_idx) return;
 
-       //BrowserLogger.info('나가기 요청 시작', { user_id: g_user_id, rm_idx: rm_idx });
+       //console.log('나가기 요청 시작', { user_id: g_user_id, rm_idx: rm_idx });
         //g_user_id, rm_idx를 서버로 전송하여 채팅방 나가기 처리 g_user_id:나가는 주체
         comAjax("/chat_proc/exit_room", { rm_idx: rm_idx }, function(ret) {
             closePanel(document.getElementById('leaveChatRoomSheet'));
 
-           // BrowserLogger.info('나가기 응답', ret);
+           // console.log('나가기 응답', ret);
 
             if (ret.code != "00") {
                 BrowserLogger.error('나가기 실패', { msg: ret.msg });
@@ -1163,7 +1319,7 @@
                 return;
             }
 
-            //BrowserLogger.info('나가기 성공', {});
+            //console.log('나가기 성공', {});
 
             // 상대방에게 나가기 시스템 메시지 브로드캐스트
             if (ret.data && ret.data.system_message && typeof socket !== 'undefined' && socket.connected) {
@@ -1172,6 +1328,7 @@
                     { user_id: $('#otherid').val() },
                     { user_id: g_user_id }
                 ];
+                systemMsg.backUrl = window.backUrl;
                 socket.emit("message_insert", systemMsg, users);
             }
 
@@ -1312,12 +1469,9 @@
         }
         
         var g_user_id = typeof g_user_id !== 'undefined' ? g_user_id : $("#user_id").val();
-        
-        // 🔥 rm_info에서 올바른 rm_idx 가져오기 (room_info_return에서 받은 값 우선 사용)
+
+        // 항상 targetRmIdx 사용 (서버가 다른 rm_idx로 응답해도 신뢰하지 않기)
         var actualRmIdx = targetRmIdx;
-        if (typeof rm_info !== 'undefined' && rm_info && rm_info.rm_idx) {
-            actualRmIdx = rm_info.rm_idx;
-        }
         
         // 사용자 타입에 따른 메시지 내용 결정
         var current_user_type = typeof user_type !== 'undefined' ? user_type : $("[name='user_type']").val();
@@ -1400,6 +1554,7 @@
         }
         
         // 메시지 전송
+        firstMessage.backUrl = window.backUrl;
         socket.emit("message_insert", firstMessage, firstUsers);
     };
 
@@ -1930,6 +2085,9 @@
      *   서버에서 보내주는 전체 메시지 리스트를 받아 화면에 보여줄 때 사용.
      */
     socket.on("message_list_return", function(ret) {
+        // 🔥 DEBUG: ret 구조 확인
+        console.log('[message_list_return] code=' + ret.code + ', data_length=' + (ret.data ? ret.data.length : 0));
+
         //메시지 리스트 가져오기
         var message_list = ret.data;
         
@@ -2022,18 +2180,25 @@
         
         // ✅ 여러 메시지를 배치 처리 (DOM 업데이트 최소화, 중복 방지)
         var messagesToAdd = [];
-        
+
         for (var icnt = 0; icnt < message_list.length; icnt++) {
+            // ✅ 이 메시지 그룹의 rm_idx 확인 (다른 방의 메시지면 무시)
+            var itemRmIdx = message_list[icnt].rm_idx;
+            if (itemRmIdx && String(itemRmIdx) !== String(requested_rm_idx)) {
+                console.log('[message_list_return] 다른 방의 메시지 그룹 무시. 요청: ' + requested_rm_idx + ', 수신: ' + itemRmIdx);
+                continue; // 다른 방 메시지는 건너뜀
+            }
+
             var messageData = message_list[icnt].rm_messages;
             if (!messageData) continue;
-            
+
             var mg_idx = messageData.mg_idx;
-            
+
             // ✅ DOM에 이미 있는지 확인 (중복 방지)
             if ($('#chat_list #mg_idx_' + mg_idx).length > 0) {
                 continue;
             }
-            
+
             messagesToAdd.push(messageData);
         }
         
@@ -2113,16 +2278,22 @@
         // 🔥 실시간 채팅: 보내는 사람과 받는 사람 모두 처리
         var message_list = ret.data || [];
         var processedInThisCall = {}; // 이번 호출에서 처리한 메시지 추적
-        
+
         // ✅ 여러 메시지를 배치 처리 (DOM 업데이트 최소화)
         var messagesToAdd = [];
         var timelineMessages = [];
-        
+
         for (var icnt = 0; icnt < message_list.length; icnt++) {
             var received_message = message_list[icnt];
             var mg_idx = received_message.mg_idx;
             var is_my_message = (received_message.user_id == g_user_id);
             var is_timeline = (received_message.mg_type == "timeline");
+
+            // ✅ 다른 방의 메시지 필터링 (실시간 메시지 오염 방지)
+            if (received_message.rm_idx && String(received_message.rm_idx) !== String(requested_rm_idx)) {
+                console.warn('[message_insert_return] 다른 방 메시지 무시. 요청방=' + requested_rm_idx + ', 수신방=' + received_message.rm_idx);
+                continue;
+            }
 
             // 이번 호출에서 이미 처리한 메시지 건너뛰기
             if (processedInThisCall[mg_idx]) {
@@ -2458,6 +2629,7 @@
         }
 
         console.log("[CHAT_ATTACH] 소켓 emit 호출:", { mg_type: kind, imgCount: imgUrls.length, fileCount: fileUrls.length });
+        message.backUrl = window.backUrl;
         socket.emit("message_insert", message, rm_info.rm_users);
     }
 
@@ -2468,19 +2640,122 @@
             return;
         }
 
+        var userType = $("input[name='user_type']").val();
+
+        if (userType !== "COMP") {
+            // 개인회원(MEM): 팝업 없이 본인 대표이력서로 즉시 처리
+            $("#btnAttachToggle").attr("data-state", "closed");
+            $("#attachMenu").attr("data-state", "closed");
+
+            if (!myMainResumeIdx) {
+                openPopup('confirm', {
+                    content: '등록된 이력서가 없습니다.<br>이력서를 등록해주세요.',
+                    firstButton: '취소',
+                    secondButton: '이력서 등록',
+                    secondCallback: function() {
+                        location.href = "/mypage/resume_write1";
+                    }
+                });
+                return;
+            }
+
+            proceedProposeWithOwnSelection("RECRUIT", myMainResumeIdx, myMainResumeName);
+            return;
+        }
+
+        // 기업회원(COMP): 기존과 동일하게 본인 채용공고 선택 패널을 연다
+        var $proposeItems = $("[name='chk_propose[]']");
+        if ($proposeItems.length === 0) {
+            openPopup('confirm', {
+                content: '등록된 채용공고가 없습니다.<br>채용공고를 등록해주세요.',
+                firstButton: '취소',
+                secondButton: '채용공고 등록',
+                secondCallback: function() {
+                    location.href = "/compage/recruit_write1_1";
+                }
+            });
+            return;
+        }
+
         // 첨부 메뉴 닫기
         $("#btnAttachToggle").attr("data-state", "closed");
         $("#attachMenu").attr("data-state", "closed");
 
         // 라디오 선택 초기화 후 바텀시트 열기
-        $("[name='chk_propose[]']").prop("checked", false);
+        $proposeItems.prop("checked", false);
         var $panel = document.getElementById("proposeSelectPanel");
         if ($panel && typeof openPanel === "function") {
             openPanel($panel);
         }
     });
 
-    $(document).on("click", "#btnProposeSend", function() {
+    // 1단계(내 항목) → 2단계(상대방 항목) 사이에 선택값을 잠시 들고 있기 위한 변수
+    var proposeStep1Selection = null;
+
+    // 실제 API 호출 + 완료 후처리 (일반 채팅방/다이렉트 채팅방 공통)
+    function submitPropose(mqType, selectedIdx, selectedName, opponentIdx, $panelToClose) {
+        var params = {
+            rm_idx: rm_idx,
+            mq_type: mqType,
+            rc_idx: (mqType == "RESUME") ? selectedIdx : opponentIdx,
+            ru_idx: (mqType == "RESUME") ? opponentIdx : selectedIdx
+        };
+
+        comAjax("/chat_proc/propose_from_room", params, function(ret) {
+            if ($panelToClose && $panelToClose.length > 0 && typeof closePanel === "function") {
+                closePanel($panelToClose[0]);
+            }
+
+            if (ret.code == "00") {
+                // 갱신된 공고 데이터가 있으면 카드 재렌더링 (RESUME/RECRUIT 공통)
+                if (ret.data && ret.data.recruit) {
+                    window.renderChatRecruitCard(ret.data.recruit);
+                }
+                // 카드 표시
+                $('#chatRecruitCardList').attr('data-visible', 'true');
+                var msgText = (mqType == "RESUME")
+                    ? ("\"" + selectedName + "\" 공고를 제안했습니다.")
+                    : ("\"" + selectedName + "\" 이력서로 지원했습니다.");
+                sendProposeSystemMessage(msgText);
+            } else {
+                // 이미 지원/제안한 이력이 있는 경우(code=90) 등: 안내만 표시, 채팅 메시지 전송 없음
+                alert(ret.msg || "처리에 실패했습니다.");
+            }
+        });
+    }
+
+    // 본인 항목 선택 이후 처리 (1부 COMP + 2부 MEM 자동 선택)
+    function proceedProposeWithOwnSelection(mqType, selectedIdx, selectedName) {
+        if (is_direct_chat) {
+            if (!opponent_has_items) {
+                alert("상대방이 아직 이력서/채용공고를 등록하지 않아 지원/제안할 수 없습니다.");
+                return;
+            }
+
+            if (mqType == "RESUME") {
+                // 1부: COMP → 상대방 대표이력서 자동 선택, 팝업 없이 즉시 전송
+                if (!opponentMainResumeIdx) {
+                    alert("상대방이 대표 이력서를 등록하지 않아 제안할 수 없습니다.");
+                    return;
+                }
+                submitPropose(mqType, selectedIdx, selectedName, opponentMainResumeIdx, $("#proposeSelectPanel"));
+            } else {
+                // 2부: MEM → 상대방 채용공고 자동 선택, 팝업 없이 즉시 전송
+                if (!opponentMainRecruitIdx) {
+                    alert("상대방이 채용공고를 등록하지 않아 지원할 수 없습니다.");
+                    return;
+                }
+                submitPropose(mqType, selectedIdx, selectedName, opponentMainRecruitIdx, $("#proposeSelectPanel"));
+            }
+        } else {
+            // 일반 채팅방: room에 이미 실제 매칭된 값을 그대로 사용해 바로 제출
+            var opponentIdx = (mqType == "RESUME") ? $("#room_ru_idx").val() : $("#room_rc_idx").val();
+            submitPropose(mqType, selectedIdx, selectedName, opponentIdx, $("#proposeSelectPanel"));
+        }
+    }
+
+    // 1단계(COMP 전용): 본인 채용공고 선택 후 "다음"/"보내기"
+    $(document).on("click", "#btnProposeNext", function() {
         var $checked = $("[name='chk_propose[]']:checked");
         if ($checked.length === 0) {
             alert("항목을 선택해주세요.");
@@ -2492,29 +2767,31 @@
         var selectedIdx = $checked.data("propose-id") || $checked.val();
         var selectedName = $checked.data("name") || "";
 
-        var params = {
-            rm_idx: rm_idx,
-            mq_type: mqType,
-            rc_idx: (mqType == "RESUME") ? selectedIdx : $("#room_rc_idx").val(),
-            ru_idx: (mqType == "RESUME") ? $("#room_ru_idx").val() : selectedIdx
-        };
+        proceedProposeWithOwnSelection(mqType, selectedIdx, selectedName);
+    });
 
-        comAjax("/chat_proc/propose_from_room", params, function(ret) {
-            var $panel = document.getElementById("proposeSelectPanel");
-            if ($panel && typeof closePanel === "function") {
-                closePanel($panel);
-            }
+    // 2단계: 상대방 항목 선택 후 최종 "보내기" (다이렉트 채팅방 전용)
+    $(document).on("click", "#btnOpponentSend", function() {
+        if (!proposeStep1Selection) {
+            alert("항목을 다시 선택해주세요.");
+            return;
+        }
 
-            if (ret.code == "00") {
-                var msgText = (mqType == "RESUME")
-                    ? ("\"" + selectedName + "\" 공고를 제안했습니다.")
-                    : ("\"" + selectedName + "\" 이력서로 지원했습니다.");
-                sendProposeSystemMessage(msgText);
-            } else {
-                // 이미 지원/제안한 이력이 있는 경우(code=90) 등: 안내만 표시, 채팅 메시지 전송 없음
-                alert(ret.msg || "처리에 실패했습니다.");
-            }
-        });
+        var $checkedOpponent = $("[name='chk_opponent[]']:checked");
+        if ($checkedOpponent.length === 0) {
+            alert("상대방 항목을 선택해주세요.");
+            return;
+        }
+        var opponentIdx = $checkedOpponent.data("opponent-id") || $checkedOpponent.val();
+
+        submitPropose(
+            proposeStep1Selection.mqType,
+            proposeStep1Selection.selectedIdx,
+            proposeStep1Selection.selectedName,
+            opponentIdx,
+            $("#opponentSelectPanel")
+        );
+        proposeStep1Selection = null;
     });
 
     // 제안/지원 완료 안내를 채팅창에 시스템 메시지로 전송
@@ -2540,15 +2817,16 @@
             }
         }
 
+        message.backUrl = window.backUrl;
         socket.emit("message_insert", message, rm_info.rm_users);
     }
 
     // 제안/지원 선택 바텀시트: 항목 클릭 시 해당 항목의 radio 버튼 선택
-    $(document).on("click", "#proposeSelectPanel .selectable-item", function(e) {
+    $(document).on("click", "#proposeSelectPanel .selectable-item, #opponentSelectPanel .selectable-item", function(e) {
         if ($(e.target).is("label") || $(e.target).is("input") || $(e.target).closest("label").length > 0) {
             return;
         }
-        var $radio = $(this).find("input[type='radio'][name='chk_propose[]']");
+        var $radio = $(this).find("input[type='radio']");
         if ($radio.length > 0) {
             $radio.prop("checked", true);
         }
@@ -2822,12 +3100,16 @@
                 return;
             }
 
+            // 🔥 DEBUG: DOMContentLoaded - 페이지 로드됨
+            console.log('[chat_view] DOMContentLoaded - requested_rm_idx: ' + requested_rm_idx + ', g_user_id: ' + g_user_id);
+
             // 안드로이드에서도 소켓을 사용하여 룸 정보 조회
             // socket.emit("room_join", ...)와 socket.emit("room_info", ...)는 기능이 다르다.
             // 1. room_join:
             //    - 사용자를 특정 채팅방(room)에 참여(join)시키는 역할.
             //    - 소켓 서버가 해당 사용자를 해당 채팅방의 멤버로 추가하여
             //      이후 실시간 메시지, 알림 등 이벤트를 해당 room에서 받을 수 있게 함.
+            console.log('[chat_view] room_join emit - rm_idx: ' + rm_idx);
             socket.emit("room_join", {
                 rm_idx: Number(rm_idx),
                 con_user_id: g_user_id
@@ -2836,6 +3118,7 @@
             // 2. room_info:
             //    - 채팅방의 상세 정보(예: 방 제목, 참여자, 설정 등)를 요청하는 역할.
             //    - 서버에 해당 room의 정보를 요청하면 서버가 정보를 반환(room_info_return 이벤트로)함.
+            console.log('[chat_view] room_info emit - rm_idx: ' + rm_idx);
             socket.emit("room_info", {
                 rm_idx: Number(rm_idx),
                 con_user_id: g_user_id
@@ -2893,12 +3176,18 @@
                     alert("데이터 조회시 문제가 발생하였습니다. 관리자에게 문의 해주세요.");
                 }
             } else {
+                // ✅ 응답 검증: 이 응답이 내가 요청한 방(requested_rm_idx)에 대한 것인지 확인
+                if (String(ret.data.rm_idx) !== String(requested_rm_idx)) {
+                    console.warn("[room_info_return] 다른 방의 응답 무시됨. 요청: " + requested_rm_idx + ", 수신: " + ret.data.rm_idx);
+                    return; // 다른 방에 대한 응답은 버림
+                }
+
                 // 채팅방 진입 시 중복 메시지 방지 배열 초기화
                 resetProcessedIdx();
-                
+
                 //채팅방 정보
                 rm_info = ret.data;
-                
+
                 // 🔥 중요: 서버에서 받은 올바른 rm_idx로 업데이트 (rc_idx가 아닌 실제 rm_idx)
                 if (ret.data && ret.data.rm_idx) {
                     var old_rm_idx = rm_idx; // 업데이트 전 값 저장
@@ -3179,6 +3468,7 @@
             }
 
             //채팅방 실시간 쏘기 - Socket.IO만 사용
+            message.backUrl = window.backUrl;
             socket.emit("message_insert", message, rm_info.rm_users);
 
             //채팅창 클리어
@@ -3531,6 +3821,7 @@
                 }
 
                 //채팅방 실시간 쏘기 - Socket.IO 사용
+                message.backUrl = window.backUrl;
                 socket.emit("message_insert", message, rm_info.rm_users);
             });
         }
@@ -3611,17 +3902,23 @@
                     alert("데이터 조회시 문제가 발생하였습니다. 관리자에게 문의 해주세요.");
                 }
             } else {
+                // ✅ 응답 검증: 이 응답이 내가 요청한 방(requested_rm_idx)에 대한 것인지 확인
+                if (String(ret.data.rm_idx) !== String(requested_rm_idx)) {
+                    console.warn("[room_info_return] 다른 방의 응답 무시됨. 요청: " + requested_rm_idx + ", 수신: " + ret.data.rm_idx);
+                    return; // 다른 방에 대한 응답은 버림
+                }
+
                 // 채팅방 진입 시 중복 메시지 방지 배열 초기화
                 resetProcessedIdx();
 
                 // 채팅방 정보를 저장
                 rm_info = ret.data;
-                
+
                 // 🔥 중요: 서버에서 받은 올바른 rm_idx로 업데이트 (rc_idx가 아닌 실제 rm_idx)
                 if (ret.data && ret.data.rm_idx) {
                     var old_rm_idx = rm_idx; // 업데이트 전 값 저장
                     rm_idx = ret.data.rm_idx;
-                
+
                 }
                 
                 // 채팅방 정보 준비 완료 플래그 설정
@@ -3813,6 +4110,7 @@
             }
 
             //채팅방 실시간 쏘기
+            message.backUrl = window.backUrl;
             socket.emit("message_insert", message, rm_info.rm_users);
             $("#chatTxt").val(""); //.focus();
             document.getElementById('chatTxt').style.height = '3rem'; // textarea 높이 초기화
@@ -4083,6 +4381,7 @@
                 }
 
                 //채팅방 실시간 쏘기
+                message.backUrl = window.backUrl;
                 socket.emit("message_insert", message, rm_info.rm_users);
             });
         }
@@ -4415,7 +4714,10 @@
     }
     .chat-view-header .result-list-card{
           padding: 0;
-    
+
+    }
+    .chat-view-header .result-list-card[data-visible="false"] {
+        display: none;
     }
     .chat-view-header .result-list-card .list-item {
         height:  100%;

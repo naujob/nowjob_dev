@@ -548,6 +548,7 @@ class Cron_proc extends CI_Controller
                             if ($recruit_area !== null && $resume_area !== null
                                 && $recruit_area === $resume_area
                                 && $this->_isMatched($resume_main, $recruit_main, $comp_cond_arr)) {
+                                error_log("[weekly_match_alimtalk] ✅ 지역 매칭 성공(기업): rc_idx={$rc_idx}, ru_idx={$ru_idx}, 지역='{$recruit_area}' (공고주소='{$recruit_addr}', 이력서주소='{$resume_addr}')");
                                 $matches_for_corp[] = array(
                                     'recruit' => $recruit_main,
                                     'resume' => $resume_main
@@ -625,6 +626,7 @@ class Cron_proc extends CI_Controller
                             if ($recruit_area !== null && $resume_area !== null
                                 && $recruit_area === $resume_area
                                 && $this->_isMatched($resume_main, $recruit_main, $mem_cond_arr)) {
+                                error_log("[weekly_match_alimtalk] ✅ 지역 매칭 성공(개인): ru_idx={$ru_idx}, rc_idx={$rc_idx}, 지역='{$recruit_area}' (이력서주소='{$resume_addr}', 공고주소='{$recruit_addr}')");
                                 $matches_for_member[] = array(
                                     'resume' => $resume_main,
                                     'recruit' => $recruit_main
@@ -1087,8 +1089,8 @@ class Cron_proc extends CI_Controller
                     'addresses' => array()
                 );
             }
-            // 주소 배열에 추가 (중복 방지)
-            $addr = $resume['ad_jibun'];
+            // 주소 배열에 추가 (중복 방지) - 지번(ad_jibun) 없으면 일반주소(ad_addr)로 대체
+            $addr = !empty($resume['ad_jibun']) ? $resume['ad_jibun'] : $resume['ad_addr'];
             if (!in_array($addr, $grouped[$ru_idx]['addresses'])) {
                 $grouped[$ru_idx]['addresses'][] = $addr;
             }
@@ -1113,8 +1115,8 @@ class Cron_proc extends CI_Controller
                     'addresses' => array()
                 );
             }
-            // 주소 배열에 추가 (중복 방지)
-            $addr = $recruit['ad_jibun'];
+            // 주소 배열에 추가 (중복 방지) - 지번(ad_jibun) 없으면 일반주소(ad_addr)로 대체
+            $addr = !empty($recruit['ad_jibun']) ? $recruit['ad_jibun'] : $recruit['ad_addr'];
             if (!in_array($addr, $grouped[$rc_idx]['addresses'])) {
                 $grouped[$rc_idx]['addresses'][] = $addr;
             }
@@ -1127,6 +1129,7 @@ class Cron_proc extends CI_Controller
      * 주소에서 광역시도 + 시군구 추출 (2단어)
      * "경기도 안산시 단원구 773-7" → "경기도 안산시"
      * "서울특별시 강남구 역삼동" → "서울특별시 강남구"
+     * 약칭 정규화: "인천시" → "인천광역시"
      * 주소가 없으면 null 반환 (빈 값끼리 오매칭되는 것을 방지하기 위해 ''이 아닌 null 사용)
      */
     private function _extractAreaSido($addr)
@@ -1134,6 +1137,24 @@ class Cron_proc extends CI_Controller
         if (empty($addr)) return null;
 
         $parts = explode(' ', trim($addr));
+
+        // 광역시 약칭 정규화 (약칭 → 정식명)
+        $sido_alias = array(
+            '인천시' => '인천광역시',
+            '대구시' => '대구광역시',
+            '광주시' => '광주광역시',
+            '대전시' => '대전광역시',
+            '부산시' => '부산광역시',
+            '울산시' => '울산광역시',
+            '서울시' => '서울특별시',
+            '세종시' => '세종특별자치시',
+            '제주시' => '제주특별자치도'
+            
+        );
+
+        if (isset($sido_alias[$parts[0]])) {
+            $parts[0] = $sido_alias[$parts[0]];
+        }
 
         // 첫 번째 단어가 시/도인지 확인
         if (!empty($parts[0])) {
@@ -1178,7 +1199,7 @@ class Cron_proc extends CI_Controller
             FCPATH . 'resource/uploads/chat/resize',
         ];
          $expire_seconds = 30 * 24 * 60 * 60; // 30일
-       // $expire_seconds = 1 * 24 * 60 * 60; // 1일 (테스트용)
+        //$expire_seconds = 1 * 24 * 60 * 60; // 1일 (테스트용)
         $now = time(); // 현재 시간
         $deleted = 0;
 
@@ -1198,7 +1219,70 @@ class Cron_proc extends CI_Controller
 
         echo "[cleanup_expired_chat_files] 삭제된 파일 수: {$deleted}\n";
     }
-      // 유료상품 보유 공고 자동 재등록 (새로운 공고 row를 매일 생성)
+
+    // 전원 퇴장(CLOSED) 후 30일 경과한 채팅방 메시지 삭제
+    // crontab: 0 3 * * * curl -s https://nowjob.co.kr/cron_proc/cleanup_closed_room_messages > /dev/null 2>&1
+    public function cleanup_closed_room_messages()
+    {
+        $uri = get_mongo_uri();
+        $dbName = get_mongo_db_name();
+        $expire_seconds = 30 * 24 * 60 * 60; // 30일
+        //$expire_seconds = 1 * 24 * 60 * 60; // 1일 (테스트용)
+
+        try {
+            @$mongo = new Mongo($uri);
+            $db = $mongo->$dbName;
+            $collection = $db->room;
+            echo "[DEBUG] MongoDB 연결 성공\n";
+        } catch (Exception $e) {
+            echo "❌ MongoDB 연결 오류: " . $e->getMessage() . "\n";
+            return;
+        }
+
+        $cursor = $collection->find(
+            ['rm_status' => 'CLOSED'],
+            ['rm_idx' => 1, 'rm_users' => 1, 'rm_messages' => 1]
+        );
+
+        $now = time();
+        $cleared = 0;
+        $checked = 0;
+
+        foreach ($cursor as $room) {
+            $checked++;
+
+            // 이미 비어있으면 skip (멱등성)
+            if (empty($room['rm_messages'])) continue;
+
+            // rm_users[].exit_dt 중 최댓값 = 방이 CLOSED된 시점
+            $max_exit_sec = null;
+            if (!empty($room['rm_users'])) {
+                foreach ($room['rm_users'] as $u) {
+                    if (isset($u['exit_dt']) && $u['exit_dt'] instanceof MongoDate) {
+                        if ($max_exit_sec === null || $u['exit_dt']->sec > $max_exit_sec) {
+                            $max_exit_sec = $u['exit_dt']->sec;
+                        }
+                    }
+                }
+            }
+
+            // exit_dt를 알 수 없으면 판단 불가 - skip
+            if ($max_exit_sec === null) continue;
+
+            if (($now - $max_exit_sec) < $expire_seconds) continue;
+
+            $collection->update(
+                ['rm_idx' => $room['rm_idx']],
+                ['$set' => ['rm_messages' => []]]
+            );
+            $cleared++;
+            echo "[DEBUG] rm_idx={$room['rm_idx']}: 메시지 삭제 완료\n";
+        }
+
+        echo "[cleanup_closed_room_messages] 확인: {$checked}건, 메시지 삭제: {$cleared}건\n";
+    }
+
+    // 유료상품 보유 공고 자동 재등록 (새로운 공고 row를 매일 생성)
     // crontab: 0 1 * * * curl -s https://nowjob.co.kr/cron_proc/auto_reregister_paid_recruit > /dev/null 2>&1
     public function auto_reregister_paid_recruit()
     {
@@ -1211,4 +1295,5 @@ class Cron_proc extends CI_Controller
 
         echo "[auto_reregister_paid_recruit] {$message} | 성공: {$success}건, 실패: {$fail}건\n";
     }
+
 }

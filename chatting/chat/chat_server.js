@@ -656,43 +656,20 @@ io.on('connection', function (socket) {
 		}
 
 		function processRoomInfo(ret, data, socket) {
-			
+
+		
+
 			// 방 정보가 없으면 자동으로 생성
 			if (!ret || !ret.data) {
+
 			
-				//$common.writeLog("socket room_info 방정보 없음 rm_idx=" + data.rm_idx + " -> findExistingRoomByMySQL");
 				// 🔥 MySQL에서 실제 rm_idx 확인 (rc_idx, ru_idx로 기존 MongoDB 방 찾기)
 				$exe.chat.findExistingRoomByMySQL(data, function (existing_room_result) {
-					if (existing_room_result && existing_room_result.existing_rm_idx) {
-						//$common.writeLog("findExistingRoomByMySQL 기존방 발견 rm_idx=" + existing_room_result.existing_rm_idx);
-						// 기존 방으로 조회
-						var existing_data = {
-							rm_idx: existing_room_result.existing_rm_idx,
-							con_user_id: data.con_user_id
-						};
-						$exe.chat.getRoom(existing_data, function (existing_ret) {
-							if (existing_ret && existing_ret.data) {
-								//채팅방 접속
-								socket.room = existing_room_result.existing_rm_idx;
-								socket.join(existing_room_result.existing_rm_idx);
-
-								//소켓 리턴
-								socket.emit('room_info_return', existing_ret);
-							} else {
-								//$common.writeLog("findExistingRoomByMySQL 결과로도 방 없음 -> 새 방 생성");
-								// 기존 방도 없으면 새로 생성
-								createNewRoom(existing_room_result);
-							}
-						});
-					} else if (existing_room_result && (existing_room_result.rc_idx || existing_room_result.ru_idx)) {
-						//$common.writeLog("findExistingRoomByMySQL rc_idx/ru_idx만 확인됨 -> 새 방 생성 rc_idx=" + existing_room_result.rc_idx + " ru_idx=" + existing_room_result.ru_idx);
-						// MySQL에서 rc_idx, ru_idx는 찾았지만 MongoDB에 기존 방이 없음 - 새로 생성 (rc_idx, ru_idx 포함)
-						createNewRoom(existing_room_result);
-					} else {
-						//$common.writeLog("findExistingRoomByMySQL 결과 없음 -> 새 방 생성 rm_idx=" + data.rm_idx);
-						// MySQL에서도 찾지 못했으면 새로 생성
-						createNewRoom(null);
-					}
+				
+					// 항상 요청한 data.rm_idx로 새 방을 생성
+					// existing_room_result는 MySQL의 rc_idx/ru_idx를 채우는 용도로만 사용
+					// (다른 기존 방으로 join하면 안 됨 - 클라이언트가 요청한 방과 다른 방의 내용이 나타나는 버그 발생)
+					createNewRoom(existing_room_result);
 				});
 
 				// 새 방 생성 함수
@@ -715,9 +692,13 @@ io.on('connection', function (socket) {
 						rm_messages: []
 					};
 
+				
+
 					$exe.chat.insertRoom(room_data, function (insert_ret) {
+						
 						// 생성된 방 정보로 다시 조회
 						$exe.chat.getRoom(data, function (new_ret) {
+							
 							//채팅방 접속
 							socket.room = data.rm_idx;
 							socket.join(data.rm_idx);
@@ -728,15 +709,16 @@ io.on('connection', function (socket) {
 					});
 				}
 			} else {
-			
+
+				
 				//채팅방 접속
 				socket.room = data.rm_idx;
 				socket.join(data.rm_idx);
 
 				//소켓 리턴
-			
+
 				socket.emit('room_info_return', ret);
-			
+
 			}
 
 			//모두 리턴한다.
@@ -978,9 +960,20 @@ io.on('connection', function (socket) {
 
 
 
+
+			// ✅ 메시지 전송 후, 나가 있던 상대방의 exit_yn을 매번 리셋 (새 메시지 수신 시 대화 재노출)
+			try {
+				await $db.cs_room.updateOne(
+					{ rm_idx: target_rm_idx },
+					{ $set: { "rm_users.$[elem].exit_yn": "N" } },
+					{ arrayFilters: [ { "elem.user_id": { $ne: g_user_id }, "elem.exit_yn": "Y" } ] }
+				);
+			} catch (err) {
+
+			}
 			// 푸시 알림 발송
 			try {
-				console.log('[PUSH] 푸시 발송 시작 - rm_idx: ' + target_rm_idx + ', g_user_id: ' + g_user_id);
+			
 
 				// rm_users에서 발신자 제외하고 수신자 추출 (user_status는 이미 포함됨)
 				const recipients = [];
@@ -990,7 +983,8 @@ io.on('connection', function (socket) {
 					}
 				}
 
-				console.log('[PUSH] 수신자 수: ' + recipients.length);
+			
+				
 
 				if (recipients.length > 0) {
 					// 발신자 닉네임 추출 (ret 배열에서 timeline이 아닌 실제 메시지)
@@ -1007,7 +1001,7 @@ io.on('connection', function (socket) {
 						}
 					}
 
-					console.log('[PUSH] 발신자 닉네임: ' + sender_nick);
+				
 
 					// 각 수신자에 대해 MySQL 토큰 병렬 조회
 					(async () => {
@@ -1021,17 +1015,17 @@ io.on('connection', function (socket) {
 						);
 
 						token_results.forEach(({ user_id: target_user_id, token: target_token }) => {
-							console.log('[PUSH] 수신자 검토(MySQL 토큰) - user_id: ' + target_user_id + ', has_token: ' + (target_token ? 'Y' : 'N'));
+							
 
 							if (!target_token) {
-								console.log('[PUSH] MySQL 토큰 없음 - user_id: ' + target_user_id);
+								
 								return;
 							}
 
-							console.log('[PUSH] checkAlarmHours 호출 - user_id: ' + target_user_id);
+						
 
 							$exe.alarm.checkAlarmHours({ user_id: target_user_id }, function (alarm_check) {
-								console.log('[PUSH] checkAlarmHours 결과 - user_id: ' + target_user_id + ', count: ' + (alarm_check && alarm_check.data !== undefined ? alarm_check.data : 'UNDEFINED'));
+							
 
 								// 1시간 내 발송 이력이 없으면 푸시 발송
 								if (alarm_check && alarm_check.data === 0) {
@@ -1044,21 +1038,23 @@ io.on('connection', function (socket) {
 									}
 
 									// 푸시 알림 데이터 구성
+									// backUrl이 있으면 동적으로 포함 (뒤로가기 URL 자동 설정)
+									const backUrlParam = (data && data.backUrl) ? '&backUrl=' + encodeURIComponent(data.backUrl) : '';
 									const push = {
 										user_id: target_user_id,
 										no_subject: (room_type_for_label === 'recruit' ? '채용공고' : '중고거래') + ' 메시지 알림',
 										no_text: '[' + sender_nick + ']님의 ' + msg_desc,
-										no_url: '/chat/chat_view?rm_idx=' + String(target_rm_idx),
+										no_url: '/chat/chat_view?rm_idx=' + String(target_rm_idx) + backUrlParam,
 										no_token: target_token,
 										no_result: '',
 										reg_dt: $common.getCurrentDate()
 									};
 
-									console.log('[PUSH] 푸시 발송 시도 - user_id: ' + target_user_id + ', subject: ' + push.no_subject);
+									
 
 									// 푸시 알림 등록 및 발송
 									$exe.alarm.insertNotification(push, function (idx) {
-										console.log('[PUSH] insertNotification 완료 - idx: ' + idx + ', user_id: ' + target_user_id);
+								
 										send_fcm(idx, push);
 									});
 
@@ -1072,19 +1068,19 @@ io.on('connection', function (socket) {
 										al_etc: ''
 									};
 									$exe.alarm.insertAlarm(alarm, function (idx) {
-										console.log('[PUSH] insertAlarm 완료 - user_id: ' + target_user_id);
+										
 									});
 								} else {
-									console.log('[PUSH] 1시간 이내 발송 이력 있음 - user_id: ' + target_user_id);
+									
 								}
 							});
 						});
 					})();
 				} else {
-					console.log('[PUSH] 수신자 없음');
+				
 				}
 			} catch (push_err) {
-				console.log('[PUSH] 푸시 발송 오류: ' + (push_err ? push_err.message : '알 수 없음'));
+				
 			}
 
 			// ------------------------------
@@ -1165,7 +1161,9 @@ io.on('connection', function (socket) {
 
 	//메시지 리스트 조회
 	socket.on('message_list', function (data) {
+		
 		$exe.chat.getRoomMessages(data, function (ret) {
+			
 			socket.emit('message_list_return', ret);
 		});
 	});

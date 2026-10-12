@@ -136,9 +136,18 @@ $top_bar = array(
         var recruitList = ret.data.list;
           
         if (recruitList.length == 0) {
-          $(".chat-empty").show();
           $("#chat_list").hide();
           isLoadingChatList = false;
+          // 정식 제안/지원 목록이 비어있어도 탭 판별 기준(Set)은 항상 만들어둬야
+          // fSearchNoReadCount()에서 탭 분류가 정상적으로 동작함 (빈 목록 = 빈 Set)
+          window.__chatTab1RmIdxSet = new Set();
+          // 등록된 공고가 없어도 다이렉트 채팅은 있을 수 있으므로 반드시 로드해야 함
+          // (다이렉트 채팅 로드 완료 후 자체적으로 chat-empty 표시 여부를 판단함)
+          if (typeof fSearchDirectChatListReceivedComp === 'function') {
+            fSearchDirectChatListReceivedComp();
+          } else {
+            $(".chat-empty").show();
+          }
           return;
         }
 
@@ -283,13 +292,15 @@ $top_bar = array(
           var chatListParent = $("#chat_list").parent();
           chatListParent.show();
           chatListParent.css("display", "block");
-          fSearchNoReadCount();
           isLoadingChatList = false; // 로딩 완료
 
           // 기본 목록 로드 완료 후 다이렉트 채팅 로드 (순서 보장)
           if (typeof fSearchDirectChatListReceivedComp === 'function') {
             fSearchDirectChatListReceivedComp();
           }
+
+          // 다이렉트 채팅 로드 완료 후 미확인 채팅건수 조회 (DOM 재구성 후 뱃지 업데이트)
+          fSearchNoReadCount();
         }).fail(function() {
           commonAlert("일시적인 조회 오류가 발생하였습니다. 관리자에 문의 바랍니다.", function() {});
           isLoadingChatList = false; // 에러 발생 시에도 플래그 리셋
@@ -371,6 +382,13 @@ $top_bar = array(
             $(this).text($(this).attr('data-time'));
           });
 
+          // 다이렉트 채팅 rm_idx를 탭1 추적 목록에 병합
+          window.__chatDirectRmIdxSetReceivedComp.forEach(function(idx) {
+            if (window.__chatTab1RmIdxSet) {
+              window.__chatTab1RmIdxSet.add(idx);
+            }
+          });
+
           // 모든 렌더링 완료 후 empty 상태 재평가
           var chatListCount = $("#chat_list").find("li").length;
           var directChatCount = $("#direct_chat_list_received_comp").find("li").length;
@@ -380,6 +398,9 @@ $top_bar = array(
           } else {
             $("#chat_empty1").hide();
           }
+
+          // DOM 렌더링 완료 후 뱃지 업데이트 (race condition 방지)
+          fSearchNoReadCount();
         }
       }
     });
@@ -475,9 +496,9 @@ $top_bar = array(
     }
 
     // 안드로이드에서도 채팅방 목록을 가져오도록 추가
+    // 다이렉트 채팅 목록은 getChatTargetList(1) 콜백 내부에서 순서 보장 후 호출됨 (여기서 중복 호출하지 않음)
     window.addEventListener('DOMContentLoaded', function() {
       getChatTargetList(1);
-      fSearchDirectChatListReceivedComp();
       initRealTimeTabBadgeUpdate();
     });
 
@@ -752,7 +773,7 @@ $top_bar = array(
           });
 
           // 하위 인재 리스트의 개별 채팅방 뱃지 업데이트 (DOM에 있는 경우)
-          var $unreadElement = $('#chat_list #room_idx_unread_cnt_' + room.rm_idx);
+          var $unreadElement = $('#room_idx_unread_cnt_' + room.rm_idx);
           if ($unreadElement.length > 0) {
             // 현재 페이지에 있는 채팅방 (지원한 인재 탭)
             $unreadElement.html(count);
@@ -923,16 +944,16 @@ $top_bar = array(
     }
 
     // 페이지 로드 시 제안받은 인재 목록 조회 및 실시간 업데이트 초기화
+    // 다이렉트 채팅 목록은 getChatTargetList(1) 콜백 내부에서 순서 보장 후 호출됨 (여기서 중복 호출하지 않음)
     window.addEventListener('DOMContentLoaded', function() {
       getChatTargetList(1);
-      fSearchDirectChatListReceivedComp();
       initRealTimeTabBadgeUpdate();
 
       document.addEventListener("touchmove", function(e) {
-        // 기본 동작을 차단하지 않음
+       
       }, {
         passive: true
-      }); // passive: true로 설정하면 기본 스크롤 허용
+      }); 
     });
 
     // 페이지 포커스 시 뱃지만 갱신 (목록 갱신은 pageshow에서 처리)
@@ -940,12 +961,12 @@ $top_bar = array(
       fSearchNoReadCount();
     });
 
-    // pageshow 이벤트 추가 (뒤로가기/앞으로가기 대응)
+    
     window.addEventListener('pageshow', function(event) {
 
-      // BFCache에서 복원된 경우에만 목록 새로고침
+      
       if (event.persisted) {
-        // 진행 중이 아니면 로드 시작
+        
         if (!isLoadingChatList) {
           getChatTargetList(1);
         }
@@ -993,7 +1014,7 @@ $top_bar = array(
           //alert(room.rm_idx);
 
           // 하위 인재 리스트의 개별 채팅방 뱃지 업데이트 (DOM에 있는 경우)
-          var $unreadElement = $('#chat_list #room_idx_unread_cnt_' + room.rm_idx);
+          var $unreadElement = $('#room_idx_unread_cnt_' + room.rm_idx);
           if ($unreadElement.length > 0) {
             // 현재 페이지에 있는 채팅방 (지원한 인재 탭)
             $unreadElement.html(count);
@@ -1088,12 +1109,6 @@ $top_bar = array(
       });
     }
 
-    // BFCache를 통해 페이지 접근할 경우 새로고침
-    window.onpageshow = function(event) {
-      if (event.persisted) {
-        window.location.reload(); // 페이지 새로고침
-      }
-    };
 
     // [사용되지 않음] 소켓 기반 채팅방 생성 - 현재는 AJAX 기반으로 동작
     // 방생성 확인 및 방번호 확인

@@ -1832,7 +1832,7 @@ class Chat_proc extends CI_Controller
 		// 현재 사용자가 접근 가능한 room_idx들을 수집
 		$accessible_room_idxes = [];
 
-		// 개인회원(MEM): 지원한공고 + 제안받은공고
+		// 개인회원(MEM): 지원한공고 + 제안받은공고 + 다이렉트채팅
 		if ($user_type == "MEM") {
 			// 1. 지원한 공고 (get_chat_target_list_recruit_mem과 동일한 로직)
 			$recruit_list = $this->member_model->getRecruitActaiveListMem($mm_idx);
@@ -1857,8 +1857,24 @@ class Chat_proc extends CI_Controller
 					}
 				}
 			}
+
+			// 3. 보낸 다이렉트채팅
+			$direct_sent_list = $this->member_model->getDirectChatListSentMem($mm_idx);
+			foreach ($direct_sent_list as $row) {
+				if (!empty($row["rm_idx"])) {
+					$accessible_room_idxes[] = (int)$row["rm_idx"];
+				}
+			}
+
+			// 4. 받은 다이렉트채팅
+			$direct_received_list = $this->member_model->getDirectChatListReceivedMem($mm_idx);
+			foreach ($direct_received_list as $row) {
+				if (!empty($row["rm_idx"])) {
+					$accessible_room_idxes[] = (int)$row["rm_idx"];
+				}
+			}
 		}
-		// 기업회원(COMP): 지원한인재 + 제안한인재
+		// 기업회원(COMP): 지원한인재 + 제안한인재 + 다이렉트채팅
 		else if ($user_type == "COMP") {
 			// 1. 지원한 인재 (get_chat_target_list_recruit과 동일한 로직)
 			$recruit_list = $this->member_model->getRecruitActaiveList($mm_idx);
@@ -1881,6 +1897,22 @@ class Chat_proc extends CI_Controller
 					foreach ($rm_idxes as $rm_idx) {
 						$accessible_room_idxes[] = (int)$rm_idx;
 					}
+				}
+			}
+
+			// 3. 보낸 다이렉트채팅
+			$direct_sent_list = $this->member_model->getDirectChatListSentComp($mm_idx);
+			foreach ($direct_sent_list as $row) {
+				if (!empty($row["rm_idx"])) {
+					$accessible_room_idxes[] = (int)$row["rm_idx"];
+				}
+			}
+
+			// 4. 받은 다이렉트채팅
+			$direct_received_list = $this->member_model->getDirectChatListReceivedComp($mm_idx);
+			foreach ($direct_received_list as $row) {
+				if (!empty($row["rm_idx"])) {
+					$accessible_room_idxes[] = (int)$row["rm_idx"];
 				}
 			}
 		}
@@ -2899,17 +2931,65 @@ json_return("00", "조회완료", $data);
 			}
 		}
 
-		// 중복 체크: 동일 공고+이력서 조합으로 이미 지원/제안한 이력이 있으면 무조건 안내만 하고 종료
-		$sql_dup = "SELECT mq_idx FROM st_member_request WHERE rc_idx = ? AND ru_idx = ? LIMIT 1";
+		// 상대방 쪽 값 방어적 검증 — 프론트 우회로 더미(auto_yn='Y') 값이 전달되는 것을 차단
+		if ($mq_type == "RESUME") {
+			$opponent_resume = $this->db->query(
+				"SELECT ru_idx, ru_auto_yn FROM st_resume WHERE ru_idx = ?",
+				array($ru_idx)
+			)->row_array();
+			if (!$opponent_resume || $opponent_resume["ru_auto_yn"] == "Y") {
+				json_return("90", "상대방이 아직 이력서를 등록하지 않아 제안할 수 없습니다.");
+			}
+		} else if ($mq_type == "RECRUIT") {
+			$opponent_recruit = $this->db->query(
+				"SELECT rc_idx, rc_auto_yn FROM st_recruit WHERE rc_idx = ?",
+				array($rc_idx)
+			)->row_array();
+			if (!$opponent_recruit || $opponent_recruit["rc_auto_yn"] == "Y") {
+				json_return("90", "상대방이 아직 채용공고를 등록하지 않아 지원할 수 없습니다.");
+			}
+		}
+
+		// 중복 체크: 5분 이내 재제안은 차단, 5분 이상 경과 후에는 재제안 가능
+		$sql_dup = "SELECT mq_idx, reg_dt FROM st_member_request WHERE rc_idx = ? AND ru_idx = ? LIMIT 1";
 		$query_dup = $this->db->query($sql_dup, array($rc_idx, $ru_idx));
-		if ($query_dup->row_array()) {
-			$dup_msg = ($mq_type == "RESUME") ? "이미 제안한 이력이 있습니다." : "이미 지원한 이력이 있습니다.";
-			json_return("90", $dup_msg);
+		$dup_row = $query_dup->row_array();
+
+		if ($dup_row) {
+			// 마지막 제안/지원 시간과 현재 시간 비교
+			$reg_time = strtotime($dup_row["reg_dt"]);
+			$current_time = time();
+			$elapsed_minutes = floor(($current_time - $reg_time) / 60);
+
+			// 5분 이내이면 차단
+			if ($elapsed_minutes < 5) {
+				$dup_msg = ($mq_type == "RESUME") ? "이미 제안한 이력이 있습니다." : "이미 지원한 이력이 있습니다.";
+				json_return("90", $dup_msg);
+			}
+			// 5분 이상 경과했으면 계속 진행 (setMemberRequest에서 기존 기록 삭제 후 재등록)
+		}
+
+		// 다이렉트 채팅방인지 판정 — 현재 방의 공고/이력서가 더미인지 확인
+		$is_direct_room = false;
+		if ($mq_type == "RECRUIT") {
+			// RECRUIT: room의 rc_idx가 더미(rc_auto_yn='Y')인지 확인
+			$recruit_info = $this->db->query(
+				"SELECT rc_auto_yn FROM st_recruit WHERE rc_idx = ?",
+				array($room["rc_idx"])
+			)->row_array();
+			$is_direct_room = $recruit_info && $recruit_info["rc_auto_yn"] == "Y";
+		} else if ($mq_type == "RESUME") {
+			// RESUME: room의 ru_idx가 더미(ru_auto_yn='Y')인지 확인
+			$resume_info = $this->db->query(
+				"SELECT ru_auto_yn FROM st_resume WHERE ru_idx = ?",
+				array($room["ru_idx"])
+			)->row_array();
+			$is_direct_room = $resume_info && $resume_info["ru_auto_yn"] == "Y";
 		}
 
 		// 등록 처리 (채팅방 내 제안/지원은 포인트 차감 없음)
 		$data = array(
-			"mq_type" => $mq_type,
+			"mq_type" => $mq_type . ($is_direct_room ? "_DIRECT" : ""),  // 다이렉트 방에서는 항상 _DIRECT 접미사 붙임
 			"mm_idx" => $mm_idx,
 			"rc_idx" => $rc_idx,
 			"ru_idx" => $ru_idx,
@@ -2927,7 +3007,23 @@ json_return("00", "조회완료", $data);
 		// FCM 푸시 + MongoDB 알림 (실패해도 제안/지원 처리 자체는 이미 완료된 것으로 취급)
 		$this->send_propose_push($mq_type, $rc_idx, $ru_idx, $mm_idx);
 
-		json_return("00", "처리완료", array());
+		// 갱신된 공고 데이터를 응답에 포함 (카드 재렌더링 용)
+		// RESUME(제안하기)과 RECRUIT(지원하기) 모두 동일한 공고 정보 조회
+		$updated_recruit = null;
+		$updated_recruit = $this->member_model->getRecruitDetail($rc_idx, $mm_idx);
+		if ($updated_recruit) {
+			$row = $updated_recruit;
+			if ($row['rc_nation_nm'] == "무관" || $row['rc_nation_nm'] == "내국인,외국인") {
+				$updated_recruit["rc_nation_nm"] = "국적무관";
+			}
+			$updated_recruit["rt_recruit_img"] = getRecruitImg($row);
+			$updated_recruit["rt_work_img"] = getWorkingImg($row["rc_work"]);
+			$updated_recruit["rt_work_type"] = getWorkTypeWithColor($row["rc_work_type"]);
+			$updated_recruit["rt_price_type"] = getConvertPriceType($row["rc_price_pay"], $row["rc_price_rep"]);
+			$updated_recruit["rt_price_pay"] = getConvertPrice($row["rc_price_pay"]);
+			$updated_recruit["rt_recom_badge"] = getRecomBadgeHtml(isset($row["pm_idx"]) ? $row["pm_idx"] : null);
+		}
+		json_return("00", "처리완료", array("recruit" => $updated_recruit));
 	}
 
 	// 제안/지원 완료 후 상대방에게 FCM 푸시 + MongoDB 알림 발송
@@ -3060,8 +3156,8 @@ json_return("00", "조회완료", $data);
 		$user_phone = $this->user->getUserPhone();
 		$result = $this->member_model->getDirectChatListSentMem($mm_idx);
      //   error_log('[Chat] get_direct_chat_list_sent_mem - mm_idx: ' . $mm_idx . ', result: ' . json_encode($result));
-		
-	 
+
+
 	 $preview_byte_length = 20;
 		$temp_list = $result;
        $exited_keys = [];
@@ -3073,6 +3169,11 @@ json_return("00", "조회완료", $data);
 			$collection = $database->room;
 
 				foreach ($temp_list as $key => $row) {
+				// rc_thumb가 null이거나 빈 값일 경우 getRecruitImg 함수로 대체 이미지 처리
+				if (empty($row["rc_thumb"])) {
+					$temp_list[$key]["rc_thumb"] = getRecruitImg($row);
+				}
+
 				$rm_idx = isset($row["rm_idx"]) ? (int)$row["rm_idx"] : 0;
 
 				if ($rm_idx > 0) {
@@ -3163,6 +3264,11 @@ json_return("00", "조회완료", $data);
 			$collection = $database->room;
 
 			foreach ($temp_list as $key => $row) {
+				// rc_thumb가 null이거나 빈 값일 경우 getRecruitImg 함수로 대체 이미지 처리
+				if (empty($row["rc_thumb"])) {
+					$temp_list[$key]["rc_thumb"] = getRecruitImg($row);
+				}
+
 				$rm_idx = isset($row["rm_idx"]) ? (int)$row["rm_idx"] : 0;
 
 				if ($rm_idx > 0) {
@@ -3241,7 +3347,6 @@ json_return("00", "조회완료", $data);
 		$user_phone = $this->user->getUserPhone();
 		$result = $this->member_model->getDirectChatListSentComp($mm_idx);
 
-
 		$preview_byte_length = 20;
 		$temp_list = $result;
 		$exited_keys = [];
@@ -3254,6 +3359,11 @@ json_return("00", "조회완료", $data);
 			$collection = $database->room;
 
 				foreach ($temp_list as $key => $row) {
+				// rc_thumb가 null이거나 빈 값일 경우 getRecruitImg 함수로 대체 이미지 처리
+				if (empty($row["rc_thumb"])) {
+					$temp_list[$key]["rc_thumb"] = getRecruitImg($row);
+				}
+
 				$rm_idx = isset($row["rm_idx"]) ? (int)$row["rm_idx"] : 0;
 
 				if ($rm_idx > 0) {
@@ -3273,7 +3383,7 @@ json_return("00", "조회완료", $data);
 							break;
 						}
 					}
-            
+
 					if ($user_exited) {
 						$exited_keys[] = $key;
 						continue;
@@ -3322,9 +3432,6 @@ json_return("00", "조회완료", $data);
 		}
 		$temp_list = array_values($temp_list);
 
-		// [로그] 최종 응답 데이터 확인
-		
-
 		json_return("00", "조회성공", ["list" => $temp_list]);
 	}
 
@@ -3347,6 +3454,11 @@ json_return("00", "조회완료", $data);
 			$collection = $database->room;
 
 				foreach ($temp_list as $key => $row) {
+				// rc_thumb가 null이거나 빈 값일 경우 getRecruitImg 함수로 대체 이미지 처리
+				if (empty($row["rc_thumb"])) {
+					$temp_list[$key]["rc_thumb"] = getRecruitImg($row);
+				}
+
 				$rm_idx = isset($row["rm_idx"]) ? (int)$row["rm_idx"] : 0;
 
 				if ($rm_idx > 0) {
