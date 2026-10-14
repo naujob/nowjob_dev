@@ -325,7 +325,7 @@ if (!$isLogin) {
                             <span class="sr-text">5</span>
                         </p> -->
                     </div>
-                    <div class="profile-detail">
+                    <div class="profile-detail" style="margin: 19px 2.375rem 0px 7.75rem;">
                         <!-- 이름 -->
                         <p class="name"><em class="view-title"><?= isset($info["ru_name"]) && trim($info["ru_name"]) != "" ? htmlspecialchars($info["ru_name"]) : getAstrik($mem_info["mm_name"]) ?></em></p>
                         <div class="meta">
@@ -1073,7 +1073,10 @@ if (!$isLogin) {
 
     var check_user_type = "<?= $this->user->getUserType(); ?>";
     // 동적 로드 후에도 바로 이벤트가 등록되도록 document.on 사용
-    $(document).off('click', '#btnPropose').on('click', '#btnPropose', function() {
+    $(document).off('click', '#btnPropose').on('click', '#btnPropose', function(e) {
+        // href="#" 기본 이동을 막아야 해시 변경으로 인한 popstate(뒤로가기 처리)가 발생하지 않음
+        e.preventDefault();
+
         // 인재정보 제안하기 분석 (운영 환경에서만)
         var isProdEnvironment = !window.location.pathname.includes('/dev_nowapk');
         if (isProdEnvironment && typeof my_analytics !== 'undefined') {
@@ -1174,9 +1177,80 @@ if (!$isLogin) {
         submitMemberRequest("", "");
     });
 
+    // 이미 진행 중인 채팅방으로 안내 후 이동 (auto_send 없이 이동하므로 첫 메시지 자동 전송 없음)
+    var goExistingChatRoom = function(msg, rm_idx) {
+        $("#btnDirectChat").attr('data-loading', 'false');
+        commonAlert(msg, function() {
+            $("#selectPanel_hrPost").removeClass("on");
+            location.href = "/chat/chat_view?rm_idx=" + rm_idx + "&backUrl=" + encodeURIComponent('/chat/index_comp');
+        });
+        $('.btn-close-popup').hide(); // X 버튼 숨기기 (확인으로만 이동)
+    };
+
+    // 나갔다가 들어온 이력이 전혀 없는 중복 제안: 안내 없이 바로 기존 채팅방으로 이동 (메시지 전송 없음)
+    var goExistingChatRoomSilent = function(rm_idx) {
+        $("#selectPanel_hrPost").removeClass("on");
+        location.href = "/chat/chat_view?rm_idx=" + rm_idx + "&backUrl=" + encodeURIComponent('/chat/index_comp');
+    };
+
+    // 같은 공고로 이미 제안한 인재: "다시 보내겠습니까?" 확인 후 기존 채팅방으로 이동하며 제안 메시지 재전송
+    // (제안 기록 추가/포인트 차감 없이 채팅방에 제안 메시지만 다시 보냄)
+    var confirmResendProposal = function(rm_idx, rc_idx) {
+        // hrPostPopup 위에 confirm이 보이도록 z-index 임시 조정
+        $('#hrPostPopup').css('z-index', '200');
+        var restoreZIndex = function() {
+            $('#hrPostPopup').css('z-index', '1000');
+        };
+
+        openPopup('confirm', {
+            content: '이미 제안을 보냈습니다.<br>다시 보내겠습니까?',
+            firstCallback: function() {
+                restoreZIndex();
+                $('.btn-close-popup').show();
+            },
+            secondCallback: function() {
+                restoreZIndex();
+                $("#selectPanel_hrPost").removeClass("on");
+                // auto_send=true + mq_type=RESUME → chat_view에서 제안 메시지(열어보기 카드) 자동 전송
+                location.href = "/chat/chat_view?rm_idx=" + rm_idx + "&auto_send=true&rc_idx=" + rc_idx + "&mq_type=RESUME&ru_idx=" + $("[name='ru_idx']").val() + "&backUrl=" + encodeURIComponent('/chat/index_comp');
+            }
+        });
+        $('.btn-close-popup').hide();
+    };
+
     // submitMemberRequest 함수 정의 (제안/다이렉트채팅 공통 처리)
     var submitMemberRequest = function(rc_idx, ru_title) {
-        //오늘 제안여부 및 지원 여부 확인
+        // 다이렉트 채팅은 시간 제한 없이 바로 진행 (지원/제안 기록 없는 순수 채팅)
+        if (currentActionMode === 'direct_chat') {
+            var params = {};
+            var mq_idxs = new Array();
+            mq_idxs.push($("[name='ru_idx']").val());
+            params["mq_idxs"] = mq_idxs;
+            params["rc_idx"] = rc_idx;
+            params["mq_type"] = "RESUME";
+            params["is_direct_chat"] = "Y";
+
+            comAjax("/common_proc/member_request", params, function(ret) {
+                if (ret.code == "00") {
+                    if (ret.data.already_chatting == "Y") {
+                        // 이미 채팅하기를 했던 상대: 기존 채팅방으로 이동 (첫 메시지 없음)
+                        goExistingChatRoom("이미 채팅중입니다.", ret.data.rm_idx);
+                        return;
+                    }
+                    // 처음 채팅하기: "채팅을 요청하였습니다." 자동 전송
+                    location.href = "/chat/chat_view?rm_idx=" + ret.data.rm_idx + "&auto_send=true&rc_idx=" + ret.data.rc_idx + "&from=direct_chat&backUrl=" + encodeURIComponent('/chat/index_comp');
+                } else {
+                    $("#btnDirectChat").attr('data-loading', 'false');
+                    commonAlert(ret.msg, function() {
+                        $("#selectPanel_hrPost").removeClass("on");
+                    });
+                    return;
+                }
+            });
+            return;
+        }
+
+        //오늘 제안여부 및 지원 여부 확인 (제안만 시간 제한 체크)
         var paramsToday = {};
         paramsToday["ru_idx"] = $("[name='ru_idx']").val();
         paramsToday["rc_idx"] = rc_idx;
@@ -1245,13 +1319,19 @@ if (!$isLogin) {
 
                                 // 다이렉트 채팅 또는 제안에 따라 이동 경로 분기
                                 if (currentActionMode === 'direct_chat') {
-                                    location.href = "/chat/chat_view?rm_idx=" + ret.data.rm_idx + "&auto_send=true&rc_idx=" + ret.data.rc_idx + "&from=direct_chat&backUrl=" + encodeURIComponent('/chat/chat_list3');
+                                    location.href = "/chat/chat_view?rm_idx=" + ret.data.rm_idx + "&auto_send=true&rc_idx=" + ret.data.rc_idx + "&from=direct_chat&backUrl=" + encodeURIComponent('/chat/index_comp');
                                 } else {
-                                    // 제안한 인재 탭으로 이동하고 해당 공고의 채팅방 자동 진입
-                                    // URL 파라미터로 rc_idx와 ru_idx 모두 전달하여 정확한 채팅방 찾기
-                                    var ru_idx = $("[name='ru_idx']").val();
-                                    location.href = "/chat/chat_list3?auto_open_rc_idx=" + rc_idx + "&auto_open_ru_idx=" + ru_idx;
+                                    // 정식 제안도 chat_view로 직접 리다이렉트 (auto_send=true로 자동메시지 전송)
+                                    location.href = "/chat/chat_view?rm_idx=" + ret.data.rm_idx + "&auto_send=true&rc_idx=" + ret.data.rc_idx + "&mq_type=" + ret.data.mq_type + "&ru_idx=" + ret.data.ru_idx + "&backUrl=" + encodeURIComponent('/chat/index_comp');
                                 }
+                            } else if (ret.code == "02") {
+                                // 같은 공고로 이미 제안한 인재: 나갔다 들어온 이력이 있을 때만 확인 팝업+재전송, 없으면 조용히 이동
+                                if (ret.data.exited_before == "Y") {
+                                    confirmResendProposal(ret.data.rm_idx, rc_idx);
+                                } else {
+                                    goExistingChatRoomSilent(ret.data.rm_idx);
+                                }
+                                return;
                             } else {
                                 commonAlert(ret.msg, function() {
                                     $("#selectPanel_hrPost").removeClass("on");
@@ -1262,25 +1342,13 @@ if (!$isLogin) {
                     }
                 });
                 $('.btn-close-popup').hide();
-            } else if (ret.code == "01") {
-                // 5분 제한 - 확인 클릭 시 채팅 목록으로 이동
-                if (currentActionMode === 'direct_chat') {
-                    $("#btnDirectChat").attr('data-loading', 'false');
+            } else if (ret.code == "02") {
+                // 같은 공고로 이미 제안한 인재: 나갔다 들어온 이력이 있을 때만 확인 팝업+재전송, 없으면 조용히 이동
+                if (ret.data.exited_before == "Y") {
+                    confirmResendProposal(ret.data.rm_idx, rc_idx);
+                } else {
+                    goExistingChatRoomSilent(ret.data.rm_idx);
                 }
-                commonAlert("<em>5분 후</em> 다시 제안이 가능합니다.", function() {
-                    location.href = "/chat/chat_list3";
-                });
-                $('.btn-close-popup').hide(); // X 버튼 숨기기
-                return;
-            } else if (ret.code == "90") {
-                // 지원이 이미 있는 경우
-                if (currentActionMode === 'direct_chat') {
-                    $("#btnDirectChat").attr('data-loading', 'false');
-                }
-                commonAlert(ret.msg, function() {
-                    // 알림 후 패널 닫기
-                    $("#selectPanel_hrPost").removeClass("on");
-                });
                 return;
             } else {
                 if (currentActionMode === 'direct_chat') {

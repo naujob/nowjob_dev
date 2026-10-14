@@ -5066,11 +5066,12 @@ body {
     margin: -2px 0 0;
     max-width: 14rem;
     font-size: 1.3rem;
-    line-height: 1.1;
+    line-height: 1;
     white-space: nowrap;
     -o-text-overflow: ellipsis;
     text-overflow: ellipsis;
     overflow: hidden;
+    margin: 0 0 0 1.7rem;
 }
 
 /* 채팅방 제목 오른쪽으로 살짝 이동 */
@@ -6913,6 +6914,11 @@ form#frm {
     border-top: 1px solid #dcdcdc;
 }
 
+/* 다이렉트 채팅방에서는 공고카드 목록(#chatRecruitCardList)을 숨김 */
+.result-list-card[data-visible="false"] {
+    display: none;
+}
+
 .result-list-card .content-li {
     position: relative;
     width: 100%;
@@ -7202,6 +7208,7 @@ form#frm {
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
+    background-image: url('/resource/shop/mobile/img/hr_list_chat_mark.png');
 }
 
 .result-list-card .content-info .summary3 .chat_mark img {
@@ -7221,6 +7228,19 @@ form#frm {
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
+    background-image: url('/resource/shop/mobile/img/hr_list_chat_mark.png');
+}
+.result-list-card .content-info .summary-with-chat .chat_mark[data-chat_type="propose"] {
+    min-width: 76px;
+    width: 76px;
+    height: 30px;
+    background-image: url('/resource/shop/mobile/img/hr_list_propose_mark.svg');
+}
+.result-list-card .content-info .summary-with-chat .chat_mark[data-chat_type="apply"] {
+    min-width: 76px;
+    width: 76px;
+    height: 30px;
+    background-image: url('/resource/shop/mobile/img/job_list_apply_mark.svg');
 }
 .result-list-card .content-info .summary3 .chat_mark[data-visible="false"] {
     display: none;
@@ -11343,7 +11363,7 @@ form#frm {
     display: flex;
     position: relative;
     padding-left: 0;
-    padding-right: 1.4375rem;
+    
     background-position: calc(100% - 10px) 50%;
     /*
     -ms-touch-action: pan-x;
@@ -13786,6 +13806,19 @@ h3.secondary-title .menu:focus {
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
+    background-image: url('/resource/shop/mobile/img/hr_list_chat_mark.png');
+}
+.result-list-card .content-info .summary-with-chat .chat_mark[data-chat_type="propose"] {
+    min-width: 76px;
+    width: 76px;
+    height: 30px;
+    background-image: url('/resource/shop/mobile/img/hr_list_propose_mark.svg');
+}
+.result-list-card .content-info .summary-with-chat .chat_mark[data-chat_type="apply"] {
+    min-width: 76px;
+    width: 76px;
+    height: 30px;
+    background-image: url('/resource/shop/mobile/img/job_list_apply_mark.svg');
 }
 .result-list-card .content-info .summary-with-chat .chat_mark img {
     width: 35px;
@@ -14153,7 +14186,7 @@ h3.secondary-title .menu:focus {
         display: flex;
         flex-direction: column;
         justify-content: center;
-        margin: 0 0 0 110px;
+        margin: 15px 0 0 110px;
         cursor: pointer;
       }
 
@@ -14170,6 +14203,10 @@ h3.secondary-title .menu:focus {
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      .list.result-list-card [class*="recruitbox_"] .content-body .desc .title.ellipsis,
+        .list.result-list-card [class*="resumebox_"] .content-body .desc .title.ellipsis {
+                max-width: 240px;
+        }
      [class*="recruitbox_"] .content-body .desc .summary p,
       [class*="resumebox_"] .content-body .desc .summary p {
         position: relative;
@@ -14201,13 +14238,14 @@ h3.secondary-title .menu:focus {
 
       /* 채팅 목록 - 추천 뱃지와 시간을 가로로 배치 */
       .chat-time-row {
-     
-        align-items: center;
+         align-items: center;
         gap: 8px;
         margin-bottom: 8px;
-        position: relative;
-        left: 361px;
-        top: 20px;
+        position: absolute;
+        left: 350px;
+        top: 36px;
+        width: 101px;
+        text-align: right;
         
       }
      .chat-time-row .wicon {
@@ -14229,6 +14267,8 @@ h3.secondary-title .menu:focus {
 
       .summary-with-badge .room_unread_cnt {
         flex-shrink: 0;
+        position: relative;
+        left: -6px;
       }
  
  .result-list-card .content-li .desc .title-wrap {

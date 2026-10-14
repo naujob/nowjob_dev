@@ -583,7 +583,7 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
     <!-- 추천인재 -->
     <div class="section index_comp" id="recommSection"<?= ($initial_page > 1) ? ' style="display:none;"' : '' ?>>
       <div class="container">
-      <h2 class="secondary-title index" style="margin: 0 0px 1.1rem;">추천인재</h2>
+        <h2 class="secondary-title index" style="margin: 0 0px 1.1rem;">추천인재</h2>
         <div class="recomm-slider person" style="display: flex; flex-direction: column;">
           <div class="slider-wrap keen-slider" id="recomm-list">
             <?php
@@ -684,7 +684,7 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
        
       </style>
       <div class="container">
-        <h2 class="secondary-title" style="margin:  0.3rem 0px 1.1rem;">인재정보</h2>
+        <h2 class="secondary-title" style="margin: 0.3rem 0px 1.1rem;">인재정보</h2>
         <ol class="result-list result-list-card" id="ajaxList" data-page="<?= $initial_page ?>">
           <?php if ($use_server_render && isset($initial_resumes)) {
             foreach ($initial_resumes as $row) {
@@ -715,7 +715,7 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
                           <p><?= ($row['mm_age'] > 0) ? $row['mm_age'].'대' : '' ?></p>
                           <p><?= $row['ad_addr'] ?></p>
                         </div>
-                        <div class="chat_mark" data-visible="<?= !empty($row['chat_rm_idx']) ? 'true' : 'false' ?>" data-rm_idx="<?= isset($row['chat_rm_idx']) ? $row['chat_rm_idx'] : '' ?>" style="background-image: url('/resource/shop/mobile/img/hr_list_chat_mark.png');"></div>
+                        <div class="chat_mark" data-visible="<?= !empty($row['chat_rm_idx']) ? 'true' : 'false' ?>" data-chat_type="<?= isset($row['chat_type']) ? $row['chat_type'] : '' ?>" data-rm_idx="<?= isset($row['chat_rm_idx']) ? $row['chat_rm_idx'] : '' ?>"></div>
                       </div>
                       <div class="summary3">
                         <p class="worktype"><?= $row['ru_work_type'] ?></p>
@@ -1013,6 +1013,25 @@ $tpl_show_toggle = false; ?>
 
   // 브라우저 뒤로가기/앞으로가기 감지
   window.addEventListener('popstate', function(e) {
+    // 인재 상세 팝업이 열려 있으면 팝업부터 닫고, 목록은 다시 불러오지 않음
+    var popup = document.getElementById('hrPostPopup');
+    if (popup && popup.getAttribute('data-state') === 'open') {
+      // 팝업 내 열린 패널(공유/선택 등)이 있으면 패널만 닫기
+      var openPanels = popup.querySelectorAll('.layer-panel.on');
+      if (openPanels.length > 0) {
+        openPanels.forEach(function(panel) {
+          if (typeof closePanel === 'function') {
+            closePanel(panel);
+          }
+        });
+        return;
+      }
+
+      // 패널이 없으면 팝업 닫기
+      window.closeHrPostPopup(null);
+      return;
+    }
+
     list_page = (e.state && e.state.page) ? e.state.page : getPageFromUrl();
     $(list_id).empty();
     getBoardList("");
@@ -1066,6 +1085,9 @@ $tpl_show_toggle = false; ?>
         list_loading = false;
 
         if (ret.code === "00" && ret.data && Array.isArray(ret.data.list)) {
+          // 로그: AJAX 응답 데이터 확인
+      
+
           $(list_id).empty(); // 매번 초기화
           total_count = ret.data.total || 0;
           total_pages = Math.ceil(total_count / ITEMS_PER_PAGE) || 1;
@@ -1074,7 +1096,7 @@ $tpl_show_toggle = false; ?>
           renderPagination("#paginationWrapper", list_page, total_pages, list_id);
           updateTopSectionsVisibility();
         } else {
-
+         
         }
       },
       error: function(xhr, status, error) {
@@ -1087,6 +1109,11 @@ $tpl_show_toggle = false; ?>
   //데이터 보여주기
   function showBoardList(list) {
     list.forEach(function(row, index) {
+      // 로그: 각 행의 채팅 정보 확인
+      if (row.chat_rm_idx || row.chat_type) {
+        
+      }
+
       // template 태그에서 내용 추출
       var templateEl = document.getElementById("tpl_list");
       var $content = templateEl ? templateEl.innerHTML : "";
@@ -1119,6 +1146,7 @@ $tpl_show_toggle = false; ?>
       $content = $content.replaceAll("{{ru_recom_badge}}", row.ru_recom_badge || '');
       $content = $content.replaceAll("{{has_chat}}", row.chat_rm_idx ? "true" : "false");
       $content = $content.replaceAll("{{chat_rm_idx}}", row.chat_rm_idx || '');
+      $content = $content.replaceAll("{{chat_type}}", row.chat_type || '');
 
       $(list_id).append($content);
     });
@@ -1252,9 +1280,20 @@ $tpl_show_toggle = false; ?>
   // 채팅 마크 클릭 시 채팅방으로 이동
   $(document).on('click', '.chat_mark', function(e) {
     e.stopPropagation();
-    var rmIdx = $(this).data('rm_idx');
+    var $mark = $(this);
+    var rmIdx = $mark.data('rm_idx');
+    var chatType = $mark.data('chat_type');
+    var visible = $mark.data('visible');
+
+    // 로그: 클릭 이벤트 확인
+ 
+
     if (rmIdx) {
-      location.href = '/chat/chat_view?rm_idx=' + rmIdx + '&from=hr_list';
+      var targetUrl = '/chat/chat_view?rm_idx=' + rmIdx + '&from=hr_list';
+   
+      location.href = targetUrl;
+    } else {
+      
     }
   });
 
@@ -1377,6 +1416,10 @@ $tpl_show_toggle = false; ?>
       return;
     }
     window.__hrListDOMContentLoaded = true;
+
+    // 로그: 서버사이드 렌더링된 1페이지 카드들의 chat_type 확인
+    var chatMarks = document.querySelectorAll('.chat_mark');
+   
 
     // 스크롤 차단 방지: 초기 진입 시 html/body overflow 해제
     $('html, body').css({
@@ -1867,9 +1910,11 @@ $tpl_show_toggle = false; ?>
     applyLastClickedHighlight();
   };
 
+  // 인재 상세 팝업 열림 여부: data-state="open"이면 열린 상태
+  // (GSAP은 x 이동만 애니메이션하므로 opacity로는 판단할 수 없음)
   window.isHrPostPopupOpen = function() {
-    // GSAP 애니메이션: opacity > 0.5이면 열려있는 것
-    return parseFloat($('#hrPostPopup').css('opacity')) > 0.5;
+    var popup = document.getElementById('hrPostPopup');
+    return !!popup && popup.getAttribute('data-state') === 'open';
   };
 </script>
 

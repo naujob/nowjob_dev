@@ -293,6 +293,32 @@ function getWorkingImg($work, $max = 10)
 	return $return;
 }
 
+# 이력서 정보를 채팅화면 카드용으로 가공 (이미지/뱃지/근무조건/공개상태 변환)
+# chat.php(최초 로딩)와 chat_proc.php(제안/지원 후 실시간 갱신) 양쪽에서 공용으로 사용
+function enrichResumeForChatCard($resume)
+{
+	if (empty($resume)) {
+		return $resume;
+	}
+
+	$row = $resume;
+	$resume["ru_resume_img"] = getResumeImg($row);
+	$resume["ru_work_img"] = getWorkingImg(isset($row["ru_work"]) ? $row["ru_work"] : "");
+	$resume["ru_work_type"] = getWorkTypeWithColor(isset($row["ru_work_type"]) ? $row["ru_work_type"] : "");
+	$resume["ru_price_type"] = getPriceType(isset($row["ru_price_type"]) ? $row["ru_price_type"] : "");
+
+	$ru_week = isset($row["ru_week"]) ? trim($row["ru_week"]) : "";
+	if ($ru_week === "") {
+		$ru_week = "월,화,수,목,금";
+	}
+	$resume["ru_week"] = getWeekYoil($ru_week);
+
+	$resume["ru_recom_badge"] = getRecomBadgeHtml(isset($row["pm_idx"]) ? $row["pm_idx"] : null);
+	$resume["status_label"] = (isset($row["ru_status"]) && $row["ru_status"] === "Y") ? "공개" : "비공개";
+
+	return $resume;
+}
+
 # 가능 요일
 function getWeekYoil($week)
 {
@@ -1434,4 +1460,169 @@ function getTruncateLength()
 {
 	$isMobile = preg_match('/(Mobile|Android|iPhone|iPad|iPod)/', $_SERVER['HTTP_USER_AGENT']);
 	return $isMobile ? 25 : 50;
+}
+
+/**
+ * 채팅방 참여자 배열(rm_users)에서 특정 사용자가 나간 상태(exit_yn='Y')인지 판단
+ * @param array $rm_users MongoDB room 문서의 rm_users 배열
+ * @param string $user_id 로그인 사용자 ID (mm_id)
+ * @param string|null $user_phone 로그인 사용자 전화번호 (mm_phone, 선택)
+ * @return bool
+ */
+if (!function_exists('is_room_user_exited')) {
+	function is_room_user_exited($rm_users, $user_id, $user_phone = null)
+	{
+		if (empty($rm_users) || !is_array($rm_users)) {
+			return false;
+		}
+		foreach ($rm_users as $room_user) {
+			$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
+			$is_match = ($room_user_id == $user_id);
+			if (!$is_match && $user_phone !== null && $user_phone !== "") {
+				$is_match = ($room_user_id == $user_phone);
+			}
+			if ($is_match) {
+				return isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y";
+			}
+		}
+		return false;
+	}
+}
+
+/**
+ * MongoDB room의 exit_yn 상태를 Y→N으로 복구 (나간 사용자 복구)
+ * @param string $mongo_uri MongoDB 연결 URI
+ * @param string $mongo_db MongoDB 데이터베이스명
+ * @param int $rm_idx 채팅방 ID
+ */
+if (!function_exists('reset_room_exit_status')) {
+	function reset_room_exit_status($mongo_uri, $mongo_db, $rm_idx)
+	{
+		if (empty($rm_idx)) {
+			return;
+		}
+
+		try {
+			@$mongo = new Mongo($mongo_uri);
+			$database = $mongo->{$mongo_db};
+			$collection = $database->room;
+
+			// 채팅방 조회
+			$query = ['rm_idx' => (int)$rm_idx];
+			$room = $collection->findOne($query);
+
+			if (!$room) {
+				return;
+			}
+
+			// rm_users 배열 처리
+			// 재요청(제안/지원/채팅)이 들어오면 대화가 다시 활성화되는 것이므로,
+			// 요청자 본인 여부와 상관없이 나갔던(exit_yn=Y) 모든 참여자를 복구한다.
+			$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
+			$updated = false;
+
+			foreach ($rm_users as $key => $room_user) {
+				if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
+					$rm_users[$key]["exit_yn"] = "N";
+					// exit_dt는 보존 (메시지 필터링 기준점으로 사용)
+					$updated = true;
+				}
+			}
+
+			// rm_status가 CLOSED였다면 활성 상태로 되돌림
+			$update_data = [];
+			if ($updated) {
+				$update_data['$set']['rm_users'] = $rm_users;
+			}
+
+			if (isset($room["rm_status"]) && $room["rm_status"] == "CLOSED") {
+				$update_data['$set']['rm_status'] = "N";
+			}
+
+			// 업데이트가 필요한 경우만 실행
+			if (!empty($update_data)) {
+				$collection->update($query, $update_data);
+			}
+		} catch (Exception $e) {
+			// MongoDB 연결 실패는 무시 - 제안/지원/채팅 흐름 자체를 막지 않음
+		}
+	}
+}
+
+/**
+ * 방의 rm_users 중 exit_dt가 한 번이라도 설정된 적 있는 참여자가 있는지 확인
+ * (현재 exit_yn 상태는 보지 않음 - 본인/상대방 구분 없이 둘 중 한쪽이라도 나간 적 있으면 true.
+ *  exit_dt는 reset_room_exit_status()가 exit_yn만 복구하고 절대 지우지 않으므로
+ *  "과거에 나간 적 있는지"를 판별하는 영구적인 신호로 쓸 수 있다)
+ * @param int $rm_idx 채팅방 ID
+ * @return bool
+ */
+if (!function_exists('has_room_exit_history')) {
+	function has_room_exit_history($rm_idx)
+	{
+		if (empty($rm_idx)) {
+			return false;
+		}
+		try {
+			$uri = get_mongo_uri();
+			$dbName = get_mongo_db_name();
+			@$mongo = new Mongo($uri);
+			$collection = $mongo->{$dbName}->room;
+			$room = $collection->findOne(array('rm_idx' => (int)$rm_idx), array('rm_users' => 1));
+			if (!$room || empty($room['rm_users'])) {
+				return false;
+			}
+			foreach ($room['rm_users'] as $room_user) {
+				if (isset($room_user['exit_dt']) && !empty($room_user['exit_dt'])) {
+					return true;
+				}
+			}
+		} catch (Exception $e) {
+			error_log("[has_room_exit_history] MongoDB Exception: " . $e->getMessage());
+		}
+		return false;
+	}
+}
+
+/**
+ * 여러 rm_idx를 한 번에 MongoDB에서 조회해 현재 사용자가 나간 방 id 목록만 반환
+ * @param array $rm_idxs rm_idx 배열
+ * @param string $user_id 사용자 ID (mm_id)
+ * @param string $user_phone 사용자 전화번호 (대체 매칭용)
+ * @return array 나간 방 rm_idx 배열
+ */
+if (!function_exists('get_exited_rm_idxs')) {
+	function get_exited_rm_idxs($rm_idxs, $user_id, $user_phone = null)
+	{
+		if (empty($rm_idxs)) {
+			return array();
+		}
+
+		$exited = array();
+		try {
+			$uri = get_mongo_uri();
+			$dbName = get_mongo_db_name();
+			@$mongo = new Mongo($uri);
+			$collection = $mongo->{$dbName}->room;
+
+			// rm_idx 배열을 정수로 변환 (레거시 Mongo 드라이버 호환성, PHP 5.4)
+			$rm_idx_ints = array();
+			foreach (array_unique($rm_idxs) as $idx) {
+				$rm_idx_ints[] = (int)$idx;
+			}
+			$query = array('rm_idx' => array('$in' => $rm_idx_ints));
+			$cursor = $collection->find($query, array('rm_idx' => 1, 'rm_users' => 1));
+
+			foreach ($cursor as $room) {
+				$rm_users = isset($room['rm_users']) ? $room['rm_users'] : array();
+				if (is_room_user_exited($rm_users, $user_id, $user_phone)) {
+					$exited[] = $room['rm_idx'];
+				}
+			}
+		} catch (Exception $e) {
+			// MongoDB 오류 시 빈 배열 반환 (기존 동작 유지, 배지는 그대로 보여줌)
+			error_log("[get_exited_rm_idxs] MongoDB Exception: " . $e->getMessage());
+		}
+		return $exited;
+	}
 }

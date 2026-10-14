@@ -903,9 +903,12 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
       .item-info .amount {
         letter-spacing: -2px;
       }
+
+      .result-list-card .content-info .summary-with-chat .summary { min-width: 0; }
+      .result-list-card .content-info .summary-with-chat .chat_mark[data-visible="false"] { display: none; }
     </style>
     <div class="container">
-      <h2 class="secondary-title" style="margin: 0.3rem 0px 1.1rem;">채용공고</h2>
+       <h2 class="secondary-title" style="margin: 0.3rem 0px 1.1rem;">채용공고</h2>
       <ol class="result-list result-list-card" id="ajaxList" data-page="<?= $initial_page ?>">
       <?php
         // 초기 공고 데이터 렌더링 (Controller에서 이미 포맷팅됨)
@@ -939,8 +942,13 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
                     <p><?= $row['rc_nation_nm'] ?></p>
                     <p><?= $row['rc_age_nm'] ?></p>
                   </div>
-                  <div class="summary area">
-                    <p><?= mb_strlen($row['ad_addr']) > 20 ? mb_substr($row['ad_addr'], 0, 20) . '...' : $row['ad_addr'] ?></p>
+                  <div class="summary-with-chat">
+                    <div class="summary area">
+                      <p><?= mb_strlen($row['ad_addr']) > 20 ? mb_substr($row['ad_addr'], 0, 20) . '...' : $row['ad_addr'] ?></p>
+                    </div>
+                    <?php if (isset($row['chat_rm_idx']) && !empty($row['chat_rm_idx'])): ?>
+                    <div class="chat_mark" data-visible="<?= isset($row['chat_rm_idx']) && !empty($row['chat_rm_idx']) ? 'true' : 'false' ?>" data-chat_type="<?= isset($row['chat_type']) ? $row['chat_type'] : '' ?>" data-rm_idx="<?= isset($row['chat_rm_idx']) ? $row['chat_rm_idx'] : '' ?>"></div>
+                    <?php endif; ?>
                   </div>
                 </div>
                 <div class="summary-container">
@@ -1014,7 +1022,8 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
 
 <?php $tpl_id = 'tpl_list';
 $tpl_recomm_class = true;
-$tpl_show_toggle = false; ?>
+$tpl_show_toggle = false;
+$tpl_show_chat_mark = true; ?>
 <?php include(APPPATH . 'views/mobile/_partial/recruit_card_template.php'); ?>
 
 <template id="tpl_category">
@@ -1298,6 +1307,9 @@ $tpl_show_toggle = false; ?>
       $content = $content.replaceAll("{{rc_price_pay}}", row.rt_price_pay || '');
       $content = $content.replaceAll("{{rt_recom_badge}}", row.rt_recom_badge || '');
       $content = $content.replaceAll("{{status_label}}", statusLabel);
+      $content = $content.replaceAll("{{has_chat}}", row.chat_rm_idx ? "true" : "false");
+      $content = $content.replaceAll("{{chat_rm_idx}}", row.chat_rm_idx || '');
+      $content = $content.replaceAll("{{chat_type}}", row.chat_type || '');
 
       $clone.html($content);
       $(list_id).append($clone.html());
@@ -1590,6 +1602,18 @@ $tpl_show_toggle = false; ?>
 
   // 브라우저 뒤로가기/앞으로가기 감지
   window.addEventListener('popstate', function(e) {
+    // 알림/확인 다이얼로그가 떠 있으면 가장 먼저 닫고, 목록은 다시 불러오지 않음
+    if (typeof window.isLayerPopupOpen === 'function' && window.isLayerPopupOpen()) {
+      window.closeTopLayerPopup();
+      return;
+    }
+
+    // 온보딩 튜토리얼(상세 팝업 안의 tutorial-popup2 포함)이 열려 있으면 튜토리얼부터 닫기
+    if (typeof window.isTutorialOpen === 'function' && window.isTutorialOpen()) {
+      window.closeTutorialPopup();
+      return;
+    }
+
     // 팝업이 열려있는지 확인
     var popup = document.getElementById('jobPostPopup');
     if (popup && popup.getAttribute('data-state') === 'open') {
@@ -1607,10 +1631,11 @@ $tpl_show_toggle = false; ?>
         return;
       }
 
-      // 패널이 없으면 팝업 닫기
+      // 패널이 없으면 팝업 닫기 (목록은 다시 불러오지 않음)
       if (typeof window.closeJobPostPopup === 'function') {
         window.closeJobPostPopup(null);
       }
+      return;
     }
 
     list_page = (e.state && e.state.page) ? e.state.page : getPageFromUrl();
@@ -1641,9 +1666,27 @@ $tpl_show_toggle = false; ?>
     if ($(e.target).closest('.ad-item-adsense').length) {
       return;
     }
+    // 채팅 마크 클릭은 무시 (별도 핸들러에서 처리)
+    if ($(e.target).closest('.chat_mark').length) {
+      return;
+    }
     var rcIdx = $(this).data('rc_idx');
     if (rcIdx) {
       window.openJobPostPopup(rcIdx);
+    }
+  });
+
+  // 채팅 마크 클릭 시 채팅방으로 이동
+  $(document).on('click', '.chat_mark', function(e) {
+    e.stopPropagation();
+    var $mark = $(this);
+    var rmIdx = $mark.data('rm_idx');
+    var chatType = $mark.data('chat_type');
+    var visible = $mark.data('visible');
+
+    if (rmIdx) {
+      var targetUrl = '/chat/chat_view?rm_idx=' + rmIdx + '&from=job_list';
+      location.href = targetUrl;
     }
   });
 
@@ -2166,9 +2209,11 @@ $tpl_show_toggle = false; ?>
     applyLastClickedHighlight();
   };
 
+  // 채용공고 팝업 열림 여부: data-state="open"이면 열린 상태
+  // (GSAP은 x 이동만 애니메이션하므로 opacity로는 판단할 수 없음)
   window.isJobPostPopupOpen = function() {
-    // GSAP 애니메이션: opacity > 0.5이면 열려있는 것
-    return parseFloat($('#jobPostPopup').css('opacity')) > 0.5;
+    var popup = document.getElementById('jobPostPopup');
+    return !!popup && popup.getAttribute('data-state') === 'open';
   };
 
 </script>

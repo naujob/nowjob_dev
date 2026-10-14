@@ -145,62 +145,24 @@ class Chat extends CI_Controller
 
   function chat_list2()
   {
-    # 개인회원만 접근 가능
-    if ($this->user->getUserType() !== "MEM") {
-      echo "<script>
-        alert('개인회원 전용 서비스입니다.');
-        location.href = '/recruit/job_list';
-      </script>";
-      exit;
+    # 통합: /chat/chat_list로 리다이렉트 (쿼리스트링 유지)
+    $query_string = $_SERVER['QUERY_STRING'];
+    $target_url = '/chat/chat_list';
+    if (!empty($query_string)) {
+      $target_url .= '?' . $query_string;
     }
-
-    $data = [];
-
-    $headers = apache_request_headers();
-    $os_type = isset($data["os_type"]) ? $data["os_type"] : "";
-
-    # 바로가기 처리
-    $rm_idx = input_get("rm_idx");
-    $view = input_get("view");
-
-    if ($view == "true") {
-      go_href("/chat/chat_view?rm_idx=" . $rm_idx);
-      //exit;
-    }
-
-    $data["os_type"] = $os_type;
-    $data["user_type"] = $this->user->getUserType();
-    $this->layout->shop('/chat/chat_list2', $data);
+    redirect($target_url, 'location', 303);
   }
 
   function chat_list3()
   {
-    # 기업회원만 접근 가능
-    if ($this->user->getUserType() !== "COMP") {
-      echo "<script>
-        alert('기업회원 전용 서비스입니다.');
-        location.href = '/recruit/job_list';
-      </script>";
-      exit;
+    # 통합: /chat/index_comp로 리다이렉트 (쿼리스트링 유지)
+    $query_string = $_SERVER['QUERY_STRING'];
+    $target_url = '/chat/index_comp';
+    if (!empty($query_string)) {
+      $target_url .= '?' . $query_string;
     }
-
-    $data = [];
-
-    $headers = apache_request_headers();
-    $os_type = isset($data["os_type"]) ? $data["os_type"] : "";
-
-    # 바로가기 처리
-    $rm_idx = input_get("rm_idx");
-    $view = input_get("view");
-
-    if ($view == "true") {
-      go_href("/chat/chat_view?rm_idx=" . $rm_idx);
-      //exit;
-    }
-
-    $data["os_type"] = $os_type;
-    $data["user_type"] = $this->user->getUserType();
-    $this->layout->shop('/chat/chat_list3', $data);
+    redirect($target_url, 'location', 303);
   }
 
   # 채팅상세
@@ -238,23 +200,17 @@ class Chat extends CI_Controller
         if (isset($mongo_room["rc_idx"])) {
           $mongo_rc_idx = $mongo_room["rc_idx"];
         }
-        
-        $rm_users = isset($mongo_room["rm_users"]) ? $mongo_room["rm_users"] : [];
-        $user_exited = false;
 
-        foreach ($rm_users as $room_user) {
-          if (isset($room_user["user_id"]) && $room_user["user_id"] == $user_id) {
-            // exit_yn='Y'이면 나간 채팅방
-            if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
-              $user_exited = true;
-              break;
-            }
-          }
-        }
+        $rm_users = isset($mongo_room["rm_users"]) ? $mongo_room["rm_users"] : [];
+        $user_phone = $this->user->getUserPhone();
 
         // 나간 채팅방이면 접근 차단
-        if ($user_exited) {
-          echo "<script>alert('나간 채팅방입니다.'); location.href='/chat/chat_list';</script>";
+        if (is_room_user_exited($rm_users, $user_id, $user_phone)) {
+          $current_user_type = $this->user->getUserType();
+
+          // 사용자 타입에 따라 적절한 목록 페이지로 리다이렉트
+          $redirect_url = ($current_user_type === "COMP") ? '/chat/index_comp' : '/chat/chat_list';
+          echo "<script>alert('나간 채팅방입니다.'); location.href='{$redirect_url}';</script>";
           exit;
         }
       }
@@ -328,7 +284,9 @@ class Chat extends CI_Controller
       }
       if ($final_ru_idx) {
         $data["resume"] = $this->member_model->getResumeDetail($final_ru_idx, $this->mm_idx);
-        
+        // resume_card_template.php(채팅화면 상단 이력서 카드) 사용을 위한 변환된 필드 추가
+        $data["resume"] = enrichResumeForChatCard($data["resume"]);
+
         if ($final_ru_idx) {
           $data["career_list"] = $this->member_model->getResumeCareerList(["ru_idx" => $final_ru_idx]);
           $data["certi_list"] = $this->member_model->getResumeCertiList(["ru_idx" => $final_ru_idx]);
@@ -456,30 +414,35 @@ class Chat extends CI_Controller
       }
     }
 
-    // 다이렉트 채팅방 여부 판정
-    // 이 방에서 정상(제안/지원) 요청이 한 번이라도 발생했다면, _DIRECT 이력이 남아있어도
-    // 더 이상 다이렉트 채팅방이 아닌 일반 제안/지원 채팅방으로 취급한다.
-    $normal_request_check = $this->db->query(
-      "SELECT mq_idx FROM st_member_request WHERE rm_idx = ? AND mq_type IN ('RESUME', 'RECRUIT') LIMIT 1",
-      [$rm_idx]
-    )->row_array();
+    // 방 분류: 정식(RECRUIT/RESUME) 요청이 1건이라도 있으면 정식 방, 없으면 순수 채팅방(다이렉트)
+    // (다이렉트 채팅은 요청 기록을 남기지 않으므로 기록이 없거나 레거시 _DIRECT 기록만 있는 방이 순수 채팅방)
+    $room_request_state = $this->member_model->getRoomRequestState($rm_idx);
 
-    if ($normal_request_check) {
-      $data["is_direct_chat"] = false;
-    } else {
-      $direct_check = $this->db->query(
-        "SELECT mq_idx FROM st_member_request WHERE rm_idx = ? AND mq_type LIKE '%_DIRECT' LIMIT 1",
-        [$rm_idx]
+    // 공고 카드 숨김 여부: 제안/지원 이력이 없는 방
+    // - 방의 rc_idx가 더미 공고(rc_auto_yn='Y')인 레거시 다이렉트 방
+    // - 요청 기록이 하나도 없는 순수 채팅방 (rc_idx가 실제 공고여도 제안/지원한 공고가 아니므로 숨김)
+    // 레거시 다이렉트 방에서 방 안 제안 후 rc_idx가 실제 공고로 바뀐 경우는 기록이 있으므로 카드를 보여준다.
+    $data["is_direct_chat_room"] = !$room_request_state["any"];
+    if (!$data["is_direct_chat_room"] && $final_rc_idx) {
+      $recruit_auto_row = $this->db->query(
+        "SELECT rc_auto_yn FROM st_recruit WHERE rc_idx = ?",
+        [$final_rc_idx]
       )->row_array();
-      $data["is_direct_chat"] = $direct_check ? true : false;
+
+      if ($recruit_auto_row && $recruit_auto_row["rc_auto_yn"] == "Y") {
+        $data["is_direct_chat_room"] = true;
+      }
     }
 
-    // 다이렉트 채팅방일 때, 상대방의 실제(더미가 아닌) 이력서/채용공고 목록 조회
-    // (일반 채팅방은 room에 이미 실제 매칭된 값이 있으므로 이 블록을 타지 않음)
+    // 다이렉트(순수 채팅방) 여부: 정식 요청이 없으면 다이렉트 (헤더/제안 패널에서 사용)
+    $data["is_direct_chat"] = !$room_request_state["formal"];
+
+    // 상대방의 실제(더미가 아닌) 이력서/채용공고 목록을 항상 mm_idx 기준으로 조회
+    // is_direct_chat 판정에 의존하지 않고, 상대방 mm_idx로 직접 조회하여 항상 최신 데이터 사용
     $data["opponent_recruit_list"] = [];
     $data["opponent_resume_list"] = [];
 
-    if ($data["is_direct_chat"] && $opponent_user_id) {
+    if ($opponent_user_id) {
       $opponent_member = $this->member_model->getMember(["mm_id" => $opponent_user_id]);
       if ($opponent_member && isset($opponent_member["mm_idx"])) {
         if ($user_type == "COMP") {
@@ -507,6 +470,13 @@ class Chat extends CI_Controller
                 break;
               }
             }
+          }
+
+          // opponent_main_resume는 st_resume 단독조회라 mm_thumb/mm_sex가 없음(정식 제안의 getResumeDetail()은
+          // st_member를 join해서 aa.mm_thumb/aa.mm_sex를 포함함) → 이미 조회해둔 opponent_member(st_member)로 보강
+          if ($data["opponent_main_resume"]) {
+            $data["opponent_main_resume"]["mm_thumb"] = isset($opponent_member["mm_thumb"]) ? $opponent_member["mm_thumb"] : "";
+            $data["opponent_main_resume"]["mm_sex"] = isset($opponent_member["mm_sex"]) ? $opponent_member["mm_sex"] : "";
           }
         } else {
           // 내가 MEM(지원하기)면 상대방은 COMP → 상대방의 실제 채용공고 목록 필요

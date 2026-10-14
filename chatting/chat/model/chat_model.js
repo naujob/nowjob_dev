@@ -51,7 +51,7 @@ container.insertRoom = async function (data, callback) {
 	};
 
 	// 🔥 DEBUG: room 생성 로깅
-	console.log('[insertRoom] room 생성 - rm_idx: ' + data.rm_idx + ', chat_type: ' + (chat_room.chat_type || 'NONE'));
+	
 
 	//디비 등록
 	var ret = await $db.cs_room.insertOne(chat_room);
@@ -70,7 +70,7 @@ container.getRoom = async function (params) {
 	var ret = await $db.cs_room.findOne({ rm_idx: params.rm_idx }, { projection: { rm_idx: 1, rm_type: 1, chat_type: 1, user_info: 1, rm_subject: 1, rm_last_msg: 1, rm_last_dt: 1, rm_users: 1 } });
 
 	// 🔥 DEBUG: 조회 결과 로깅
-	console.log('[getRoom] 조회 - rm_idx: ' + params.rm_idx + ', chat_type: ' + (ret && ret.chat_type ? ret.chat_type : 'NONE') + ', rm_users 개수: ' + (ret && ret.rm_users ? ret.rm_users.length : 0));
+
 
 	if (ret != null) {
 		// 나간 채팅방인지 확인 (exit_yn='Y' 체크)
@@ -143,18 +143,60 @@ container.getRoom = async function (params) {
 //방정보 리스트 조회
 container.getRoomMessages = async function (params) {
 	// 🔥 DEBUG: 입력 파라미터 로깅
-	console.log('[getRoomMessages] 시작 - rm_idx: ' + params.rm_idx + ', skip: ' + params.skip + ', limit: ' + params.limit + ', chat_type: ' + (params.chat_type || 'NONE'));
+	
+	// ⚠️ 추적: con_user_id 누락 검사
+	if (!params.con_user_id || params.con_user_id === "") {
+	
+	}
 
-	// 🔥 메시지 필터링: rm_idx로 방을 찾고, $unwind 후 메시지 수준에서 chat_type 필터링
+	// exit_dt 기반 메시지 필터링을 위해 방의 rm_users에서 현재 사용자 찾기
+	var exit_dt = null;
+	if (params.con_user_id && params.con_user_id !== "") {
+		var room = await $db.cs_room.findOne({ rm_idx: params.rm_idx }, { projection: { rm_users: 1 } });
+		if (room && room.rm_users && Array.isArray(room.rm_users)) {
+			for (var i = 0; i < room.rm_users.length; i++) {
+				if (room.rm_users[i].user_id === params.con_user_id) {
+					exit_dt = room.rm_users[i].exit_dt || null;
+				
+					break;
+				}
+			}
+			if (exit_dt === null) {
+				
+			}
+		}
+	}
+
+	// 🔥 메시지 필터링: rm_idx로 방을 찾고, $unwind 후 메시지 수준에서 필터링
 	var aggregationPipeline = [
 		{ $match: { rm_idx: params.rm_idx } },
 		{ $unwind: '$rm_messages' }
 	];
 
+	// exit_dt가 존재하면 해당 시각 이후의 메시지만 필터링
+	if (exit_dt) {
+		// exit_dt 이후 메시지 중, "본인이 보낸 자신의 system_exit 메시지"는 명시적으로 제외
+		// (본인에게는 자신이 나간 경계 메시지가 재입장 후에 다시 보이면 안 됨)
+		aggregationPipeline.push({
+			$match: {
+				$and: [
+					{ 'rm_messages.mg_dt': { $gt: exit_dt } },
+					{ $or: [
+						{ 'rm_messages.mg_type': { $ne: 'system_exit' } },
+						{ 'rm_messages.user_id': { $ne: params.con_user_id } }
+					]}
+				]
+			}
+		});
+	
+	} else if (params.con_user_id && params.con_user_id !== "") {
+		
+	}
+
 	// 🔥 chat_type이 제공된 경우에만 메시지 레벨에서 필터링
 	if (params.chat_type) {
 		aggregationPipeline.push({ $match: { 'rm_messages.chat_type': params.chat_type } });
-		console.log('[getRoomMessages] chat_type 필터링 적용: ' + params.chat_type);
+		
 	}
 
 	aggregationPipeline.push(
@@ -175,10 +217,10 @@ container.getRoomMessages = async function (params) {
 	var ret = await $db.cs_room.aggregate(aggregationPipeline).toArray();
 
 	// 🔥 DEBUG: 조회 결과 로깅
-	console.log('[getRoomMessages] 조회 완료 - rm_idx: ' + params.rm_idx + ', 메시지 개수: ' + (ret ? ret.length : 0));
+
 
 	if (Array.isArray(ret) && ret.length > 0) {
-		console.log('[getRoomMessages] 첫 메시지 - mg_idx: ' + (ret[0].rm_messages ? ret[0].rm_messages.mg_idx : 'N/A') + ', chat_type: ' + (ret[0].rm_messages ? ret[0].rm_messages.chat_type : 'N/A'));
+	
 	}
 
 	return ret;
@@ -323,7 +365,7 @@ container.getUsewrNotReadCount = async function (data, callback) {
 	//완료후 카운터 리턴
 	var ret2 = await $db.cs_room.aggregate(
 		[
-			{ $match: { "rm_users.user_id": data.user_id } },
+			{ $match: { "rm_users": { $elemMatch: { user_id: data.user_id, exit_yn: { $ne: "Y" } } } } },
 			{ $unwind: '$rm_messages' },
 			{ $project: { rm_messages: '$rm_messages' } },
 			{ $unwind: '$rm_messages.mg_reads' },
@@ -425,6 +467,7 @@ container.insertMessage = async function (data, callback) {
 
 		if (last_msg == null) {
 			date_line = "Y";
+			
 		} else {
 			var last_date = new Date(last_msg.rm_messages.mg_dt);
 			var current_ymd = $common.getFormatDate(new Date(), "ymd");
@@ -433,6 +476,13 @@ container.insertMessage = async function (data, callback) {
 			//날짜가 지난날이라면 날짜 라인 추가한다.
 			if (last_ymd < current_ymd) {
 				date_line = "Y";
+				
+			} else if (last_ymd === current_ymd && date_line === "N") {
+				// 같은 날: 마지막 메시지가 "본인의 system_exit 메시지"이면 재입장 후로 간주 → 타임라인 무조건 생성
+				if (last_msg.rm_messages.mg_type === 'system_exit' && last_msg.rm_messages.user_id === data.user_id) {
+					date_line = "Y";
+					
+				}
 			}
 
 			//아이콘 노출 여부 확인
@@ -465,6 +515,8 @@ container.insertMessage = async function (data, callback) {
 			read_users.push({ user_id: data.user_id, read_yn: 'Y' });
 		}
 
+		
+
 		if (date_line == "Y") {
 			var mg_idx = await $db.getNextSequence('message');
 			var message = {
@@ -472,12 +524,11 @@ container.insertMessage = async function (data, callback) {
 				mg_idx: mg_idx,
 				mg_type: "timeline",
 				mg_text: "",
-				mg_dt: "",
+				mg_dt: $common.getCurrentDate(),
 				mg_req_dt: "",
 				mg_img: "",
 				mg_file: "",
 				mg_imoti: "",
-				mg_dt: $common.getCurrentDate(),
 				mg_reads: [],
 				user_info: {},
 				rm_idx: data.rm_idx
@@ -503,10 +554,14 @@ container.insertMessage = async function (data, callback) {
 			mg_dt: $common.getCurrentDate(),
 			mg_reads: read_users,
 			user_info: user_info,
-			rm_idx: data.rm_idx
+			rm_idx: data.rm_idx,
+			mg_mq_type: data.mg_mq_type || "",
+			mg_rc_idx: data.mg_rc_idx || "",
+			mg_ru_idx: data.mg_ru_idx || "",
+			mg_resume_data: data.mg_resume_data || ""
 		};
 
-			console.log('[insertMessage] rm_idx=' + data.rm_idx + ' mg_idx=' + mg_idx + ' 태깅 완료');
+		
 			//$common.writeLog('[insertMessage] MongoDB에 메시지 저장 - rm_idx: ' + data.rm_idx + ', mg_idx: ' + mg_idx + ', chat_type: ' + message.chat_type + ', mg_text: ' + message.mg_text);
 
 		//디비 등록
@@ -589,12 +644,12 @@ container.getRoomList = async function (params) {
 
 	if (params.rm_type == "chat") {
 		//match = {"rm_type" : params.rm_type,"rm_users.user_id" : params.user_id,'rm_last_msg': {"$ne" : ''}};
-		match = { "rm_type": params.rm_type, "rm_users.user_id": params.user_id };
+		match = { "rm_type": params.rm_type, "rm_users": { $elemMatch: { user_id: params.user_id, exit_yn: { $ne: "Y" } } } };
 	} else if (params.rm_type == "channel") {
 		match = { "rm_type": params.rm_type };
 	} else if (params.rm_type == "trade") {
 		match = { "rm_type": params.rm_type };
-		match = { "rm_type": params.rm_type, "rm_users.user_id": params.user_id, 'rm_last_msg': { "$ne": '' } };
+		match = { "rm_type": params.rm_type, "rm_users": { $elemMatch: { user_id: params.user_id, exit_yn: { $ne: "Y" } } }, 'rm_last_msg': { "$ne": '' } };
 	}
 	var ret = await $db.cs_room.aggregate(
 		[

@@ -143,7 +143,8 @@ class Resume_proc extends CI_Controller
         'ru_my_type' => isset($row['ru_my_type']) ? $row['ru_my_type'] : '',
         'up_dt_timestamp' => isset($row['up_dt']) ? getTimeText($row['up_dt']) : '',
         'distance' => isset($row['distance']) ? $row['distance'] : '',
-        'chat_rm_idx' => ''
+        'chat_rm_idx' => '',
+        'chat_type' => ''
       ];
     }
     return $formatted_list;
@@ -156,44 +157,147 @@ class Resume_proc extends CI_Controller
       return $list;
     }
 
-    // 인재 idx 배열 생성
-    $ru_idxs = [];
+    // 정식 인재 idx와 그들의 mm_idx(이력서 작성자) 추출
+    $ru_idxs = array();
+    $mm_idxs = array();
     foreach ($list as $row) {
       $ru_idxs[] = $row['ru_idx'];
-    }
-
-    // st_member_request + st_room 배치 조회
-    // 각 인재에 대해 현재 로그인한 기업(mm_idx)과의 최근 지원/제안 이력을 조회해 채팅방 확인
-     // array_fill(시작위치, 개수, 채울글자) 0번 위치부터 시작해서 총 3개의 방을 물음표('?')로 가득 채운 목록만들기 결과: ['?', '?', '?']
-     //"WHERE mr.ru_idx IN (" . "?, ?, ?" . ")"
-    $chat_rooms = $this->db->query("
-      SELECT
-        mr.ru_idx,
-        mr.rc_idx,
-        r.rm_idx
-      FROM st_member_request mr
-      LEFT JOIN st_room r ON r.rc_idx = mr.rc_idx AND r.ru_idx = mr.ru_idx
-      WHERE mr.ru_idx IN (" . implode(',', array_fill(0, count($ru_idxs), '?')) . ") 
-        AND (
-          (mr.mq_type = 'RESUME' AND mr.mm_idx = ?)
-          OR (mr.mq_type = 'RECRUIT' AND mr.rc_idx IN (
-            SELECT rc_idx FROM st_recruit WHERE mm_idx = ?
-          ))
-        )
-      ORDER BY mr.ru_idx, mr.mq_idx DESC
-    ", array_merge($ru_idxs, [$this->mm_idx, $this->mm_idx]))->result_array();
-
-    // 결과를 ru_idx 기준으로 매핑 (최신 이력만 사용)
-    $room_map = [];
-    foreach ($chat_rooms as $room) {
-      if (!isset($room_map[$room['ru_idx']])) {
-        $room_map[$room['ru_idx']] = isset($room['rm_idx']) ? $room['rm_idx'] : '';
+      if (!in_array($row['mm_idx'], $mm_idxs)) {
+        $mm_idxs[] = $row['mm_idx'];
       }
     }
 
-    // 목록에 chat_rm_idx 추가
+    // 각 mm_idx의 더미 이력서(ru_auto_yn='Y') 조회
+    $dummy_result = array();
+    if (!empty($mm_idxs)) {
+      $dummy_result = $this->db->query("
+        SELECT mm_idx, ru_idx
+        FROM st_resume
+        WHERE mm_idx IN (" . implode(',', array_fill(0, count($mm_idxs), '?')) . ")
+          AND ru_auto_yn = 'Y'
+      ", $mm_idxs)->result_array();
+
+      foreach ($dummy_result as $dummy) {
+        if (!in_array($dummy['ru_idx'], $ru_idxs)) {
+          $ru_idxs[] = $dummy['ru_idx'];
+        }
+      }
+    }
+
+    // ru_idx → mm_idx 역방향 맵 구성 (정식 + 더미 함께)
+    $ru_idx_to_mm_idx = array();
+    // 정식 이력서
+    foreach ($list as $row) {
+      $ru_idx_to_mm_idx[$row['ru_idx']] = $row['mm_idx'];
+    }
+    // 더미 이력서
+    foreach ($dummy_result as $dummy) {
+      $ru_idx_to_mm_idx[$dummy['ru_idx']] = $dummy['mm_idx'];
+    }
+
+    // st_member_request 배치 조회
+    // mq_type으로 아이콘 종류 판단 (rc_auto_yn 사용 안 함)
+    // 정식(RECRUIT/RESUME) 요청 우선 → 최신 순으로 정렬 (레거시 _DIRECT 기록보다 정식 방을 우선 선택)
+    $chat_rooms = $this->db->query("
+      SELECT
+        mr.ru_idx,
+        mr.mq_type,
+        mr.rm_idx
+      FROM st_member_request mr
+      WHERE mr.ru_idx IN (" . implode(',', array_fill(0, count($ru_idxs), '?')) . ")
+        AND (
+          (mr.mq_type IN ('RESUME','RESUME_DIRECT') AND mr.mm_idx = ?)
+          OR (mr.mq_type IN ('RECRUIT','RECRUIT_DIRECT') AND mr.rc_idx IN (
+            SELECT rc_idx FROM st_recruit WHERE mm_idx = ?
+          ))
+        )
+      ORDER BY (mr.mq_type IN ('RECRUIT','RESUME')) DESC, mr.mq_idx DESC
+    ", array_merge($ru_idxs, array($this->mm_idx, $this->mm_idx)))->result_array();
+
+    // mm_idx 단위로 첫 등장 1건만 채택 (정렬상 정식 요청이 있으면 정식이 먼저 나옴)
+    $room_by_mm_idx = array();
+    foreach ($chat_rooms as $room) {
+      // ru_idx → mm_idx 역방향 조회
+      $owner_mm_idx = isset($ru_idx_to_mm_idx[$room['ru_idx']]) ? $ru_idx_to_mm_idx[$room['ru_idx']] : null;
+
+      // 해당 인재의 요청을 이미 찾았으면 스킵
+      if ($owner_mm_idx === null || isset($room_by_mm_idx[$owner_mm_idx])) {
+        continue;
+      }
+
+      // mq_type으로 아이콘 종류 판단
+      $chat_type = (strpos($room['mq_type'], '_DIRECT') !== false) ? 'direct' : 'propose';
+
+      $room_by_mm_idx[$owner_mm_idx] = array(
+        'rm_idx' => isset($room['rm_idx']) ? $room['rm_idx'] : '',
+        'chat_type' => $chat_type
+      );
+    }
+
+    // 요청 기록이 없는 순수 채팅방(채팅하기) 보완: 기록이 없는 인재는 기업↔인재 쌍의 방을 찾아 direct 배지로 표시
+    $missing_mm_idxs = array();
+    foreach ($mm_idxs as $owner_mm_idx) {
+      if (!isset($room_by_mm_idx[$owner_mm_idx])) {
+        $missing_mm_idxs[] = $owner_mm_idx;
+      }
+    }
+    if (!empty($missing_mm_idxs)) {
+      $pure_rooms = $this->db->query("
+        SELECT ru.mm_idx, room.rm_idx
+        FROM st_room room
+        INNER JOIN st_recruit rc ON rc.rc_idx = room.rc_idx
+        INNER JOIN st_resume ru ON ru.ru_idx = room.ru_idx
+        WHERE room.rm_type = 'recruit'
+          AND rc.mm_idx = ?
+          AND ru.mm_idx IN (" . implode(',', array_fill(0, count($missing_mm_idxs), '?')) . ")
+        ORDER BY room.rm_idx DESC
+      ", array_merge(array($this->mm_idx), $missing_mm_idxs))->result_array();
+
+      foreach ($pure_rooms as $pure_room) {
+        if (!isset($room_by_mm_idx[$pure_room['mm_idx']])) {
+          $room_by_mm_idx[$pure_room['mm_idx']] = array(
+            'rm_idx' => $pure_room['rm_idx'],
+            'chat_type' => 'direct'
+          );
+        }
+      }
+    }
+
+    // 나간 방(exit_yn='Y')을 배치로 조회
+    $rm_idxs_to_check = array();
+    foreach ($room_by_mm_idx as $room_info) {
+      if (!empty($room_info['rm_idx'])) {
+        $rm_idxs_to_check[] = $room_info['rm_idx'];
+      }
+    }
+
+    $exited_rm_idxs = array();
+    if (!empty($rm_idxs_to_check)) {
+      $exited_rm_idxs = get_exited_rm_idxs($rm_idxs_to_check, $this->user->getUserId(), $this->user->getUserPhone());
+      error_log("[resume_proc.php _addChatRoomInfo] rm_idxs_to_check=" . json_encode($rm_idxs_to_check) . ", exited_rm_idxs=" . json_encode($exited_rm_idxs));
+    }
+    $exited_set = array_flip($exited_rm_idxs);
+
+    // 목록에 chat_rm_idx와 chat_type 추가
+    // mm_idx로 직접 조회 (우선순위 비교 없음)
     foreach ($list as &$row) {
-      $row['chat_rm_idx'] = isset($room_map[$row['ru_idx']]) ? $room_map[$row['ru_idx']] : '';
+      $owner_mm_idx = $row['mm_idx'];
+
+      if (isset($room_by_mm_idx[$owner_mm_idx])) {
+        $rm_idx = $room_by_mm_idx[$owner_mm_idx]['rm_idx'];
+
+        // 나간 방이면 배지 숨김
+        if (isset($exited_set[$rm_idx])) {
+          $row['chat_rm_idx'] = '';
+          $row['chat_type'] = '';
+        } else {
+          $row['chat_rm_idx'] = $rm_idx;
+          $row['chat_type'] = $room_by_mm_idx[$owner_mm_idx]['chat_type'];
+        }
+      } else {
+        $row['chat_rm_idx'] = '';
+        $row['chat_type'] = '';
+      }
     }
 
     return $list;
@@ -664,62 +768,34 @@ class Resume_proc extends CI_Controller
     $ru_idx = input_post("ru_idx", "");
     $rc_idx = input_post("rc_idx", "");
 
-    // 최근 5분 이내 제안 이력 확인
-    $query  = "SELECT count(*) cnt FROM st_member_request ";
-    $query .= "WHERE mq_type = 'RESUME'  ";
-    $query .= "  AND ru_idx = '" . $ru_idx . "' ";
-    $query .= "  AND rc_idx = '" . $rc_idx . "' ";
-    $query .= "  AND mm_idx = '" . $mm_idx . "'  "; // 제안하는 기업
-    $query .= "  AND reg_dt >= date_sub(now(), interval 5 minute)  ";
-
-    $result = $this->db->query($query);
-    $count = $result->row_array();
-    $today_cnt = 0;
-    if ($count != null) {
-      $today_cnt = $count["cnt"];
-    }
-
-    if ($today_cnt > 0) {
-      json_return("01", "이미제안", $result);
+    // 같은 공고로 같은 이력서에 이미 제안했으면 다시 제안할 수 있도록 안내 (code 02 + rm_idx)
+    $active_rm_idx = $this->member_model->findActiveRequestRoom("RESUME", $mm_idx, $rc_idx, $ru_idx, $this->user->getUserId(), $this->user->getUserPhone());
+    if ($active_rm_idx) {
+      $exited_before = has_room_exit_history($active_rm_idx) ? "Y" : "N";
+      // 당사자가 지금 나간 상태(exit_yn='Y')일 수 있으므로 미리 복구해 둔다
+      // (그래야 팝업 확인 후 auto_send로 재전송할 때 발신 차단/방 조회 차단에 걸리지 않는다)
+      reset_room_exit_status(get_mongo_uri(), get_mongo_db_name(), $active_rm_idx);
+      json_return("02", "이미 제안을 보냈습니다. 다시 보내시겠습니까.", array("rm_idx" => $active_rm_idx, "exited_before" => $exited_before));
       return;
     }
 
-    // 중복 제안 기록에 최근 5분 이내 이력이 있는지 확인
-    $query  = "SELECT count(*) cnt FROM st_member_request_dup ";
-    $query .= "WHERE mq_type = 'RESUME'  ";
-    $query .= "  AND ru_idx = '" . $ru_idx . "' ";
-    $query .= "  AND rc_idx = '" . $rc_idx . "' ";
-    $query .= "  AND mm_idx = '" . $mm_idx . "'  "; // 지원자
-    $query .= "  AND reg_dt >= date_sub(now(), interval 5 minute)  ";
-
-    $result = $this->db->query($query);
-    $count = $result->row_array();
-    $today_cnt = 0;
-    if ($count != null) {
-      $today_cnt = $count["cnt"];
-    }
-
-    if ($today_cnt > 0) {
-      json_return("01", "이미제안", $result);
-      return;
-    }
-
-    // 회원이 이미 지원한 공고-이력서 조합인지 확인 (rc_idx가 있을 때만)
+    // 회원(이력서 소유자)이 이미 지원한 공고-이력서 조합인지 확인 (rc_idx가 있을 때만)
     if (!empty($rc_idx) && !empty($ru_idx)) {
-      $sql_support = "
-                SELECT COUNT(*) as cnt
-                FROM st_member_request
-                WHERE mq_type = 'RECRUIT'
-                AND rc_idx = '" . $this->db->escape_str($rc_idx) . "'
-                AND ru_idx = '" . $this->db->escape_str($ru_idx) . "'
-            ";
-      $query_support = $this->db->query($sql_support);
-      $support_result = $query_support->row_array();
+      // ru_idx의 소유자(mm_idx) 조회
+      $sql_owner = "SELECT mm_idx FROM st_resume WHERE ru_idx = ?";
+      $result_owner = $this->db->query($sql_owner, array($ru_idx));
+      $owner_row = $result_owner->row_array();
 
-      if ($support_result && $support_result["cnt"] > 0) {
-        // 지원이 이미 있는 경우 알림창 표시
-        json_return("90", "이미 회원이 지원한 공고입니다.<br/>같은 공고와 같은 이력서로 제안할 수 없습니다.");
-        return;
+      if ($owner_row) {
+        $owner_mm_idx = $owner_row["mm_idx"];
+        // 그 소유자가 이 공고에 RECRUIT(지원)으로 보낸 활성 요청이 있는지 확인
+        $active_rm_idx = $this->member_model->findActiveRequestRoom("RECRUIT", $owner_mm_idx, $rc_idx, $ru_idx, $this->user->getUserId(), $this->user->getUserPhone());
+        if ($active_rm_idx) {
+          $exited_before = has_room_exit_history($active_rm_idx) ? "Y" : "N";
+          reset_room_exit_status(get_mongo_uri(), get_mongo_db_name(), $active_rm_idx);
+          json_return("02", "이미 회원이 지원한 공고입니다. 다시 제안을 보내시겠습니까.", array("rm_idx" => $active_rm_idx, "exited_before" => $exited_before));
+          return;
+        }
       }
     }
 
@@ -813,7 +889,6 @@ class Resume_proc extends CI_Controller
   # 050 가상번호 발급/재사용 (기업이 구직자에게 전화 클릭 시)
   function get_call_number()
   {
-
     // 보안: 로그인 및 기업회원 여부를 서버에서도 검증 (클라이언트 체크만으로는 ru_idx를 임의로 넘겨 직접 호출 가능)
     if (!$this->user->isLogin()) {
       json_return("90", "로그인이 필요합니다.");
@@ -823,7 +898,7 @@ class Resume_proc extends CI_Controller
       json_return("97", "기업회원만 이용 가능합니다.");
       return;
     }
-    
+
     $ru_idx = input_post("ru_idx", "");
     if ($ru_idx == "") {
       json_return("99", "잘못된 요청입니다.");

@@ -443,6 +443,7 @@ class Recruit extends CI_Controller
     // 초기 데이터 포맷팅
     if ($use_server_render) {
       $initial_recruits['list'] = $this->_formatRecruitList($initial_recruits['list']);
+      $initial_recruits['list'] = $this->_addChatRoomInfo($initial_recruits['list']);
     }
 
     // 전체 채용공고 개수 조회 (COUNT 쿼리)
@@ -1416,5 +1417,132 @@ class Recruit extends CI_Controller
     $this->db->trans_commit();
 
     echo date("Y-m-d H:i:s") . " end\n";
+  }
+
+  // 공고 목록에 채팅 배지 정보 추가 (mm_idx 기준 최신 1건 모델)
+  private function _addChatRoomInfo($list)
+  {
+    if (empty($list)) {
+      return $list;
+    }
+
+    // 로그인한 개인회원이 아니면 배지 숨김
+    if ($this->user->getUserType() !== 'MEM') {
+      foreach ($list as &$row) {
+        $row['chat_rm_idx'] = '';
+        $row['chat_type'] = '';
+      }
+      return $list;
+    }
+
+    // 정식 공고 idx 추출
+    $rc_idxs = array();
+    foreach ($list as $row) {
+      $rc_idxs[] = $row['rc_idx'];
+    }
+
+    // st_member_request 배치 조회
+    // mq_type으로 아이콘 종류 판단
+    // rc_idx 또는 origin_rc_idx가 화면상 공고에 일치하는 기록을 모두 조회하고, rc_idx 단위로 최신 1건씩 선택
+    $chat_rooms = $this->db->query("
+      SELECT
+        mr.rc_idx,
+        mr.origin_rc_idx,
+        mr.mq_type,
+        mr.rm_idx
+      FROM st_member_request mr
+      WHERE (mr.rc_idx IN (" . implode(',', array_fill(0, count($rc_idxs), '?')) . ")
+          OR mr.origin_rc_idx IN (" . implode(',', array_fill(0, count($rc_idxs), '?')) . "))
+        AND mr.mq_type IN ('RECRUIT','RECRUIT_DIRECT')
+        AND mr.mm_idx = ?
+      ORDER BY (mr.mq_type = 'RECRUIT') DESC, mr.mq_idx DESC
+    ", array_merge($rc_idxs, $rc_idxs, array($this->mm_idx)))->result_array();
+
+    // rc_idx 단위로 첫 등장 1건만 채택 (정렬상 정식 지원이 있으면 정식이 먼저 나옴)
+    // origin_rc_idx가 있으면 그것을 기준으로, 없으면 rc_idx를 기준으로 매칭
+    $room_by_rc_idx = array();
+    foreach ($chat_rooms as $room) {
+      $effective_rc_idx = !empty($room['origin_rc_idx']) ? $room['origin_rc_idx'] : $room['rc_idx'];
+
+      // 해당 공고의 요청을 이미 찾았으면 스킵
+      if (isset($room_by_rc_idx[$effective_rc_idx])) {
+        continue;
+      }
+
+      // mq_type으로 아이콘 종류 판단
+      $chat_type = (strpos($room['mq_type'], '_DIRECT') !== false) ? 'direct' : 'apply';
+
+      $room_by_rc_idx[$effective_rc_idx] = array(
+        'rm_idx' => isset($room['rm_idx']) ? $room['rm_idx'] : '',
+        'chat_type' => $chat_type
+      );
+    }
+
+    // 요청 기록이 없는 순수 채팅방(채팅하기) 보완: 방에 연결된 공고가 화면상 공고이고 내 이력서인 방을 direct 배지로 표시
+    $missing_rc_idxs = array();
+    foreach ($rc_idxs as $list_rc_idx) {
+      if (!isset($room_by_rc_idx[$list_rc_idx])) {
+        $missing_rc_idxs[] = $list_rc_idx;
+      }
+    }
+    if (!empty($missing_rc_idxs)) {
+      $pure_rooms = $this->db->query("
+        SELECT room.rc_idx, room.rm_idx
+        FROM st_room room
+        INNER JOIN st_resume ru ON ru.ru_idx = room.ru_idx
+        WHERE room.rm_type = 'recruit'
+          AND room.rc_idx IN (" . implode(',', array_fill(0, count($missing_rc_idxs), '?')) . ")
+          AND ru.mm_idx = ?
+        ORDER BY room.rm_idx DESC
+      ", array_merge($missing_rc_idxs, array($this->mm_idx)))->result_array();
+
+      foreach ($pure_rooms as $pure_room) {
+        if (!isset($room_by_rc_idx[$pure_room['rc_idx']])) {
+          $room_by_rc_idx[$pure_room['rc_idx']] = array(
+            'rm_idx' => $pure_room['rm_idx'],
+            'chat_type' => 'direct'
+          );
+        }
+      }
+    }
+
+    // 나간 방(exit_yn='Y')을 배치로 조회
+    $rm_idxs_to_check = array();
+    foreach ($room_by_rc_idx as $room_info) {
+      if (!empty($room_info['rm_idx'])) {
+        $rm_idxs_to_check[] = $room_info['rm_idx'];
+      }
+    }
+
+    $exited_rm_idxs = array();
+    if (!empty($rm_idxs_to_check)) {
+      $exited_rm_idxs = get_exited_rm_idxs($rm_idxs_to_check, $this->user->getUserId(), $this->user->getUserPhone());
+      error_log("[recruit.php _addChatRoomInfo] rm_idxs_to_check=" . json_encode($rm_idxs_to_check) . ", exited_rm_idxs=" . json_encode($exited_rm_idxs));
+    }
+    $exited_set = array_flip($exited_rm_idxs);
+
+    // 목록에 chat_rm_idx와 chat_type 추가
+    // rc_idx로 정확히 매칭
+    foreach ($list as &$row) {
+      $target_rc_idx = $row['rc_idx'];
+
+      if (isset($room_by_rc_idx[$target_rc_idx])) {
+        $rm_idx = $room_by_rc_idx[$target_rc_idx]['rm_idx'];
+
+        // 나간 방이면 배지 숨김
+        if (isset($exited_set[$rm_idx])) {
+          $row['chat_rm_idx'] = '';
+          $row['chat_type'] = '';
+        } else {
+          $row['chat_rm_idx'] = $rm_idx;
+          $row['chat_type'] = $room_by_rc_idx[$target_rc_idx]['chat_type'];
+        }
+      } else {
+        $row['chat_rm_idx'] = '';
+        $row['chat_type'] = '';
+      }
+    }
+
+    return $list;
   }
 }

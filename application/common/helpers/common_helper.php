@@ -1494,6 +1494,7 @@ function removeBigAddr($addr) {
 		'전라남도 ' => '',
 		'전북특별자치도 ' => '',
 		'제주특별자치도 ' => '',
+		'전남광주통합특별시 ' => '전남광주통합시 ',
 		'세종특별자치시 ' => '세종시 ',
 		'광주광역시 ' => '광주시 ',
 		'인천광역시 ' => '인천시 ',
@@ -1521,6 +1522,29 @@ function removeBigAddr($addr) {
 	$tokenCount = count($tokens);
 
 	if ($tokenCount >= 3) {
+		// 동/면/읍 등 행정구역 단위로 끝나는 토큰 찾기 (괄호 포함 처리)
+		$districtSuffixes = ['동', '면', '읍'];
+		$districtToken = null;
+
+		foreach ($tokens as $token) {
+			// 괄호 제거
+			$cleanToken = trim($token, '()');
+			// 동/면/읍 등으로 끝나는지 확인
+			foreach ($districtSuffixes as $suffix) {
+				if (strlen($cleanToken) > strlen($suffix) &&
+					substr($cleanToken, -strlen($suffix)) === $suffix) {
+					$districtToken = $cleanToken;
+					break 2;
+				}
+			}
+		}
+
+		// 동/면/읍이 있으면 첫 토큰 + 동 조합 반환
+		if ($districtToken) {
+			return trim($tokens[0] . ' ' . $districtToken);
+		}
+
+		// 동/면/읍이 없으면 기존 로직 (도로명/번지 기반)
 		// 세 번째 토큰이 숫자를 포함하면 첫 두 토큰만 사용
 		if (preg_match('/\d/', $tokens[2])) {
 			return trim($tokens[0] . ' ' . $tokens[1]);
@@ -1531,4 +1555,47 @@ function removeBigAddr($addr) {
 
 	// 3개 미만의 토큰이면 그대로 반환
 	return trim($firstPart);
+}
+
+/**
+ * 사용자가 현재 채팅방에 있는지 확인
+ * Node.js 소켓 서버의 REST API를 호출하여 확인
+ *
+ * @param string $user_id 사용자 ID
+ * @param int $rm_idx 채팅방 번호
+ * @return bool 채팅방 접속 상태
+ */
+function isUserInChatRoom($user_id, $rm_idx)
+{
+	// 환경 판별: dev/prod 구분
+	$is_dev_env = defined('ENVIRONMENT') && ENVIRONMENT === 'development';
+	$base_url = $is_dev_env ? "http://127.0.0.1:3031" : "https://127.0.0.1:3030";
+
+	$url = $base_url . "/chat/is_user_in_room?" . http_build_query([
+		'user_id' => $user_id,
+		'rm_idx' => $rm_idx
+	]);
+
+	try {
+		$ch = curl_init($url);
+		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+		curl_setopt($ch, CURLOPT_TIMEOUT, 3);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+
+		$result = curl_exec($ch);
+		$http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+		curl_close($ch);
+
+		if ($result === false || $http_code !== 200) {
+			// 호출 실패 시 false 반환 (안전하게 푸시 발송)
+			return false;
+		}
+
+		$data = json_decode($result, true);
+		return isset($data['in_room']) && $data['in_room'] === true;
+	} catch (Exception $e) {
+		// 예외 발생 시 false 반환
+		return false;
+	}
 }

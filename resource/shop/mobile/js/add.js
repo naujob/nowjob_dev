@@ -129,8 +129,19 @@ function closeOpenLayerPanel() {
 // history.back()은 브라우저 기록 그대로 이동 → WebView 환경에서 예상과 다르게 동작 → 그래서 직접 어느 페이지로 갈지 정의
 function customBack() {
     try {
+        // 알림/확인 다이얼로그가 떠 있으면 가장 먼저 닫기
+        if (window.isLayerPopupOpen && window.isLayerPopupOpen()) {
+            window.closeTopLayerPopup();
+            return;
+        }
+
         // 열려있는 패널 먼저 확인 및 닫기 (로그인 안내, 길찾기, 공유하기 등)
         if (closeOpenLayerPanel()) {
+            return;
+        }
+         // 튜토리얼은 상세 팝업 위에 떠 있으므로 가장 먼저 닫기
+         if (typeof window.isTutorialOpen === 'function' && window.isTutorialOpen()) {
+            window.closeTutorialPopup();
             return;
         }
 
@@ -145,10 +156,7 @@ function customBack() {
             return;
         }
 
-        if (typeof window.isTutorialOpen === 'function' && window.isTutorialOpen()) {
-            window.closeTutorialPopup();
-            return;
-        }
+        
 
         const currentPath = window.location.pathname;
        // URL: https://example.com/chat/chat_view?from=applied
@@ -156,27 +164,48 @@ function customBack() {
         // chat_view 페이지는 자체 뒤로가기 로직 사용 (backUrl 또는 from 파라미터)
         if (currentPath.indexOf('/chat/chat_view') > -1 || currentPath.indexOf('/chat/trade_view') > -1) {
             const params = new URLSearchParams(window.location.search);
+            const userType = typeof $("[name='user_type']") !== 'undefined' ? $("[name='user_type']").val() : 'MEM';
+
             // backUrl 파라미터 우선 (chat_list*.php에서 전달한 명시적 URL)
-            let backUrl = params.get('backUrl') ? decodeURIComponent(params.get('backUrl')) : null;
+            // decodeURIComponent 오류 가능성을 대비한 안전 처리
+            let backUrl = null;
+            if (params.get('backUrl')) {
+                try {
+                    backUrl = decodeURIComponent(params.get('backUrl'));
+                } catch (decodeError) {
+                    console.error('[customBack] backUrl 디코딩 오류:', decodeError);
+                    backUrl = null;
+                }
+            }
 
-            // backUrl이 없으면 from 파라미터로 대체 (하위 호환성)
+            // backUrl이 없으면 사용자 타입에 따라 결정
             if (!backUrl) {
-                const from = params.get('from') || '';
-                const backMap = {
-                    applied: '/chat/chat_list',
-                    proposed_job: '/chat/chat_list2',
-                    talent_received: '/chat/index_comp',
-                    talent_sent: '/chat/chat_list3'
-                };
-                backUrl = backMap[from] || '/chat/chat_list';
+                // iOS 기업회원: 항상 index_comp로 이동
+                if (userType === 'COMP') {
+                    backUrl = '/chat/index_comp';
+                } else {
+                    // iOS 개인회원: 항상 chat_list로 이동
+                    backUrl = '/chat/chat_list';
+                }
             }
 
-            const historyStack = JSON.parse(sessionStorage.getItem('historyStack')) || []; 
-            if (historyStack.length > 0 && historyStack[historyStack.length - 1].indexOf('/chat/chat_view') > -1) {
-                historyStack.pop(); //  historyStack에서 현재 chat_view 기록 제거 historyStack 기존: ["/home", "/chat/chat_list", "/chat/chat_view"] pop() 후:["/home", "/chat/chat_list"]
-                sessionStorage.setItem('historyStack', JSON.stringify(historyStack));
+            // historyStack 파싱 오류(손상된 데이터)를 대비한 안전 처리
+            // 히스토리 스택 정리는 선택사항이며, 실패해도 뒤로가기 이동은 반드시 진행
+            try {
+                const historyStackJson = sessionStorage.getItem('historyStack');
+                if (historyStackJson) {
+                    const historyStack = JSON.parse(historyStackJson);
+                    if (Array.isArray(historyStack) && historyStack.length > 0 && historyStack[historyStack.length - 1].indexOf('/chat/chat_view') > -1) {
+                        historyStack.pop(); //  historyStack에서 현재 chat_view 기록 제거 historyStack 기존: ["/home", "/chat/chat_list", "/chat/chat_view"] pop() 후:["/home", "/chat/chat_list"]
+                        sessionStorage.setItem('historyStack', JSON.stringify(historyStack));
+                    }
+                }
+            } catch (historyError) {
+                console.error('[customBack] historyStack 정리 오류(무시됨):', historyError);
+                // historyStack 정리 실패는 무시하고 계속 진행
             }
 
+            // 부가 기능 오류와 무관하게 반드시 뒤로가기 이동 수행
             window.location.href = backUrl;
             return;
         }
@@ -834,6 +863,35 @@ function checkMobile() {
  * - window.isAnyPopupOpen() → true/false 반환
  * - 채용공고 팝업 또는 인재 팝업이 열려있으면 true
  */
+/**
+ * 알림/확인 다이얼로그(layer-popup) 열림 여부
+ * - commonAlert, commonConfirm 등 openPopup()으로 띄운 팝업은 body에 .layer-popup.in 으로 붙음
+ */
+window.isLayerPopupOpen = function() {
+    return document.querySelectorAll('.layer-popup.in').length > 0;
+};
+
+/**
+ * 가장 위에 열린 다이얼로그 1개를 닫음 (뒤로가기용)
+ * - 닫았으면 true, 열린 다이얼로그가 없으면 false 반환
+ */
+window.closeTopLayerPopup = function() {
+    var openPopups = document.querySelectorAll('.layer-popup.in');
+    var topPopup = openPopups[openPopups.length - 1];
+    if (!topPopup) {
+        return false;
+    }
+    if (typeof window.closePopup === 'function') {
+        window.closePopup(topPopup);
+    } else {
+        topPopup.classList.remove('in');
+    }
+    return true;
+};
+
+
+
+
 window.isAnyPopupOpen = function() {
     if (typeof window.isJobPostPopupOpen === 'function' && window.isJobPostPopupOpen()) {
         return true;
@@ -859,8 +917,20 @@ window.isAnyPopupOpen = function() {
  */
 function handleAndroidBack() {
     try {
+        // 알림/확인 다이얼로그가 떠 있으면 가장 먼저 닫기
+        if (window.isLayerPopupOpen && window.isLayerPopupOpen()) {
+            window.closeTopLayerPopup();
+            return;
+        }
+
         // 열려있는 패널 먼저 확인 및 닫기 (로그인 안내, 길찾기, 공유하기 등)
         if (closeOpenLayerPanel()) {
+            return;
+        }
+
+         // 튜토리얼은 상세 팝업 위에 떠 있으므로 가장 먼저 닫기
+         if (typeof window.isTutorialOpen === 'function' && window.isTutorialOpen()) {
+            window.closeTutorialPopup();
             return;
         }
 
@@ -874,10 +944,7 @@ function handleAndroidBack() {
             return;
         }
 
-        if (typeof window.isTutorialOpen === 'function' && window.isTutorialOpen()) {
-            window.closeTutorialPopup();
-            return;
-        }
+       
 
         if (typeof window.isChangeAreaOpen === 'function' && window.isChangeAreaOpen()) {
             $('#changeArea').removeClass('on');
@@ -915,11 +982,13 @@ function handleAndroidBack() {
                 const from = params.get('from') || '';
                 const backMap = {
                     applied: '/chat/chat_list',
-                    proposed_job: '/chat/chat_list2',
+                    proposed_job: '/chat/chat_list',
                     talent_received: '/chat/index_comp',
-                    talent_sent: '/chat/chat_list3'
+                    talent_sent: '/chat/index_comp',
+                    hr_list: '/chat/index_comp',
+                    job_list: '/chat/chat_list'
                 };
-                backUrl = backMap[from] || '/chat/chat_list';
+                backUrl = backMap[from] || '/chat/index_comp';
             }
 
             location.replace(backUrl);
@@ -932,9 +1001,7 @@ function handleAndroidBack() {
             "/compage/index": "/",
             // 채팅 페이지 → 구인 목록
             "/chat/index_comp": "/recruit/job_list",
-            "/chat/chat_list": "/recruit/job_list",
-            "/chat/chat_list2": "/recruit/job_list",
-            "/chat/chat_list3": "/recruit/job_list"
+            "/chat/chat_list": "/recruit/job_list"
         };
 
         // 현재 페이지가 커스텀 목록에 포함되어 있나요?

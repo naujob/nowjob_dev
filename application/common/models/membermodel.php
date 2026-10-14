@@ -708,6 +708,125 @@ class memberModel extends MY_Model
 		}
 	}
 
+	# 다이렉트 채팅방에 넣을 개인회원의 실제 이력서 선택 (대표이력서 우선 → 최신 실제 이력서, 없으면 null)
+	function getChatResumeIdx($mem_mm_idx)
+	{
+		if (empty($mem_mm_idx)) {
+			return null;
+		}
+		$row = $this->db->query(
+			"SELECT ru_idx FROM st_resume
+			 WHERE mm_idx = ? AND ru_auto_yn != 'Y' AND (ru_status IS NULL OR ru_status != 'N')
+			 ORDER BY (ru_show_yn = 'Y') DESC, ru_idx DESC
+			 LIMIT 1",
+			array($mem_mm_idx)
+		)->row_array();
+		return $row ? $row["ru_idx"] : null;
+	}
+
+	# 다이렉트 채팅방에 넣을 기업회원의 진행중인 실제 채용공고 선택 (가장 최근 공고, 없으면 null)
+	function getChatRecruitIdx($comp_mm_idx)
+	{
+		if (empty($comp_mm_idx)) {
+			return null;
+		}
+		$row = $this->db->query(
+			"SELECT rc_idx FROM st_recruit
+			 WHERE mm_idx = ? AND rc_status = 'Y' AND rc_auto_yn != 'Y' AND rc_edate >= CURDATE()
+			 ORDER BY rc_idx DESC
+			 LIMIT 1",
+			array($comp_mm_idx)
+		)->row_array();
+		return $row ? $row["rc_idx"] : null;
+	}
+
+	# 같은 기업(공고 주인) ↔ 개인(이력서 주인) 쌍의 채팅방 조회
+	# 정식/다이렉트 구분 없이 쌍만으로 찾는다 (같은 쌍은 방 하나 원칙).
+	# 레거시로 방이 여러 개면 정식(RECRUIT/RESUME) 요청이 있는 방 우선, 그 다음 최신 방.
+	function findRecruitRoomByPair($comp_mm_idx, $mem_mm_idx)
+	{
+		if (empty($comp_mm_idx) || empty($mem_mm_idx) || $comp_mm_idx == $mem_mm_idx) {
+			return null;
+		}
+		$row = $this->db->query(
+			"SELECT room.rm_idx
+			 FROM st_room room
+			 INNER JOIN st_recruit rc ON room.rc_idx = rc.rc_idx
+			 INNER JOIN st_resume  ru ON room.ru_idx = ru.ru_idx
+			 WHERE room.rm_type = 'recruit'
+			 AND rc.mm_idx = ? AND ru.mm_idx = ?
+			 ORDER BY EXISTS (
+				SELECT 1 FROM st_member_request f
+				WHERE f.rm_idx = room.rm_idx AND f.mq_type IN ('RECRUIT', 'RESUME')
+			 ) DESC, room.rm_idx DESC
+			 LIMIT 1",
+			array($comp_mm_idx, $mem_mm_idx)
+		)->row_array();
+		return ($row && !empty($row["rm_idx"])) ? $row["rm_idx"] : null;
+	}
+
+	# 채팅방 요청 기록 상태 (방 분류 기준)
+	# formal: 정식(RECRUIT/RESUME) 요청이 1건 이상 있으면 true → 정식 방, 없으면 순수 채팅방
+	# any: 요청 기록(레거시 _DIRECT 포함)이 1건이라도 있으면 true
+	function getRoomRequestState($rm_idx)
+	{
+		$state = array("formal" => false, "any" => false);
+		if (empty($rm_idx)) {
+			return $state;
+		}
+		$row = $this->db->query(
+			"SELECT SUM(CASE WHEN mq_type IN ('RECRUIT', 'RESUME') THEN 1 ELSE 0 END) AS formal_cnt,
+			        COUNT(*) AS any_cnt
+			 FROM st_member_request WHERE rm_idx = ?",
+			array($rm_idx)
+		)->row_array();
+		if ($row) {
+			$state["formal"] = ((int)$row["formal_cnt"] > 0);
+			$state["any"] = ((int)$row["any_cnt"] > 0);
+		}
+		return $state;
+	}
+
+	# 같은 정식 요청(같은 공고 + 같은 이력서)을 이미 보냈는지 확인하고, 이동할 채팅방 번호를 반환
+	# - 지원취소(mq_status='cancel')된 요청은 제외
+	# - 요청 기록에 rm_idx가 없으면(레거시) 쌍 기준 방으로 대체
+	# - exit_yn 상태와 무관하게 항상 rm_idx를 반환한다 (나간 이력 유무는 has_room_exit_history()가 별도로 판단)
+	function findActiveRequestRoom($mq_type, $mm_idx, $rc_idx, $ru_idx, $user_id, $user_phone = null)
+	{
+		if (empty($mq_type) || empty($mm_idx) || empty($rc_idx) || empty($ru_idx)) {
+			return null;
+		}
+		$row = $this->db->query(
+			"SELECT rm_idx FROM st_member_request
+			 WHERE mq_type = ? AND mm_idx = ? AND rc_idx = ? AND ru_idx = ?
+			 AND (mq_status IS NULL OR mq_status != 'cancel')
+			 ORDER BY mq_idx DESC
+			 LIMIT 1",
+			array($mq_type, $mm_idx, $rc_idx, $ru_idx)
+		)->row_array();
+		if (!$row) {
+			return null;
+		}
+
+		$rm_idx = !empty($row["rm_idx"]) ? $row["rm_idx"] : null;
+		if (!$rm_idx) {
+			$owner = $this->db->query(
+				"SELECT rc.mm_idx AS comp_mm_idx, ru.mm_idx AS mem_mm_idx
+				 FROM st_recruit rc, st_resume ru
+				 WHERE rc.rc_idx = ? AND ru.ru_idx = ?",
+				array($rc_idx, $ru_idx)
+			)->row_array();
+			if ($owner) {
+				$rm_idx = $this->findRecruitRoomByPair($owner["comp_mm_idx"], $owner["mem_mm_idx"]);
+			}
+		}
+		if (!$rm_idx) {
+			return null;
+		}
+
+		return $rm_idx;
+	}
+
 	# 이력서 경력 등록
 	function insertResumeCareer($data)
 	{
@@ -1021,7 +1140,7 @@ class memberModel extends MY_Model
 		}
 
 		$result = $query->result_array();
-		//error_log("[getRecruitActaiveList2] Result Count: " . count($result) . ", mm_idx: " . $mm_idx, 3, "/testlog/php_log");
+		
 
 		return $result;
 	}
@@ -1047,8 +1166,9 @@ class memberModel extends MY_Model
          ) pm_edate,
          req.rm_idx,
          (SELECT MAX(up_dt) FROM st_room WHERE rc_idx = aa.rc_idx AND reg_dt <> up_dt) AS max_up_dt
-			FROM st_recruit aa
-			INNER JOIN st_member_request req ON req.rc_idx = aa.rc_idx
+			FROM st_member_request req
+			INNER JOIN st_room room ON room.rm_idx = req.rm_idx /* chat_view.php와 동일하게 방에 저장된 rc_idx를 우선 사용 (방 재사용 시 최신 공고명 표시) */
+			INNER JOIN st_recruit aa ON aa.rc_idx = room.rc_idx
 			INNER JOIN st_member comp ON aa.mm_idx = comp.mm_idx /* membermodel.getRecruitActaiveListMem queryXlog */
 			where req.mq_type = 'RECRUIT' AND req.mm_idx = '$mm_idx'
 			and aa.rc_status = 'Y'
@@ -4929,7 +5049,7 @@ FROM (
  room.rm_idx, room.up_dt rm_up_dt
                          FROM
                         st_member aa
-            INNER JOIN st_member_info mi
+            LEFT JOIN st_member_info mi
                 ON aa.mm_idx = mi.mm_idx
                         INNER JOIN st_resume bb
                                 ON aa.mm_idx = bb.mm_idx
@@ -4957,6 +5077,92 @@ FROM (
 		if ($params['ru_idx'] != "") {
 			$sql .= 	" and mq.rc_idx = '" . $params["ru_idx"] . "' ";
 		}
+		$sql .= "                ORDER BY mq.mq_idx DESC
+) innertable
+GROUP BY
+       ru_idx, mm_idx, ru_name, ru_show_yn, ru_work, ru_work_img, ru_addr, ru_price_type,
+       ru_month_price, ru_work_type, ru_week_yn,ru_week, ru_work_dt, ru_edu, ru_my_type,
+       ru_desc, ru_thumb, ru_img1, ru_img2, ru_img3, ru_img4, ru_img5,
+       ru_ip, ru_status, stop_desc, stop_dt, ru_hit, reg_dt, up_dt, target_name,
+       user_name, target_img, user_img, mm_name, mm_nation, mm_sex, mm_thumb, target_id, user_id, ma_age, ad_addr, rc_idx, rc_name, book_yn, mm_idx
+order by rm_up_dt desc
+        LIMIT 0 , 200 ";
+
+		$db_result["query"] = $sql;
+		$result = $this->db->query($sql);
+		$list = $result->result_array();
+		$db_result["list"] = $list;
+		$page = 1;
+		$db_result["count"] = 200;
+		$limit = 200;
+		$db_result["pagenation"] = get_page_ajax($page, $db_result["count"], $limit);
+		return $db_result;
+	}
+
+	# 배치 버전: 여러 공고를 한 번에 조회
+	function getRequestRecruitListBatch($params)
+	{
+		$sql = "SELECT ru_idx, mm_idx, ru_name, ru_show_yn, ru_work, ru_work_img, ru_addr, ru_price_type,
+       ru_month_price, ru_work_type, ru_week_yn,ru_week, ru_work_dt, ru_edu, ru_my_type,
+       ru_desc, ru_thumb, ru_img1, ru_img2, ru_img3, ru_img4, ru_img5,
+       ru_ip, ru_status, stop_desc, stop_dt, ru_hit, reg_dt, up_dt, target_name,
+       user_name, target_img, user_img, mm_name, mm_nation, mm_sex, mm_thumb, target_id, user_id, ma_age, ad_addr, rc_idx, rc_name, book_yn, pm_idx, MIN(rm_idx) rm_idx, max(rm_up_dt) rm_up_dt, MAX(mq_apply_idx) mq_apply_idx, MAX(mq_apply_dt) mq_apply_dt
+FROM (
+ SELECT
+                         bb.*,
+ aa.mm_name AS target_name,
+ rcmm.mm_comp_name AS user_name,
+ bb.ru_img1 AS target_img,
+ rc.rc_img1 AS user_img,
+ aa.mm_name,
+ aa.mm_nation,
+ aa.mm_sex,
+ aa.mm_thumb,
+ aa.mm_id AS target_id,
+ rcmm.mm_id AS user_id,
+ mi.ma_age,
+ ad.ad_addr,
+ rc.rc_idx,
+ rc.rc_name,
+ (CASE WHEN dd.bk_idx IS NOT NULL THEN 'Y' ELSE 'N' END) AS book_yn,
+ p.pm_idx,
+ mq.mq_idx AS mq_apply_idx, mq.reg_dt AS mq_apply_dt,
+ room.rm_idx, room.up_dt rm_up_dt
+                         FROM
+                        st_member aa
+            LEFT JOIN st_member_info mi
+                ON aa.mm_idx = mi.mm_idx
+                        INNER JOIN st_resume bb
+                                ON aa.mm_idx = bb.mm_idx
+            INNER JOIN st_member_request mq
+                ON mq.ru_idx = bb.ru_idx
+                AND (
+                    mq.mq_type = 'RECRUIT'
+                    OR (mq.mq_type = 'RESUME' AND mq.mm_idx != '" . $this->inject($params["mm_idx"]) . "')
+                )
+            INNER JOIN st_recruit rc
+                ON mq.rc_idx = rc.rc_idx
+            INNER JOIN st_member rcmm
+                ON rc.mm_idx = rcmm.mm_idx
+            LEFT JOIN st_bookmark dd
+                ON bb.ru_idx = dd.bk_key AND dd.bk_type = 'RESUME' AND dd.mm_idx = '" . $this->inject($params["mm_idx"]) . "'
+            LEFT JOIN st_address ad
+                ON aa.mm_idx = ad.mm_idx AND ad.ad_type = 'MEMBER'
+            LEFT JOIN st_promotion p
+                ON p.pm_code = 'M001' AND p.pm_sdate <= NOW() AND p.pm_edate >= NOW() AND p.rc_idx = bb.ru_idx
+            LEFT JOIN st_room room
+                        ON room.rm_idx = mq.rm_idx
+                         WHERE 1=1
+  AND aa.mm_status = 'Y'
+  AND rc.mm_idx = '" . $this->inject($params["mm_idx"]) . "' ";
+
+		if (!empty($params['ru_idx_list']) && is_array($params['ru_idx_list'])) {
+			$ru_idx_list = array_filter(array_map('intval', $params['ru_idx_list']));
+			if (!empty($ru_idx_list)) {
+				$sql .= " and mq.rc_idx IN (" . implode(',', $ru_idx_list) . ") ";
+			}
+		}
+
 		$sql .= "                ORDER BY mq.mq_idx DESC
 ) innertable
 GROUP BY
@@ -5007,7 +5213,7 @@ order by rm_up_dt desc
               p.pm_idx,
               room.rm_idx, room.up_dt rm_up_dt, mq.mq_idx AS mq_apply_idx, mq.reg_dt AS mq_apply_dt
           FROM st_member aa
-          INNER JOIN st_member_info mi
+          LEFT JOIN st_member_info mi
               ON aa.mm_idx = mi.mm_idx
           INNER JOIN st_resume bb
               ON aa.mm_idx = bb.mm_idx
@@ -5035,6 +5241,88 @@ order by rm_up_dt desc
 		if ($params['ru_idx'] != "") { //ru 로 받았지만, rc임
 			$sql .= 	" and mq.rc_idx = '" . $params["ru_idx"] . "' ";
 		}
+		$sql .= "                ORDER BY mq.mq_idx DESC
+          ) innertable
+          GROUP BY
+               ru_idx, mm_idx, ru_name, ru_show_yn, ru_work, ru_work_img, ru_addr, ru_price_type,
+               ru_month_price, ru_work_type, ru_week_yn,ru_week, ru_work_dt, ru_edu, ru_my_type,
+               ru_desc, ru_thumb, ru_img1, ru_img2, ru_img3, ru_img4, ru_img5,
+               ru_ip, ru_status, stop_desc, stop_dt, ru_hit, reg_dt, up_dt, target_name,
+               user_name, target_img, user_img, mm_name, mm_nation, mm_thumb, target_id, user_id, ma_age, ad_addr, rc_idx, rc_name, book_yn, pm_idx, mq_apply_idx, mq_apply_dt
+          order by rm_up_dt desc
+          LIMIT 0 , 200 ";
+
+		$db_result["query"] = $sql;
+		$result = $this->db->query($sql);
+		$list = $result->result_array();
+		$db_result["list"] = $list;
+		$page = 1;
+		$db_result["count"] = 200;
+		$limit = 200;
+		$db_result["pagenation"] = get_page_ajax($page, $db_result["count"], $limit);
+		return $db_result;
+	}
+
+	# 배치 버전: 여러 공고의 지원한 인재를 한 번에 조회
+	function getRequestRecruitListSendedBatch($params)
+	{
+		$sql = "SELECT ru_idx, mm_idx, ru_name, ru_show_yn, ru_work, ru_work_img, ru_addr, ru_price_type,
+     ru_month_price, ru_work_type, ru_week_yn,ru_week, ru_work_dt, ru_edu, ru_my_type,
+     ru_desc, ru_thumb, ru_img1, ru_img2, ru_img3, ru_img4, ru_img5,
+     ru_ip, ru_status, stop_desc, stop_dt, ru_hit, reg_dt, up_dt, target_name,
+     user_name, target_img, user_img, mm_name, mm_nation, mm_sex, mm_thumb, target_id, user_id, ma_age, ad_addr, rc_idx, rc_name, book_yn, pm_idx, MIN(rm_idx) rm_idx, max(rm_up_dt) rm_up_dt, MAX(mq_apply_idx) mq_apply_idx, MAX(mq_apply_dt) mq_apply_dt
+      FROM (
+          SELECT bb.*,
+              aa.mm_name AS target_name,
+              rcmm.mm_comp_name AS user_name,
+              bb.ru_img1 AS target_img,
+              rc.rc_img1 AS user_img,
+              aa.mm_name,
+              aa.mm_nation,
+              aa.mm_sex,
+              aa.mm_thumb,
+              aa.mm_id AS target_id,
+              rcmm.mm_id AS user_id,
+              mi.ma_age,
+              ad.ad_addr,
+              rc.rc_idx,
+              rc.rc_name,
+              (CASE WHEN dd.bk_idx IS NOT NULL THEN 'Y' ELSE 'N' END) AS book_yn,
+              p.pm_idx,
+              room.rm_idx, room.up_dt rm_up_dt, mq.mq_idx AS mq_apply_idx, mq.reg_dt AS mq_apply_dt
+          FROM st_member aa
+          LEFT JOIN st_member_info mi
+              ON aa.mm_idx = mi.mm_idx
+          INNER JOIN st_resume bb
+              ON aa.mm_idx = bb.mm_idx
+          INNER JOIN st_member_request mq
+              ON mq.mq_type = 'RESUME'
+              and mq.mm_idx = '" . $this->inject($params["mm_idx"]) . "'
+              and bb.ru_idx = mq.ru_idx
+          INNER JOIN st_recruit rc
+              ON mq.rc_idx = rc.rc_idx
+          INNER JOIN st_member rcmm
+              ON rc.mm_idx = rcmm.mm_idx
+          LEFT JOIN st_bookmark dd
+              ON bb.ru_idx = dd.bk_key AND dd.bk_type = 'RESUME' AND dd.mm_idx = '" . $this->inject($params["mm_idx"]) . "'
+          LEFT JOIN st_address ad
+              ON aa.mm_idx = ad.mm_idx AND ad.ad_type = 'MEMBER'
+          LEFT JOIN st_promotion p
+              ON p.pm_code = 'M001' AND p.pm_sdate <= NOW() AND p.pm_edate >= NOW() AND p.rc_idx = bb.ru_idx
+          LEFT JOIN st_room room
+              ON room.rm_idx = mq.rm_idx
+          WHERE 1=1
+          AND aa.mm_status = 'Y'
+          and mq.rc_idx = rc.rc_idx
+          AND rc.mm_idx = '" . $this->inject($params["mm_idx"]) . "' ";
+
+		if (!empty($params['ru_idx_list']) && is_array($params['ru_idx_list'])) {
+			$ru_idx_list = array_filter(array_map('intval', $params['ru_idx_list']));
+			if (!empty($ru_idx_list)) {
+				$sql .= " and mq.rc_idx IN (" . implode(',', $ru_idx_list) . ") ";
+			}
+		}
+
 		$sql .= "                ORDER BY mq.mq_idx DESC
           ) innertable
           GROUP BY
@@ -5208,7 +5496,7 @@ function getRequestRecruitList2($params){
 		$sql .= " room.rm_idx, room.up_dt rm_up_dt ";
 		$sql .= "                         FROM   ";
 		$sql .= "  st_member aa ";
-		$sql .= "        INNER JOIN st_member_info mi ";
+		$sql .= "        LEFT JOIN st_member_info mi ";
 		$sql .= "            ON aa.mm_idx = mi.mm_idx ";
 		$sql .= "  INNER JOIN st_resume bb ";
 		$sql .= "    ON aa.mm_idx = bb.mm_idx ";
@@ -5419,22 +5707,22 @@ SELECT
  mq.ru_idx, mq.mq_idx
                          FROM
       st_member aa
-            INNER JOIN st_member_info mi
+            LEFT JOIN st_member_info mi
                 ON aa.mm_idx = mi.mm_idx
       INNER JOIN st_resume bb
         ON aa.mm_idx = bb.mm_idx
             INNER JOIN st_member_request mq
                 ON mq.ru_idx = bb.ru_idx AND mq.mq_type = 'RESUME'
+            LEFT JOIN st_room room
+                ON room.rm_idx = mq.rm_idx
             INNER JOIN st_recruit rc
-                ON mq.rc_idx = rc.rc_idx
+                ON rc.rc_idx = COALESCE(room.rc_idx, mq.rc_idx) -- chat_view.php와 동일하게 방에 저장된 rc_idx를 우선 사용 (방 재사용 시 최신 공고명 표시)
             INNER JOIN st_member rcmm
                 ON rc.mm_idx = rcmm.mm_idx
             LEFT JOIN st_bookmark dd
                 ON bb.ru_idx = dd.bk_key AND dd.bk_type = 'RESUME' AND dd.mm_idx = '" . $this->inject($params["mm_idx"]) . "'
             LEFT JOIN st_address ad
                 ON aa.mm_idx = ad.mm_idx AND ad.ad_type = 'MEMBER'
-            LEFT JOIN st_room room
-                ON room.rm_idx = mq.rm_idx
  WHERE 1=1
   AND aa.mm_status = 'Y'
   AND bb.mm_idx = '" . $this->inject($params["mm_idx"]) . "'
@@ -6033,21 +6321,27 @@ LIMIT 0 , 200
 		return $this->db_insert("bizcall_logs", $data);
 	}
 
-	# 개인회원이 보낸 다이렉트 채팅 목록 조회
+	# 순수 채팅방(다이렉트) 목록 공통 조건
+	# 순수 채팅방 = 정식(RECRUIT/RESUME) 요청 기록이 하나도 없는 recruit 방
+	# (새 다이렉트 채팅방은 요청 기록이 없고, 레거시 다이렉트 방은 _DIRECT 기록만 있음)
+	# 정식 요청이 1건이라도 생기면 정식 목록 쿼리 쪽으로 넘어가므로 한 방은 한 목록에만 나온다.
+	private function _pureChatRoomCondition()
+	{
+		return "
+			room.rm_type = 'recruit'
+			AND NOT EXISTS (
+				SELECT 1 FROM st_member_request f
+				WHERE f.rm_idx = room.rm_idx AND f.mq_type IN ('RECRUIT', 'RESUME')
+			)
+		";
+	}
+
+	# 개인회원이 보낸(내가 만든) 순수 채팅방 목록 조회
 	function getDirectChatListSentMem($mm_idx)
 	{
-		// 단순 테스트: 먼저 st_member_request에서만 조회
-		$sql_test = "SELECT * FROM st_member_request WHERE mq_type = 'RECRUIT_DIRECT' AND mm_idx = ? LIMIT 5";
-		$test_query = $this->db->query($sql_test, [$mm_idx]);
-		$test_result = $test_query->result_array();
-
-		if (count($test_result) > 0) {
-
-		}
-
 		$sql = "
 			SELECT
-				req.rm_idx,
+				room.rm_idx,
 				'채팅방' AS rc_name,
 				IFNULL(rc.rc_thumb, '') AS rc_thumb,
 				rc.rc_work,
@@ -6056,102 +6350,131 @@ LIMIT 0 , 200
 				IFNULL(comp.mm_thumb, '') AS target_img,
 				'' AS rt_recom_badge,
 				'' AS rt_work_img,
-				MAX(req.reg_dt) AS reg_dt
-			FROM st_member_request req
-			LEFT JOIN st_recruit rc ON req.rc_idx = rc.rc_idx
-			LEFT JOIN st_member comp ON rc.mm_idx = comp.mm_idx
-			WHERE req.mq_type = 'RECRUIT_DIRECT'
-			AND req.mm_idx = ?
-			GROUP BY req.rm_idx
+				IFNULL(NULLIF(room.up_dt, '0000-00-00 00:00:00'), room.reg_dt) AS reg_dt
+			FROM st_room room
+			INNER JOIN st_recruit rc ON rc.rc_idx = room.rc_idx
+			INNER JOIN st_resume ru ON ru.ru_idx = room.ru_idx
+			LEFT JOIN st_member comp ON comp.mm_idx = rc.mm_idx
+			WHERE " . $this->_pureChatRoomCondition() . "
+			AND ru.mm_idx = ?
+			AND room.mm_idx = ?
 			ORDER BY reg_dt DESC
 		";
-		$query = $this->db->query($sql, [$mm_idx]);
+		$query = $this->db->query($sql, [$mm_idx, $mm_idx]);
 		return $query->result_array();
 	}
 
-	# 개인회원이 받은 다이렉트 채팅 목록 조회 (기업이 시작한 것)
+	# 개인회원이 받은(기업이 만든) 순수 채팅방 목록 조회
 	function getDirectChatListReceivedMem($mm_idx)
 	{
 		$sql = "
-			SELECT DISTINCT
-				req.rm_idx,
+			SELECT
+				room.rm_idx,
 				'채팅방' AS rc_name,
 				IFNULL(rc.rc_thumb, '') AS rc_thumb,
 				rc.rc_work,
-				requester.mm_id AS target_id,
-				requester.mm_name AS target_name,
-				IFNULL(requester.mm_thumb, '') AS target_img,
-				requester.mm_sex,
+				comp.mm_id AS target_id,
+				comp.mm_name AS target_name,
+				IFNULL(comp.mm_thumb, '') AS target_img,
+				comp.mm_sex,
 				comp.mm_comp_name AS mm_comp_name,
-				MAX(req.reg_dt) AS reg_dt
-			FROM st_member_request req
-			INNER JOIN st_resume ru ON req.ru_idx = ru.ru_idx
-			INNER JOIN st_recruit rc ON req.rc_idx = rc.rc_idx
-			INNER JOIN st_member requester ON req.mm_idx = requester.mm_idx
-			INNER JOIN st_member comp ON rc.mm_idx = comp.mm_idx
-			WHERE req.mq_type = 'RESUME_DIRECT'
+				IFNULL(NULLIF(room.up_dt, '0000-00-00 00:00:00'), room.reg_dt) AS reg_dt
+			FROM st_room room
+			INNER JOIN st_recruit rc ON rc.rc_idx = room.rc_idx
+			INNER JOIN st_resume ru ON ru.ru_idx = room.ru_idx
+			INNER JOIN st_member comp ON comp.mm_idx = rc.mm_idx
+			WHERE " . $this->_pureChatRoomCondition() . "
 			AND ru.mm_idx = ?
-			GROUP BY req.rm_idx
+			AND room.mm_idx != ?
 			ORDER BY reg_dt DESC
 		";
-		$query = $this->db->query($sql, [$mm_idx]);
+		$query = $this->db->query($sql, [$mm_idx, $mm_idx]);
 		return $query->result_array();
 	}
 
-	# 기업회원이 보낸 다이렉트 채팅 목록 조회
+	# 기업회원이 보낸(내가 만든) 순수 채팅방 목록 조회
 	function getDirectChatListSentComp($mm_idx)
 	{
 		$sql = "
-			SELECT DISTINCT
-				req.rm_idx,
-				req.rc_idx,
-				req.ru_idx,
+			SELECT
+				room.rm_idx,
+				room.rc_idx,
+				room.ru_idx,
 				'채팅방' AS rc_name,
 				IFNULL(rc.rc_thumb, '') AS rc_thumb,
 				rc.rc_work,
 				mem.mm_id AS target_id,
 				mem.mm_name AS target_name,
+				ru.ru_name AS ru_name,
 				IFNULL(ru.ru_img1, '') AS target_img,
 				mem.mm_sex,
-				MAX(req.reg_dt) AS reg_dt
-			FROM st_member_request req
-			LEFT JOIN st_recruit rc ON req.rc_idx = rc.rc_idx
-			LEFT JOIN st_resume ru ON req.ru_idx = ru.ru_idx
-			LEFT JOIN st_member mem ON ru.mm_idx = mem.mm_idx
-			WHERE req.mq_type = 'RESUME_DIRECT'
-			AND req.mm_idx = ?
-			GROUP BY req.rm_idx
+				IFNULL(NULLIF(room.up_dt, '0000-00-00 00:00:00'), room.reg_dt) AS reg_dt
+			FROM st_room room
+			INNER JOIN st_recruit rc ON rc.rc_idx = room.rc_idx
+			INNER JOIN st_resume ru ON ru.ru_idx = room.ru_idx
+			LEFT JOIN st_member mem ON mem.mm_idx = ru.mm_idx
+			WHERE " . $this->_pureChatRoomCondition() . "
+			AND rc.mm_idx = ?
+			AND room.mm_idx = ?
 			ORDER BY reg_dt DESC
 		";
-		$query = $this->db->query($sql, [$mm_idx]);
+		$query = $this->db->query($sql, [$mm_idx, $mm_idx]);
 		return $query->result_array();
 	}
 
-	# 기업회원이 받은 다이렉트 채팅 목록 조회 (개인이 시작한 것)
+	# 기업회원이 받은(개인이 만든) 순수 채팅방 목록 조회
 	function getDirectChatListReceivedComp($mm_idx)
 	{
 		$sql = "
-			SELECT DISTINCT
-				req.rm_idx,
-				req.rc_idx,
-				req.ru_idx,
+			SELECT
+				room.rm_idx,
+				room.rc_idx,
+				room.ru_idx,
 				'채팅방' AS rc_name,
 				IFNULL(rc.rc_thumb, '') AS rc_thumb,
 				rc.rc_work,
-				requester.mm_id AS target_id,
-				requester.mm_name AS target_name,
-				IFNULL(requester.mm_thumb, '') AS target_img,
-				requester.mm_sex,
-				MAX(req.reg_dt) AS reg_dt
-			FROM st_member_request req
-			LEFT JOIN st_recruit rc ON req.rc_idx = rc.rc_idx
-			LEFT JOIN st_member requester ON req.mm_idx = requester.mm_idx
-			WHERE req.mq_type = 'RECRUIT_DIRECT'
+				mem.mm_id AS target_id,
+				mem.mm_name AS target_name,
+				ru.ru_name AS ru_name,
+				IFNULL(mem.mm_thumb, '') AS target_img,
+				mem.mm_sex,
+				IFNULL(NULLIF(room.up_dt, '0000-00-00 00:00:00'), room.reg_dt) AS reg_dt
+			FROM st_room room
+			INNER JOIN st_recruit rc ON rc.rc_idx = room.rc_idx
+			INNER JOIN st_resume ru ON ru.ru_idx = room.ru_idx
+			LEFT JOIN st_member mem ON mem.mm_idx = ru.mm_idx
+			WHERE " . $this->_pureChatRoomCondition() . "
 			AND rc.mm_idx = ?
-			GROUP BY req.rm_idx
+			AND room.mm_idx != ?
 			ORDER BY reg_dt DESC
 		";
-		$query = $this->db->query($sql, [$mm_idx]);
+		$query = $this->db->query($sql, [$mm_idx, $mm_idx]);
 		return $query->result_array();
+	}
+
+	// 5분 제한: 최근 5분 이내 중복 제안/지원 여부 확인
+	function checkDuplicateRequestWithinFiveMin($mq_type, $rc_idx, $ru_idx)
+	{
+		// 5분 이내 중복 제안 체크 (RECRUIT/RESUME 공용)
+		$query = "
+			SELECT sum(cnt) as total_cnt FROM (
+				SELECT count(*) cnt FROM st_member_request
+				WHERE mq_type = ?
+				  AND reg_dt >= date_sub(now(), interval 5 minute)
+				  AND rc_idx = ?
+				  AND ru_idx = ?
+				UNION ALL
+				SELECT count(*) cnt FROM st_member_request_dup
+				WHERE mq_type = ?
+				  AND reg_dt >= date_sub(now(), interval 5 minute)
+				  AND rc_idx = ?
+				  AND ru_idx = ?
+			) as combined
+		";
+
+		$result = $this->db->query($query, [$mq_type, $rc_idx, $ru_idx, $mq_type, $rc_idx, $ru_idx]);
+		$count = $result->row_array();
+
+		return (isset($count["total_cnt"]) && intval($count["total_cnt"]) > 0);
 	}
 }

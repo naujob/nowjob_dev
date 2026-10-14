@@ -142,22 +142,16 @@ class Chat_proc extends CI_Controller
 							// 채팅방에서 나간 사용자 확인 - rm_users 배열에서 exit_yn='Y'인 사용자는 제외
 							$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
 							$user_in_room = false;
-							$user_exited = false;
 							foreach ($rm_users as $room_user) {
 								// user_id는 mm_id 또는 mm_phone일 수 있으므로 둘 다 체크
 								$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
 								if ($room_user_id == $user_id || $room_user_id == $user_phone) {
-									// 사용자가 rm_users에 있지만 exit_yn='Y'이면 나간 것으로 간주
-									if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
-										$user_exited = true;
-									} else {
-										$user_in_room = true;
-									}
+									$user_in_room = true;
 									break;
 								}
 							}
 							// 사용자가 채팅방에 없거나 나간 경우 이 채팅방은 건너뛰기
-							if (!$user_in_room || $user_exited) {
+							if (!$user_in_room || is_room_user_exited($rm_users, $user_id, $user_phone)) {
 								continue;
 							}
 
@@ -167,33 +161,36 @@ class Chat_proc extends CI_Controller
 							// 마지막 메시지 조회
 							if (isset($room["rm_messages"]) && is_array($room["rm_messages"]) && count($room["rm_messages"]) > 0) {
 								$last_message = end($room["rm_messages"]);
-								if (isset($last_message["mg_text"])) {
-									$last_msg = $last_message["mg_text"];
-									// HTML 태그 제거 후 순수 텍스트만 추출
-									$last_msg = strip_tags($last_msg);
-									// 첫 시작부터 20바이트 제한
-									$temp_list[$key]["last_msg_preview"] = mb_substr($last_msg, 0, $preview_byte_length, "UTF-8");
-									if (mb_strlen($last_msg, "UTF-8") > $preview_byte_length) {
-										$temp_list[$key]["last_msg_preview"] .= "...";
-									}
-								}
 								if (isset($last_message["mg_dt"])) {
 									$last_msg_time = $last_message["mg_dt"];
-									// formatChatTime 함수에서 직접 MongoDate 객체를 처리하도록 수정
-									if (method_exists($this, 'formatChatTime')) {
-										$temp_list[$key]["last_msg_time"] = $this->formatChatTime($last_msg_time);
-									} else {
-										// formatChatTime이 없는 경우에만 변환
-										if (is_object($last_msg_time) && method_exists($last_msg_time, 'sec')) {
-											$temp_list[$key]["last_msg_time"] = date("Y-m-d H:i:s", $last_msg_time->sec);
-										} else {
-											$temp_list[$key]["last_msg_time"] = $last_msg_time;
-										}
-									}
-
+									// 지금까지 본 것 중 가장 최신 방일 때만 temp_list에 저장
 									if (empty($latest_time) || $last_msg_time > $latest_time) {
 										$latest_time = $last_msg_time;
 										$latest_rm_idx = $rm_idx;
+
+										// 최신 방일 때만 메시지 정보 저장
+										if (isset($last_message["mg_text"])) {
+											$last_msg = $last_message["mg_text"];
+											// HTML 태그 제거 후 순수 텍스트만 추출
+											$last_msg = strip_tags($last_msg);
+											// 첫 시작부터 20바이트 제한
+											$temp_list[$key]["last_msg_preview"] = mb_substr($last_msg, 0, $preview_byte_length, "UTF-8");
+											if (mb_strlen($last_msg, "UTF-8") > $preview_byte_length) {
+												$temp_list[$key]["last_msg_preview"] .= "...";
+											}
+										}
+
+										// formatChatTime 함수에서 직접 MongoDate 객체를 처리하도록 수정
+										if (method_exists($this, 'formatChatTime')) {
+											$temp_list[$key]["last_msg_time"] = $this->formatChatTime($last_msg_time);
+										} else {
+											// formatChatTime이 없는 경우에만 변환
+											if (is_object($last_msg_time) && method_exists($last_msg_time, 'sec')) {
+												$temp_list[$key]["last_msg_time"] = date("Y-m-d H:i:s", $last_msg_time->sec);
+											} else {
+												$temp_list[$key]["last_msg_time"] = $last_msg_time;
+											}
+										}
 									}
 								}
 							}
@@ -210,39 +207,6 @@ class Chat_proc extends CI_Controller
 												$unread_count++;
 											}
 										}
-									}
-								}
-							}
-						}
-					}
-
-					// 가장 최근 채팅방 기준으로 시간 설정
-					if ($latest_rm_idx > 0) {
-						$query = ['rm_idx' => $latest_rm_idx];
-						$latest_room = $collection->findOne($query);
-						if ($latest_room && isset($latest_room["rm_messages"]) && is_array($latest_room["rm_messages"]) && count($latest_room["rm_messages"]) > 0) {
-							$latest_msg = end($latest_room["rm_messages"]);
-							if (isset($latest_msg["mg_dt"])) {
-								$latest_time = $latest_msg["mg_dt"];
-								// formatChatTime 함수에서 직접 MongoDate 객체를 처리하도록 수정
-								if (method_exists($this, 'formatChatTime')) {
-									$temp_list[$key]["last_msg_time"] = $this->formatChatTime($latest_time);
-								} else {
-									// formatChatTime이 없는 경우에만 변환
-									if (is_object($latest_time) && method_exists($latest_time, 'sec')) {
-										$temp_list[$key]["last_msg_time"] = date("Y-m-d H:i:s", $latest_time->sec);
-									} else {
-										$temp_list[$key]["last_msg_time"] = $latest_time;
-									}
-								}
-								if (isset($latest_msg["mg_text"])) {
-									$last_msg = $latest_msg["mg_text"];
-									// HTML 태그 제거 후 순수 텍스트만 추출
-									$last_msg = strip_tags($last_msg);
-									// 첫 시작부터 20바이트 제한
-									$temp_list[$key]["last_msg_preview"] = mb_substr($last_msg, 0, $preview_byte_length, "UTF-8");
-									if (mb_strlen($last_msg, "UTF-8") > $preview_byte_length) {
-										$temp_list[$key]["last_msg_preview"] .= "...";
 									}
 								}
 							}
@@ -417,22 +381,16 @@ class Chat_proc extends CI_Controller
 							// 채팅방에서 나간 사용자 확인 - rm_users 배열에서 exit_yn='Y'인 사용자는 제외
 							$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
 							$user_in_room = false;
-							$user_exited = false;
 							foreach ($rm_users as $room_user) {
 								// user_id는 mm_id 또는 mm_phone일 수 있으므로 둘 다 체크
 								$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
 								if ($room_user_id == $user_id || $room_user_id == $user_phone) {
-									// 사용자가 rm_users에 있지만 exit_yn='Y'이면 나간 것으로 간주
-									if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
-										$user_exited = true;
-									} else {
-										$user_in_room = true;
-									}
+									$user_in_room = true;
 									break;
 								}
 							}
 							// 사용자가 채팅방에 없거나 나간 경우 이 채팅방은 건너뛰기
-							if (!$user_in_room || $user_exited) {
+							if (!$user_in_room || is_room_user_exited($rm_users, $user_id, $user_phone)) {
 								continue;
 							}
 
@@ -442,33 +400,36 @@ class Chat_proc extends CI_Controller
 							// 마지막 메시지 조회
 							if (isset($room["rm_messages"]) && is_array($room["rm_messages"]) && count($room["rm_messages"]) > 0) {
 								$last_message = end($room["rm_messages"]);
-								if (isset($last_message["mg_text"])) {
-									$last_msg = $last_message["mg_text"];
-									// HTML 태그 제거 후 순수 텍스트만 추출
-									$last_msg = strip_tags($last_msg);
-									// 첫 시작부터 20바이트 제한
-									$temp_list[$key]["last_msg_preview"] = mb_substr($last_msg, 0, $preview_byte_length, "UTF-8");
-									if (mb_strlen($last_msg, "UTF-8") > $preview_byte_length) {
-										$temp_list[$key]["last_msg_preview"] .= "...";
-									}
-								}
 								if (isset($last_message["mg_dt"])) {
 									$last_msg_time = $last_message["mg_dt"];
-									// formatChatTime 함수에서 직접 MongoDate 객체를 처리하도록 수정
-									if (method_exists($this, 'formatChatTime')) {
-										$temp_list[$key]["last_msg_time"] = $this->formatChatTime($last_msg_time);
-									} else {
-										// formatChatTime이 없는 경우에만 변환
-										if (is_object($last_msg_time) && method_exists($last_msg_time, 'sec')) {
-											$temp_list[$key]["last_msg_time"] = date("Y-m-d H:i:s", $last_msg_time->sec);
-										} else {
-											$temp_list[$key]["last_msg_time"] = $last_msg_time;
-										}
-									}
-
+									// 지금까지 본 것 중 가장 최신 방일 때만 temp_list에 저장
 									if (empty($latest_time) || $last_msg_time > $latest_time) {
 										$latest_time = $last_msg_time;
 										$latest_rm_idx = $rm_idx;
+
+										// 최신 방일 때만 메시지 정보 저장
+										if (isset($last_message["mg_text"])) {
+											$last_msg = $last_message["mg_text"];
+											// HTML 태그 제거 후 순수 텍스트만 추출
+											$last_msg = strip_tags($last_msg);
+											// 첫 시작부터 20바이트 제한
+											$temp_list[$key]["last_msg_preview"] = mb_substr($last_msg, 0, $preview_byte_length, "UTF-8");
+											if (mb_strlen($last_msg, "UTF-8") > $preview_byte_length) {
+												$temp_list[$key]["last_msg_preview"] .= "...";
+											}
+										}
+
+										// formatChatTime 함수에서 직접 MongoDate 객체를 처리하도록 수정
+										if (method_exists($this, 'formatChatTime')) {
+											$temp_list[$key]["last_msg_time"] = $this->formatChatTime($last_msg_time);
+										} else {
+											// formatChatTime이 없는 경우에만 변환
+											if (is_object($last_msg_time) && method_exists($last_msg_time, 'sec')) {
+												$temp_list[$key]["last_msg_time"] = date("Y-m-d H:i:s", $last_msg_time->sec);
+											} else {
+												$temp_list[$key]["last_msg_time"] = $last_msg_time;
+											}
+										}
 									}
 								}
 							}
@@ -485,39 +446,6 @@ class Chat_proc extends CI_Controller
 												$unread_count++;
 											}
 										}
-									}
-								}
-							}
-						}
-					}
-
-					// 가장 최근 채팅방 기준으로 시간 설정
-					if ($latest_rm_idx > 0) {
-						$query = ['rm_idx' => $latest_rm_idx];
-						$latest_room = $collection->findOne($query);
-						if ($latest_room && isset($latest_room["rm_messages"]) && is_array($latest_room["rm_messages"]) && count($latest_room["rm_messages"]) > 0) {
-							$latest_msg = end($latest_room["rm_messages"]);
-							if (isset($latest_msg["mg_dt"])) {
-								$latest_time = $latest_msg["mg_dt"];
-								// formatChatTime 함수에서 직접 MongoDate 객체를 처리하도록 수정
-								if (method_exists($this, 'formatChatTime')) {
-									$temp_list[$key]["last_msg_time"] = $this->formatChatTime($latest_time);
-								} else {
-									// formatChatTime이 없는 경우에만 변환
-									if (is_object($latest_time) && method_exists($latest_time, 'sec')) {
-										$temp_list[$key]["last_msg_time"] = date("Y-m-d H:i:s", $latest_time->sec);
-									} else {
-										$temp_list[$key]["last_msg_time"] = $latest_time;
-									}
-								}
-								if (isset($latest_msg["mg_text"])) {
-									$last_msg = $latest_msg["mg_text"];
-									// HTML 태그 제거 후 순수 텍스트만 추출
-									$last_msg = strip_tags($last_msg);
-									// 첫 시작부터 20바이트 제한
-									$temp_list[$key]["last_msg_preview"] = mb_substr($last_msg, 0, $preview_byte_length, "UTF-8");
-									if (mb_strlen($last_msg, "UTF-8") > $preview_byte_length) {
-										$temp_list[$key]["last_msg_preview"] .= "...";
 									}
 								}
 							}
@@ -647,20 +575,15 @@ class Chat_proc extends CI_Controller
 						// 채팅방에서 나간 사용자 확인 - rm_users 배열에서 exit_yn='Y'인 사용자는 제외
 						$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
 						$user_in_room = false;
-						$user_exited = false;
 						foreach ($rm_users as $room_user) {
 							// user_id는 mm_id 또는 mm_phone일 수 있으므로 둘 다 체크
 							$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
 							if ($room_user_id == $user_id || $room_user_id == $user_phone) {
-								// 사용자가 rm_users에 있지만 exit_yn='Y'이면 나간 것으로 간주
-								if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
-									$user_exited = true;
-								} else {
-									$user_in_room = true;
-								}
+								$user_in_room = true;
 								break;
 							}
 						}
+						$user_exited = is_room_user_exited($rm_users, $user_id, $user_phone);
 
 						// 나간 채팅방은 목록에서 제외
 						if ($user_exited) {
@@ -704,6 +627,7 @@ class Chat_proc extends CI_Controller
 								if (method_exists($this, 'formatChatTime')) {
 									$temp_list[$key]["last_msg_time"] = $this->formatChatTime($last_msg_time);
 									$temp_list[$key]["up_dt"] = $this->formatChatTime($last_msg_time);
+									$temp_list[$key]["last_msg_dt"] = $this->toChatDateTime($last_msg_time); // 목록 정렬/표시용 원본 시각
 								} else {
 									// formatChatTime이 없는 경우에만 변환
 									if (is_object($last_msg_time) && method_exists($last_msg_time, 'sec')) {
@@ -804,6 +728,7 @@ class Chat_proc extends CI_Controller
 		// MongoDB 연결하여 나간 채팅방 필터링
 		$uri = $this->mongo_uri;
 		$filtered_list = [];
+		
 
 		try {
 			@$mongo = new Mongo($uri);
@@ -821,7 +746,6 @@ class Chat_proc extends CI_Controller
 
 					if ($room) {
 						$user_in_room = false;
-						$user_exited = false;
 						// rm_users 배열에서 현재 사용자가 있는지 확인 (exit_yn='Y' 체크 포함)
 						$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
 
@@ -829,15 +753,11 @@ class Chat_proc extends CI_Controller
 							// user_id는 mm_id 또는 mm_phone일 수 있으므로 둘 다 체크
 							$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
 							if ($room_user_id == $user_id || $room_user_id == $user_phone) {
-								// 사용자가 rm_users에 있지만 exit_yn='Y'이면 나간 것으로 간주
-								if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
-									$user_exited = true;
-								} else {
-									$user_in_room = true;
-								}
+								$user_in_room = true;
 								break;
 							}
 						}
+						$user_exited = is_room_user_exited($rm_users, $user_id, $user_phone);
 
 						// 나간 채팅방은 목록에서 제외
 						if ($user_exited) {
@@ -881,6 +801,7 @@ class Chat_proc extends CI_Controller
 								if (method_exists($this, 'formatChatTime')) {
 									$temp_list[$key]["last_msg_time"] = $this->formatChatTime($last_msg_time);
 									$temp_list[$key]["up_dt"] = $this->formatChatTime($last_msg_time);
+									$temp_list[$key]["last_msg_dt"] = $this->toChatDateTime($last_msg_time); // 목록 정렬/표시용 원본 시각
 								} else {
 									// formatChatTime이 없는 경우에만 변환
 									if (is_object($last_msg_time) && method_exists($last_msg_time, 'sec')) {
@@ -1047,6 +968,228 @@ class Chat_proc extends CI_Controller
 		json_return("00", "조회성공", ["list" => $list]);
 	}
 
+	// 배치 버전: 여러 공고의 지원자 목록을 한 번에 조회
+	function get_chat_target_list_batch()
+	{
+		$data = [];
+		$ru_idx_list = input_post("ru_idx_list", []);
+		$chatgbn = input_post("chatgbn", "");
+
+		// ru_idx_list 정제
+		if (!is_array($ru_idx_list)) {
+			$ru_idx_list = [];
+		}
+		$ru_idx_list = array_filter(array_map('intval', $ru_idx_list));
+
+		// 배열이 비어있으면 빈 목록 반환
+		if (empty($ru_idx_list)) {
+			json_return("00", "조회성공", ["list" => []]);
+			return;
+		}
+
+		// 데이터 설정
+		$mm_idx = $this->user->getUserIdx();
+		$user_id = $this->user->getUserId();
+		$user_phone = $this->user->getUserPhone();
+		$params = [
+			"pagesize" => 200,
+			"page" => 1,
+			"mm_idx" => $mm_idx,
+			"ru_idx_list" => $ru_idx_list,
+		];
+
+		if ($chatgbn == "chatPanel1") {
+			$result = $this->member_model->getRequestRecruitListBatch($params);
+		} else if ($chatgbn == "chatPanel2") {
+			$result = $this->member_model->getRequestRecruitListSendedBatch($params);
+		} else {
+			json_return("00", "조회성공", ["list" => []]);
+			return;
+		}
+
+		$temp_list = $result["list"];
+		$preview_byte_length = 20;
+
+		// MongoDB 연결하여 나간 채팅방 필터링
+		$uri = $this->mongo_uri;
+		$filtered_list = [];
+
+
+		try {
+			@$mongo = new Mongo($uri);
+			$database = $mongo->{$this->mongo_db};
+			$collection = $database->room;
+
+				foreach ($temp_list as $key => $row) {
+				$user_in_room = true; // 기본값
+
+				// 채팅방이 있는 경우만 MongoDB에서 나간 사용자인지 확인
+				if (isset($row["rm_idx"]) && !empty($row["rm_idx"])) {
+					$rm_idx = (int)$row["rm_idx"];
+					$query = ['rm_idx' => $rm_idx];
+					$room = $collection->findOne($query);
+
+					if ($room) {
+						$user_in_room = false;
+						// rm_users 배열에서 현재 사용자가 있는지 확인 (exit_yn='Y' 체크 포함)
+						$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
+
+						foreach ($rm_users as $room_user) {
+							// user_id는 mm_id 또는 mm_phone일 수 있으므로 둘 다 체크
+							$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
+							if ($room_user_id == $user_id || $room_user_id == $user_phone) {
+								$user_in_room = true;
+								break;
+							}
+						}
+						$user_exited = is_room_user_exited($rm_users, $user_id, $user_phone);
+
+						// 나간 채팅방은 목록에서 제외
+						if ($user_exited) {
+							continue;
+						}
+
+						// 마지막 메시지 조회 (나가지 않은 사용자만)
+						if ($user_in_room && !$user_exited && isset($room["rm_messages"]) && is_array($room["rm_messages"]) && count($room["rm_messages"]) > 0) {
+							$last_message = end($room["rm_messages"]);
+							if (isset($last_message["mg_type"])) {
+								// 메시지 타입에 따라 우선 처리
+								if ($last_message["mg_type"] === "img") {
+									$temp_list[$key]["last_msg_preview"] = "이미지";
+								} else if ($last_message["mg_type"] === "file") {
+									$temp_list[$key]["last_msg_preview"] = "문서";
+								} else if (isset($last_message["mg_text"]) && !empty($last_message["mg_text"])) {
+									// 텍스트 메시지
+									$last_msg = $last_message["mg_text"];
+									// HTML 태그 제거 후 순수 텍스트만 추출
+									$last_msg = strip_tags($last_msg);
+									// 첫 시작부터 20바이트 제한
+									$temp_list[$key]["last_msg_preview"] = mb_substr($last_msg, 0, $preview_byte_length, "UTF-8");
+									if (mb_strlen($last_msg, "UTF-8") > $preview_byte_length) {
+										$temp_list[$key]["last_msg_preview"] .= "...";
+									}
+								}
+							} else if (isset($last_message["mg_text"]) && !empty($last_message["mg_text"])) {
+								// mg_type이 없는 경우 (호환성)
+								$last_msg = $last_message["mg_text"];
+								// HTML 태그 제거 후 순수 텍스트만 추출
+								$last_msg = strip_tags($last_msg);
+								// 첫 시작부터 20바이트 제한
+								$temp_list[$key]["last_msg_preview"] = mb_substr($last_msg, 0, $preview_byte_length, "UTF-8");
+								if (mb_strlen($last_msg, "UTF-8") > $preview_byte_length) {
+									$temp_list[$key]["last_msg_preview"] .= "...";
+								}
+							}
+							if (isset($last_message["mg_dt"])) {
+								$last_msg_time = $last_message["mg_dt"];
+								// formatChatTime 함수에서 직접 MongoDate 객체를 처리하도록 수정
+								if (method_exists($this, 'formatChatTime')) {
+									$temp_list[$key]["last_msg_time"] = $this->formatChatTime($last_msg_time);
+									$temp_list[$key]["up_dt"] = $this->formatChatTime($last_msg_time);
+									$temp_list[$key]["last_msg_dt"] = $this->toChatDateTime($last_msg_time); // 목록 정렬/표시용 원본 시각
+								} else {
+									// formatChatTime이 없는 경우에만 변환
+									if (is_object($last_msg_time) && method_exists($last_msg_time, 'sec')) {
+										$temp_list[$key]["last_msg_time"] = date("Y-m-d H:i:s", $last_msg_time->sec);
+										$temp_list[$key]["up_dt"] = date("Y-m-d H:i:s", $last_msg_time->sec);
+									} else {
+										$temp_list[$key]["last_msg_time"] = $last_msg_time;
+										$temp_list[$key]["up_dt"] = $last_msg_time;
+									}
+								}
+							}
+						}
+					}
+				}
+
+				// 표시용 상태 저장
+				$temp_list[$key]["user_in_room"] = $user_in_room ? "Y" : "N";
+
+				// 데이터 스펙 채우기
+				$temp_list[$key]["ru_resume_img"] = getResumeImg($row);
+				$temp_list[$key]["ru_work_img"] = getWorkingImg($row["ru_work"]);
+				$temp_list[$key]["ru_work_type"] = getWorkType($row["ru_work_type"], "span", 0);
+				$temp_list[$key]["ru_price_type"] = getPriceType($row["ru_price_type"], 0);
+				$temp_list[$key]["ru_my_type"] = getMyType($row["ru_my_type"], 1);
+				$temp_list[$key]["ru_week"] = getWeekYoil($row["ru_week"]);
+				// 추천 뱃지 필드 추가
+				$temp_list[$key]["ru_recom_badge"] = getRecomBadgeHtml(isset($row["pm_idx"]) ? $row["pm_idx"] : null);
+				// 인재정보 필드 명시적으로 전달 (인재정보 표시용)
+				if (isset($row["ru_name"])) {
+					$temp_list[$key]["ru_name"] = $row["ru_name"];
+				}
+				if (isset($row["ru_idx"])) {
+					$temp_list[$key]["ru_idx"] = $row["ru_idx"];
+				}
+				if (isset($row["mm_name"])) {
+					$temp_list[$key]["mm_name"] = $row["mm_name"];
+				}
+				if (isset($row["mm_nation"])) {
+					$temp_list[$key]["mm_nation"] = $row["mm_nation"];
+				}
+				if (isset($row["ma_age"])) {
+					$temp_list[$key]["ma_age"] = $row["ma_age"];
+				}
+				if (isset($row["ad_addr"])) {
+					$temp_list[$key]["ad_addr"] = $row["ad_addr"];
+				}
+				if (isset($row["rc_idx"])) {
+					$temp_list[$key]["rc_idx"] = $row["rc_idx"];
+				}
+				if (isset($row["rc_name"])) {
+					$temp_list[$key]["rc_name"] = $row["rc_name"];
+				}
+				if (isset($row["target_id"])) {
+					$temp_list[$key]["target_id"] = $row["target_id"];
+				}
+				if (isset($row["user_id"])) {
+					$temp_list[$key]["user_id"] = $row["user_id"];
+				}
+				if (isset($row["target_name"])) {
+					$temp_list[$key]["target_name"] = $row["target_name"];
+				}
+				if (isset($row["user_name"])) {
+					$temp_list[$key]["user_name"] = $row["user_name"];
+				}
+				// 최근 메시지 시간이 있을 때만 up_dt 설정 (MongoDB last_msg_time 사용)
+				if (!empty($temp_list[$key]["last_msg_time"])) {
+					$temp_list[$key]["up_dt"] = $temp_list[$key]["last_msg_time"];
+				} else {
+					// 메시지가 없으면 up_dt를 빈 값으로
+					$temp_list[$key]["up_dt"] = "";
+				}
+				// mm_sex 정보 명시적으로 전달 (JavaScript에서 기본 아바타 결정에 사용)
+				if (isset($row["mm_sex"])) {
+					$temp_list[$key]["mm_sex"] = $row["mm_sex"];
+				}
+				// rc_thumb가 null/빈 값이면 대체 이미지 적용
+				if (empty($row["rc_thumb"])) {
+					$temp_list[$key]["rc_thumb"] = getRecruitImg($row);
+				}
+
+				// 기본값 설정
+				if (empty($temp_list[$key]["last_msg_preview"])) {
+					$temp_list[$key]["last_msg_preview"] = "";
+				}
+				if (empty($temp_list[$key]["last_msg_time"])) {
+					$temp_list[$key]["last_msg_time"] = "";
+				}
+				if (empty($temp_list[$key]["up_dt"])) {
+					$temp_list[$key]["up_dt"] = "";
+				}
+
+				$filtered_list[] = $temp_list[$key];
+			}
+		} catch (Exception $e) {
+			// MongoDB 실패 시 기본값
+			$filtered_list = $temp_list;
+		}
+
+		$list = $filtered_list;
+
+		json_return("00", "조회성공", ["list" => $list]);
+	}
+
 	//채팅 - 제안보낸인재 리스트
 	function get_chat_target_list2()
 	{
@@ -1099,20 +1242,15 @@ class Chat_proc extends CI_Controller
 						// 채팅방에서 나간 사용자 확인 - rm_users 배열에서 exit_yn='Y'인 사용자는 제외
 						$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
 						$user_in_room = false;
-						$user_exited = false;
 						foreach ($rm_users as $room_user) {
 							// user_id는 mm_id 또는 mm_phone일 수 있으므로 둘 다 체크
 							$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
 							if ($room_user_id == $user_id || $room_user_id == $user_phone) {
-								// 사용자가 rm_users에 있지만 exit_yn='Y'이면 나간 것으로 간주
-								if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
-									$user_exited = true;
-								} else {
-									$user_in_room = true;
-								}
+								$user_in_room = true;
 								break;
 							}
 						}
+						$user_exited = is_room_user_exited($rm_users, $user_id, $user_phone);
 
 						// 나간 채팅방은 목록에서 제외
 						if ($user_exited) {
@@ -1156,6 +1294,7 @@ class Chat_proc extends CI_Controller
 								if (method_exists($this, 'formatChatTime')) {
 									$temp_list[$key]["last_msg_time"] = $this->formatChatTime($last_msg_time);
 									$temp_list[$key]["up_dt"] = $this->formatChatTime($last_msg_time);
+									$temp_list[$key]["last_msg_dt"] = $this->toChatDateTime($last_msg_time); // 목록 정렬/표시용 원본 시각
 								} else {
 									// formatChatTime이 없는 경우에만 변환
 									if (is_object($last_msg_time) && method_exists($last_msg_time, 'sec')) {
@@ -1242,6 +1381,11 @@ class Chat_proc extends CI_Controller
 				// 회사명 설정 (user_name을 mm_comp_name으로도 복사)
 				$temp_list[$key]["mm_comp_name"] = isset($row["user_name"]) ? $row["user_name"] : "";
 
+				// rc_thumb가 null이거나 빈 값일 경우 getRecruitImg 함수로 대체 이미지 처리
+				if (empty($row["rc_thumb"])) {
+					$temp_list[$key]["rc_thumb"] = getRecruitImg($row);
+				}
+
 				// job_list와 동일한 필드 가공 (뱃지/근무 아이콘)
 				$temp_list[$key]["rt_recom_badge"] = getRecomBadgeHtml(isset($row["pm_idx"]) ? $row["pm_idx"] : null);
 				$temp_list[$key]["rt_work_img"] = getWorkingImg(isset($row["rc_work"]) ? $row["rc_work"] : "");
@@ -1256,20 +1400,15 @@ class Chat_proc extends CI_Controller
 						// 채팅방에서 나간 사용자 확인 - rm_users 배열에서 exit_yn='Y'인 사용자는 제외
 						$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
 						$user_in_room = false;
-						$user_exited = false;
 						foreach ($rm_users as $room_user) {
 							// user_id는 mm_id 또는 mm_phone일 수 있으므로 둘 다 체크
 							$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
 							if ($room_user_id == $user_id || $room_user_id == $user_phone) {
-								// 사용자가 rm_users에 있지만 exit_yn='Y'이면 나간 것으로 간주
-								if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
-									$user_exited = true;
-								} else {
-									$user_in_room = true;
-								}
+								$user_in_room = true;
 								break;
 							}
 						}
+						$user_exited = is_room_user_exited($rm_users, $user_id, $user_phone);
 
 						// 나간 채팅방은 목록에서 제외
 						if ($user_exited) {
@@ -1313,6 +1452,7 @@ class Chat_proc extends CI_Controller
 								if (method_exists($this, 'formatChatTime')) {
 									$temp_list[$key]["last_msg_time"] = $this->formatChatTime($last_msg_time);
 									$temp_list[$key]["up_dt"] = $this->formatChatTime($last_msg_time);
+									$temp_list[$key]["last_msg_dt"] = $this->toChatDateTime($last_msg_time); // 목록 정렬/표시용 원본 시각
 								} else {
 									// formatChatTime이 없는 경우에만 변환
 									if (is_object($last_msg_time) && method_exists($last_msg_time, 'sec')) {
@@ -1515,6 +1655,8 @@ class Chat_proc extends CI_Controller
 				
 				// 메시지가 없으면 first_yn: "Y" (첫 메시지 전송 필요)
 				$first_yn = ($message_count === 0) ? "Y" : "N";
+				// 기존 방이 재사용될 때 나갔던 쪽의 exit_yn을 리셋
+				reset_room_exit_status($this->mongo_uri, $this->mongo_db, $chk["rm_idx"]);
 				json_return("00", "생성완료", ["rm_idx" => $chk["rm_idx"], "first_yn" => $first_yn]);
 			}
 		} else if ($rm_type == "trade") {
@@ -1540,6 +1682,8 @@ class Chat_proc extends CI_Controller
 				
 				// 메시지가 없으면 first_yn: "Y" (첫 메시지 전송 필요)
 				$first_yn = ($message_count === 0) ? "Y" : "N";
+				// 기존 방이 재사용될 때 나갔던 쪽의 exit_yn을 리셋
+				reset_room_exit_status($this->mongo_uri, $this->mongo_db, $chk["rm_idx"]);
 				json_return("00", "생성완료", ["rm_idx" => $chk["rm_idx"], "first_yn" => $first_yn]);
 			}
 		}
@@ -1954,20 +2098,9 @@ class Chat_proc extends CI_Controller
 				}
 
 				// 사용자가 나간 채팅방은 제외
-				if (isset($room['rm_users']) && is_array($room['rm_users'])) {
-					$user_exited = false;
-					foreach ($room['rm_users'] as $room_user) {
-						$room_user_id = isset($room_user['user_id']) ? $room_user['user_id'] : '';
-						if ($room_user_id == $user_id || $room_user_id == $user_phone) {
-							if (isset($room_user['exit_yn']) && $room_user['exit_yn'] == 'Y') {
-								$user_exited = true;
-							}
-							break;
-						}
-					}
-					if ($user_exited) {
-						continue;
-					}
+				$room_users_for_check = isset($room['rm_users']) && is_array($room['rm_users']) ? $room['rm_users'] : [];
+				if (is_room_user_exited($room_users_for_check, $user_id, $user_phone)) {
+					continue;
 				}
 
 				$results[] = $room;
@@ -2477,6 +2610,25 @@ json_return("00", "조회완료", $data);
 		json_return("00", "조회성공", ["list" => $list]);
 	}
 
+	// 마지막 메시지 시각을 원본 문자열(Y-m-d H:i:s)로 변환 — 채팅 목록 정렬/표시 계산용 (MongoDate/문자열/타임스탬프 지원)
+	private function toChatDateTime($datetime)
+	{
+		if ($datetime === null || $datetime === false || $datetime === "") {
+			return "";
+		}
+		if (is_object($datetime) && isset($datetime->sec)) {
+			return date("Y-m-d H:i:s", $datetime->sec);
+		}
+		if (is_numeric($datetime)) {
+			return date("Y-m-d H:i:s", (int)$datetime);
+		}
+		if (is_string($datetime)) {
+			$timestamp = strtotime($datetime);
+			return $timestamp ? date("Y-m-d H:i:s", $timestamp) : "";
+		}
+		return "";
+	}
+
 	// 채팅 시간 포맷팅 헬퍼 함수
 	private function formatChatTime($datetime)
 	{
@@ -2681,10 +2833,21 @@ json_return("00", "조회완료", $data);
 		}
 
 		// MongoDB 연결
-		$uri = $this->mongo_uri;
+		$uri = get_mongo_uri();
+		$dbName = get_mongo_db_name();
 		try {
 			@$mongo = new Mongo($uri);
-			$database = $mongo->{$this->mongo_db};
+			if (!$mongo) {
+				error_log('[Chat] exit_room MongoDB 연결 실패: ' . $uri);
+				json_return("90", "MongoDB 연결 실패", []);
+				return;
+			}
+			$database = $mongo->$dbName;
+			if (!$database) {
+				error_log('[Chat] exit_room MongoDB 데이터베이스 접근 실패: ' . $dbName);
+				json_return("90", "MongoDB 데이터베이스 접근 실패", []);
+				return;
+			}
 			$collection = $database->room;
 
 			// 채팅방 조회
@@ -2723,6 +2886,7 @@ json_return("00", "조회완료", $data);
 					// 나가는 사용자: exit_yn='Y', exit_dt 설정
 					$rm_users[$key]["exit_yn"] = "Y";
 					$rm_users[$key]["exit_dt"] = new MongoDate();
+				
 				} else {
 					// 다른 사용자: exit_yn이 없거나 'N'이면 all_exited = false
 					if (!isset($room_user["exit_yn"]) || $room_user["exit_yn"] != "Y") {
@@ -2748,22 +2912,20 @@ json_return("00", "조회완료", $data);
 				return;
 			}
 
-			// MongoDB 업데이트: rm_users 배열 업데이트
-			$update_data = ['$set' => ['rm_users' => $rm_users]];
-
-			// 모든 사용자가 나갔으면 rm_status를 'CLOSED'로 설정
-			if ($all_exited) {
-				$update_data['$set']['rm_status'] = 'CLOSED';
-				// 방의 모든 첨부파일 즉시 삭제
-				$this->_delete_room_attachment_files(isset($room["rm_messages"]) ? $room["rm_messages"] : []);
+			// mg_idx 채번: Node.js와 동일한 table_key 컬렉션 사용
+			// PHP 5.4 호환성을 위해 find+update 패턴 사용 (기존 key_mongodb 헬퍼와 동일)
+			$counter_collection = $database->table_key;
+			$counter = $counter_collection->findOne(['_id' => 'message']);
+			if (!$counter) {
+				$counter_collection->insert(['_id' => 'message', 'seq' => 0]);
+				$counter = ['seq' => 0];
 			}
+			$counter_collection->update(['_id' => 'message'], ['$inc' => ['seq' => 1]]);
+			$mg_idx = (int)$counter['seq'] + 1;
 
-			$update_result = $collection->update($query, $update_data);
-
-			// 시스템 메시지 생성 및 전송
-			// 소켓을 통해 시스템 메시지 전송 (실시간 알림)
-			// 소켓이 없으면 AJAX로 처리하거나 소켓 서버에 직접 요청
+			// 시스템 메시지 생성
 			$system_message = [
+				"mg_idx" => $mg_idx,
 				"rm_idx" => (int)$rm_idx,
 				"user_id" => $user_id,
 				"chat_type" => "recruit",
@@ -2773,9 +2935,10 @@ json_return("00", "조회완료", $data);
 				"mg_img" => "",
 				"mg_file" => "",
 				"mg_imoti" => "",
-				"mg_dt" => date("Y-m-d H:i:s"),
+				"mg_dt" => new MongoDate(),
 				"mg_reads" => []
 			];
+		
 
 			// 나머지 사용자들에게 읽음 상태 설정
 			foreach ($rm_users as $room_user) {
@@ -2786,6 +2949,21 @@ json_return("00", "조회완료", $data);
 					];
 				}
 			}
+
+			// MongoDB 업데이트: rm_users 배열 업데이트 + 시스템 메시지 저장
+			$update_data = [
+				'$set' => ['rm_users' => $rm_users],
+				'$push' => ['rm_messages' => $system_message]
+			];
+
+			// 모든 사용자가 나갔으면 rm_status를 'CLOSED'로 설정
+			if ($all_exited) {
+				$update_data['$set']['rm_status'] = 'CLOSED';
+				// 방의 모든 첨부파일 즉시 삭제
+				$this->_delete_room_attachment_files(isset($room["rm_messages"]) ? $room["rm_messages"] : []);
+			}
+
+			$update_result = $collection->update($query, $update_data);
 
 			//error_log('[Chat] exit_room 성공 - rm_idx: ' . $rm_idx . ', user_id: ' . $user_id . ', all_exited: ' . ($all_exited ? 'true' : 'false'));
 			json_return("00", "채팅방을 나갔습니다.", [
@@ -2950,46 +3128,10 @@ json_return("00", "조회완료", $data);
 			}
 		}
 
-		// 중복 체크: 5분 이내 재제안은 차단, 5분 이상 경과 후에는 재제안 가능
-		$sql_dup = "SELECT mq_idx, reg_dt FROM st_member_request WHERE rc_idx = ? AND ru_idx = ? LIMIT 1";
-		$query_dup = $this->db->query($sql_dup, array($rc_idx, $ru_idx));
-		$dup_row = $query_dup->row_array();
-
-		if ($dup_row) {
-			// 마지막 제안/지원 시간과 현재 시간 비교
-			$reg_time = strtotime($dup_row["reg_dt"]);
-			$current_time = time();
-			$elapsed_minutes = floor(($current_time - $reg_time) / 60);
-
-			// 5분 이내이면 차단
-			if ($elapsed_minutes < 5) {
-				$dup_msg = ($mq_type == "RESUME") ? "이미 제안한 이력이 있습니다." : "이미 지원한 이력이 있습니다.";
-				json_return("90", $dup_msg);
-			}
-			// 5분 이상 경과했으면 계속 진행 (setMemberRequest에서 기존 기록 삭제 후 재등록)
-		}
-
-		// 다이렉트 채팅방인지 판정 — 현재 방의 공고/이력서가 더미인지 확인
-		$is_direct_room = false;
-		if ($mq_type == "RECRUIT") {
-			// RECRUIT: room의 rc_idx가 더미(rc_auto_yn='Y')인지 확인
-			$recruit_info = $this->db->query(
-				"SELECT rc_auto_yn FROM st_recruit WHERE rc_idx = ?",
-				array($room["rc_idx"])
-			)->row_array();
-			$is_direct_room = $recruit_info && $recruit_info["rc_auto_yn"] == "Y";
-		} else if ($mq_type == "RESUME") {
-			// RESUME: room의 ru_idx가 더미(ru_auto_yn='Y')인지 확인
-			$resume_info = $this->db->query(
-				"SELECT ru_auto_yn FROM st_resume WHERE ru_idx = ?",
-				array($room["ru_idx"])
-			)->row_array();
-			$is_direct_room = $resume_info && $resume_info["ru_auto_yn"] == "Y";
-		}
-
 		// 등록 처리 (채팅방 내 제안/지원은 포인트 차감 없음)
+		// 순수 채팅방(다이렉트)에서의 제안/지원도 정식(RECRUIT/RESUME)으로 기록 → 이 시점부터 정식 방으로 승격
 		$data = array(
-			"mq_type" => $mq_type . ($is_direct_room ? "_DIRECT" : ""),  // 다이렉트 방에서는 항상 _DIRECT 접미사 붙임
+			"mq_type" => $mq_type,
 			"mm_idx" => $mm_idx,
 			"rc_idx" => $rc_idx,
 			"ru_idx" => $ru_idx,
@@ -3004,8 +3146,11 @@ json_return("00", "조회완료", $data);
 			["rm_idx" => $rm_idx]
 		);
 
+		// 기존 방이 재사용될 때 나갔던 쪽의 exit_yn을 리셋
+		reset_room_exit_status($this->mongo_uri, $this->mongo_db, $rm_idx);
+
 		// FCM 푸시 + MongoDB 알림 (실패해도 제안/지원 처리 자체는 이미 완료된 것으로 취급)
-		$this->send_propose_push($mq_type, $rc_idx, $ru_idx, $mm_idx);
+		$this->send_propose_push($mq_type, $rc_idx, $ru_idx, $mm_idx, $rm_idx);
 
 		// 갱신된 공고 데이터를 응답에 포함 (카드 재렌더링 용)
 		// RESUME(제안하기)과 RECRUIT(지원하기) 모두 동일한 공고 정보 조회
@@ -3023,13 +3168,22 @@ json_return("00", "조회완료", $data);
 			$updated_recruit["rt_price_pay"] = getConvertPrice($row["rc_price_pay"]);
 			$updated_recruit["rt_recom_badge"] = getRecomBadgeHtml(isset($row["pm_idx"]) ? $row["pm_idx"] : null);
 		}
-		json_return("00", "처리완료", array("recruit" => $updated_recruit));
+
+		// 갱신된 이력서 데이터를 응답에 포함 (기업회원 화면의 이력서 카드 실시간 재렌더링 용)
+		// RECRUIT(지원하기): 개인회원이 실제 이력서(ru_idx)를 선택한 경우에만 의미 있음
+		$updated_resume = null;
+		if ($mq_type == "RECRUIT") {
+			$updated_resume = $this->member_model->getResumeDetail($ru_idx, $mm_idx);
+			$updated_resume = enrichResumeForChatCard($updated_resume);
+		}
+
+		json_return("00", "처리완료", array("recruit" => $updated_recruit, "resume" => $updated_resume));
 	}
 
 	// 제안/지원 완료 후 상대방에게 FCM 푸시 + MongoDB 알림 발송
 	// (common_proc.php의 member_request() 안에 있는 동일 로직을 채팅방 전용으로 격리 재사용한 것으로,
 	//  member_request()는 hr_post.php/job_post.php 플로우 보호를 위해 별도로 두고 손대지 않는다.)
-	private function send_propose_push($mq_type, $rc_idx, $ru_idx, $mm_idx)
+	private function send_propose_push($mq_type, $rc_idx, $ru_idx, $mm_idx, $rm_idx)
 	{
 		try {
 			if ($mq_type == "RECRUIT") {
@@ -3060,7 +3214,10 @@ json_return("00", "조회완료", $data);
 						"url" => "/resume/hr_post/" . $ru_idx,
 						"type" => "job_application"
 					);
-					sendFcm($info, array($final_token));
+					// 수신자가 채팅방에 없을 때만 푸시 발송
+					if (!isUserInChatRoom($member_info['mm_id'], $rm_idx)) {
+						sendFcm($info, array($final_token));
+					}
 				}
 
 				$this->insert_propose_alarm($member_info['mm_id'], "job_application", $mm_idx, "<strong><em>" . $applicant_name . "</em>님이 <em>채용공고에 지원</em>했습니다.</strong><br><small>지원서를 확인하고 연락해보세요.</small>", "/resume/hr_post/" . $ru_idx);
@@ -3092,7 +3249,10 @@ json_return("00", "조회완료", $data);
 						"url" => "/recruit/job_post/" . $rc_idx,
 						"type" => "job_offer"
 					);
-					sendFcm($info, array($final_token));
+					// 수신자가 채팅방에 없을 때만 푸시 발송
+					if (!isUserInChatRoom($member_info['mm_id'], $rm_idx)) {
+						sendFcm($info, array($final_token));
+					}
 				}
 
 				$this->insert_propose_alarm($member_info['mm_id'], "job_offer", $mm_idx, "<strong><em>" . $company_name . "</em>님이 <em>채용공고를 제안</em>했습니다.</strong><br><small>제안 내용을 확인해보세요.</small>", "/recruit/job_post/" . $rc_idx);
@@ -3183,18 +3343,7 @@ json_return("00", "조회완료", $data);
 					if ($room) {                                       // ← 변경 (3082줄)
 					// 채팅방에서 나간 사용자 확인
 					$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
-					$user_exited = false;
-					foreach ($rm_users as $room_user) {
-						$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
-						if ($room_user_id == $user_id || $room_user_id == $user_phone) {
-							if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
-								$user_exited = true;
-							}
-							break;
-						}
-					}
-            
-					if ($user_exited) {
+					if (is_room_user_exited($rm_users, $user_id, $user_phone)) {
 						$exited_keys[] = $key;
 						continue;
 					}
@@ -3223,7 +3372,7 @@ json_return("00", "조회완료", $data);
 						}
 					}
 
-					}			
+					}
 				}
 				if (empty($temp_list[$key]["last_msg_preview"])) {
 					$temp_list[$key]["last_msg_preview"] = "";
@@ -3278,18 +3427,7 @@ json_return("00", "조회완료", $data);
 					if ($room) {                                       // ← 변경 (3082줄)
 					// 채팅방에서 나간 사용자 확인
 					$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
-					$user_exited = false;
-					foreach ($rm_users as $room_user) {
-						$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
-						if ($room_user_id == $user_id || $room_user_id == $user_phone) {
-							if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
-								$user_exited = true;
-							}
-							break;
-						}
-					}
-            
-					if ($user_exited) {
+					if (is_room_user_exited($rm_users, $user_id, $user_phone)) {
 						$exited_keys[] = $key;
 						continue;
 					}
@@ -3318,7 +3456,7 @@ json_return("00", "조회완료", $data);
 						}
 					}
 
-					}			
+					}
 				}
 
 				if (empty($temp_list[$key]["last_msg_preview"])) {
@@ -3373,18 +3511,7 @@ json_return("00", "조회완료", $data);
 					if ($room) {                                       // ← 변경 (3082줄)
 					// 채팅방에서 나간 사용자 확인
 					$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
-					$user_exited = false;
-					foreach ($rm_users as $room_user) {
-						$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
-						if ($room_user_id == $user_id || $room_user_id == $user_phone) {
-							if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
-								$user_exited = true;
-							}
-							break;
-						}
-					}
-
-					if ($user_exited) {
+					if (is_room_user_exited($rm_users, $user_id, $user_phone)) {
 						$exited_keys[] = $key;
 						continue;
 					}
@@ -3468,18 +3595,7 @@ json_return("00", "조회완료", $data);
 					if ($room) {                                       // ← 변경 (3082줄)
 					// 채팅방에서 나간 사용자 확인
 					$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
-					$user_exited = false;
-					foreach ($rm_users as $room_user) {
-						$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
-						if ($room_user_id == $user_id || $room_user_id == $user_phone) {
-							if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
-								$user_exited = true;
-							}
-							break;
-						}
-					}
-            
-					if ($user_exited) {
+					if (is_room_user_exited($rm_users, $user_id, $user_phone)) {
 						$exited_keys[] = $key;
 						continue;
 					}
@@ -3508,7 +3624,7 @@ json_return("00", "조회완료", $data);
 						}
 					}
 
-					}			
+					}
 				}
 
 				if (empty($temp_list[$key]["last_msg_preview"])) {

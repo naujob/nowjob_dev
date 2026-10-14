@@ -19,6 +19,10 @@
 <input type="hidden" id="room_ru_idx" value="<?= isset($room['ru_idx']) && !empty($room['ru_idx']) ? $room['ru_idx'] : (isset($_GET['ru_idx']) ? $_GET['ru_idx'] : '') ?>" />
 <!-- 다이렉트 채팅방 여부 (JS에서 지원/제안 시 상대방 값 선택 로직 분기) -->
 <input type="hidden" id="is_direct_chat" value="<?= isset($is_direct_chat) && $is_direct_chat ? 'Y' : 'N' ?>" />
+<!-- 상대방의 대표이력서 ru_idx (다이렉트 채팅에서 ru_idx 없을 때 대비용, 기업회원 전용) -->
+<input type="hidden" id="opponent_main_resume_ru_idx" value="<?= isset($opponent_main_resume['ru_idx']) ? $opponent_main_resume['ru_idx'] : '' ?>" />
+<!-- 상대방의 대표채용공고 rc_idx (다이렉트 채팅에서 rc_idx 없을 때 대비용, 개인회원 전용) -->
+<input type="hidden" id="opponent_main_recruit_rc_idx" value="<?= isset($opponent_main_recruit['rc_idx']) ? $opponent_main_recruit['rc_idx'] : '' ?>" />
 
 <script>
     // 뒤로/나가기 버튼 대상 페이지 결정
@@ -255,46 +259,52 @@
 </script>
 
 <script>
-  // 채팅 뷰의 인재 카드 렌더링 함수
-  (function() {
-    function renderChatResumeCard() {
-      var tpl = document.getElementById('tpl_chat_resume');
-      var listContainer = document.getElementById('chatResumeList');
+  // 전역 함수: 이력서 카드 렌더링/재렌더링 (초기 로딩 + 지원하기 완료 후 실시간 갱신 공용)
+  window.renderChatResumeCard = function(row) {
+    var tpl = document.getElementById('tpl_chat_resume');
+    var listContainer = document.getElementById('chatResumeList');
 
-      if (!tpl || !listContainer || typeof chatResumeData === 'undefined') {
-        return;
-      }
-
-      var row = chatResumeData;
-     
-      var $c = tpl.innerHTML;
-
-      $c = $c.replaceAll('{{ru_idx}}',        row.ru_idx        || '');
-      $c = $c.replaceAll('{{mm_idx}}',        row.mm_idx        || '');
-      $c = $c.replaceAll('{{ru_resume_img}}', row.ru_resume_img || '');
-      $c = $c.replaceAll('{{book_yn}}',       row.book_yn       || '');
-      $c = $c.replaceAll('{{ru_work_img}}',   row.ru_work_img   || '');
-      $c = $c.replaceAll('{{ru_recom_badge}}', row.ru_recom_badge || '');
-      $c = $c.replaceAll('{{mm_name}}',       row.mm_name       || '');
-      $c = $c.replaceAll('{{ru_week}}',       row.ru_week       || '');
-      $c = $c.replaceAll('{{mm_nation}}',     row.mm_nation     || '');
-      $c = $c.replaceAll('{{ma_age}}',        row.ma_age        || '');
-      $c = $c.replaceAll('{{ru_price_type}}', row.ru_price_type || '');
-      $c = $c.replaceAll('{{ru_work_type}}',  row.ru_work_type  || '');
-      $c = $c.replaceAll('{{ad_addr}}',       row.ad_addr       || '');
-      $c = $c.replaceAll('{{mm_comp_name}}',  row.mm_comp_name  || '');
-      $c = $c.replaceAll('{{has_chat}}',      'false');
-      $c = $c.replaceAll('{{chat_rm_idx}}',   '');
-
-      listContainer.innerHTML = $c;
-      // simple 모드에서는 토글 버튼이 없으므로 이벤트 바인딩 불필요
+    if (!tpl || !listContainer || !row) {
+      return;
     }
 
-    // DOM이 준비되면 렌더링
+    var $c = tpl.innerHTML;
+
+    $c = $c.replaceAll('{{ru_idx}}',        row.ru_idx        || '');
+    $c = $c.replaceAll('{{mm_idx}}',        row.mm_idx        || '');
+    $c = $c.replaceAll('{{ru_resume_img}}', row.ru_resume_img || '');
+    $c = $c.replaceAll('{{book_yn}}',       row.book_yn       || '');
+    $c = $c.replaceAll('{{ru_work_img}}',   row.ru_work_img   || '');
+    $c = $c.replaceAll('{{ru_recom_badge}}', row.ru_recom_badge || '');
+    $c = $c.replaceAll('{{mm_name}}',       row.mm_name       || '');
+    $c = $c.replaceAll('{{ru_name}}',       row.ru_name       || '');
+    $c = $c.replaceAll('{{ru_week}}',       row.ru_week       || '');
+    $c = $c.replaceAll('{{mm_nation}}',     row.mm_nation     || '');
+    $c = $c.replaceAll('{{ma_age}}',        row.ma_age        || '');
+    $c = $c.replaceAll('{{ru_price_type}}', row.ru_price_type || '');
+    $c = $c.replaceAll('{{ru_work_type}}',  row.ru_work_type  || '');
+    $c = $c.replaceAll('{{ad_addr}}',       row.ad_addr       || '');
+    $c = $c.replaceAll('{{mm_comp_name}}',  row.mm_comp_name  || '');
+    $c = $c.replaceAll('{{status_label}}',  row.status_label  || '');
+    $c = $c.replaceAll('{{has_chat}}',      'false');
+    $c = $c.replaceAll('{{chat_rm_idx}}',   '');
+
+    listContainer.innerHTML = $c;
+    // simple 모드에서는 토글 버튼이 없으므로 이벤트 바인딩 불필요
+  };
+
+  (function() {
+    // DOM이 준비되면 초기 렌더링 (chatResumeData는 COMP 분기에서만 PHP가 내려줌)
+    function initChatResumeCard() {
+      if (typeof chatResumeData !== 'undefined' && chatResumeData) {
+        window.renderChatResumeCard(chatResumeData);
+      }
+    }
+
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', renderChatResumeCard);
+      document.addEventListener('DOMContentLoaded', initChatResumeCard);
     } else {
-      renderChatResumeCard();
+      initChatResumeCard();
     }
   })();
 
@@ -360,23 +370,34 @@
 </script>
 
 <div class="page page-chat-view">
+    <!-- 제안/지원 안내 말풍선 클릭 시 열리는 이력서/채용공고 상세 팝업 (hr_list.php/job_list.php와 동일 패턴) -->
+    <div id="hrPostPopup" class="hr-post-popup" data-state="closed"></div>
+    <div id="jobPostPopup" class="job-post-popup" data-state="closed"></div>
+
     <div class="top-bar top-bar--chat">
         <!--<a href="javascript:_replace('/chat/chat_list');" class="btn-replace"><span class="sr-text">이전으로</span></a>-->
         <a href="javascript:void(0);" class="btn-replace js-chat-back"><span class="sr-text">이전으로</span></a>
-        <h1 class="title" id="rm_subject" style="display: flex; align-items: center; gap: 0.7rem; font-size: 1.1rem;max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;margin: -10px 0 0;">
+        <h1 class="title" id="rm_subject" style="display: flex; align-items: center; gap: 0.7rem; font-size: 1.1rem;max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;margin: -10px 0 0 1rem;">
           <?php if ($user_type == "COMP"): ?>
             <?php
-            $profileImg = getResumeImg($resume);
-            $mmSex = isset($resume["mm_sex"]) ? trim($resume["mm_sex"]) : "";
+            // 다이렉트 채팅의 경우 대표이력서 사용, 정식 제안의 경우 현재 이력서 사용
+            $displayResume = ($is_direct_chat && isset($opponent_main_resume) && !empty($opponent_main_resume)) ? $opponent_main_resume : $resume;
+            $profileImg = getResumeImg($displayResume);
+            $mmSex = isset($displayResume["mm_sex"]) ? trim($displayResume["mm_sex"]) : "";
             $defaultAvatar = "/resource/shop/web/img/avatar_resume_w.png";
             if ($mmSex === "남") {
               $defaultAvatar = "/resource/shop/web/img/avatar_icon2_m.png";
+            }
+            // 컨트롤러에서 mm_thumb/mm_sex를 보강해도 실제 사진이 전혀 없는 극히 일부 경우엔
+            // getResumeImg()가 noimage4.png를 반환할 수 있음 → 이 경우만 성별 기반 아바타로 대체
+            if (empty($profileImg) || strpos($profileImg, 'noimage4.png') !== false) {
+              $profileImg = $defaultAvatar;
             }
             ?>
             <div class="img" style="width: 2.5rem; height: 2.5rem; border-radius: 60px; overflow: hidden; flex-shrink: 0;">
               <img src="<?= $profileImg ?>" alt="프로필" style="width: 100%; height: 100%; object-fit: cover;" onerror="if(this.src.indexOf('avatar_icon2_m.png')===-1 && this.src.indexOf('avatar_resume_w.png')===-1){this.onerror=null; this.src='<?= $defaultAvatar ?>';}">
             </div>
-            <span><?= !empty($resume["ru_name"]) ? $resume["ru_name"] : $resume["mm_name"] ?></span>
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;"><?= isset($displayResume["ru_name"]) ? $displayResume["ru_name"] : "" ?></span>
           <?php else: ?>
             <div class="img" style="width: 2.5rem; height: 2.5rem; border-radius: 50%; overflow: hidden; flex-shrink: 0;">
               <img src="<?= !empty($recruit["rc_thumb"]) ? $recruit["rc_thumb"] : "" ?>" alt="공고이미지" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" onerror="this.src='/resource/shop/mobile/img/common/noimage4.png'">
@@ -389,7 +410,7 @@
                 <img src="/resource/shop/mobile/img/chat_top_call.png" alt="안심콜" style="width: 2rem; height: 2rem;">
             </button>
             <button type="button" class="btn-leave-list" id="btnLeaveChatRoom" aria-label="채팅방 나가기">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                <i class="fa-solid fa-arrow-right-from-bracket fa-2x"></i>
             </button>
         </div>
     </div><!-- //top-bar -->
@@ -399,7 +420,7 @@
         <div class="chat-view-header">
             <!-- 채용정보 -->
             <?php if ($user_type == "COMP") : ?>
-                <!-- 기업회원 공고정보 -->
+                <!-- 기업회원: 채용공고정보 -->
                 <input type="hidden" id="otherid" value="<?= $recruit["mm_id"] ?>">
                 <?php
                 // 공고 상태 계산 함수
@@ -428,11 +449,11 @@
                 <!-- 공고 카드 템플릿 포함 -->
                 <?php
                   $from = input_get("from");
-                  $tpl_data_label = ($from === "talent_sent") ? "제안보낸 인재" : "지원받은 인재";
+                  $tpl_data_label = ($from === "proposed_job") ? "제안받은 공고" : "지원한 공고";
                 ?>
                 <?php $tpl_id = 'tpl_chat_recruit'; $tpl_simple_mode = true; ?>
                 <?php include(APPPATH . 'views/mobile/_partial/recruit_card_template.php'); ?>
-                <ul class="result-list result-list-card" id="chatRecruitCardList" data-visible="<?= ($from === 'direct_chat') ? 'false' : 'true' ?>"></ul>
+                <ul class="result-list result-list-card" id="chatRecruitCardList" data-visible="<?= (!empty($is_direct_chat_room)) ? 'false' : 'true' ?>"></ul>
                 <!-- //기업회원 공고정보 -->
 
                 <div id="comp_top_2" class="chat-appointment" style="display:none;">
@@ -612,7 +633,7 @@
                 ?>
                 <?php $tpl_id = 'tpl_chat_recruit'; $tpl_simple_mode = true; ?>
                 <?php include(APPPATH . 'views/mobile/_partial/recruit_card_template.php'); ?>
-                <ul class="result-list result-list-card" id="chatRecruitCardList" data-visible="<?= ($from === 'direct_chat') ? 'false' : 'true' ?>"></ul>
+                <ul class="result-list result-list-card" id="chatRecruitCardList" data-visible="<?= (!empty($is_direct_chat_room)) ? 'false' : 'true' ?>"></ul>
                 <!-- //공고정보 -->
                 <div id="mem_top_2" class="chat-appointment" style="display:none;">
                     <div class="container">
@@ -636,7 +657,8 @@
         </div>
         <div class="chat-view-body">
             <div class="content" id="chat_body">
-                <div class="container" id="chat_list">
+                <div class="container" id="chat_list" style="    padding-top: 2.1875rem;">
+                  
 
                 </div>
             </div>
@@ -1230,26 +1252,32 @@
             el.textContent = fRemoveBigAdrJS(addr);
         });
 
-        // 상단 제목 클릭 시 상세페이지로 이동
+        // 상단 제목 클릭 시 팝업으로 이력서/공고 열기 (기업회원만, 개인회원은 클릭 기능 없음)
         var rmSubject = document.getElementById('rm_subject');
         if (rmSubject) {
-            rmSubject.style.cursor = 'pointer';
-            rmSubject.addEventListener('click', function(e) {
-                e.preventDefault();
-                var userType = $("[name='user_type']").val();
+            var userType = $("[name='user_type']").val();
+            if (userType === "COMP") {
+                rmSubject.style.cursor = 'pointer';
+                rmSubject.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    var isDirectChat = document.getElementById('is_direct_chat').value === 'Y';
 
-                if (userType === "COMP") {
-                    var rcIdx = "<?= isset($recruit['rc_idx']) ? $recruit['rc_idx'] : '' ?>";
-                    if (rcIdx) {
-                        window.location.href = '/recruit/job_post/' + rcIdx;
+                    // 기업회원: 개인회원의 대표이력서를 팝업으로 열기
+                    var ruIdx = "";
+
+                    if (isDirectChat) {
+                        // 다이렉트 채팅: 더미 ru_idx 무시하고 opponent_main_resume_ru_idx 사용
+                        ruIdx = document.getElementById('opponent_main_resume_ru_idx').value;
+                    } else {
+                        // 정식 제안/지원: 실제 ru_idx 사용
+                        ruIdx = "<?= isset($resume['ru_idx']) ? $resume['ru_idx'] : '' ?>";
                     }
-                } else {
-                    var ruIdx = "<?= isset($resume['ru_idx']) ? $resume['ru_idx'] : '' ?>";
-                    if (ruIdx) {
-                        window.location.href = '/resume/hr_post/' + ruIdx;
+
+                    if (ruIdx && typeof window.openHrPostPopup === 'function') {
+                        window.openHrPostPopup(ruIdx);
                     }
-                }
-            });
+                });
+            }
         }
 
         // 채팅 뷰 헤더의 채용정보/인재정보 카드 클릭 이벤트 처리
@@ -1314,7 +1342,7 @@
            // console.log('나가기 응답', ret);
 
             if (ret.code != "00") {
-                BrowserLogger.error('나가기 실패', { msg: ret.msg });
+              
                 commonAlert(ret.msg || "채팅방 나가기에 실패했습니다.", function() {});
                 return;
             }
@@ -1351,14 +1379,31 @@
     var urlParams = new URLSearchParams(window.location.search);
     var autoSend = urlParams.get('auto_send') === 'true';
     var autoSendRcIdx = urlParams.get('rc_idx');
+    var autoSendMqType = urlParams.get('mq_type');
+    var autoSendRuIdx = urlParams.get('ru_idx');
     window.autoSendFirstMessage = autoSend ? {
         enabled: true,
         rm_idx: rm_idx,
         rc_idx: autoSendRcIdx,
+        mq_type: autoSendMqType,
+        ru_idx: autoSendRuIdx,
+        from: urlParams.get('from'), // direct_chat이면 다이렉트 첫 메시지 (URL 정리 후에도 판단할 수 있게 미리 보관)
         messageListChecked: false,
         targetUserId: null,
         rm_info_received: false
     } : null;
+
+    // 자동 메시지 전송 후 URL에서 auto_send 제거 (새로고침/뒤로가기로 다시 전송되는 것을 방지)
+    window.clearAutoSendParam = function() {
+        try {
+            var params = new URLSearchParams(window.location.search);
+            if (params.has('auto_send')) {
+                params.delete('auto_send');
+                var newUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
+                window.history.replaceState(window.history.state, '', newUrl);
+            }
+        } catch (e) {}
+    };
 
     // 채팅방 진입 시 processedIdx 초기화
     function resetProcessedIdx() {
@@ -1477,14 +1522,14 @@
         var current_user_type = typeof user_type !== 'undefined' ? user_type : $("[name='user_type']").val();
         var messageText = "";
 
-        // URL 파라미터에서 from 값 확인
-        var fromParam = new URLSearchParams(window.location.search).get('from');
+        // 진입 시 보관한 from 값 확인 (없으면 URL에서 확인)
+        var fromParam = (window.autoSendFirstMessage && window.autoSendFirstMessage.from)
+            ? window.autoSendFirstMessage.from
+            : new URLSearchParams(window.location.search).get('from');
 
         if (fromParam === 'direct_chat') {
-            // 다이렉트 채팅인 경우
-            messageText = current_user_type === "COMP"
-                ? "기업회원이 채팅을 요청하였습니다."
-                : "개인회원이 채팅을 요청하였습니다.";
+            // 다이렉트 채팅인 경우 (기업/개인 동일 문구)
+            messageText = "채팅을 요청하였습니다.";
         } else if (current_user_type === "COMP") {
             // 기업이 개인에게 제안보낼 경우
             messageText = "안녕하세요.\n채용중인 일자리를 제안드립니다.";
@@ -1494,11 +1539,14 @@
         }
         
         // 첫 메시지 생성
+        // 다이렉트 채팅이 아닌 경우 (정식 제안/지원) mg_type을 "propose"로 설정하여 "열어보기" 버튼 표시
+        var msgType = (fromParam === 'direct_chat') ? "text" : "propose";
+
         var firstMessage = {
             rm_idx: Number(actualRmIdx),
             user_id: g_user_id,
             chat_type: "recruit",
-            mg_type: "text",
+            mg_type: msgType,
             mg_text: messageText,
             mg_req_dt: "",
             mg_img: "",
@@ -1507,6 +1555,13 @@
             mg_dt: getCurrentDate(),
             mg_reads: []
         };
+
+        // mg_type이 "propose"인 경우 공고/이력서 정보 추가
+        if (msgType === "propose") {
+            firstMessage.mg_mq_type = window.autoSendFirstMessage && window.autoSendFirstMessage.mq_type ? window.autoSendFirstMessage.mq_type : "";
+            firstMessage.mg_rc_idx = window.autoSendFirstMessage && window.autoSendFirstMessage.rc_idx ? window.autoSendFirstMessage.rc_idx : "";
+            firstMessage.mg_ru_idx = window.autoSendFirstMessage && window.autoSendFirstMessage.ru_idx ? window.autoSendFirstMessage.ru_idx : "";
+        }
         
         // 읽음 상태 설정
         firstMessage.mg_reads.push({
@@ -1757,10 +1812,37 @@
                 content += info.mg_text;
                 content += "</p>";
             } else if (info.mg_type == "propose") {
-                // 시스템 메시지: 채팅방 내 제안하기/지원하기 완료 안내
-                var content = "<p class='msg-item chat-notify' id='mg_idx_" + info.mg_idx + "' data-info='" + item + "'>";
-                content += info.mg_text;
-                content += "</p>";
+                // 채팅방 내 제안하기/지원하기 완료 안내: 일반 텍스트 메시지와 동일한 말풍선으로 표시
+                if (your_text_yn == "Y") {
+                    var readcount = 0;
+                    for (var icnt = 0; icnt < info.mg_reads.length; icnt++) {
+                        if (info.mg_reads[icnt].read_yn == "N") {
+                            readcount++;
+                        }
+                    }
+                    var content = "<div class='msg-item chat-bubble propose-bubble' id='mg_idx_" + info.mg_idx + "' data-info='" + item + "' data-mq_type='" + (info.mg_mq_type || "") + "' data-rc_idx='" + (info.mg_rc_idx || "") + "' data-ru_idx='" + (info.mg_ru_idx || "") + "'>";
+                    content += "    <div class='bubble-content'>" + info.mg_text.replace(/\n/g, "<br />");
+                    content += "        <button type='button' class='btn-propose-view'>열어보기</button>";
+                    if (readcount > 0) {
+                        content += "    <div class='readcount'>" + readcount + "</div>";
+                    } else {
+                        content += "    <div class='readcount'></div>";
+                    }
+                    content += "    </div>";
+                    content += "    <div class='meta'>";
+                    content += "        <p class='date-time'>" + getAmPmTime(info.mg_dt) + "</p>";
+                    content += "    </div>";
+                    content += "</div>";
+                } else {
+                    var content = "<div class='msg-item chat-bubble diff propose-bubble' id='mg_idx_" + info.mg_idx + "' data-info='" + item + "' data-mq_type='" + (info.mg_mq_type || "") + "' data-rc_idx='" + (info.mg_rc_idx || "") + "' data-ru_idx='" + (info.mg_ru_idx || "") + "'>";
+                    content += "    <div class='bubble-content'>" + info.mg_text.replace(/\n/g, "<br />");
+                    content += "        <button type='button' class='btn-propose-view'>열어보기</button>";
+                    content += "    </div>";
+                    content += "    <div class='meta'>";
+                    content += "        <p class='date-time'>" + getAmPmTime(info.mg_dt) + "</p>";
+                    content += "    </div>";
+                    content += "</div>";
+                }
             } else if (info.mg_type == "면접일정확인") {
                 var dt = getFormatDate(new Date(info.mg_req_dt), "kor");
                 $("#top_dt1").html(dt);
@@ -2027,6 +2109,8 @@
         commonAlert("잘못된 접근입니다.", function() {
             location.href = "/chat/chat_list";
         });
+        // 빈 rm_idx로 진입한 경우 이후 초기화 코드 실행하지 않음
+        throw new Error("Invalid rm_idx");
     }
 
     // textarea 자동 높이 조정 함수
@@ -2091,25 +2175,15 @@
         //메시지 리스트 가져오기
         var message_list = ret.data;
         
-        // 제안하기/지원하기 완료 후 자동 메시지 전송 체크
+        // 제안하기/지원하기/채팅하기 완료 후 자동 메시지 전송 체크
+        // 보낼지 여부는 진입 화면과 서버가 auto_send 파라미터로 이미 결정했으므로 기존 메시지 유무와 관계없이 전송한다.
+        // (정식 지원/제안은 항상, 다이렉트는 처음 채팅하기일 때만 auto_send가 붙고, 이미 보낸 요청/이미 채팅중이면 auto_send 없이 진입)
         if (window.autoSendFirstMessage && window.autoSendFirstMessage.enabled) {
             var autoSendInfo = window.autoSendFirstMessage;
-            
-            // 메시지 리스트 확인
-            var hasMessages = false;
-            if (Array.isArray(message_list) && message_list.length > 0) {
-                for (var i = 0; i < message_list.length; i++) {
-                    if (message_list[i].rm_messages && Array.isArray(message_list[i].rm_messages) && message_list[i].rm_messages.length > 0) {
-                        hasMessages = true;
-                        break;
-                    }
-                }
-            }
-            
-            // 🔥 메시지가 없고 rm_info를 받았으면 자동으로 첫 메시지 전송
-            // room_info_return에서 rm_info를 받은 후 message_list를 요청했으므로,
-            // message_list_return에서 메시지가 없으면 바로 전송
-            if (!hasMessages && window.autoSendFirstMessage && window.autoSendFirstMessage.rm_info_received) {
+
+            // 🔥 rm_info를 받았으면 자동으로 첫 메시지 전송
+            // room_info_return에서 rm_info를 받은 후 message_list를 요청했으므로 여기서 바로 전송
+            if (window.autoSendFirstMessage && window.autoSendFirstMessage.rm_info_received) {
                 window.autoSendFirstMessage.messageListChecked = true;
                 
                 var targetUserId = autoSendInfo.targetUserId;
@@ -2136,7 +2210,7 @@
                 if (targetUserId && window.sendFirstMessageAfterProposal) {
                     window.sendFirstMessageAfterProposal(targetUserId, autoSendInfo.rm_idx);
                     window.autoSendFirstMessage = null;
-                    
+                    window.clearAutoSendParam(); // 재전송 방지
                 } else {
                     // 상대방 ID를 찾지 못한 경우 재시도
                     setTimeout(function() {
@@ -2167,6 +2241,7 @@
                         if (retryTargetUserId && window.sendFirstMessageAfterProposal) {
                             window.sendFirstMessageAfterProposal(retryTargetUserId, window.autoSendFirstMessage.rm_idx);
                             window.autoSendFirstMessage = null;
+                            window.clearAutoSendParam(); // 재전송 방지
                         } else {
                             // 최종 실패 시 플래그 해제
                             window.autoSendFirstMessage = null;
@@ -2324,6 +2399,20 @@
                 var is_my_message = (msg.user_id == g_user_id);
 
                 showMessage(msg, false);
+
+                // 지원하기(RECRUIT) 완료 안내 메시지에 이력서 데이터가 실려있으면
+                // 기업회원 화면의 이력서 카드를 새로고침 없이 즉시 갱신 (MEM 본인 화면에는 #chatResumeList가 없어 자동 무시됨)
+                if (msg.mg_type === "propose" && msg.mg_mq_type === "RECRUIT" && msg.mg_resume_data) {
+                    try {
+                        var resumeData = JSON.parse(msg.mg_resume_data);
+                        if (typeof window.renderChatResumeCard === 'function') {
+                            window.renderChatResumeCard(resumeData);
+                            $('#chatResumeList').attr('data-visible', 'true');
+                        }
+                    } catch (e) {
+                        console.error('[message_insert_return] mg_resume_data 파싱 실패:', e);
+                    }
+                }
 
                 // 전화하기 버튼 실시간 반영 (개인회원이 일반 메시지를 보냈을 때)
                 var individualUserId = $("#individual_user_id").val();
@@ -2692,6 +2781,91 @@
     // 1단계(내 항목) → 2단계(상대방 항목) 사이에 선택값을 잠시 들고 있기 위한 변수
     var proposeStep1Selection = null;
 
+    // 채팅방 내 제안/지원 중복 확인: "이미 제안을 보냈습니다 다시 보내겠습니까?" 팝업
+    function confirmResendProposal(mqType, selectedName, customMsg) {
+        // customMsg가 있으면 사용, 없으면 기본 메시지 사용
+        var msgText = customMsg || ((mqType == "RESUME")
+            ? "이미 제안을 보냈습니다.\n다시 보내겠습니까?"
+            : "이미 지원을 보냈습니다.\n다시 보내겠습니까?");
+
+        // PHP 응답의 <br/> 태그를 줄바꿈으로 변환 (linebreak 정규화)
+        msgText = msgText.replace(/<br\s*\/?>/gi, '\n');
+
+        openPopup('confirm', {
+            content: msgText,
+            firstCallback: function() {
+                // 취소: 팝업만 닫음
+            },
+            secondCallback: function() {
+                // 확인: 실제 제안/지원 전송
+                if (proposeStep1Selection) {
+                    // 1단계 선택 후 메뉴에서 재선택한 경우
+                    submitPropose(
+                        proposeStep1Selection.mqType,
+                        proposeStep1Selection.selectedIdx,
+                        proposeStep1Selection.selectedName,
+                        proposeStep1Selection.opponentIdx,
+                        proposeStep1Selection.$panelToClose
+                    );
+                    proposeStep1Selection = null;
+                }
+            }
+        });
+    };
+
+    // 중복 확인 후 제안/지원 전송
+    function checkDuplicateAndSubmitPropose(mqType, selectedIdx, selectedName, opponentIdx, $panelToClose) {
+        var params = {
+            mq_type: mqType,
+            rc_idx: (mqType == "RESUME") ? selectedIdx : opponentIdx,
+            ru_idx: (mqType == "RESUME") ? opponentIdx : selectedIdx
+        };
+
+        // mqType에 따라 올바른 엔드포인트 호출 (hr_post.php/job_post.php와 동일)
+        var todayApplyUrl = (mqType == "RESUME") ? "/resume_proc/todayapply" : "/recruit_proc/todayapply";
+
+        comAjax(todayApplyUrl, params, function(ret) {
+            if (ret.code == "00") {
+                // 중복 없음: 즉시 제안/지원 전송
+                submitPropose(mqType, selectedIdx, selectedName, opponentIdx, $panelToClose);
+            } else if (ret.code == "02" || ret.code == "90") {
+                if (ret.data && ret.data.exited_before == "Y") {
+                    // 나갔다 들어온 이력 있음: 확인 팝업 표시 후 재전송 가능
+                    confirmResendProposal(mqType, selectedName, ret.msg);
+                    // 선택값 보관 (사용자가 "다시 보내겠습니까?" 확인할 때 사용)
+                    proposeStep1Selection = {
+                        mqType: mqType,
+                        selectedIdx: selectedIdx,
+                        selectedName: selectedName,
+                        opponentIdx: opponentIdx,
+                        $panelToClose: $panelToClose
+                    };
+                } else {
+                    // 나갔다 들어온 이력 없음: 짧은 안내만 표시 후 자동으로 닫힘, 재전송 없음
+                    openPopup('alert', {
+                        content: (mqType == "RESUME") ? "이미 제안했습니다." : "이미 지원했습니다."
+                    });
+                    setTimeout(function() {
+                        var $popup = $('.layer-popup.in').last();
+                        if ($popup.length) {
+                            closePopup($popup[0]);
+                        }
+                    }, 1500);
+                    if ($panelToClose && $panelToClose.length > 0 && typeof closePanel === "function") {
+                        closePanel($panelToClose[0]);
+                    }
+                }
+            } else {
+                // 기타 오류
+                commonAlert(ret.msg || "확인 중 오류가 발생했습니다.", function() {
+                    if ($panelToClose && $panelToClose.length > 0 && typeof closePanel === "function") {
+                        closePanel($panelToClose[0]);
+                    }
+                });
+            }
+        });
+    }
+
     // 실제 API 호출 + 완료 후처리 (일반 채팅방/다이렉트 채팅방 공통)
     function submitPropose(mqType, selectedIdx, selectedName, opponentIdx, $panelToClose) {
         var params = {
@@ -2714,9 +2888,12 @@
                 // 카드 표시
                 $('#chatRecruitCardList').attr('data-visible', 'true');
                 var msgText = (mqType == "RESUME")
-                    ? ("\"" + selectedName + "\" 공고를 제안했습니다.")
-                    : ("\"" + selectedName + "\" 이력서로 지원했습니다.");
-                sendProposeSystemMessage(msgText);
+                    ? "안녕하세요.\n채용중인 일자리를 제안드립니다."
+                    : "안녕하세요.\n채용공고에 이력서를 지원합니다.";
+                // ret.data.resume: 지원하기(RECRUIT)로 실제 이력서를 선택한 경우에만 채워짐
+                // 메시지에 함께 실어 보내면, 소켓 브로드캐스트로 상대방(기업회원) 화면의 이력서 카드도
+                // 새로고침 없이 실시간으로 갱신됨
+                sendProposeSystemMessage(msgText, mqType, params.rc_idx, params.ru_idx, ret.data ? ret.data.resume : null);
             } else {
                 // 이미 지원/제안한 이력이 있는 경우(code=90) 등: 안내만 표시, 채팅 메시지 전송 없음
                 alert(ret.msg || "처리에 실패했습니다.");
@@ -2725,32 +2902,22 @@
     }
 
     // 본인 항목 선택 이후 처리 (1부 COMP + 2부 MEM 자동 선택)
+    // 상대방의 mm_idx 기준으로 조회한 대표 이력서/공고를 항상 사용 (is_direct_chat 판정에 의존하지 않음)
     function proceedProposeWithOwnSelection(mqType, selectedIdx, selectedName) {
-        if (is_direct_chat) {
-            if (!opponent_has_items) {
-                alert("상대방이 아직 이력서/채용공고를 등록하지 않아 지원/제안할 수 없습니다.");
+        if (mqType == "RESUME") {
+            // COMP → 상대방 대표이력서 자동 선택, 중복 확인 후 전송
+            if (!opponentMainResumeIdx) {
+                alert("상대방이 대표 이력서를 등록하지 않아 제안할 수 없습니다.");
                 return;
             }
-
-            if (mqType == "RESUME") {
-                // 1부: COMP → 상대방 대표이력서 자동 선택, 팝업 없이 즉시 전송
-                if (!opponentMainResumeIdx) {
-                    alert("상대방이 대표 이력서를 등록하지 않아 제안할 수 없습니다.");
-                    return;
-                }
-                submitPropose(mqType, selectedIdx, selectedName, opponentMainResumeIdx, $("#proposeSelectPanel"));
-            } else {
-                // 2부: MEM → 상대방 채용공고 자동 선택, 팝업 없이 즉시 전송
-                if (!opponentMainRecruitIdx) {
-                    alert("상대방이 채용공고를 등록하지 않아 지원할 수 없습니다.");
-                    return;
-                }
-                submitPropose(mqType, selectedIdx, selectedName, opponentMainRecruitIdx, $("#proposeSelectPanel"));
-            }
+            checkDuplicateAndSubmitPropose(mqType, selectedIdx, selectedName, opponentMainResumeIdx, $("#proposeSelectPanel"));
         } else {
-            // 일반 채팅방: room에 이미 실제 매칭된 값을 그대로 사용해 바로 제출
-            var opponentIdx = (mqType == "RESUME") ? $("#room_ru_idx").val() : $("#room_rc_idx").val();
-            submitPropose(mqType, selectedIdx, selectedName, opponentIdx, $("#proposeSelectPanel"));
+            // MEM → 상대방 채용공고 자동 선택, 중복 확인 후 전송
+            if (!opponentMainRecruitIdx) {
+                alert("상대방이 채용공고를 등록하지 않아 지원할 수 없습니다.");
+                return;
+            }
+            checkDuplicateAndSubmitPropose(mqType, selectedIdx, selectedName, opponentMainRecruitIdx, $("#proposeSelectPanel"));
         }
     }
 
@@ -2784,7 +2951,7 @@
         }
         var opponentIdx = $checkedOpponent.data("opponent-id") || $checkedOpponent.val();
 
-        submitPropose(
+        checkDuplicateAndSubmitPropose(
             proposeStep1Selection.mqType,
             proposeStep1Selection.selectedIdx,
             proposeStep1Selection.selectedName,
@@ -2795,7 +2962,8 @@
     });
 
     // 제안/지원 완료 안내를 채팅창에 시스템 메시지로 전송
-    function sendProposeSystemMessage(msgText) {
+    // mqType/rcIdx/ruIdx: 말풍선 클릭 시 해당 공고(rcIdx)/이력서(ruIdx) 팝업을 열기 위해 함께 저장
+    function sendProposeSystemMessage(msgText, mqType, rcIdx, ruIdx, resumeData) {
         var message = {
             rm_idx: Number(rm_idx),
             user_id: g_user_id,
@@ -2807,6 +2975,11 @@
             mg_imoti: "",
             mg_dt: getCurrentDate(),
             mg_reads: new Array(),
+            mg_mq_type: mqType || "",
+            mg_rc_idx: rcIdx || "",
+            mg_ru_idx: ruIdx || "",
+            // 기업회원 화면 이력서 카드 실시간 갱신용 (지원하기로 실제 이력서 선택 시에만 값 존재)
+            mg_resume_data: resumeData ? JSON.stringify(resumeData) : "",
         };
 
         for (var icnt = 0; icnt < rm_info.rm_users.length; icnt++) {
@@ -2820,6 +2993,249 @@
         message.backUrl = window.backUrl;
         socket.emit("message_insert", message, rm_info.rm_users);
     }
+
+    // 제안하기/지원하기 안내 말풍선 클릭 시 해당 공고/이력서 팝업 열기
+    $(document).on('click', '.propose-bubble', function(e) {
+        var mqType = $(this).data('mq_type');
+        var rcIdx = $(this).data('rc_idx');
+        var ruIdx = $(this).data('ru_idx');
+
+        if (mqType === 'RESUME' && rcIdx) {
+            if (typeof window.openJobPostPopup === 'function') {
+                window.openJobPostPopup(rcIdx);
+            }
+        } else if (mqType === 'RECRUIT' && ruIdx) {
+            if (typeof window.openHrPostPopup === 'function') {
+                window.openHrPostPopup(ruIdx);
+            }
+        }
+    });
+
+    // 상단 공고 카드(#chatRecruitCardList) 클릭 시 채용공고 상세 팝업 열기
+    $(document).on('click', '#chatRecruitCardList .content-li', function(e) {
+        var rcIdx = $(this).data('rc_idx');
+        if (rcIdx && typeof window.openJobPostPopup === 'function') {
+            window.openJobPostPopup(rcIdx);
+        }
+    });
+
+    // 상단 이력서 카드(#chatResumeList) 클릭 시 이력서 상세 팝업 열기
+    $(document).on('click', '#chatResumeList .content-li', function(e) {
+        var ruIdx = $(this).data('ru_idx');
+        if (ruIdx && typeof window.openHrPostPopup === 'function') {
+            window.openHrPostPopup(ruIdx);
+        }
+    });
+
+    // 이력서 상세 팝업 함수 (resume/hr_list.php와 동일 패턴)
+    window.openHrPostPopup = function(ruIdx) {
+        $.ajax({
+            url: '/resume/hr_post/' + ruIdx,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).done(function(html) {
+            var popup = document.getElementById('hrPostPopup');
+            popup.innerHTML = html;
+
+            // 로드된 HTML 내 script 태그 실행
+            var scripts = popup.querySelectorAll('script');
+            scripts.forEach(function(script) {
+                if (script.src) {
+                    var newScript = document.createElement('script');
+                    newScript.src = script.src;
+                    newScript.async = script.async;
+
+                    if (script.src.indexOf('share-panel.js') !== -1) {
+                        newScript.onload = function() {
+                            if (typeof initializeSharePanel === 'function') {
+                                initializeSharePanel();
+                            }
+                        };
+                        newScript.onerror = function() {
+                            console.error('[openHrPostPopup] share-panel.js 로드 실패');
+                        };
+                    }
+
+                    popup.appendChild(newScript);
+                } else {
+                    var newScript = document.createElement('script');
+                    newScript.textContent = script.textContent;
+                    popup.appendChild(newScript);
+                }
+            });
+
+            document.body.style.overflow = 'hidden';
+            localStorage.setItem('resume_came_from_hr_post', 'true');
+            localStorage.setItem('came_from_hr_list', 'true');
+            sessionStorage.setItem('resume_highlight_ru_idx', ruIdx);
+
+            // GSAP으로 팝업 열기 애니메이션
+            gsap.fromTo('#hrPostPopup',
+                { x: '100%' },
+                {
+                    duration: 0.5,
+                    x: '0%',
+                    ease: "power1.out",
+                    clearProps: "transform",
+                    onComplete: function() {
+                        document.getElementById('hrPostPopup').setAttribute('data-state', 'open');
+                    }
+                }
+            );
+
+            if (typeof initLazyLoad === 'function') {
+                initLazyLoad();
+            }
+            if (typeof window.initJobPostDescFeatures === 'function') {
+                window.initJobPostDescFeatures();
+            }
+        }).fail(function(xhr, status, error) {
+            console.error('[openHrPostPopup] AJAX 실패 - status:', status, 'error:', error);
+        });
+    };
+
+    window.closeHrPostPopup = function(e) {
+        if (e) e.preventDefault();
+
+        var $selectPanel = $("#selectPanel");
+        if ($selectPanel.length > 0) {
+            $selectPanel.removeClass("on");
+        }
+
+        gsap.to('#hrPostPopup', {
+            duration: 0.5,
+            x: '100%',
+            ease: "power1.out",
+            onComplete: function() {
+                document.getElementById('hrPostPopup').setAttribute('data-state', 'closed');
+                $('#hrPostPopup').html('');
+            }
+        });
+
+        document.body.style.overflow = 'auto';
+        document.documentElement.style.overflow = 'auto';
+        if (typeof applyLastClickedHighlight === 'function') {
+            applyLastClickedHighlight();
+        }
+    };
+
+    window.isHrPostPopupOpen = function() {
+        return $('#hrPostPopup').attr('data-state') === 'open';
+    };
+
+    // 채용공고 상세 팝업 함수 (recruit/job_list.php와 동일 패턴)
+    window.openJobPostPopup = function(rcIdx) {
+        $.ajax({
+            url: '/recruit/job_post/' + rcIdx,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).done(function(html) {
+            var popup = document.getElementById('jobPostPopup');
+            popup.innerHTML = html;
+
+            var scripts = popup.querySelectorAll('script');
+            scripts.forEach(function(script) {
+                if (script.src) {
+                    var newScript = document.createElement('script');
+                    newScript.src = script.src;
+                    newScript.async = script.async;
+
+                    if (script.src.indexOf('share-panel.js') !== -1) {
+                        newScript.onload = function() {
+                            if (typeof initializeSharePanel === 'function') {
+                                initializeSharePanel();
+                            }
+                        };
+                        newScript.onerror = function() {
+                            console.error('[openJobPostPopup] share-panel.js 로드 실패');
+                        };
+                    }
+
+                    popup.appendChild(newScript);
+                } else {
+                    var newScript = document.createElement('script');
+                    newScript.textContent = script.textContent;
+                    popup.appendChild(newScript);
+                }
+            });
+
+            document.body.style.overflow = 'hidden';
+            sessionStorage.setItem('recruit_came_from_job_post', 'true');
+            sessionStorage.setItem('recruit_highlight_rc_idx', rcIdx);
+
+            gsap.fromTo('#jobPostPopup',
+                { x: '100%' },
+                {
+                    duration: 0.5,
+                    x: '0%',
+                    ease: "power1.out",
+                    clearProps: "transform",
+                    onComplete: function() {
+                        document.getElementById('jobPostPopup').setAttribute('data-state', 'open');
+                    }
+                }
+            );
+
+            if (typeof initLazyLoad === 'function') {
+                initLazyLoad();
+            }
+            if (typeof KeenSlider !== 'undefined' && typeof sliderDots === 'function' && typeof addActiveClass === 'function') {
+                new KeenSlider(".view-visual-slider .slider-wrap", {
+                    loop: true,
+                }, [sliderDots, addActiveClass]);
+            }
+            if (typeof jQuery !== 'undefined') {
+                $('#jobPostPopup .view-visual-slider').magnificPopup({
+                    delegate: 'img',
+                    type: 'image',
+                    gallery: { enabled: true }
+                });
+            }
+            if (typeof window.initJobPostDescFeatures === 'function') {
+                window.initJobPostDescFeatures();
+            }
+        }).fail(function(xhr, status, error) {
+            console.error('[openJobPostPopup] AJAX 실패 - status:', status, 'error:', error);
+        });
+    };
+
+    window.closeJobPostPopup = function(e) {
+        if (e) e.preventDefault();
+
+        var popup = document.getElementById('jobPostPopup');
+        if (popup) {
+            var openPanels = popup.querySelectorAll('.layer-panel.on');
+            openPanels.forEach(function(panel) {
+                if (typeof closePanel === 'function') {
+                    closePanel(panel);
+                }
+            });
+        }
+
+        gsap.to('#jobPostPopup', {
+            duration: 0.5,
+            x: '100%',
+            ease: "power1.out",
+            onComplete: function() {
+                document.getElementById('jobPostPopup').setAttribute('data-state', 'closed');
+                $('#jobPostPopup').html('');
+            }
+        });
+
+        document.body.style.overflow = 'auto';
+        document.body.style.overflowY = 'auto';
+        document.documentElement.style.overflow = 'auto';
+        document.documentElement.style.overflowY = 'auto';
+
+        if (typeof restoreBodyScroll === 'function') {
+            restoreBodyScroll();
+        }
+        if (typeof applyLastClickedHighlight === 'function') {
+            applyLastClickedHighlight();
+        }
+    };
+
+    window.isJobPostPopupOpen = function() {
+        return $('#jobPostPopup').attr('data-state') === 'open';
+    };
 
     // 제안/지원 선택 바텀시트: 항목 클릭 시 해당 항목의 radio 버튼 선택
     $(document).on("click", "#proposeSelectPanel .selectable-item, #opponentSelectPanel .selectable-item", function(e) {
@@ -3201,10 +3617,17 @@
                 $("#btnSend").prop("disabled", false);
 
                 // ✅ 메시지 리스트 조회 (room_info_return에서만 조회하여 중복 방지)
+                var current_g_user_id = typeof g_user_id !== 'undefined' && g_user_id ? g_user_id : $("#user_id").val();
+                if (!current_g_user_id) {
+                    console.log('[chat_view] ⚠️ message_list emit 직전 g_user_id 비어있음 (Android 최초 조회) - rm_idx=' + rm_idx);
+                } else {
+                    console.log('[chat_view] message_list emit (Android 최초 조회) - rm_idx=' + rm_idx + ', con_user_id=' + current_g_user_id);
+                }
                 var params = {
                     rm_idx: Number(rm_idx),
                     skip: rm_start,
-                    limit: rm_length
+                    limit: rm_length,
+                    con_user_id: current_g_user_id
                 };
                 socket.emit("message_list", params);
                 
@@ -3344,10 +3767,17 @@
                 pagging_yn = true;
 
                 //메시지 리스트 조회
+                var current_g_user_id = typeof g_user_id !== 'undefined' && g_user_id ? g_user_id : $("#user_id").val();
+                if (!current_g_user_id) {
+                    console.log('[chat_view] ⚠️ message_list emit 직전 g_user_id 비어있음 (Android 페이지네이션) - rm_idx=' + rm_idx);
+                } else {
+                    console.log('[chat_view] message_list emit (Android 페이지네이션) - rm_idx=' + rm_idx + ', con_user_id=' + current_g_user_id);
+                }
                 var params = {
                     rm_idx: Number(rm_idx),
                     skip: (++rm_start * rm_length),
-                    limit: rm_length
+                    limit: rm_length,
+                    con_user_id: current_g_user_id
                 };
                 // 안드로이드에서도 소켓을 사용하여 메시지 리스트 조회
                 socket.emit("message_list", params);
@@ -3928,10 +4358,17 @@
                 $("#btnSend").prop("disabled", false);
 
                 //메시지 리스트 조회
+                var current_g_user_id = typeof g_user_id !== 'undefined' && g_user_id ? g_user_id : $("#user_id").val();
+                if (!current_g_user_id) {
+                    console.log('[chat_view] ⚠️ message_list emit 직전 g_user_id 비어있음 (iOS 최초 조회) - rm_idx=' + rm_idx);
+                } else {
+                    console.log('[chat_view] message_list emit (iOS 최초 조회) - rm_idx=' + rm_idx + ', con_user_id=' + current_g_user_id);
+                }
                 var params = {
                     rm_idx: Number(rm_idx),
                     skip: rm_start,
-                    limit: rm_length
+                    limit: rm_length,
+                    con_user_id: current_g_user_id
                 };
                 // socket.emit("message_list") 함수는 현재 채팅방 번호(rm_idx)와 페이지 번호(skip) 및 페이지 크기(limit)를 서버로 전송하여
                 // 해당 채팅방의 메시지 리스트를 요청하는 역할을 합니다. 서버는 이 정보를 바탕으로 메시지 리스트를 반환합니다.
@@ -3992,10 +4429,17 @@
                 pagging_yn = true;
 
                 //메시지 리스트 조회
+                var current_g_user_id = typeof g_user_id !== 'undefined' && g_user_id ? g_user_id : $("#user_id").val();
+                if (!current_g_user_id) {
+                    console.log('[chat_view] ⚠️ message_list emit 직전 g_user_id 비어있음 (iOS 페이지네이션) - rm_idx=' + rm_idx);
+                } else {
+                    console.log('[chat_view] message_list emit (iOS 페이지네이션) - rm_idx=' + rm_idx + ', con_user_id=' + current_g_user_id);
+                }
                 var params = {
                     rm_idx: Number(rm_idx),
                     skip: (++rm_start * rm_length),
-                    limit: rm_length
+                    limit: rm_length,
+                    con_user_id: current_g_user_id
                 };
                 socket.emit("message_list", params);
             }
@@ -4415,6 +4859,68 @@
 <?php endif; ?>
 
 <style>
+    [class*="recruitbox_"] .content-body .desc .title.ellipsis, [class*="resumebox_"] .content-body .desc .title.ellipsis {
+            max-width: 240px;
+    }
+    /* 제안/지원 안내 말풍선 클릭 팝업 (hr_list.php/job_list.php와 동일 패턴) */
+    #hrPostPopup,
+    #jobPostPopup {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 1000;
+        background: #fff;
+        overflow-y: auto;
+    }
+
+    #hrPostPopup[data-state="closed"],
+    #jobPostPopup[data-state="closed"] {
+        transform: translateX(100%);
+        pointer-events: none;
+    }
+
+    #hrPostPopup[data-state="open"],
+    #jobPostPopup[data-state="open"] {
+        transform: none;
+        pointer-events: auto;
+    }
+
+    .propose-bubble {
+        cursor: pointer;
+    }
+
+    .btn-propose-view {
+        display: block;
+        margin-top: 8px;
+        padding: 6px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.15);
+        color: inherit;
+        font-size: 1.2rem;
+        font-weight: 600;
+        line-height: 1.4;
+        cursor: pointer;
+        pointer-events: none; /* 클릭 이벤트는 상위 .propose-bubble에서 처리, 버튼은 시각적 안내용 */
+       margin-left: 167px;
+    }
+
+    .chat-bubble.diff .btn-propose-view {
+        border-color: #cfcfcf;
+        background: #f5f5f5;
+        color: #333;
+    }
+
+    #chatRecruitCardList .content-li {
+        cursor: pointer;
+    }
+
+    #chatResumeList .content-li {
+        cursor: pointer;
+    }
+
     .btn-call {
         display: none;
     }

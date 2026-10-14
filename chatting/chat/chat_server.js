@@ -147,8 +147,16 @@ function send_fcm(idx, data) {
 				},
 				// iOS용 추가 설정
 				apns: {
+					headers: {
+						'apns-priority': '10',  // 즉시 전달 (기본값 5는 저전력용)
+						'apns-push-type': 'alert'  // iOS 알림 타입 명시 (소리 재생을 위해 필수)
+					},
 					payload: {
 						aps: {
+							alert: {
+								title: String(data["no_subject"] || ""),
+								body: String(message_text || "")
+							},
 							sound: "default",
 							badge: badge_count  // 실제 미확인 알림 개수로 설정
 						},
@@ -336,6 +344,40 @@ app.post('/room_list2', function (req, res) {
 	});
 });
 
+// 사용자가 특정 채팅방에 현재 접속 중인지 확인 (PHP의 푸시 필터링용)
+app.get('/chat/is_user_in_room', async function (req, res) {
+	try {
+		const user_id = req.query.user_id;
+		const rm_idx = parseInt(req.query.rm_idx);
+
+		if (!user_id || !rm_idx) {
+			return res.json({ code: "90", msg: "Missing parameters", in_room: false });
+		}
+
+		// Socket.IO room에서 현재 접속된 소켓 확인
+		const roomSockets = io.sockets.adapter.rooms.get(rm_idx);
+		let in_room = false;
+
+		if (roomSockets && roomSockets.size > 0) {
+			// 이 room의 각 소켓에서 user_id 확인
+			for (const socketId of roomSockets) {
+				try {
+					const user = await $db.cs_user.findOne({ socket_id: socketId });
+					if (user && user.user_id === user_id) {
+						in_room = true;
+						break;
+					}
+				} catch (err) {
+					// 조회 실패는 무시
+				}
+			}
+		}
+
+		res.json({ code: "00", in_room: in_room });
+	} catch (err) {
+		res.json({ code: "90", msg: err.message, in_room: false });
+	}
+});
 
 //접속 처리
 io.on('connection', function (socket) {
@@ -447,6 +489,16 @@ io.on('connection', function (socket) {
 	socket.on('room_join', function (data) {
 	//	$common.writeLog("socket room_join 시작 rm_idx=" + data.rm_idx + " con_user_id=" + data.con_user_id); //  rm_idx=31 con_user_id=01011111111
 		socket.join(data.rm_idx);
+
+		// 현재 socket_id를 cs_user에 저장 (푸시 필터링 시 활성 사용자 판별용)
+		// iOS/Android 모두 room_join 시 socket_id를 DB에 기록하여 push skip 로직이 정확히 작동하도록 함
+		if (data.con_user_id) {
+			$db.cs_user.updateOne(
+				{ user_id: data.con_user_id },
+				{ $set: { socket_id: socket.id } },
+				{ upsert: true }
+			);
+		}
 
 		// 무엇을 update하지? → "방 입장 정보"를 update하는 동작입니다.
 		// updateEnterRoom 함수는 사용자가 채팅방(rm_idx)에 입장할 때, 해당 사용자의 입장(읽음) 정보를 DB에 기록하고
@@ -835,6 +887,39 @@ io.on('connection', function (socket) {
 			// 방 정보 조회 (getRoom 대신 직접 DB에서 조회하여 rm_users 확실히 가져오기)
 			const room_for_reads = await $db.cs_room.findOne({ rm_idx: target_rm_idx });
 
+			// 상대방이 나간 상태에서 남은 한 명이 메시지를 보내면, 나간 사람의 exit_yn을 복구해
+			// 채팅목록/안읽음배지에 방이 다시 나타나고 푸시도 받을 수 있게 한다.
+			// (exit_dt는 보존 - 메시지 필터링 기준점으로 계속 사용됨. system_exit은 "방금 나가는 중"이라는
+			//  알림이므로 복구 대상에서 제외. PHP의 reset_room_exit_status()와 동일한 로직)
+			if (data.mg_type !== 'system_exit' && room_for_reads && room_for_reads.rm_users) {
+				let needs_revive = false;
+				const revived_rm_users = room_for_reads.rm_users.map(function (u) {
+					if (u && u.user_id !== g_user_id && u.exit_yn === 'Y') {
+						needs_revive = true;
+						const revived = Object.assign({}, u);
+						revived.exit_yn = 'N';
+						return revived;
+					}
+					return u;
+				});
+
+				if (needs_revive) {
+					const update_fields = { rm_users: revived_rm_users };
+					if (room_for_reads.rm_status === 'CLOSED') {
+						update_fields.rm_status = 'N';
+					}
+					try {
+						await $db.cs_room.updateOne({ rm_idx: target_rm_idx }, { $set: update_fields });
+						room_for_reads.rm_users = revived_rm_users;
+						if (update_fields.rm_status) {
+							room_for_reads.rm_status = update_fields.rm_status;
+						}
+					} catch (revive_err) {
+						// 복구 실패해도 메시지 전송 자체는 계속 진행
+					}
+				}
+			}
+
 			// 사용자 목록: DB의 rm_users와 클라이언트에서 보낸 rm_users 병합 (클라이언트가 더 정확할 수 있음)
 			let all_room_users = [];
 			if (room_for_reads && room_for_reads.rm_users && room_for_reads.rm_users.length > 0) {
@@ -887,6 +972,11 @@ io.on('connection', function (socket) {
 					const user_id = all_room_users[icnt].user_id;
 					// 🔥 user_id가 null이거나 빈 문자열이면 건너뛰기 (readcount 오류 방지)
 					if (!user_id || user_id === null || user_id === "" || user_id === "null") {
+						continue;
+					}
+
+					// 나간 채팅방 사용자는 mg_reads 대상에서 제외 (본인은 예외)
+					if (user_id !== g_user_id && all_room_users[icnt].exit_yn === "Y") {
 						continue;
 					}
 
@@ -946,6 +1036,14 @@ io.on('connection', function (socket) {
 				}
 			}
 
+			// system_exit 메시지는 이미 PHP가 저장했으므로, 저장하지 않고 브로드캐스트만 수행
+			if (data.mg_type === 'system_exit') {
+				const ret = { code: "00", msg: "", data: data };
+				io.sockets.in(target_rm_idx).emit('message_insert_return', ret);
+				socket.emit('message_insert_return', ret);
+				return;
+			}
+
 			// 메시지 DB 저장
 			const ret = await new Promise((resolve) => {
 				$exe.chat.insertMessage(data, (res) => resolve(res));
@@ -958,35 +1056,46 @@ io.on('connection', function (socket) {
 			// 발신자 소켓이 room에 없을 경우를 대비해 직접 emit (중복 수신은 showMessage의 중복 체크로 방지)
 			socket.emit('message_insert_return', ret);
 
-
-
-
-			// ✅ 메시지 전송 후, 나가 있던 상대방의 exit_yn을 매번 리셋 (새 메시지 수신 시 대화 재노출)
-			try {
-				await $db.cs_room.updateOne(
-					{ rm_idx: target_rm_idx },
-					{ $set: { "rm_users.$[elem].exit_yn": "N" } },
-					{ arrayFilters: [ { "elem.user_id": { $ne: g_user_id }, "elem.exit_yn": "Y" } ] }
-				);
-			} catch (err) {
-
-			}
 			// 푸시 알림 발송
 			try {
 			
 
 				// rm_users에서 발신자 제외하고 수신자 추출 (user_status는 이미 포함됨)
+				// 클라이언트 파라미터 대신 DB 조회값(신규 참여자 반영 갱신됨)을 기준으로 사용.
+				// 나간 수신자는 위에서 이미 exit_yn='N'으로 복구했으므로 exit_yn 조건 없이 전원 포함.
 				const recipients = [];
-				for (let i = 0; i < rm_users.length; i++) {
-					if (rm_users[i] && rm_users[i].user_id && rm_users[i].user_id !== g_user_id) {
-						recipients.push(rm_users[i]);
+				const db_rm_users_for_push = (room_for_reads && room_for_reads.rm_users) ? room_for_reads.rm_users : [];
+				for (let i = 0; i < db_rm_users_for_push.length; i++) {
+					const ru = db_rm_users_for_push[i];
+					if (ru && ru.user_id && ru.user_id !== g_user_id) {
+						recipients.push(ru);
 					}
 				}
 
-			
-				
 
-				if (recipients.length > 0) {
+
+
+				// 현재 채팅방 화면에 머물러 있는 수신자는 푸시 스킵 (인앱 메시지로 충분)
+				// socket.join(Number)와 동일한 타입으로 조회 (메시지 브로드캐스트 io.sockets.in(target_rm_idx)와 일관성 유지)
+				const roomSockets = io.sockets.adapter.rooms.get(target_rm_idx);
+				const activeUserIds = new Set();
+				if (roomSockets && roomSockets.size > 0) {
+					for (const socketId of roomSockets) {
+						try {
+							const user = await $db.cs_user.findOne({ socket_id: socketId });
+							if (user && user.user_id) {
+								activeUserIds.add(user.user_id);
+							}
+						} catch (err) {
+							// 조회 실패 시 무시 (해당 소켓은 접속 중으로 간주하지 않음 → 안전하게 푸시 발송)
+						}
+					}
+				}
+
+				// 방에 떠 있지 않은 수신자만 푸시 발송 대상
+				const pushTargets = recipients.filter(r => !activeUserIds.has(r.user_id));
+
+				if (pushTargets.length > 0) {
 					// 발신자 닉네임 추출 (ret 배열에서 timeline이 아닌 실제 메시지)
 					let sender_nick = g_user_id;
 					if (Array.isArray(ret) && ret.length > 0) {
@@ -1001,12 +1110,12 @@ io.on('connection', function (socket) {
 						}
 					}
 
-				
+
 
 					// 각 수신자에 대해 MySQL 토큰 병렬 조회
 					(async () => {
 						const token_results = await Promise.all(
-							recipients.map(r =>
+							pushTargets.map(r =>
 								$exe.user.getTokenFromMySQL(r.user_id).then(token => ({
 									user_id: r.user_id,
 									token: token
@@ -1029,49 +1138,62 @@ io.on('connection', function (socket) {
 
 								// 1시간 내 발송 이력이 없으면 푸시 발송
 								if (alarm_check && alarm_check.data === 0) {
-									// 메시지 타입에 따른 문구 조정
-									let msg_desc = "메시지가 도착했습니다.";
-									if (target_chat_type === 'img') {
-										msg_desc = "사진을 전송했습니다.";
-									} else if (target_chat_type === 'file') {
-										msg_desc = "파일을 첨부했습니다.";
+									// MySQL st_member에서 수신자의 mm_type 조회하여 backUrl 동적 설정
+									if ($mysql.db_conn) {
+										$mysql.db_conn.query(
+											'SELECT mm_type FROM st_member WHERE mm_id = ? AND mm_status = "Y"',
+											[target_user_id],
+											function(err, results) {
+												const mm_type = (results && results.length > 0) ? results[0].mm_type : 'MEM';
+												const defaultBackUrl = mm_type === 'COMP' ? '/chat/index_comp' : '/chat/chat_list';
+
+												// 메시지 타입에 따른 문구 조정
+												let msg_desc = "메시지가 도착했습니다.";
+												if (target_chat_type === 'img') {
+													msg_desc = "사진을 전송했습니다.";
+												} else if (target_chat_type === 'file') {
+													msg_desc = "파일을 첨부했습니다.";
+												}
+
+												// 푸시 알림 데이터 구성
+												// 수신자의 mm_type(MEM/COMP)에 따라 backUrl 자동 설정 (개인/기업 페이지)
+												// ⚠ data.backUrl은 발신자(메시지를 보낸 사람)의 backUrl이므로 수신자 푸시에는 사용하지 않음
+												const backUrlParam = '&backUrl=' + encodeURIComponent(defaultBackUrl);
+												const push = {
+													user_id: target_user_id,
+													no_subject: (room_type_for_label === 'recruit' ? '채용공고' : '중고거래') + ' 메시지 알림',
+													no_text: '[' + sender_nick + ']님의 ' + msg_desc,
+													no_url: '/chat/chat_view?rm_idx=' + String(target_rm_idx) + backUrlParam,
+													no_token: target_token,
+													no_result: '',
+													reg_dt: $common.getCurrentDate()
+												};
+
+
+
+												// 푸시 알림 등록 및 발송
+												$exe.alarm.insertNotification(push, function (idx) {
+
+													send_fcm(idx, push);
+												});
+
+												// 인앱 알림 등록
+												const alarm = {
+													user_id: target_user_id,
+													al_type: room_type_for_label,
+													al_key: String(target_rm_idx),
+													al_text: '[' + sender_nick + ']님의 ' + msg_desc,
+													al_url: '/chat/chat_view?rm_idx=' + String(target_rm_idx),
+													al_etc: ''
+												};
+												$exe.alarm.insertAlarm(alarm, function (idx) {
+
+												});
+											}
+										);
 									}
-
-									// 푸시 알림 데이터 구성
-									// backUrl이 있으면 동적으로 포함 (뒤로가기 URL 자동 설정)
-									const backUrlParam = (data && data.backUrl) ? '&backUrl=' + encodeURIComponent(data.backUrl) : '';
-									const push = {
-										user_id: target_user_id,
-										no_subject: (room_type_for_label === 'recruit' ? '채용공고' : '중고거래') + ' 메시지 알림',
-										no_text: '[' + sender_nick + ']님의 ' + msg_desc,
-										no_url: '/chat/chat_view?rm_idx=' + String(target_rm_idx) + backUrlParam,
-										no_token: target_token,
-										no_result: '',
-										reg_dt: $common.getCurrentDate()
-									};
-
-									
-
-									// 푸시 알림 등록 및 발송
-									$exe.alarm.insertNotification(push, function (idx) {
-								
-										send_fcm(idx, push);
-									});
-
-									// 인앱 알림 등록
-									const alarm = {
-										user_id: target_user_id,
-										al_type: room_type_for_label,
-										al_key: String(target_rm_idx),
-										al_text: '[' + sender_nick + ']님의 ' + msg_desc,
-										al_url: '/chat/chat_view?rm_idx=' + String(target_rm_idx),
-										al_etc: ''
-									};
-									$exe.alarm.insertAlarm(alarm, function (idx) {
-										
-									});
 								} else {
-									
+
 								}
 							});
 						});
@@ -1086,16 +1208,25 @@ io.on('connection', function (socket) {
 			// ------------------------------
 			// ⑤ 접속 중인 사용자들에게 실시간 메시지 리프레시
 			// ------------------------------
-			rm_users.forEach(user => {
-				if (user && user.user_id && user.user_id !== "" && user.user_id !== g_user_id) {
-					if (user.socket_id && user.socket_id !== "") {
-						io.to(user.socket_id).emit('message_refresh', {
-							rm_idx: target_rm_idx,
-							mg_idx: ret.mg_idx
-						});
+			// ⚠ rm_users 배열의 socket_id는 방 문서에 저장되지 않는 값이라 항상 비어있었음.
+			// cs_user 컬렉션(update_status로 접속 시마다 갱신됨)에서 user_id 기준으로
+			// 현재 접속 중인 socket_id를 직접 조회해서 전송해야 함.
+			for (let i = 0; i < rm_users.length; i++) {
+				const recipient = rm_users[i];
+				if (recipient && recipient.user_id && recipient.user_id !== "" && recipient.user_id !== g_user_id) {
+					try {
+						const live_user = await $db.cs_user.findOne({ user_id: recipient.user_id });
+						if (live_user && live_user.socket_id) {
+							io.to(live_user.socket_id).emit('message_refresh', {
+								rm_idx: target_rm_idx,
+								mg_idx: ret.mg_idx
+							});
+						}
+					} catch (refresh_err) {
+						// 실시간 리프레시 조회 실패 시 무시 (폴링으로 대체됨)
 					}
 				}
-			});
+			}
 
 		} catch (err) {
 			// 메시지 전송 오류 처리
