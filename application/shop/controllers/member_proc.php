@@ -2,7 +2,7 @@
 class Member_proc extends CI_Controller
 {
     // 심사용 테스트 전화번호: SMS 인증 생략, 즉시 회원가입/로그인 처리 (추후 추가 가능)
-    private $test_phone_numbers = ["01033333333", "01011111111","01044444444","01022222222","01011112222","01011114444","01011115555","01011116666","01011117777","01088888888","01099999999"];
+    private $test_phone_numbers = ["01033333333","01077777777","01066666666","01055555555", "01011111111","01044444444","01022222222","01011112222","01011114444","01011115555","01011116666","01011117777"];
 
     function __construct()
     {
@@ -231,10 +231,10 @@ class Member_proc extends CI_Controller
                 $navergender = input_post("navergender", "");
                 $naverbirthyear = input_post("naverbirthyear", "");
                 $naverbirthday = input_post("naverbirthday", "");
-                $sns_phone = input_post("naverphone", "");
+                $sns_phone = normalizeSnsPhone(input_post("naverphone", ""));
             } else if ($mm_join_type == "APPLE") {
                 // 애플 로그인 시 전화번호 파라미터 받기
-                $sns_phone = input_post("applephone", "");
+                $sns_phone = normalizeSnsPhone(input_post("applephone", ""));
             }
 
             $mem_info = $this->member_model->getMember(["mm_join_type" => $mm_join_type, "mm_join_key" => $mm_join_key, "mm_status" => "Y"]);
@@ -560,226 +560,226 @@ class Member_proc extends CI_Controller
         json_return("00", "로그인 완료");
     }
 
-     # 구글 로그인 처리
-     function google_login()
-     {
-         $id_token = input_post("id_token", "");
-         $email = input_post("email", "");
-         $name = input_post("name", "");
- 
-         if ($id_token == "") {
-             json_return("99", "정상적인 접근이 아닙니다.");
-             exit;
-         }
- 
-         $google_setting = getSettingInfo(["st_group" => "구글"]);
-         $client_ids = [];
-         if (is_array($google_setting) && !empty($google_setting["WEB_CLIENT_ID"])) {
-             $client_ids[] = $google_setting["WEB_CLIENT_ID"];
-         }
- 
-         if (empty($client_ids)) {
-             json_return("99", "구글 로그인 설정이 없습니다. 관리자에게 문의해주세요.");
-             exit;
-         }
- 
-         $verify = $this->verify_google_id_token($id_token, $client_ids);
-         if (!$verify["ok"]) {
-             $this->log_business_error("google_login", "구글 토큰 검증 실패", ["error" => $verify["error"]]);
-             json_return("99", "구글 로그인에 실패했습니다.");
-             exit;
-         }
- 
-         $token_data = $verify["data"];
-         $google_sub = $token_data["sub"];
-         if ($email == "" && !empty($token_data["email"])) {
-             $email = $token_data["email"];
-         }
-         if ($name == "" && !empty($token_data["name"])) {
-             $name = $token_data["name"];
-         }
- 
-         // 1) 구글 가입 회원인지 조회 (정상 회원만)
-         $mem_info = $this->member_model->getMember([
-             "mm_join_type" => "GOOGLE",
-             "mm_join_key" => $google_sub,
-             "mm_status" => "Y"
-         ]);
- 
-         // 2) GOOGLE이 없으면 이메일로 기존 회원 조회는 하지 않음
-         // 이유: 이메일만으로 기존 회원을 판단하면 다른 SNS로 가입된 회원이 로그인되는 문제 발생
-         // 대신 신규 가입 플로우로 보내서 휴대폰 입력 단계에서 중복 감지하도록 통일
- 
-         if ($mem_info == null) {
-             // 3) 탈퇴/비활성 회원 여부 확인 (mm_status = 'N')
-             $query  = "select * from st_member ";
-             $query .= "where mm_join_type = 'GOOGLE' ";
-             $query .= "and   mm_join_key = '" . $google_sub . "'  ";
-             $query .= "and   mm_status = 'N'  ";
-             $query .= "order by mm_idx desc limit 1 ";
- 
-             $result = $this->db->query($query);
-             $mem_info = $result->row_array();
-             if ($mem_info == null) {
-                 // 4) 회원이 없으면 SNS 정보 임시 저장 (회원가입으로 이어질 수 있도록)
-                 $sns_info = [
-                     "join_type" => "GOOGLE",
-                     "join_key" => $google_sub,
-                     "username" => !empty($name) ? $name : "google_" . $google_sub,
-                     "email" => !empty($email) ? $email : "",
-                 ];
- 
-                 // **"회원가입을 하러 온 손님의 정보를 장부에 임시로 적어두는 과정"**
-                 // 사용자가 구글 로그인을 성공한 직후, 실제 회원가입 버튼을 누르기 전까지 그 정보를 잃어버리지 않게 서버 데이터베이스(DB)라는 창고에 **'임시 저장'**
-                 $this->site_model->deleteSiteLog(["session_id" => session_id(), "sl_status" => "Y"]);
-                 $this->site_model->setSiteLog(
-                     [
-                         "session_id" => session_id(),
-                         "sl_type" => "JOIN",
-                         "sl_step" => "SNS",
-                         "sl_txt" => json_encode($sns_info, JSON_UNESCAPED_UNICODE)
-                     ],
-                     [
-                         "session_id" => session_id(),
-                         "sl_type" => "JOIN",
-                         "sl_step" => "SNS",
-                         "sl_status" => "Y"
-                     ]
-                 );
-                 // 회원 없음 응답 + 가입용 키/이름/이메일 전달
-                 json_return("90", "회원정보를 찾을수 없습니다.", [
-                     "join_key"  => $google_sub,
-                     "join_type" => "GOOGLE",
-                     "name"      => !empty($name) ? $name : "",
-                     "email"     => !empty($email) ? $email : ""
-                 ]);
-                 exit;
-             }
- 
-             if ($mem_info["mm_status"] != "Y") {
-                 // 5) 탈퇴 회원이면 탈퇴 후 15일 이내 여부에 따라 메시지 분기
-                 $fireDate = new DateTime($mem_info["fire_dt"]); // 탈퇴일
-                 $currentDate = new DateTime(); // 현재 시간
-                 $interval = $fireDate->diff($currentDate)->days; // 두 날짜 차이 계산 (일 단위)
- 
-                 if ($interval < 15) {
-                     json_return("91", "탈퇴한 회원입니다.");
-                 } else {
-                     json_return("90", "회원정보를 찾을수 없습니다.");
-                 }
-                 exit;
-             }
-         }
- 
-         // 5) 로그인 성공: 세션에 사용자 정보 저장
-         $addr_info = $this->member_model->getAddress(["ad_type" => "MEMBER", "mm_idx" => $mem_info["mm_idx"]]);
-         $this->user->setUser([
-             "mm_idx" => $mem_info["mm_idx"],
-             "mm_id" => $mem_info["mm_id"],
-             "mm_point" => $mem_info["mm_point"],
-             "mm_name" => ($mem_info["mm_type"] == "COMP" ? $mem_info["mm_comp_name"] : $mem_info["mm_name"]),
-             "mm_type" => $mem_info["mm_type"],
-             "mm_join_type" => $mem_info["mm_join_type"],
-             "mm_img" => $mem_info["mm_thumb"],
-             "ad_addr" => $addr_info["ad_addr"],
-             "ad_gps_x" => $addr_info["ad_gps_x"],
-             "ad_gps_y" => $addr_info["ad_gps_y"],
-             "mm_sex" => $mem_info["mm_sex"],
-         ]);
- 
-         // 6) 최근 로그인 시각 갱신
-         $this->member_model->updatemember(["last_login_dt" => get_today()], ["mm_id" => $mem_info["mm_id"]]);
- 
-         // 6-1) 최근 로그인 SNS 추적 저장 (세션 + 쿠키)
-         $this->common->setSession("last_login_type", "GOOGLE");
-         setcookie("last_login_type", "GOOGLE", time() + (86400 * 365), "/");
- 
-         // 7) 헤더의 uuid로 디바이스 연결(푸시/디바이스 관리용)
-         $headers = apache_request_headers();
-         if (isset($headers["uuid"])) {
-             $mem_device = $this->member_model->getMemberDevice(["uuid" => $headers["uuid"]]);
-             if ($mem_device != null) {
-                 $this->member_model->setMemberDevice(
-                     ["mm_idx" => $mem_info["mm_idx"]],
-                     ["uuid" => $headers["uuid"]]
-                 );
-             }
-         }
- 
-         // 8) 앱/모바일 UA이면서 헤더 uuid가 없으면 쿠키 uuid로 디바이스 연결
-         $user_agent = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
-         $is_ios = preg_match('/nowjobswift|CFNetwork|Darwin/i', $user_agent) || preg_match('/\b(iPhone|iPad|iPod)\b/i', $user_agent);
-         $is_android = preg_match('/NowJobApp_Android|Android/i', $user_agent);
- 
-         if (($is_ios || $is_android) && (!isset($headers["uuid"]) || empty($headers["uuid"]))) {
-             $uuid_cookie = isset($_COOKIE['uuid']) ? $_COOKIE['uuid'] : '';
-             $os_type_for_query = $is_ios ? 'ios' : 'android';
-             // 토큰이 있는 디바이스를 우선 연결 (푸시를 위해)
-             $sql = "SELECT * FROM st_member_device 
-                     WHERE token IS NOT NULL 
-                     AND token != '' 
-                     AND os_type = ?
-                     ORDER BY reg_dt DESC 
-                     LIMIT 1";
-             $query = $this->db->query($sql, [$os_type_for_query]);
-             $token_device = $query->row_array();
- 
-             $target_uuid = null;
- 
-             if ($token_device && !empty($token_device["token"])) {
-                 // 토큰 보유 디바이스 우선 연결
-                 $target_uuid = $token_device["uuid"];
-             } else if ($uuid_cookie != "") {
-                 // 토큰 디바이스가 없으면 쿠키의 uuid 사용
-                 $cookie_device = $this->member_model->getMemberDevice(["uuid" => $uuid_cookie]);
-                 if ($cookie_device != null) {
-                     $target_uuid = $uuid_cookie;
-                 } else {
-                     // 쿠키 uuid로 디바이스가 없으면 생성
-                     $new_device_data = [
-                         "uuid" => $uuid_cookie,
-                         "mm_idx" => $mem_info["mm_idx"],
-                         "os_type" => $os_type_for_query,
-                         "push_yn" => "N",
-                         "reg_dt" => date('Y-m-d H:i:s'),
-                         "up_dt" => date('Y-m-d H:i:s')
-                     ];
-                     $insert_result = $this->member_model->insertMemberDevice($new_device_data);
-                     if ($insert_result) {
-                         $target_uuid = $uuid_cookie;
-                     }
-                 }
-             }
- 
-             if ($target_uuid != null) {
-                 // 동일 사용자에 연결된 다른 디바이스는 해제 (중복 방지)
-                 $sql = "UPDATE st_member_device 
-                         SET mm_idx = 0, up_dt = NOW() 
-                         WHERE mm_idx = ? AND uuid != ?";
-                 $this->db->query($sql, [$mem_info["mm_idx"], $target_uuid]);
- 
-                 // 선택된 디바이스만 연결
-                 $this->member_model->setMemberDevice(
-                     ["mm_idx" => $mem_info["mm_idx"]],
-                     ["uuid" => $target_uuid]
-                 );
-             }
-         }
- 
-         // 9) 토큰 보유 디바이스의 푸시 알림 활성화
-         $sql = "UPDATE st_member_device 
-                 SET push_yn = 'Y', up_dt = NOW() 
-                 WHERE mm_idx = ? AND token IS NOT NULL AND token != ''";
-         $this->db->query($sql, [$mem_info["mm_idx"]]);
- 
-         // 10) 몽고 DB에 사용자 정보/토큰 동기화
-         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-         $this->mongo_model->insertUserInfo($mem_info, $mem_device != null ? $mem_device["token"] : "");
- 
-         // 11) 로그인 완료 응답
-         json_return("00", "로그인 완료");
-     }
- 
+    # 구글 로그인 처리
+    function google_login()
+    {
+        $id_token = input_post("id_token", "");
+        $email = input_post("email", "");
+        $name = input_post("name", "");
+
+        if ($id_token == "") {
+            json_return("99", "정상적인 접근이 아닙니다.");
+            exit;
+        }
+
+        $google_setting = getSettingInfo(["st_group" => "구글"]);
+        $client_ids = [];
+        if (is_array($google_setting) && !empty($google_setting["WEB_CLIENT_ID"])) {
+            $client_ids[] = $google_setting["WEB_CLIENT_ID"];
+        }
+
+        if (empty($client_ids)) {
+            json_return("99", "구글 로그인 설정이 없습니다. 관리자에게 문의해주세요.");
+            exit;
+        }
+
+        $verify = $this->verify_google_id_token($id_token, $client_ids);
+        if (!$verify["ok"]) {
+            $this->log_business_error("google_login", "구글 토큰 검증 실패", ["error" => $verify["error"]]);
+            json_return("99", "구글 로그인에 실패했습니다.");
+            exit;
+        }
+
+        $token_data = $verify["data"];
+        $google_sub = $token_data["sub"];
+        if ($email == "" && !empty($token_data["email"])) {
+            $email = $token_data["email"];
+        }
+        if ($name == "" && !empty($token_data["name"])) {
+            $name = $token_data["name"];
+        }
+
+        // 1) 구글 가입 회원인지 조회 (정상 회원만)
+        $mem_info = $this->member_model->getMember([
+            "mm_join_type" => "GOOGLE",
+            "mm_join_key" => $google_sub,
+            "mm_status" => "Y"
+        ]);
+
+        // 2) GOOGLE이 없으면 이메일로 기존 회원 조회는 하지 않음
+        // 이유: 이메일만으로 기존 회원을 판단하면 다른 SNS로 가입된 회원이 로그인되는 문제 발생
+        // 대신 신규 가입 플로우로 보내서 휴대폰 입력 단계에서 중복 감지하도록 통일
+
+        if ($mem_info == null) {
+            // 3) 탈퇴/비활성 회원 여부 확인 (mm_status = 'N')
+            $query  = "select * from st_member ";
+            $query .= "where mm_join_type = 'GOOGLE' ";
+            $query .= "and   mm_join_key = '" . $google_sub . "'  ";
+            $query .= "and   mm_status = 'N'  ";
+            $query .= "order by mm_idx desc limit 1 ";
+
+            $result = $this->db->query($query);
+            $mem_info = $result->row_array();
+            if ($mem_info == null) {
+                // 4) 회원이 없으면 SNS 정보 임시 저장 (회원가입으로 이어질 수 있도록)
+                $sns_info = [
+                    "join_type" => "GOOGLE",
+                    "join_key" => $google_sub,
+                    "username" => !empty($name) ? $name : "google_" . $google_sub,
+                    "email" => !empty($email) ? $email : "",
+                ];
+
+                // **"회원가입을 하러 온 손님의 정보를 장부에 임시로 적어두는 과정"**
+                // 사용자가 구글 로그인을 성공한 직후, 실제 회원가입 버튼을 누르기 전까지 그 정보를 잃어버리지 않게 서버 데이터베이스(DB)라는 창고에 **'임시 저장'**
+                $this->site_model->deleteSiteLog(["session_id" => session_id(), "sl_status" => "Y"]);
+                $this->site_model->setSiteLog(
+                    [
+                        "session_id" => session_id(),
+                        "sl_type" => "JOIN",
+                        "sl_step" => "SNS",
+                        "sl_txt" => json_encode($sns_info, JSON_UNESCAPED_UNICODE)
+                    ],
+                    [
+                        "session_id" => session_id(),
+                        "sl_type" => "JOIN",
+                        "sl_step" => "SNS",
+                        "sl_status" => "Y"
+                    ]
+                );
+                // 회원 없음 응답 + 가입용 키/이름/이메일 전달
+                json_return("90", "회원정보를 찾을수 없습니다.", [
+                    "join_key"  => $google_sub,
+                    "join_type" => "GOOGLE",
+                    "name"      => !empty($name) ? $name : "",
+                    "email"     => !empty($email) ? $email : ""
+                ]);
+                exit;
+            }
+
+            if ($mem_info["mm_status"] != "Y") {
+                // 5) 탈퇴 회원이면 탈퇴 후 15일 이내 여부에 따라 메시지 분기
+                $fireDate = new DateTime($mem_info["fire_dt"]); // 탈퇴일
+                $currentDate = new DateTime(); // 현재 시간
+                $interval = $fireDate->diff($currentDate)->days; // 두 날짜 차이 계산 (일 단위)
+
+                if ($interval < 15) {
+                    json_return("91", "탈퇴한 회원입니다.");
+                } else {
+                    json_return("90", "회원정보를 찾을수 없습니다.");
+                }
+                exit;
+            }
+        }
+
+        // 5) 로그인 성공: 세션에 사용자 정보 저장
+        $addr_info = $this->member_model->getAddress(["ad_type" => "MEMBER", "mm_idx" => $mem_info["mm_idx"]]);
+        $this->user->setUser([
+            "mm_idx" => $mem_info["mm_idx"],
+            "mm_id" => $mem_info["mm_id"],
+            "mm_point" => $mem_info["mm_point"],
+            "mm_name" => ($mem_info["mm_type"] == "COMP" ? $mem_info["mm_comp_name"] : $mem_info["mm_name"]),
+            "mm_type" => $mem_info["mm_type"],
+            "mm_join_type" => $mem_info["mm_join_type"],
+            "mm_img" => $mem_info["mm_thumb"],
+            "ad_addr" => $addr_info["ad_addr"],
+            "ad_gps_x" => $addr_info["ad_gps_x"],
+            "ad_gps_y" => $addr_info["ad_gps_y"],
+            "mm_sex" => $mem_info["mm_sex"],
+        ]);
+
+        // 6) 최근 로그인 시각 갱신
+        $this->member_model->updatemember(["last_login_dt" => get_today()], ["mm_id" => $mem_info["mm_id"]]);
+
+        // 6-1) 최근 로그인 SNS 추적 저장 (세션 + 쿠키)
+        $this->common->setSession("last_login_type", "GOOGLE");
+        setcookie("last_login_type", "GOOGLE", time() + (86400 * 365), "/");
+
+        // 7) 헤더의 uuid로 디바이스 연결(푸시/디바이스 관리용)
+        $headers = apache_request_headers();
+        if (isset($headers["uuid"])) {
+            $mem_device = $this->member_model->getMemberDevice(["uuid" => $headers["uuid"]]);
+            if ($mem_device != null) {
+                $this->member_model->setMemberDevice(
+                    ["mm_idx" => $mem_info["mm_idx"]],
+                    ["uuid" => $headers["uuid"]]
+                );
+            }
+        }
+
+        // 8) 앱/모바일 UA이면서 헤더 uuid가 없으면 쿠키 uuid로 디바이스 연결
+        $user_agent = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
+        $is_ios = preg_match('/nowjobswift|CFNetwork|Darwin/i', $user_agent) || preg_match('/\b(iPhone|iPad|iPod)\b/i', $user_agent);
+        $is_android = preg_match('/NowJobApp_Android|Android/i', $user_agent);
+
+        if (($is_ios || $is_android) && (!isset($headers["uuid"]) || empty($headers["uuid"]))) {
+            $uuid_cookie = isset($_COOKIE['uuid']) ? $_COOKIE['uuid'] : '';
+            $os_type_for_query = $is_ios ? 'ios' : 'android';
+            // 토큰이 있는 디바이스를 우선 연결 (푸시를 위해)
+            $sql = "SELECT * FROM st_member_device 
+                    WHERE token IS NOT NULL 
+                    AND token != '' 
+                    AND os_type = ?
+                    ORDER BY reg_dt DESC 
+                    LIMIT 1";
+            $query = $this->db->query($sql, [$os_type_for_query]);
+            $token_device = $query->row_array();
+
+            $target_uuid = null;
+
+            if ($token_device && !empty($token_device["token"])) {
+                // 토큰 보유 디바이스 우선 연결
+                $target_uuid = $token_device["uuid"];
+            } else if ($uuid_cookie != "") {
+                // 토큰 디바이스가 없으면 쿠키의 uuid 사용
+                $cookie_device = $this->member_model->getMemberDevice(["uuid" => $uuid_cookie]);
+                if ($cookie_device != null) {
+                    $target_uuid = $uuid_cookie;
+                } else {
+                    // 쿠키 uuid로 디바이스가 없으면 생성
+                    $new_device_data = [
+                        "uuid" => $uuid_cookie,
+                        "mm_idx" => $mem_info["mm_idx"],
+                        "os_type" => $os_type_for_query,
+                        "push_yn" => "N",
+                        "reg_dt" => date('Y-m-d H:i:s'),
+                        "up_dt" => date('Y-m-d H:i:s')
+                    ];
+                    $insert_result = $this->member_model->insertMemberDevice($new_device_data);
+                    if ($insert_result) {
+                        $target_uuid = $uuid_cookie;
+                    }
+                }
+            }
+
+            if ($target_uuid != null) {
+                // 동일 사용자에 연결된 다른 디바이스는 해제 (중복 방지)
+                $sql = "UPDATE st_member_device 
+                        SET mm_idx = 0, up_dt = NOW() 
+                        WHERE mm_idx = ? AND uuid != ?";
+                $this->db->query($sql, [$mem_info["mm_idx"], $target_uuid]);
+
+                // 선택된 디바이스만 연결
+                $this->member_model->setMemberDevice(
+                    ["mm_idx" => $mem_info["mm_idx"]],
+                    ["uuid" => $target_uuid]
+                );
+            }
+        }
+
+        // 9) 토큰 보유 디바이스의 푸시 알림 활성화
+        $sql = "UPDATE st_member_device 
+                SET push_yn = 'Y', up_dt = NOW() 
+                WHERE mm_idx = ? AND token IS NOT NULL AND token != ''";
+        $this->db->query($sql, [$mem_info["mm_idx"]]);
+
+        // 10) 몽고 DB에 사용자 정보/토큰 동기화
+        $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
+        $this->mongo_model->insertUserInfo($mem_info, $mem_device != null ? $mem_device["token"] : "");
+
+        // 11) 로그인 완료 응답
+        json_return("00", "로그인 완료");
+    }
+
     /**
      * 위챗 임시 code → access_token + openid 교환
      * @param string $code      위챗 임시 인증 코드
@@ -2707,6 +2707,23 @@ class Member_proc extends CI_Controller
             }
             exit;
         } else {
+            # 일반 회원가입: 비밀번호 입력 단계 없이 mm_id/mm_pwd를 자동 생성해 "스텝1"에 저장 (nice_success()와 동일 방식)
+            $auto_pass_id = uniqid("pass_");
+            $this->site_model->setSiteLog(
+                [
+                    "session_id" => session_id(),
+                    "sl_type" => "JOIN_MEM",
+                    "sl_step" => "스텝1",
+                    "sl_txt" => json_encode(["mm_id" => $auto_pass_id, "mm_pwd" => $auto_pass_id], JSON_UNESCAPED_UNICODE)
+                ],
+                [
+                    "session_id" => session_id(),
+                    "sl_type" => "JOIN_MEM",
+                    "sl_step" => "스텝1",
+                    "sl_status" => "Y"
+                ]
+            );
+
             # 일반 회원가입 화면 이동
             if (device_type() == "W") {
                 echo "<script>location.href='" . "/member/join_wmem_step1" . "';self.close();</script>";
@@ -2940,7 +2957,11 @@ class Member_proc extends CI_Controller
         $join_type = input_post("join_type", "");
         $join_key = input_post("join_key", "");
 
-        if ($join_type == "" && isset($_COOKIE["join_sns_type"])) {
+        // 허용된 SNS 타입 목록 (WEB 등 SNS가 아닌 값은 일반 가입(NICE)으로 처리)
+        $allowed_sns_types = ["GOOGLE", "WECHAT", "KAKAO", "NAVER", "APPLE"];
+
+        // 쿠키 폴백: 이전 SNS 시도 때 남은 값이 일반 가입에 섞이지 않도록 허용 타입만 사용
+        if ($join_type == "" && isset($_COOKIE["join_sns_type"]) && in_array(strtoupper($_COOKIE["join_sns_type"]), $allowed_sns_types)) {
             $join_type = $_COOKIE["join_sns_type"];
         }
         if ($join_key == "" && isset($_COOKIE["join_sns_key"])) {
@@ -3012,7 +3033,8 @@ class Member_proc extends CI_Controller
             if (!is_array($step4_4_info)) $step4_4_info = [];
 
             // 클라이언트에서 전달된 join_type/join_key가 있고 SNS 로그가 없으면 보완
-            if ((!is_array($step_sns) || empty($step_sns)) && ($join_type !== "" || $join_key !== "")) {
+            // 허용된 SNS 타입 + join_key가 모두 있을 때만 보완 (WEB 등은 NICE 일반 가입으로 처리)
+            if ((!is_array($step_sns) || empty($step_sns)) && in_array(strtoupper($join_type), $allowed_sns_types) && $join_key !== "") {
                 $step_sns = [
                     "join_type" => $join_type,
                     "join_key" => $join_key,
@@ -3023,6 +3045,11 @@ class Member_proc extends CI_Controller
                     "birthday" => "",
                     "phonenum" => ""
                 ];
+            }
+
+            // SNS 가입 정보가 불완전하면 중단 (빈 join_key면 mm_id가 'google_' 등으로 만들어져 잘못된 계정이 생김)
+            if (!empty($step_sns) && (!isset($step_sns["join_type"]) || !in_array(strtoupper($step_sns["join_type"]), $allowed_sns_types) || empty($step_sns["join_key"]))) {
+                json_return("91", "SNS 가입 정보가 누락되었습니다. 다시 진행해주세요.");
             }
 
             // 디버깅 로그: SNS 데이터 확인
@@ -3061,7 +3088,7 @@ class Member_proc extends CI_Controller
                         } else {
                             // birthyear만 있는 경우 (네이버 API에서 birthday가 제공되지 않을 수 있음)
                             // 생년만 저장 (YYYY0000 형식)
-                            $mm_birth_init = $step_sns["birthyear"] . "0000";
+                            $mm_birth_init = $step_sns["birthyear"] . "0101";
                         }
                     } else {
                     }
@@ -3159,7 +3186,7 @@ class Member_proc extends CI_Controller
                         } else {
                             // birthyear만 있는 경우 (네이버 API에서 birthday가 제공되지 않을 수 있음)
                             // 생년만 저장 (YYYY0000 형식)
-                            $arr_mem["mm_birth"] = $step_sns["birthyear"] . "0000";
+                            $arr_mem["mm_birth"] = $step_sns["birthyear"] . "0101";
                         }
                     } else {
                         // SNS에서 생년월일 정보가 없으면 빈 문자열로 명시적 설정
@@ -3425,7 +3452,7 @@ class Member_proc extends CI_Controller
                         } else {
                             // birthyear만 있는 경우 (네이버 API에서 birthday가 제공되지 않을 수 있음)
                             // 생년만 저장 (YYYY0000 형식)
-                            $mm_birth_init = $step_sns["birthyear"] . "0000";
+                            $mm_birth_init = $step_sns["birthyear"] . "0101";
                         }
                     }
                     $mm_nation_init = "";
@@ -3515,7 +3542,7 @@ class Member_proc extends CI_Controller
                         } else {
                             // birthyear만 있는 경우
                             // 생년만 저장 (YYYY0000 형식)
-                            $arr_mem["mm_birth"] = $step_sns["birthyear"] . "0000";
+                            $arr_mem["mm_birth"] = $step_sns["birthyear"] . "0101";
                         }
                     } else {
                         // birthyear가 없는 경우 (네이버: 출생연도 제공 안 함)
@@ -3825,7 +3852,7 @@ class Member_proc extends CI_Controller
                         } else {
                             // birthyear만 있는 경우
                             // 생년만 저장 (YYYY0000 형식)
-                            $arr_mem["mm_birth"] = $step_sns["birthyear"] . "0000";
+                            $arr_mem["mm_birth"] = $step_sns["birthyear"] . "0101";
                         }
                     } else {
                         // birthyear가 없는 경우 (네이버: 출생연도 제공 안 함)
@@ -4145,7 +4172,7 @@ class Member_proc extends CI_Controller
                         } else {
                             // birthyear만 있는 경우
                             // 생년만 저장 (YYYY0000 형식)
-                            $arr_mem["mm_birth"] = $step_sns["birthyear"] . "0000";
+                            $arr_mem["mm_birth"] = $step_sns["birthyear"] . "0101";
                         }
                     } else {
                         // birthyear가 없는 경우 (네이버: 출생연도 제공 안 함)
@@ -4616,7 +4643,7 @@ class Member_proc extends CI_Controller
                 } else {
                     // birthyear만 있는 경우
                     // 생년만 저장 (YYYY0000 형식)
-                    $mm_birth = $step_sns["birthyear"] . "0000";
+                    $mm_birth = $step_sns["birthyear"] . "0101";
                 }
             } else {
                 // birthyear가 없는 경우

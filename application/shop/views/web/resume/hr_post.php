@@ -2092,10 +2092,10 @@ include APPPATH . 'views/web/_layout/reco_list_template.php';
   function getRecoList() {
     getRecoListCommon({
       containerId: 'my-keen-slider',
-      limit: 5,
+      limit: 12,
       excludeRuIdx: '<?= $info["ru_idx"] ?>',
       showMmIdx: false,
-      perView: 5
+      perView: 4
     });
   }
 

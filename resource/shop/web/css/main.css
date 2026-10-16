@@ -434,11 +434,10 @@ em{
     background: #BEBFC9;
     height: 62px
 }
-.btn-register {
+ .btn-register {
     background-color: #1B9D7D;
     color: white;
  }
- 
 .btn-secondary:hover,
 .btn-secondary:focus {
     background-color: #a2a4b2;
@@ -6112,7 +6111,6 @@ body {
 }
 
 
-
 .period-list em {
     display: block;
     font-size: 14px;
@@ -9103,6 +9101,7 @@ body {
 #btnCallResume {
     background-color: #1B9D7D;
 }
+
 /* 전화하기 버튼(구인공고 상세): chat_top_call.png 이미지 재사용 */
 #btnCallRecruit:before {
     background: url("../img/chat_top_call.png") no-repeat 0 0;
@@ -9253,6 +9252,7 @@ body {
     -webkit-box-flex: 0;
     -ms-flex: 0 0 198px;
     flex: 0 0 198px;
+    aspect-ratio: 1 / 1;
 }
 
 .item-view .view-visual .arrow {
@@ -9284,15 +9284,14 @@ body {
 }
 
 .item-view .thumb-slider .slider-wrap .keen-slider__slide {
-    height: 100%;
+     height: 100%;
     
     background: #000;
     max-height: 100% !important;
 }
 
 .item-view .thumb-slider .slider-wrap img {
-   
-    margin: 0;
+       margin: 0;
     opacity: 0.5;
     -o-object-fit: cover;
     object-fit: contain;
@@ -9486,6 +9485,7 @@ body {
 }
 
 .item-view .view-desc .desc {
+    
    
 }
 

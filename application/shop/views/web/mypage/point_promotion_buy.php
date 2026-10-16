@@ -277,7 +277,7 @@
                   <span style="color: #57ccaf;">광고지역</span>
                   <input id="ad_addr1" name="ad_addr1" style="display:block; width: 300px; height: 36px; margin-top: 10px; border:1px solid #57ccaf;" onclick="$('#changeArea').addClass('on');">
                   <button type="button" id="btnTopSearch1" class="btn-search" onclick="$('#changeArea').addClass('on');"
-                    style="position: absolute;top: 49px;right: 20px;width: 36px;height: 36px;border: 0;border-radius: 25px;background: #57CCAF url(https://nowjob.co.kr/resource/shop/web/img/ic_search.svg) no-repeat;background-size: 15px auto;background-position: center;">
+                    style="position: absolute;top: 49px;right: 20px;width: 36px;height: 36px;border: 0;border-radius: 25px;background: #57CCAF url(/resource/shop/web/img/ic_search.svg) no-repeat;background-size: 15px auto;background-position: center;">
                   </button>
                 </div>
                 <div style="display: block; width: 400px; margin: 0 auto; border: 2px solid #57ccaf; padding: 20px; border-radius: 10px; margin-bottom: 30px;">
@@ -405,7 +405,7 @@
                   <span style="color: #57ccaf;">광고지역</span>
                   <input id="ad_addr2" name="ad_addr2" style="display:block; width: 300px; height: 36px; margin-top: 10px; border:1px solid #57ccaf;" onclick="$('#changeArea').addClass('on');">
                   <button type="button" id="btnTopSearch2" class="btn-search" onclick="$('#changeArea').addClass('on');"
-                    style="position: absolute;top: 49px;right: 20px;width: 36px;height: 36px;border: 0;border-radius: 25px;background: #57CCAF url(https://nowjob.co.kr/resource/shop/web/img/ic_search.svg) no-repeat;background-size: 15px auto;background-position: center;">
+                    style="position: absolute;top: 49px;right: 20px;width: 36px;height: 36px;border: 0;border-radius: 25px;background: #57CCAF url(/resource/shop/web/img/ic_search.svg) no-repeat;background-size: 15px auto;background-position: center;">
                   </button>
                 </div>
                 <div style="display: block; width: 400px; margin: 0 auto; border: 2px solid #57ccaf; padding: 20px; border-radius: 10px; margin-bottom: 30px;">
@@ -533,7 +533,7 @@
                   <span style="color: #57ccaf;">광고지역</span>
                   <input id="ad_addr3" name="ad_addr3" style="display:block; width: 300px; height: 36px; margin-top: 10px; border:1px solid #57ccaf;" onclick="$('#changeArea').addClass('on');">
                   <button type="button" id="btnTopSearch3" class="btn-search" onclick="$('#changeArea').addClass('on');"
-                    style="position: absolute;top: 49px;right: 20px;width: 36px;height: 36px;border: 0;border-radius: 25px;background: #57CCAF url(https://nowjob.co.kr/resource/shop/web/img/ic_search.svg) no-repeat;background-size: 15px auto;background-position: center;">
+                    style="position: absolute;top: 49px;right: 20px;width: 36px;height: 36px;border: 0;border-radius: 25px;background: #57CCAF url(/resource/shop/web/img/ic_search.svg) no-repeat;background-size: 15px auto;background-position: center;">
                   </button>
                 </div>
                 <div style="display: block; width: 400px; margin: 0 auto; border: 2px solid #57ccaf; padding: 20px; border-radius: 10px; margin-bottom: 30px;">
@@ -1147,6 +1147,40 @@
     // 결과를 ad_duration_txt 요소에 설정
     document.getElementById('ad_duration_txt3').innerHTML = result;
   }
+
+  /* 추가혜택 표의 기간 행을 선택 UI로 사용: 행 클릭 시 같은 광고 블록의 기간 select 값을 맞추고 행을 강조 */
+  (function () {
+    $('<style>.adinfo_tab tr { cursor: pointer; } .adinfo_tab tr.on td { background-color: #e6f7f3; font-weight: 600; }</style>').appendTo('head');
+
+    // 광고 블록 번호(1~3) 기준으로 기간 행 강조 표시
+    function fSyncDurationRow(n, days) {
+      $('.adinfo' + n + ' .adinfo_tab tr').removeClass('on').filter(function () {
+        return parseInt($(this).find('td span').text(), 10) == days;
+      }).addClass('on');
+    }
+
+    // 표의 기간 행 클릭 → select 값 변경 (인라인 onchange로 fMakeDuration 계열 호출)
+    $(document).on('click', '.adinfo_tab tr', function () {
+      var days = parseInt($(this).find('td span').text(), 10);
+      if (isNaN(days)) return; // 헤더 행 제외
+
+      var $block = $(this).closest('.adinfo1, .adinfo2, .adinfo3');
+      var n = $block.hasClass('adinfo1') ? '1' : ($block.hasClass('adinfo2') ? '2' : '3');
+      $('#ad_duration' + n).val(String(days)).trigger('change');
+      fSyncDurationRow(n, days);
+    });
+
+    // select 직접 변경 시에도 표 강조 동기화
+    $(document).on('change', 'select[id^="ad_duration"]', function () {
+      var n = this.id.replace('ad_duration', '');
+      fSyncDurationRow(n, $(this).val());
+    });
+
+    // 초기 기본값(2일) 강조
+    [1, 2, 3].forEach(function (n) {
+      fSyncDurationRow(n, $('#ad_duration' + n).val());
+    });
+  }());
 
   function padNumber(num) {
     return num.toString().padStart(2, '0');
