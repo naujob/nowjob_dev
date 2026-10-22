@@ -1218,6 +1218,34 @@ class Cron_proc extends CI_Controller
         echo "[cleanup_expired_chat_files] 삭제된 파일 수: {$deleted}\n";
     }
 
+    // 채용공고 임시 사진 24시간 경과분 삭제 (등록완료 전 임시 폴더만 대상, 정식 폴더는 건드리지 않음)
+    // crontab: 0 4 * * * curl -s https://nowjob.co.kr/cron_proc/cleanup_temp_recruit_images > /dev/null 2>&1
+    public function cleanup_temp_recruit_images()
+    {
+        $temp_base = FCPATH . 'resource/uploads/temp';
+        $expire_seconds = 24 * 60 * 60; // 24시간
+        $now = time();
+        $deleted = 0;
+
+        if (!is_dir($temp_base)) {
+            echo "[cleanup_temp_recruit_images] 임시 폴더 없음\n";
+            return;
+        }
+
+        // 회원별(temp/{mm_idx}) 하위 폴더와 resize 변형까지 재귀로 순회
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($temp_base, FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            if (!$file->isFile()) continue;
+            if (($now - $file->getMTime()) > $expire_seconds) {
+                if (@unlink($file->getPathname())) {
+                    $deleted++;
+                }
+            }
+        }
+
+        echo "[cleanup_temp_recruit_images] 삭제된 파일 수: {$deleted}\n";
+    }
+
     // 전원 퇴장(CLOSED) 후 30일 경과한 채팅방 메시지 삭제
     // crontab: 0 3 * * * curl -s https://nowjob.co.kr/cron_proc/cleanup_closed_room_messages > /dev/null 2>&1
     public function cleanup_closed_room_messages()
@@ -1346,14 +1374,15 @@ class Cron_proc extends CI_Controller
             }
         }
     }
-   /**
+
+    /**
      * 테스트용: 기업회원의 공고(rc_idx)에 활성 이력서가 몇 건 매칭되는지,
      * 매칭되지 않은 이력서는 어떤 조건에서 탈락했는지 출력
      * 읽기 전용 - 알림톡 발송 및 이력 기록 없음
      *
      * 사용법: /cron_proc/test_match_by_recruit/125/25   (mm_idx/rc_idx)
      */
-    public function test_match_by_recruit($mm_idx = 125, $rc_idx = 25)
+    public function test_match_by_recruit($mm_idx = 4, $rc_idx = 313)
     {
         $mm_idx = intval($mm_idx);
         $rc_idx = intval($rc_idx);
@@ -1547,6 +1576,5 @@ class Cron_proc extends CI_Controller
             echo ($check[1] ? "  ✅ " : "  ❌ ") . $check[0] . " → " . $check[2] . "\n";
         }
     }
-
 
 }
