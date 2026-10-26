@@ -90,4 +90,4 @@ sitemap.xml
 .well-known/
 .htaccess
 codex-save.sh
-.claude
+.claude*.sql
