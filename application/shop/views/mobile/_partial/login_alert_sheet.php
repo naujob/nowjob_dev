@@ -8,7 +8,7 @@ require_once __DIR__ . '/bottom_sheet_template.php';
 renderBottomSheet(
   'loginAlertPanel',
   '알림',
-  '<p id="loginAlertMessage" class="login-alert-message" style="white-space: pre-line;"></p>',
+  '<p id="loginAlertMessage" class="login-alert-message" style="white-space: pre-line; font-weight: 700;"></p>',
   '확인',
   'btnLoginAlertOk'
 );
