@@ -97,7 +97,7 @@
         padding: 0 0 0 10px;
         border: 1px solid gray;
         border-radius: 19px;
-        font-size: 20px;
+        font-size: 17px;
         font-weight: 700;
         color: #000;
         background: transparent;
@@ -203,6 +203,23 @@
             transform: rotate(360deg);
         }
     }
+
+    /* 휴대폰 로그인 버튼 최근 로그인 배지 (간편로그인 아이콘 배지 스타일과 통일) */
+    .login-form .btn-primary[data-recent="true"] {
+        position: relative;
+    }
+    .login-form .btn-primary .recent-badge {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        background: red;
+        color: #fff;
+        font-size: 11px;
+        font-weight: bold;
+        padding: 4px 8px;
+        border-radius: 12px;
+        white-space: nowrap;
+    }
 </style>
 <div id="content" class="page page-login">
     <main class="page-content">
@@ -261,7 +278,7 @@
                             </label>
                         </div>
 
-                        <button type="button" id="btnPhoneLogin" class="btn-primary" data-state="idle">로그인</button>
+                        <button type="button" id="btnPhoneLogin" class="btn-primary" data-state="idle" data-recent="<?= isset($recent_login_type) && $recent_login_type === 'WEB' ? 'true' : 'false' ?>">로그인<?php if (isset($recent_login_type) && $recent_login_type === 'WEB') : ?><span class="recent-badge">최근</span><?php endif; ?></button>
 
                         <ul class="account-menu" style="margin-top: 30px;">
                             <li><a href="/member/join_start">회원가입</a></li>
@@ -482,6 +499,15 @@
                 alert("위챗 로그인이 설정되지 않았습니다.");
             <?php endif; ?>
         });
+        // 카카오/네이버/위챗 - 외부 인증 페이지로 갈 때 로그인 화면을 히스토리에서 교체한다 (홈에서 뒤로가기 시 로그인 화면이 남지 않게)
+        // 설정 미비 시 위의 클릭 핸들러가 preventDefault 하므로 그 경우는 건너뛴다
+        $("#btnKakao, #btnNaver, #btnWechat").on("click", function(e) {
+            var href = $(this).attr("href");
+            if (e.isDefaultPrevented() || !href || href.indexOf("javascript:") === 0) return;
+            e.preventDefault();
+            location.replace(href);
+        });
+
         // 구글 로그인 - GIS SDK 팝업
         $("#btnGoogle").click(function(e) {
             e.preventDefault();
@@ -492,7 +518,7 @@
             // google 객체 미로드 시 서버사이드 OAuth로 직접 이동
             if (typeof google === 'undefined') {
                 <?php if (!empty($google_login)) : ?>
-                location.href = '<?= $google_login ?>';
+                location.replace('<?= $google_login ?>');
                 <?php else : ?>
                 alert("구글 로그인을 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
                 <?php endif; ?>
@@ -504,7 +530,7 @@
                 // googleOneTapUsed: 인증 완료 후 isDismissedMoment 오탐으로 인한 이중 리다이렉트 방지
                 if (!googleOneTapUsed && notification.isNotDisplayed()) {
                     <?php if (!empty($google_login)) : ?>
-                    location.href = '<?= $google_login ?>';
+                    location.replace('<?= $google_login ?>');
                     <?php endif; ?>
                 }
             });
@@ -591,11 +617,12 @@
                 // 테스트 번호는 SMS 인증 생략하고 바로 홈으로 이동 (로딩 유지)
                 if (ret.data && ret.data.skip_auth) {
                     sessionStorage.removeItem("chat_user_connect");
-                    location.href = "/";
+                    // replace: 로그인 화면 히스토리를 남기지 않아 홈에서 뒤로가기 시 로그인 화면으로 돌아가지 않게 한다
+                    location.replace("/");
                     return;
                 }
                 // SMS 발송 성공 - 안내 팝업 없이 바로 인증 페이지로 리다이렉트 (로딩 유지)
-                location.href = "/member/phone_login_auth?phone=" + encodeURIComponent(phone);
+                location.replace("/member/phone_login_auth?phone=" + encodeURIComponent(phone));
             } else if (ret.code == "90") {
                 // 미가입 회원 - 회원가입 안내 후 로그인 페이지에 머무름
                 hideLoginLoading();
@@ -718,7 +745,8 @@
 
     // 중복 계정 처리 (SNS 로그인 시 다른 SNS/휴대폰으로 이미 가입된 경우)
     // 안내 팝업 없이 기존 가입 방식으로 바로 로그인한다
-    function showDuplicateProviderPopup(joinType, mmPhone) {
+    // viaType(선택): 문자 인증 가입 팝업을 거친 SNS 방식(GOOGLE/WECHAT) → 서버가 최근 로그인 배지를 이 값으로 기록
+    function showDuplicateProviderPopup(joinType, mmPhone, viaType) {
         // 번호가 없으면 자동 로그인 불가 → 구글은 버튼 클릭(GIS/OAuth 흐름)으로 로그인
         if (!mmPhone) {
             hideLoginLoading();
@@ -733,11 +761,12 @@
         showLoginLoading();
         postLoginAjax('/member_proc/phone_auto_login', {
             mm_phone: mmPhone,
-            mm_join_type: joinType
+            mm_join_type: joinType,
+            login_via: viaType || ''
         }, function(ret) {
             if (ret.code == '00') {
                 sessionStorage.removeItem('chat_user_connect');
-                location.href = '/';
+                location.replace('/');
             } else if (ret.code == '80') {
                 // 본인 확인이 안 된 번호 → 구글은 기존 방식(구글 버튼), 그 외는 휴대폰 문자 인증 로그인으로 이동
                 if (joinType === 'GOOGLE') {
@@ -770,7 +799,7 @@
         postLoginAjax('/member_proc/google_login', params, function(ret) {
             if (ret.code == '00') {
                 sessionStorage.removeItem('chat_user_connect');
-                location.href = '/';
+                location.replace('/');
             } else if (ret.code == '90') {
                 // 신규 회원 → SMS 인증 팝업
                 // join_key가 없으면(서버 응답 누락 등) 팝업을 열지 않음 — 'undefined' 문자열로 가입되는 사고 방지
@@ -875,9 +904,9 @@
     function requestPhoneLoginAuth(phone) {
         comAjax('/member_proc/check_phone_login', {mm_phone: phone}, function(ret) {
             if (ret.code == '00' && ret.data && ret.data.skip_auth) {
-                // 테스트 번호: 인증 없이 바로 로그인 완료
+                // 테스트 번호: 인증 없이 바로 로그인 완료 (replace: 뒤로가기로 로그인 화면이 남지 않게)
                 sessionStorage.removeItem('chat_user_connect');
-                location.href = '/';
+                location.replace('/');
                 return;
             }
             if (ret.code == '00') {
@@ -915,7 +944,7 @@
                 clearInterval(sPhoneTimer);
                 sessionStorage.removeItem('chat_user_connect');
                 comAjax('/member_proc/set_last_login_type', {login_type: 'WEB'}, function() {
-                    location.href = '/';
+                    location.replace('/');
                 });
             } else if (ret.code == '90') {
                 // 미가입 회원 → 안내만 띄우고 현재 페이지에 머문다 (확인 시에도 이동하지 않음)
@@ -1078,7 +1107,8 @@
                 if (ret.data && ret.data.join_type) {
                     // 팝업 닫기 애니메이션 이후 중복 계정 팝업 표시
                     setTimeout(function() {
-                        showDuplicateProviderPopup(ret.data.join_type, ret.data.mm_phone || '');
+                        // sPhoneJoinType: 사용자가 누른 SNS(GOOGLE/WECHAT) → 최근 로그인 배지 기록에 사용
+                        showDuplicateProviderPopup(ret.data.join_type, ret.data.mm_phone || '', sPhoneJoinType);
                     }, 400);
                 } else {
                     commonAlert(ret.msg, function() {});
