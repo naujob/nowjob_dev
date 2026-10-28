@@ -3564,6 +3564,7 @@ fieldset {
     height: auto;
     margin: 12px auto 0;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
     position: relative;
     touch-action: pan-y !important;
     -webkit-user-drag: none !important;
@@ -3582,9 +3583,11 @@ fieldset {
     background-color: #D9D9D9;
     border-radius: 2px;
     margin: 0 auto;
+    transition: width 0.15s ease, background-color 0.15s ease;
 }
 
 .bottom-sheet-container {
+    -webkit-tap-highlight-color: transparent;
     display: -webkit-box;
     display: -ms-flexbox;
     display: flex;
@@ -6504,6 +6507,7 @@ form#frm {
     color: #222;
     line-height: 1.5625;
     vertical-align: top;
+   
 }
 .info-table .value,
 .info-table .pricetype-row .pricetype{
@@ -6511,7 +6515,14 @@ form#frm {
     font-size: var(--resume-write-input-font-size);
 }
 
-
+.post.page.page-view .info-table .value{
+        display: flex;
+    gap: 8px;
+    }
+.page.page-view .info-table .value{
+        display: flex;
+    gap: 8px;
+    }
 .view-desc .desc {
  
     
@@ -8925,40 +8936,8 @@ form#frm {
     background-color: #35c8a3;
 }
 
-.page-recruit-write .form-toggle-group.col-3 .btn-add-more {
-    display: inline-block;
-    min-width: calc(33.333% - 0.5rem);
-    height: var(--recruit-write-input-height);
-    padding: 0;
-    margin-top: 0.8rem;
-    margin-right: 0.5rem;
-    margin-bottom: 0.5rem;
-    font-size: 1.5rem;
-    font-weight: 300;
-    color: #999;
-    line-height: var(--recruit-write-input-height);
-    text-align: center;
-    border: 1px solid #BEBFC9;
-    border-radius: 8px;
-    background: #fff;
-    cursor: pointer;
-    vertical-align: top;
-    box-sizing: border-box;
-}
-
-.page-recruit-write .form-toggle-group.col-3 .btn-add-more:hover,
-.page-recruit-write .form-toggle-group.col-3 .btn-add-more:focus {
-    border-color: #1B9D7D;
-    color: #1B9D7D;
-}
-
 .page-recruit-write .hashtag-input-area {
     margin-top: 0.875rem;
-    display: none;
-}
-
-.page-recruit-write .hashtag-input-area.show {
-    display: block;
 }
 
 .page-recruit-write .hashtag-input-area .input-row {
@@ -9274,7 +9253,7 @@ form#frm {
 
 .page-resume-write .sticky-bottom {
     z-index: 5;
-    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+    
 }
 
 /* 이력서 입력/선택 요소 폰트 사이즈 20px 통일 */
@@ -10411,6 +10390,14 @@ form#frm {
     word-break: break-all;
 }
 
+/* 공고제목/이력서제목 칸: 줄바꿈 시 페이지 높이가 과하게 늘어나지 않도록 줄간격/패딩 축소 */
+#rc_name_input,
+#ru_name_input {
+    min-height: 4rem;
+    padding: 1rem 1.25rem !important;
+    line-height: 1.4;
+}
+
 /* 글자 수 카운터 (공용) */
 .char-counter {
     font-size: 0.9rem;
@@ -10425,7 +10412,6 @@ form#frm {
 .page-resume-write .worktype-field-wrapper,
 .page-resume-write .salary-field-wrapper,
 .page-resume-write .desc-field-wrapper,
-.page-resume-write .workdt-field-wrapper,
 .page-resume-write .optional-field-wrapper,
 .page-recruit-write .input-field-wrapper,
 .page-recruit-write .address-field-wrapper,
