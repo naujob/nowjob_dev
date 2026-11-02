@@ -418,14 +418,13 @@ function getMyType($type, $max = 3)
 		return "";
 	}
 	//echo "1:[".$type."]";
-	$type = str_replace("<p class='tag' style='width:100%;text-align:right;'>", "", $type);
 	$type = str_replace("</p>", "", $type);
 	//echo "2:[".$type."]";
 	$type = str_replace("#", "", $type);
 	$type = str_replace(" ", ",", $type);
 	$arr_type = explode(",", $type);
 	//print_r($arr_type);
-	$return = "<p class='tag' style='width:100%;text-align:right;'> ";
+	$return = "<p class='tag' style='width:100%;'> ";
 	//echo "\nreturn:[".$return."]";
 	# 3개까지만 노출
 	foreach ($arr_type as $key => $tag) {
@@ -1290,17 +1289,12 @@ function getWorkType2025($work_type)
 	$has_2shift = in_array('2교대', $item_set);
 
 	if ($has_jugan && $has_yagan && $has_2shift) {
-		return '<div class="worktype"><em class="wtype0">근무협의</em></div>';
+		return '<em class="wtype0">근무협의</em>';
 	}
 
-	$result = '<div class="worktype">';
-	$count = 0;
+	$result = '';
 	foreach ($item_set as $text) {
 		if ($text === '') continue;
-
-		if ($count > 0) {
-			$result .= '<span class="work-divider">|</span>';
-		}
 
 		$cls = '';
 		if ($text === '주간') {
@@ -1312,10 +1306,7 @@ function getWorkType2025($work_type)
 		}
 
 		$result .= '<em class="' . $cls . '">' . $text . '</em>';
-		$count++;
 	}
-	$result .= '</div>';
-
 	return $result;
 }
 
@@ -1421,23 +1412,26 @@ function getConvertResumePriceType($price_type)
 /**
  * 회사명과 랜덤 설명을 조합한 회사 설명 생성
  * @param string $comp_name 회사명
- * @return string 회사명이 포함된 랜덤 설명 ("에서" 다음에 줄바꿈)
+ * @return string 회사명 다음 줄바꿈 후 랜덤 설명이 담긴 HTML
  */
 function getRandomCompDesc($comp_name)
 {
+	// 회사명 다음 줄에 표시될 설명 문구 (회사명 뒤에 붙으므로 "에서" 없이 작성)
 	$descriptions = [
-		"에서<br>내일을 만들어 나갈 인재를 모집합니다.",
-		"에서<br>함께 할 인재를 모집합니다.",
-		"에서<br>직원을 모집합니다.",
-		"에서<br>함께 성장할 인재를 모집합니다.",
-		"에서<br>함께 할 인재를 찾습니다."
+		"내일을 만들어 나갈 인재를 모집합니다.",
+		"함께 할 인재를 모집합니다.",
+		"직원을 모집합니다.",
+		"함께 성장할 인재를 모집합니다.",
+		"함께 할 인재를 찾습니다."
 	];
 
 	// 랜덤 인덱스 선택 (0 ~ count-1)
 	$randomIndex = mt_rand(0, count($descriptions) - 1);
 
-	// 회사명에만 색상 적용 + 랜덤 설명 조합
-	return '<span style="color: #222;">' . $comp_name . '</span>' . '<span style="color: #666;">' . $descriptions[$randomIndex] . '</span>';
+	// 회사명(검정) → "에서" + 줄바꿈 + 설명(회색) 순으로 조합, 회사명은 HTML 이스케이프
+	return '<span style="color: #222;">' . htmlspecialchars($comp_name, ENT_QUOTES, 'UTF-8') . '</span>'
+		. '<span style="color: #666;">에서</span>'
+		. '<br><span style="color: #666;">' . $descriptions[$randomIndex] . '</span>';
 }
 
 /**

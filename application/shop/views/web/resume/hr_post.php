@@ -572,7 +572,6 @@ function fRemoveBigAdrPHP($arg)
     width: 1.75px;
     height: 0.7em;
     margin: 0 4px;
-    font-size: 0;
     vertical-align: middle;
     background: #777777;
   }
@@ -631,6 +630,9 @@ function fRemoveBigAdrPHP($arg)
   .view-career-row .info-table .label {
     line-height: 1.8;
   }
+    .info-table .value.work-type em {
+    color: #222;
+}
 </style>
 <div id="content" class="page page-view">
   <main class="page-content">
@@ -650,10 +652,17 @@ function fRemoveBigAdrPHP($arg)
                 <span class="sr-text">평점</span>
                 <span class="sr-text">5</span>
               </p>
-              <!-- <div class="profile-detail"> -->
-              <!-- 이름 -->
-              <!-- <p class="name"><em class="view-title"><?= getAstrik($mem_info["mm_name"]) ?></em>님</p>
-              </div> -->
+              <?php if ($isOwnResume) { ?>
+                <div class="profile-detail">
+                  <!-- 이름 -->
+                  <p class="name"><em><?= $mem_info["mm_name"] ?></em>님</p>
+                  <div class="meta">
+                    <!-- 추가사항 -->
+                    <p><span><?= $mem_info["mm_nation"] ?></span> / <span><?= $mem_info["ma_age"] ?>세</span></p>
+                    <p><?= $mem_info["mm_phone"] ?></p>
+                  </div>
+                </div>
+              <?php } ?>
               <?php
               // 기업회원 정보 캐싱 (카카오/네이버 간편가입자는 PASS 미인증으로 간주)
               $currentUserInfo = $this->user->getCurrentUserInfo();
@@ -665,13 +674,19 @@ function fRemoveBigAdrPHP($arg)
               $hasEffectivePassCert = $hasPassCert || $isSnsJoinWithoutPass;
               $isCorpCertified = $isCorpUser && $hasBusinessCert && $hasEffectivePassCert;
               ?>
-              <?php if (!$isCorpUser) { ?>
+              <?php if ($isOwnResume) { ?>
+                <ul class="profile-record">
+                  <li><span class="label">프로필 조회</span><em class="value"><?= $info["ru_hit"] ?></em></li>
+                  <li><span class="label">받은제안</span><em class="value"><?= $info["req_cnt"] ?></em></li>
+                  <li><span class="label">관심인재</span><em class="value"><?= $info["fav_cnt"] ?></em></li>
+                </ul>
+              <?php } else if (!$isCorpUser) { ?>
                 <ul class="profile-record">
                   <li><span class="label">프로필 조회</span><em class="value">0</em></li>
                   <li><span class="label">받은제안</span><em class="value">0</em></li>
                   <li><span class="label">관심인재</span><em class="value">0</em></li>
                 </ul>
-              <?php } else { //comp 
+              <?php } else { //comp
               ?>
                 <?php if (!$isCorpCertified) { ?>
                   <ul class="profile-record">
@@ -786,7 +801,7 @@ function fRemoveBigAdrPHP($arg)
                   </tr>
                   <tr>
                     <td class="label">근무형태</td>
-                    <td class="value"><?= getWorkType2025($info["ru_work_type"]) ?></td>
+                    <td class="value work-type"><?= getWorkType2025($info["ru_work_type"]) ?></td>
                   </tr>
                   <tr>
                     <td class="label">근무요일</td>
@@ -958,25 +973,26 @@ function fRemoveBigAdrPHP($arg)
                         Kakao.init("<?= $kakao_key["인증키"] ?>");
                       }
 
-                      var title = <?= json_encode($info["ru_name"], JSON_UNESCAPED_UNICODE) ?>.replace(/\s/g, ''),
-                        //desc = document.querySelector('.view-desc .desc').textContent.replace(/\s/g,''),
-                        //imgUrl = document.querySelector('.view-visual .visual-slider img').getAttribute('src');
-                        url = location.href,
-                        appUrl = 'scheme://host_path';
+                      var title = <?= json_encode(trim($info["ru_name"]) != "" ? trim($info["ru_name"]) : getAstrik($mem_info["mm_name"]), JSON_UNESCAPED_UNICODE) ?>,
+                        descParts = <?= json_encode(array_values(array_filter(array(trim($mem_info["mm_nation"]), getKoreanAge($mem_info["mm_birth"]) == "0" ? "" : getKoreanAge($mem_info["mm_birth"]) . "대"))), JSON_UNESCAPED_UNICODE) ?>,
+                        firstAddr = $.trim($('#work-area-addr .addr-item').first().text()),
+                        imgUrl = '/resource/shop/web/img/nowjob_info.png',
+                        url = location.href;
 
-                      title = title;
-                      desc = ''; //'나우잡에서 인재 정보를 확인 하세요';
-                      imgUrl = '/resource/shop/web/img/nowjob_info.png'; //'/resource/shop/web/img/top_logo.svg';
+                      // 공유 설명: 국적 | 나이 | 첫 번째 근무지역
+                      if (firstAddr) descParts.push(firstAddr);
+                      var desc = descParts.join(' | ');
 
                       setTimeout(function() {
                         Kakao.Share.sendDefault({
                           objectType: 'feed',
                           content: {
-                            title: title, //글제목
-                            description: desc, //글내용
-                            imageUrl: imgUrl, //대표이미지 절대주소
+                            title: title,
+                            description: desc,
+                            imageUrl: imgUrl,
                             link: {
                               mobileWebUrl: url,
+                              webUrl: url
                             },
                           },
                           buttons: [{
@@ -1052,9 +1068,9 @@ function fRemoveBigAdrPHP($arg)
                   }
                   ?>
                   <span><?= $mem_info["mm_nation"] ?></span>
-                  <span class="gapbar1" style="<?= $gapbar1 ?>">|</span>
+                  <span class="gapbar1" style="<?= $gapbar1 ?>"></span>
                   <span><?= getKoreanAge($mem_info["mm_birth"]) ?>대</span>
-                  <span class="gapbar2" style="<?= $gapbar2 ?>">|</span>
+                  <span class="gapbar2" style="<?= $gapbar2 ?>"></span>
                   <span class="area-addr" data-addr="<?= htmlspecialchars($mem_info["ad_addr"], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($mem_info["ad_addr"], ENT_QUOTES, 'UTF-8') ?></span>
                 </p>
               <?php } ?>
@@ -1084,7 +1100,7 @@ function fRemoveBigAdrPHP($arg)
 
                 <?php if ($isPreview) { ?>
                   <div class="preview-action-bar">
-                    <a href="/mypage/resume_write/<?= $info['ru_idx'] ?>" class="btn-primary btn-edit-icon">수정하기</a>
+                    <a href="/mypage/resume_write/<?= $info['ru_idx'] ?>?from=preview" class="btn-primary btn-edit-icon">수정하기</a>
                     <button type="button" class="btn-primary btn-register" onclick="submitPreviewComplete()">등록하기</button>
                   </div>
                 <?php } ?>

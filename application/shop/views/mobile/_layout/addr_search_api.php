@@ -50,6 +50,22 @@
 			dataType: "jsonp",
 			crossDomain: true,
 			success: function(jsonStr) {
+				/**
+				 *   {
+					"results": {
+					"juso": [
+					{
+					"zipNo": "12345",                    // 우편번호
+					"roadAddr": "경기 시흥시 정왕로 123",  // 도로명주소 ← 최신 표준
+					"jibunAddr": "경기 시흥시 정왕동 456", // 지번주소 (구식)
+					"admCd": "4192010600",               // 행정구역코드
+					"rnMgtSn": "412821234567"            // 도로명관리번호
+										}
+									]
+								}
+							}
+				* 
+				*/
 				$("#list").html("");
 				var errCode = jsonStr.results.common.errorCode;
 				var errDesc = jsonStr.results.common.errorMessage;
@@ -110,6 +126,7 @@
 
 
 	function makeListJson(type, jsonStr, callback) {
+	
 		var htmlStr = "";
 		//alert(JSON.stringify(jsonStr));
 		$(jsonStr.results.juso).each(function() {
@@ -208,8 +225,13 @@
 		var xpos = $(this).attr("data-xpos");
 		var ypos = $(this).attr("data-ypos");
 
+		// 광고구매(기업 모바일) 위치 선택 페이지는 도로명/지번 클릭과 관계없이 항상 지번 선택
+		var isPointPromotionPayPage = window.location.pathname.indexOf('/compage/point_promotion_payment') !== -1;
+
 		// 선택된 주소 결정 (버튼 클릭 시에만 구분, 그 외에는 기본값 사용)
-		if (isButtonClick) {
+		if (isPointPromotionPayPage) {
+			selectedAddr = jibun;
+		} else if (isButtonClick) {
 			selectedAddr = isDoro ? doro : jibun;
 		} else {
 			// li 요소를 직접 클릭한 경우 기본값으로 도로명 사용

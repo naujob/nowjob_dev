@@ -623,11 +623,13 @@ if (!$isLogin) {
                                 <tr>
                                     <td class="label">희망나이</td>
                                     <td class="value"><?php
-                                        // recruit_view.php와 동일한 희망나이 표시 형식 (둘 다 비어 있으면 무관)
-                                        if (trim((string) $info["rc_sage"]) . trim((string) $info["rc_eage"]) === "" || ($info["rc_sage"] == "0" && $info["rc_eage"] == "0")) {
+                                        // 저장된 시작/종료 연령을 "20 ~ 40대" 형식으로 표시 (둘 다 비어 있으면 무관)
+                                        $_sage = trim((string) $info["rc_sage"]);
+                                        $_eage = trim((string) $info["rc_eage"]);
+                                        if (($_sage . $_eage) === "") {
                                             echo "무관";
                                         } else {
-                                            echo $info["rc_sage"] . "세이상~" . $info["rc_eage"] . "세이하";
+                                            echo $_sage . " ~ " . $_eage . "대";
                                         }
                                         ?></td>
                                 </tr>
@@ -716,10 +718,10 @@ if (!$isLogin) {
                             <td class="value">
                                 <span><?php
                                     $displayAddr = "";
-                                    if (isset($addr["ad_doro"]) && $addr["ad_doro"]) {
-                                        $displayAddr = $addr["ad_doro"] . (isset($addr["ad_detail"]) && $addr["ad_detail"] ? " " . $addr["ad_detail"] : "");
-                                    } elseif (isset($info["ad_doro"]) && $info["ad_doro"]) {
-                                        $displayAddr = $info["ad_doro"] . (isset($info["ad_detail"]) && $info["ad_detail"] ? " " . $info["ad_detail"] : "");
+                                    if (isset($addr["ad_jibun"]) && $addr["ad_jibun"]) {
+                                        $displayAddr = $addr["ad_jibun"] . (isset($addr["ad_detail"]) && $addr["ad_detail"] ? " " . $addr["ad_detail"] : "");
+                                    } elseif (isset($info["ad_jibun"]) && $info["ad_jibun"]) {
+                                        $displayAddr = $info["ad_jibun"] . (isset($info["ad_detail"]) && $info["ad_detail"] ? " " . $info["ad_detail"] : "");
                                     }
                                     echo $displayAddr ?: "-";
                                 ?></span>
@@ -1434,12 +1436,12 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
                 }
             }
 
-            // 상세주소
-            if (draftData.ad_doro) {
+            // 상세주소 (화면 표시는 지번주소를 우선 사용 - recruit_write1_1.php와 동일한 기준)
+            if (draftData.ad_jibun) {
                 for (var i = 0; i < rows.length; i++) {
                     var label = rows[i].querySelector('.label');
                     if (label && label.textContent.includes('상세주소')) {
-                        var addrText = draftData.ad_doro + (draftData.ad_detail ? ' ' + draftData.ad_detail : '');
+                        var addrText = draftData.ad_jibun + (draftData.ad_detail ? ' ' + draftData.ad_detail : '');
                         rows[i].querySelector('.value span').textContent = addrText;
                         break;
                     }

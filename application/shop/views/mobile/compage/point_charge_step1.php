@@ -6,7 +6,7 @@
 
      <div class="page-content">
          <?php $tab_on = "tab1"; ?>
-         <?php include_once(get_base_url() . '/application/shop/views/mobile/mypage/top_line.php'); ?>
+         <?php include_once(get_base_url() . '/application/shop/views/mobile/compage/top_line.php'); ?>
          <div role="tabpanel" class="tab-panel">
 
              <div class="section point-charge step1">
@@ -67,17 +67,16 @@
              var params = {};
              params["point_key"] = $("[name=point]:checked").attr("data-point_key");
              params["point_price"] = $("[name=point]:checked").val();
-             comAjax("/mypage_proc/point_charge_step1", params, function(ret) {
+             comAjax("/compage_proc/point_charge_step1", params, function(ret) {
                  if (ret.code == "00") {
                      showAjaxLoading();
                      if (os_type == "ios") {
                          //window.webkit.messageHandlers.inAppRequest.postMessage("NOWJOB_PC_" + params["point_price"]);
-                         _replace("/mypage/point_charge_step2");
+                         _replace("/compage/point_charge_step2");
                      } else {
-                         _replace("/mypage/point_charge_step2");
+                         _replace("/compage/point_charge_step2");
                      }
                  } else {
-                     hideAjaxLoading();
                      commonAlert(ret.msg, function() {});
                  }
              });
