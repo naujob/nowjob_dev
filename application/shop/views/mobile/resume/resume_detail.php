@@ -71,7 +71,7 @@ function fHashSet($txt){
                                 <span class="gapbar2" style="<?=$gapbar2?>">|</span>
                                 <span><?=$mem_info["ad_addr"]?></span></p>
                             <!-- 메일주소 -->
-                            <?php if($mem_info["mm_join_type"]!="WEB") : ?>
+                            <?php if(!in_array($mem_info["mm_join_type"], ["WEB", "PASS"])) : ?>
                                 <p class="emailX">&nbsp;<?php //=getAstrikKakao($mem_info["mm_id"])?></p>
                             <?php else : ?>
                                 <p class="emailX">&nbsp;<?php //=getAstrikEmail($mem_info["mm_id"])?></p>
@@ -374,8 +374,8 @@ function fHashSet($txt){
 
                             title = '나우잡 인재 - '+title;
                             desc = '';//'나우잡에서 인재 정보를 확인 하세요';
-                            //imgUrl = 'https://nowjob.co.kr/resource/shop/web/img/top_logo.svg';
-                            imgUrl = 'https://nowjob.co.kr/resource/shop/web/img/nowjob_info.png';
+                            //imgUrl = '/resource/shop/web/img/top_logo.svg';
+                            imgUrl = '/resource/shop/web/img/nowjob_info.png';
 
 	                        setTimeout(function () {
 	                            Kakao.Share.sendDefault({

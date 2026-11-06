@@ -1176,7 +1176,9 @@
             if (!handled) {
               if (typeof list_page !== "undefined") list_page = 1;
               if (typeof list_id !== "undefined" && typeof getBoardList === 'function') {
-                $(list_id).html("");
+                if (!window.__addrPopupKeepListOnApply) {
+                  $(list_id).html("");
+                }
                 getBoardList("Y");
               }
             }
@@ -1544,8 +1546,7 @@
             };
             const result = text.replace(
               new RegExp(Object.keys(regionMap).join("|"), "g"),
-              match => regionM
-              ap[match]
+              match => regionMap[match]
             );
             // console.log('removeRegionNames:', text, '→', result);
             return result;
