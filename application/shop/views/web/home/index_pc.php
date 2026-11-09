@@ -285,8 +285,8 @@ $banner_list = getBannerList("BN00010005");
     display: none;
   }
 
-    /* 추천공고 카드의 급여 기간(period) 스타일 오버라이드 */
-    .recruit-card.category2 .price-wrap .period em.on,
+  /* 추천공고 카드의 급여 기간(period) 스타일 오버라이드 */
+  .recruit-card.category2 .price-wrap .period em.on,
   .recruit-card.category2 .price-wrap .period em:only-child {
     color: #FFF700;
     font-weight: 600;
@@ -612,7 +612,7 @@ include_once(get_base_url() . '/application/shop/views/web/_layout/reco_card_tem
           row.rc_nation_nm = row.rc_nation_nm.replace("만", "");
         }
 
-        var $images = $('<div>' + row.rt_work_img + '</div>').find('img');
+        var $images = $('<div>' + row.rt_work_img + '</div>').find('.category-label');
         $images.slice(2).remove();
         var $categoryHtml = $images.parent().html();
 

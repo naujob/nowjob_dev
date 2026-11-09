@@ -12,8 +12,8 @@ if (!$socket_io_script_url) {
 <html lang="ko">
 
 <head>
-
-<script>
+  <meta charset="UTF-8">
+  <script>
     // NICE 본인인증에서 뒤로가기로 회원가입 시작 페이지(join_start)에 돌아온 경우:
     // 화면이 한 번도 그려지지 않도록 head에서 숨기고 로그인 페이지로 보낸다.
     // (join_start가 NICE 이동 직전에 남긴 플래그 nice_auth_started 기준)
@@ -97,6 +97,7 @@ if (!$socket_io_script_url) {
     function createSocket() {
       // Socket 연결 초기화
       const base_url = "<?= $socket_base_url ?>";
+      console.log('Socket.IO 연결 시도:', base_url); // https://dev.nowjob.co.kr
       const socket = io(base_url, {
         secure: true,
         rejectUnauthorized: false, // SSL 인증서 검증 비활성화
@@ -212,7 +213,6 @@ if (!$socket_io_script_url) {
   </script>
   <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=869026064607445&ev=PageView&noscript=1" /></noscript>
   <!-- End Meta Pixel Code -->
-  <!-- <script defer src="https://makeron.today/pixel/T6xdIQxHyQhiUfJK"></script> -->
 </head>
 
 <body>
@@ -264,6 +264,8 @@ if (!$socket_io_script_url) {
   if ($this->user->isLogin() && $this->user->getUserType() == 'COMP') {
     include_once(get_base_url() . '/application/shop/views/mobile/_partial/comp_info_popup.php');
   }
+  // 추천인재 정보 제공 동의 팝업 (mm_agree_ad 빈값 회원, 로그인 세션당 1회)
+  include_once(get_base_url() . '/application/shop/views/_partial/agree_ad_popup.php');
   ?>
 
 
