@@ -682,6 +682,8 @@ class common
 			}
 		} else {  // 업로드 성공 시 실행 코드
 			$data = array('upload_data' => $this->CI->upload->data()); // 업로드 성공 후에 정보가져오기/업로드된 파일의 모든 정보(파일명, 크기, 확장자 등)를 가져와서 $data 안에 저장
+				// 저장 URL은 "/"로 시작해야 목록/미리보기 <img src>에서 깨지지 않는다 (상대경로 금지)
+				$real_upload_path = "/" . $real_upload_path;
 			$file_name = $data['upload_data']['raw_name'];
 			$url = $real_upload_path . $path . "/" . $file_name . $data['upload_data']['file_ext'];
 			$result["IS_FILE"] = TRUE;

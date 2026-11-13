@@ -1,4 +1,4 @@
- <div class="contents-search">
+<div class="contents-search">
     <form id="frm-search" class="controls" method="get" action="/admin/member/fav_resume_list">
         <div class="search-box">
         	<h3 class="sub-title mb-10">이력서 즐겨찾기 리스트</h3>
@@ -29,14 +29,14 @@
         </div>
     </form>
     <div class="search-result">
-    <table class="table-type2" style="table-layout:fixed;">
+         <table class="table-type2" style="table-layout:fixed;">
             <colgroup>
-                <col width="50" />
+                 <col width="50" />
                 <col width="250" />
                 <col width="100" />
                 <col width="200" />
                 <col width="100" />
-                <col width="150" />
+                <col width="70" />
                 <col width="100" />
                 <col width="100" />
                 <col width="50" />
@@ -59,10 +59,10 @@
 				<tr>
 	                <td><?=$start - $key?></td>
                     <td><?=$row["mem_mm_id"]?></td>
-	                <td><?=$row["mem_mm_comp_name"]?></td>
+	                <td><?=trim($row["mem_mm_comp_name"]) != "" ? $row["mem_mm_comp_name"] : "사업자번호 미인증"?></td>
 	                <td><a style="text-decoration:underline;" href="/admin/member/resume_edit?idx=<?=$row["ru_idx"]?>"><?=$row["ru_name"]?></a></td>
                     <td><?=substr($row["ru_work_dt"],0,10)?></td>
-	                <td><?=$row["ad_addr"]?></td>
+	                <td><?=removeBigAddr($row["ad_addr"])?></td>
 	                <td><?=$row["ru_work"]?></td>
 	                <td><?=$row["bk_reg_dt"]?></td>
 	                <td>

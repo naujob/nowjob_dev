@@ -302,19 +302,14 @@ function getRecruitImg($info, $img_type = "thumb")
 	if ($info == null) {
 		return $default;
 	}
-	/**실제 업로드된 이미지 확인(우선순위 순서) */
-	if ($info["rc_thumb"] != "") {
-		return $info["rc_thumb"];
-	} else if ($info["rc_img1"] != "") {
-		return $info["rc_img1"];
-	} else if ($info["rc_img2"] != "") {
-		return $info["rc_img2"];
-	} else if ($info["rc_img3"] != "") {
-		return $info["rc_img3"];
-	} else if ($info["rc_img4"] != "") {
-		return $info["rc_img4"];
-	} else if ($info["rc_img5"] != "") {
-		return $info["rc_img5"];
+	/**실제 업로드된 이미지 확인(우선순위 순서)
+	 * 옛 방식(member 폴더)으로 올라가 파일이 없을 수 있는 사진은 건너뛰고 아래 admin 랜덤 이미지를 쓴다 */
+	$img_fields = array("rc_thumb", "rc_img1", "rc_img2", "rc_img3", "rc_img4", "rc_img5");
+	foreach ($img_fields as $img_field) {
+		$img_path = isset($info[$img_field]) ? $info[$img_field] : "";
+		if ($img_path != "" && strpos($img_path, "/resource/uploads/member/") === false) {
+			return $img_path;
+		}
 	}
 	/**실제 이미지가 없으면 st_code 테이블에서 admin 경로 가져오기*/
 	$db = DB('default', true);
@@ -1706,6 +1701,7 @@ if (!function_exists('formatResumeListRows')) {
 				'ru_work_img' => getWorkingImg($ru_work),
 				'ru_work_type' => getWorkTypeWithColor($ru_work_type),
 				'ru_price_type' => getPriceType($ru_price_type),
+				'ru_price_type_raw' => $ru_price_type,
 				'ru_week' => getWeekYoil($ru_week),
 				'mm_nation' => $mm_nation,
 				'mm_age' => getKoreanAge($mm_birth),
@@ -1715,6 +1711,106 @@ if (!function_exists('formatResumeListRows')) {
 				'distance' => isset($row['distance']) ? $row['distance'] : '',
 				'chat_rm_idx' => '',
 				'chat_type' => ''
+			);
+		}
+		return $formatted_list;
+	}
+}
+
+// PC 목록 첫 화면을 서버에서 그릴지 판단: 검색·페이지 URL 파라미터가 하나도 없는 PC 진입이면 true
+// 조건이 있으면 JS가 URL 조건을 복원해 AJAX로 조회하므로 서버는 그리지 않는다 (칩·목록 불일치 방지)
+if (!function_exists('isPcListSsrEntry')) {
+	function isPcListSsrEntry()
+	{
+		$keys = array('area', 'category', 'work', 'pay', 'price_type', 'week', 'sex', 'nation', 'age', 'sort', 'page', 'text', 'sage', 'eage');
+		foreach ($keys as $key) {
+			if (isset($_GET[$key]) && $_GET[$key] !== '') {
+				return false;
+			}
+		}
+		return getDeviceType() == 'web';
+	}
+}
+
+// getWorkingImg()가 만든 업종 아이콘 HTML에서 앞 $max개만 남긴다 (PC 카드 공간 제한, 기존 JS slice(2)와 같은 동작)
+if (!function_exists('trimCategoryLabelImg')) {
+	function trimCategoryLabelImg($html, $max = 2)
+	{
+		if (!$html || !preg_match_all('/<img[^>]*class=[\'"]category-label[\'"][^>]*>/', $html, $matches)) {
+			return '';
+		}
+		return implode(' ', array_slice($matches[0], 0, $max));
+	}
+}
+
+// 추천공고 슬라이더 카드 포맷 (recruit_proc::getRecruitRecoList와 같은 값 + web/_partial/recruit_reco_card.php 키)
+if (!function_exists('formatRecruitRecoRows')) {
+	function formatRecruitRecoRows($list, $truncate_length)
+	{
+		$formatted = array();
+		foreach ($list as $row) {
+			$rc_name = isset($row['rc_name']) ? $row['rc_name'] : '';
+			if (mb_strlen($rc_name) > $truncate_length) {
+				$rc_name = mb_substr($rc_name, 0, $truncate_length) . '...';
+			}
+			$rc_price_type = isset($row['rc_price_type']) ? $row['rc_price_type'] : '';
+			$rc_nation = isset($row['rc_nation_nm']) ? $row['rc_nation_nm'] : '';
+			$formatted[] = array(
+				'rc_idx' => $row['rc_idx'],
+				'book_yn' => isset($row['book_yn']) ? $row['book_yn'] : 'N',
+				'rc_name' => $rc_name,
+				'rt_recruit_img' => getRecruitImg($row),
+				'rt_work_img' => getWorkingImg(isset($row['rc_work']) ? $row['rc_work'] : ''),
+				'rt_work_type' => getWorkTypeWithColor(isset($row['rc_work_type']) ? $row['rc_work_type'] : ''),
+				'rt_price_type' => getConvertPriceType($rc_price_type, isset($row['rc_price_rep']) ? $row['rc_price_rep'] : ''),
+				'rc_price_type' => $rc_price_type,
+				'rc_price_pay' => isset($row['rc_price_pay']) ? $row['rc_price_pay'] : 0,
+				'rc_nation_nm' => str_replace('만', '', $rc_nation),
+				'rc_age_nm' => formatAgeRange(isset($row['rc_sage']) ? $row['rc_sage'] : 0, isset($row['rc_eage']) ? $row['rc_eage'] : 0),
+				'ad_addr' => removeBigAddr(isset($row['ad_addr']) ? $row['ad_addr'] : '')
+			);
+		}
+		return $formatted;
+	}
+}
+
+// 추천인재 슬라이더 카드 포맷 (search_reco_list2025와 같은 기준, 첫 화면·AJAX 공용)
+if (!function_exists('formatResumeRecoRows')) {
+	function formatResumeRecoRows($list)
+	{
+		$truncate_length = getTruncateLength();
+		$formatted_list = array();
+		foreach ($list as $row) {
+			$ru_work = isset($row['ru_work']) ? $row['ru_work'] : '';
+			$ru_work_type = isset($row['ru_work_type']) ? $row['ru_work_type'] : '';
+			$ru_price_type = isset($row['ru_price_type']) ? $row['ru_price_type'] : '';
+			$ru_week = isset($row['ru_week']) ? trim($row['ru_week']) : '';
+			$ru_week_yn = isset($row['ru_week_yn']) ? $row['ru_week_yn'] : 'N';
+			$mm_birth = isset($row['mm_birth']) ? $row['mm_birth'] : '';
+			$mm_nation = isset($row['mm_nation']) ? $row['mm_nation'] : '';
+			$ad_addr = isset($row['ad_addr']) ? $row['ad_addr'] : '';
+
+			// 근무희망요일 처리: 간편등록시 ru_week가 비어있으면 기본값(월~금) 사용
+			if ($ru_week_yn !== "Y" && ($ru_week === "" || $ru_week === null)) {
+				$ru_week = "월,화,수,목,금";
+			}
+
+			$formatted_list[] = array(
+				'ru_idx' => isset($row['ru_idx']) ? $row['ru_idx'] : '',
+				'mm_idx' => isset($row['mm_idx']) ? $row['mm_idx'] : '',
+				'book_yn' => isset($row['book_yn']) ? $row['book_yn'] : 'N',
+				'ru_name' => (isset($row['ru_name']) && mb_strlen($row['ru_name']) > $truncate_length) ? mb_substr($row['ru_name'], 0, $truncate_length) . '...' : (isset($row['ru_name']) ? $row['ru_name'] : ''),
+				'ru_resume_img' => getResumeImg($row),
+				'ru_work_img' => getWorkingImg($ru_work),
+				'ru_work_badge' => getWorkingBadge($ru_work),
+				'ru_price_type_raw' => $ru_price_type,
+				'ru_work_type' => getWorkTypeFirst($ru_work_type),
+				'ru_price_type' => getPriceTypeFirst($ru_price_type),
+				'ru_week' => getWeekYoil($ru_week),
+				'mm_nation' => $mm_nation,
+				'mm_age' => getKoreanAge($mm_birth),
+				'ad_addr' => removeBigAddr($ad_addr),
+				'ru_my_type' => isset($row['ru_my_type']) ? getMyType($row['ru_my_type']) : ''
 			);
 		}
 		return $formatted_list;

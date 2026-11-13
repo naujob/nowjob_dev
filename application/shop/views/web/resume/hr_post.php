@@ -1,5 +1,6 @@
 <?= getCachCss(RES_PATH . "/css/resume_list.css") ?>
 <?= getCachCss(RES_PATH . "/css/hr_post.css") ?>
+<?= getCachCss(RES_PATH . "/css/nv_reco.css") ?>
 <input type="hidden" name="ru_idx" value="<?= $info["ru_idx"] ?>" />
 <?php
 // 블러 처리 조건 정의
@@ -653,17 +654,6 @@ function fRemoveBigAdrPHP($arg)
                 <span class="sr-text">평점</span>
                 <span class="sr-text">5</span>
               </p>
-              <?php if ($isOwnResume) { ?>
-                <div class="profile-detail">
-                  <!-- 이름 -->
-                  <p class="name"><em><?= $mem_info["mm_name"] ?></em>님</p>
-                  <div class="meta">
-                    <!-- 추가사항 -->
-                    <p><span><?= $mem_info["mm_nation"] ?></span> / <span><?= $mem_info["ma_age"] ?>세</span></p>
-                    <p><?= $mem_info["mm_phone"] ?></p>
-                  </div>
-                </div>
-              <?php } ?>
               <?php
               // 기업회원 정보 캐싱 (카카오/네이버 간편가입자는 PASS 미인증으로 간주)
               $currentUserInfo = $this->user->getCurrentUserInfo();
@@ -683,17 +673,17 @@ function fRemoveBigAdrPHP($arg)
                 </ul>
               <?php } else if (!$isCorpUser) { ?>
                 <ul class="profile-record">
-                  <li><span class="label">프로필 조회</span><em class="value">0</em></li>
-                  <li><span class="label">받은제안</span><em class="value">0</em></li>
-                  <li><span class="label">관심인재</span><em class="value">0</em></li>
+                  <li><span class="label">프로필 조회</span><em class="value"><?= $info["ru_hit"] ?></em></li>
+                  <li><span class="label">받은제안</span><em class="value"><?= $info["req_cnt"] ?></em></li>
+                  <li><span class="label">관심인재</span><em class="value"><?= $info["fav_cnt"] ?></em></li>
                 </ul>
               <?php } else { //comp
               ?>
                 <?php if (!$isCorpCertified) { ?>
                   <ul class="profile-record">
-                    <li><span class="label">프로필 조회</span><em class="value">0</em></li>
-                    <li><span class="label">받은제안</span><em class="value">0</em></li>
-                    <li><span class="label">관심인재</span><em class="value">0</em></li>
+                    <li><span class="label">프로필 조회</span><em class="value"><?= $info["ru_hit"] ?></em></li>
+                    <li><span class="label">받은제안</span><em class="value"><?= $info["req_cnt"] ?></em></li>
+                    <li><span class="label">관심인재</span><em class="value"><?= $info["fav_cnt"] ?></em></li>
                   </ul>
                   <div style="position: absolute; top: 0px; left: 336px; width: 633px; height: 155px;">
                     <!-- 기업회원 인증 안내 문구 비활성화 -->
@@ -736,7 +726,7 @@ function fRemoveBigAdrPHP($arg)
               <script>
                 /* 신고내용 작성 팝업 */
                 window.addEventListener('DOMContentLoaded', function() {
-                  document.querySelector('.js-report').addEventListener('click', function() {
+                  (document.querySelector('.js-report') || document.createElement('i')).addEventListener('click', function() {
                     var content = document.querySelector('#ReportTemp').innerHTML;
                     openPopup('modal', {
                       id: 'reportForm',
@@ -981,20 +971,14 @@ function fRemoveBigAdrPHP($arg)
           <div class="sticky-group<?php if ($isOwnResume) : ?> own-resume<?php endif; ?>">
             <div class="summary-card">
               <div class="top">
-                <?php if ($isOwnResume) { ?>
-                  <!-- 개인회원이 자신의 이력서를 볼 때: 급여형태 표시 -->
-                  <div class="inline-group">
-                    <span class="ru_price_type"><?= getConvertResumePriceType($info["ru_price_type"]) ?></span>
-                  </div>
-                <?php } else { ?>
-                  <!-- 기업회원이 볼 때: 카테고리 라벨 -->
-                  <div class="inline-group">
-                    <!-- 카테고리 라벨 -->
-                    <?= getWorkingBadge($info["ru_work"]) ?>
-                  </div>
-                <?php } ?>
+                <div class="inline-group">
+                  <!-- 카테고리 라벨 -->
+                  <?= getWorkingBadge($info["ru_work"]) ?>
+                </div>
 
-                <button type="button" aria-haspopup="dialog" aria-controls="reportForm1" class="btn-report js-report"><span class="sr-text">신고하기</span></button>
+                <?php if (!$isOwnResume) : ?>
+                  <button type="button" aria-haspopup="dialog" aria-controls="reportForm1" class="btn-report js-report"><span class="sr-text">신고하기</span></button>
+                <?php endif; ?>
                 <!-- 공유하기 -->
                 <div class="share-wrap">
                   <button type="button" class="btn-share js-toggle-dropdown"><span class="sr-text">공유하기</span></button>
@@ -1084,12 +1068,7 @@ function fRemoveBigAdrPHP($arg)
                   <span class="sr-text">즐겨찾기 추가</span>
                 </button>
               </div>
-              <?php if ($isOwnResume) { ?>
-                <!-- 개인회원이 자신의 이력서를 볼 때: 이력서명 표시 -->
-                <p class="title"><?= htmlspecialchars($info["ru_name"], ENT_QUOTES, 'UTF-8') ?></p>
-              <?php } else { ?>
-                <!-- 기업회원이 볼 때: 기존 타이틀 및 기타정보 -->
-                <!-- 타이틀 -->
+              <!-- 타이틀 -->
                 <p class="title"><?= htmlspecialchars($info["ru_name"], ENT_QUOTES, 'UTF-8') ?></p>
                 <!-- 기타정보 -->
 
@@ -1128,7 +1107,7 @@ function fRemoveBigAdrPHP($arg)
                   <span class="gapbar2" style="<?= $gapbar2 ?>"></span>
                   <span class="area-addr" data-addr="<?= htmlspecialchars($mem_info["ad_addr"], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($mem_info["ad_addr"], ENT_QUOTES, 'UTF-8') ?></span>
                 </p>
-              <?php } ?>
+              
 
               <div class="btn-group" data-request-state="<?= isset($already_requested) && $already_requested ? 'sent' : 'none' ?>">
                 <?php if ($isOwnResume && !$isPreview) { ?>
@@ -1226,13 +1205,11 @@ function fRemoveBigAdrPHP($arg)
       <div class="view-footer">
         <div class="container">
 
-          <!-- 하단 관련 인재 -->
-          <div class="recomm-slider person">
+          <!-- 하단 추천인재 -->
+          <section class="nv nv-sec-post">
             <h2 class="sr-text">추천인재</h2>
-            <div class="slider-wrap keen-slider" id="my-keen-slider">
-            </div>
-          </div>
-          <!-- //하단 관련 인재 -->
+            <div class="nv-people2" id="nvPeople"></div>
+          </section>
 
         </div>
       </div>
@@ -1427,7 +1404,12 @@ include APPPATH . 'views/web/_layout/reco_list_template.php';
     comAjax("/resume_proc/get_call_number", { ru_idx: ruIdx }, function(ret) {
       if (ret.code == "00" && ret.data && ret.data.vn) {
         $btn.attr('data-state', 'revealed');
-        $btn.find('.call-text').text("안심번호: " + ret.data.vn);
+        // 안심번호: 0507-1661-6100처럼 4-4-4 (11자리는 3-4-4)
+        var vn = String(ret.data.vn).replace(/\D/g, "");
+        if (vn.length == 12) vn = vn.replace(/^(\d{4})(\d{4})(\d{4})$/, "$1-$2-$3");
+        else if (vn.length == 11) vn = vn.replace(/^(\d{3})(\d{4})(\d{4})$/, "$1-$2-$3");
+        else vn = ret.data.vn;
+        $btn.find('.call-text').text(vn);
       } else {
         $btn.attr('data-state', 'idle');
         commonAlert(ret.msg || "전화 연결에 실패했습니다.", function() {});
@@ -2214,12 +2196,11 @@ include APPPATH . 'views/web/_layout/reco_list_template.php';
   });
 
   function getRecoList() {
-    getRecoListCommon({
-      containerId: 'my-keen-slider',
-      limit: 12,  // 화살표로 넘겨볼 수 있도록 한 화면(perView)보다 많이 로드
-      excludeRuIdx: '<?= $info["ru_idx"] ?>',
-      showMmIdx: false,
-      perView: 4  // 카드 폭 확대 (1280/4 = 320px)
+    var ruIdx = '<?= $info["ru_idx"] ?>';
+    comAjax("/resume_proc/search_reco_list2025", { "addr1": "", "addr2": "", "addr3": "", "limit": "5" }, function(ret) {
+      if (ret.code != "00") return;
+      var list = $.grep(ret.data.list || [], function(row) { return String(row.ru_idx) !== ruIdx; });
+      renderNvPeople(list.slice(0, 4), "#nvPeople");
     });
   }
 
