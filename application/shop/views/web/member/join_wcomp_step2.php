@@ -1,396 +1,515 @@
+<script src="https://ssl.daumcdn.net/dmaps/map_js_init/postcode.v2.js"></script>
 <div id="content" class="page page-join page-member-type1">
     <main class="page-content">
+
         <div class="container">
-            <!-- <h2 class="primary-title">회원가입</h2> -->
-            <!--<h2 class="primary-title">비밀번호 만들기</h2>-->
+            <h2 class="primary-title"><?= t('회원가입') ?></h2>
 
-            <div class="join-step1">
-                <!--div class="join-auth">
-                    <h3 class="title">본인인증에 앞서</h3>
-                    <p class="desc">최하단의 “문자인증하기” 버튼을 클릭시PASS앱을 따로 설치하지 않고<br> 본인인증을 하실 수 있습니다!</p>
-                    <button type="button" class="btn-round btn-primary">본인인증</button>
-                </div-->
+            <div class="join-step2">
 
-                <div id="passwordbox" class="account-info-form" style="/* display:none; */">
-                    <!-- <h2 class="title">사용하실 <em>계정정보</em>를 작성해주세요</h2> -->
-					<h2 class="title">사용하실 <em>비밀번호</em>를 만들어 주세요</h2>
-          <style>
-             .password-container {
-                 position: relative;
-                 display: inline-block;
-             }
-             .toggle-password {
-                 position: absolute;
-                 bottom: 30px;
-                 right: 10px;
-                 /* transform: translateY(-50%);*/
-                 cursor: pointer;
-                 height: 20px;
-             }
-             #eye-open { z-index: 2; }
-             #eye-closed { z-index: 1; }
-             #eye-open2 { z-index: 2; }
-             #eye-closed2 { z-index: 1; }
-             .help-msg.is-fail { height: 17px; }
-          </style>
+                <h3 class="first-title" style="display:none;"><?= t('위치설정') ?></h3>
+                <div class="section" style="display:none;">
+                    <div class="align-center">
+                        <p class="secondary-title"><?= t('회원님의') ?> <em><?= t('위치를 설정') ?></em><?= t('해주세요!') ?></p>
+                    </div>
+                    <div class="find-loc-form">
+                        <form id="frm" onsubmit="return false">
+                            <input type="hidden" id="ad_zipcode" name="ad_zipcode" value="" />
+                            <input type="hidden" id="ad_jibun" name="ad_jibun" value="" />
+                            <input type="hidden" id="ad_doro" name="ad_doro" value="" />
+                            <input type="hidden" id="ad_detail" name="ad_detail" value="" />
+                            <input type="hidden" id="ad_addr" name="ad_addr" value="" />
+                            <input type="hidden" id="ad_gps_x" name="ad_gps_x" value="" />
+                            <input type="hidden" id="ad_gps_y" name="ad_gps_y" value="" />
 
-                    <form id="frm" onsubmit="return false">
+                            <div class="form-row">
+                                <label>
+                                    <span class="form-label"><?= t('도로명주소') ?></span>
+                                    <input type="text" id="txt_addr" name="txt_addr" placeholder="<?= t('예시 : 주흥1길 12, 부산 센텀중앙로 97') ?>" autocomplete="off" aria-required="true" required class="form-text">
+                                </label>
+                            </div>
 
-                        <div class="form-row" style="display:none;">
-                            <label>
-                                <span class="form-label">이메일주소</span>
-                                <input type="email" id="mm_id" name="mm_id" value="<?=$mm_phone?>" placeholder="이메일주소를 입력해주세요" autocomplete="off" aria-required="true" required class="form-text">
-                            </label>
-                            <!-- 폼검사 실패메세지 -->
-                            <p class="msg-mm_id help-msg is-fail hidden">이메일 형식에 맞지 않는 주소입니다.</p>
-                        </div>
+                            <button type="button" id="btnGps" class="btn-primary btn-find-loc"><?= t('현재 위치로 주소찾기') ?></button>
 
-                        <div class="form-row">
-                            <label>
-                                <span class="form-label">아이디(전화번호)</span>
-                                <input type="text" id="mm_phone" name="mm_phone" value="<?=$mm_phone?>" required class="form-text" readonly style="background-color:#cdcdcd; padding-top: 10px; padding-left: 10px;">
-                            </label>
-                            <!-- 폼검사 실패메세지 -->
-                            <p class="msg-mm_id help-msg is-fail hidden" style="display:none;">이메일 형식에 맞지 않는 주소입니다.</p>
-                        </div>
+                            <!-- 검색결과 -->
+                            <div class="result-wrap" style="max-height:300px;overflow:auto;">
+                                <!-- 조회목록 -->
+                                <ol class="post-list">
+                                    <li class="post-item">
+                                        <dl class="post-info">
+                                            <?= t('현재 위치로 주소찾기및 주소를 검색해주세요.') ?>
+                                        </dl>
+                                    </li>
+                                </ol>
+                                <!-- //조회목록 -->
+                            </div>
+                            <!-- //검색결과 -->
 
-                        <style>
-                        input[type="password"]:-webkit-autofill {
-                          -webkit-box-shadow: 0 0 0px 1000px #f6f8fa inset !important; /* 배경색 덮어쓰기 */
-                          -webkit-text-fill-color: #000 !important; /* 텍스트 색상 복원 */
-                        }
-                        </style>
-                        <div class="form-row" style="margin-top: 30px;">
-                            <label>
-                                <span class="form-label">비밀번호</span>
-                                <input type="password" id="mm_pwd" name="mm_pwd" placeholder="비밀번호를 입력해주세요" autocomplete="off" aria-required="true" required class="form-text" onkeyup="fPassCheck1();">
-                                <svg id="eye-open" class="toggle-password" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-.033.13-.084.26-.134.39-.302.749-.738 1.454-1.282 2.07C18.313 16.543 15.284 19 12 19c-3.284 0-6.313-2.457-8.126-4.54-.544-.616-.98-1.321-1.282-2.07-.05-.13-.101-.26-.134-.39z" />
-                                </svg>
-                                <svg id="eye-closed" class="toggle-password" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18"></path>
-                                </svg>
-                            </label>
-                            <!-- 폼검사 실패메세지 -->
-                            <!-- <p class="msg-mm_pwd help-msg is-fail hidden">영문,숫자,특수문자를 혼합하여 입력해주세요.</p> -->
-							              <p id="msg-mm_pwd1" class="msg-mm_pwd help-msg is-fail hidden">비밀번호는 8~20자의 영문,숫자,최소한 하나의 특수문자(!,@,#,$,%,*,?,&)를 포함해야 합니다.</p>
-                            <p id="msg-mm_pwd2" style="height: 17px; margin: 10px;">&nbsp;</p>
-                        </div>
+                        </form>
+                    </div>
+                </div>
 
-                        <div class="form-row" style="height: 88px;">
-                            <label>
-                                <span class="form-label">비밀번호 확인</span>
-                                <input type="password" id="mm_pwd_c" name="mm_pwd_c"  placeholder="비밀번호를 입력해주세요" autocomplete="off" aria-required="true" required class="form-text" onkeyup="fPassCheck2();">
-                                <svg id="eye-open2" class="toggle-password" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-.033.13-.084.26-.134.39-.302.749-.738 1.454-1.282 2.07C18.313 16.543 15.284 19 12 19c-3.284 0-6.313-2.457-8.126-4.54-.544-.616-.98-1.321-1.282-2.07-.05-.13-.101-.26-.134-.39z" />
-                                </svg>
-                                <svg id="eye-closed2" class="toggle-password" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18"></path>
-                                </svg>
-                            </label>
-                            <!-- 폼검사 실패메세지 -->
-                            <p class="msg-mm_pwd_c help-msg is-fail hidden" >비밀번호가 일치하지 않습니다.</p>
-                        </div>
+                <h3 class="first-title"><?= t('이용약관동의') ?></h3>
+                <div class="section">
+                    <div class="terms-list">
+                        <ul class="list">
+                            <li>
+                                <label class="form-checkbox">
+                                    <input type="checkbox" id="agree1" name="agreement" aria-required="true" required value="1">
+                                    <span class="label-red"></span>
+                                    <span class="sr-text"><?= t('동의') ?></span>
+                                </label>
+                                <a href="#termsPopup" role="button" aria-haspopup="dialog" aria-controls="termsPopup" class="angle-link js-open-Popup" data-idx="1"><span><?= t('서비스 이용약관') ?><em>(<?= t('필수') ?>)</em></span></a>
+                                <!-- 약관내용 -->
+                                <template id="terms1Temp">
+                                    <div class="terms-wrap">
+                                        <p class="terms-title"><?= t('서비스 이용약관(필수)') ?></p>
+                                        <?= $policy1["policy_pc"] ?>
+                                    </div>
+                                </template>
+                            </li>
+                            <li>
+                                <label class="form-checkbox">
+                                    <input type="checkbox" id="agree2" name="agreement" aria-required="true" required value="2">
+                                    <span class="label-red"></span>
+                                    <span class="sr-text"><?= t('동의') ?></span>
+                                </label>
+                                <a href="#termsPopup" role="button" aria-haspopup="dialog" aria-controls="termsPopup" class="angle-link js-open-Popup" data-idx="2"><span><?= t('개인정보 처리방침') ?><em>(<?= t('필수') ?>)</em></span></a>
+                                <!-- 약관내용 -->
+                                <template id="terms2Temp">
+                                    <div class="terms-wrap">
+                                        <p class="terms-title"><?= t('개인정보 처리방침(필수)') ?></p>
+                                        <?= $policy2["privacy_pc"] ?>
+                                    </div>
+                                </template>
+                            </li>
+                            <li>
+                                <label class="form-checkbox">
+                                    <input type="checkbox" id="agree3" name="agreement" aria-required="true" required value="3">
+                                    <span class="label-red"></span>
+                                    <span class="sr-text"><?= t('동의') ?></span>
+                                </label>
+                                <a href="#termsPopup" role="button" aria-haspopup="dialog" aria-controls="termsPopup" class="angle-link js-open-Popup" data-idx="3"><span><?= t('위치 서비스 이용약관') ?><em>(<?= t('필수') ?>)</em></span></a>
+                                <!-- 약관내용 -->
+                                <template id="terms3Temp">
+                                    <div class="terms-wrap">
+                                        <p class="terms-title"><?= t('위치 서비스 이용약관') ?><em>(<?= t('필수') ?>)</em></p>
+                                        <?= $policy3["location_pc"] ?>
+                                    </div>
+                                </template>
+                            </li>
+                            <li>
+                                <label class="form-checkbox">
+                                    <input type="checkbox" id="agree4" name="agreement" value="4">
+                                    <span class="label-red"></span>
+                                    <span class="sr-text"><?= t('동의') ?></span>
+                                </label>
+                                <a href="#termsPopup" role="button" aria-haspopup="dialog" aria-controls="termsPopup" class="angle-link js-open-Popup" data-idx="4"><span><?= t('개인정보 수집 및 이용 동의(선택)') ?></span></a>
+                                <!-- 약관내용 -->
+                                <template id="terms4Temp">
+                                    <div class="terms-wrap">
+                                        <p class="terms-title"><?= t('개인정보 수집 및 이용 동의(선택)') ?></p>
+                                        <?= $policy4["privacy3_pc"] ?>
+                                    </div>
+                                </template>
+                            </li>
+                            <li>
+                                <label class="form-checkbox">
+                                    <input type="checkbox" id="agree5" name="agreement" value="5">
+                                    <span class="label-red"></span>
+                                    <span class="sr-text"><?= t('동의') ?></span>
+                                </label>
+                                <a href="#termsPopup" role="button" aria-haspopup="dialog" aria-controls="termsPopup" class="angle-link js-open-Popup" data-idx="5">
+                                    <span><?= t('광고성 정보 이메일/SMS수신 동의(선택)') ?></span>
+                                    <small>(<?= t('나우잡 소식 및 광고메일, 휴대폰 알림') ?>)</small>
+                                </a>
+                                <!-- 약관내용 -->
+                                <template id="terms5Temp">
+                                    <div class="terms-wrap">
+                                        <p class="terms-title"><?= t('광고성 정보 이메일/SMS수신 동의(선택)') ?></p>
+                                        <?= $policy5["adv_pc"] ?>
+                                    </div>
+                                </template>
+                            </li>
+                            <li>
+                                <label class="form-checkbox "><!-- class lg -->
+                                    <input type="checkbox" name="AgreementAll" value="all" class="js-check-all">
+                                    <span class="label-red" style="font-size: 16px; font-weight: 600; color: #000;"><?= t('모두 동의하고 시작') ?></span>
+                                </label>
+                            </li>
+                        </ul>
+                    </div>
 
-                        <div class="form-action-wrap">
-                            <button id="btnStep" type="button" class="btn-round btn-tertiary">다음</button>
-                        </div>
+                    <script>
+                        (function() {
+                            var agreements = document.querySelectorAll('input[name="agreement"]');
+                            var allCheck = document.querySelector('.js-check-all');
+                            var total = 0;
 
-                    </form>
+                            allCheck.addEventListener('change', function() {
+                                if (!agreements.length) return;
+
+                                agreements.forEach(function(input) {
+                                    input.checked = allCheck.checked;
+                                    total = allCheck.checked ? agreements.length : 0;
+
+                                    if (allCheck.checked) {
+                                        $('#btnNextMem').css('background-color', '#57CCAF'); // 버튼 활성화 색상 변경
+                                    } else {
+                                        $('#btnNextMem').css('background-color', '#ccc'); // 버튼 비활성화 색상 변경
+                                    }
+
+                                });
+                            });
+
+                            agreements.forEach(function(input) {
+                                if (input.checked) total += 1;
+
+                                input.addEventListener('change', function() {
+                                    if (this.checked) {
+                                        total += 1;
+                                    } else {
+                                        total -= 1;
+                                    }
+
+                                    //console.log('total:'+total);
+                                    //console.log('agree:'+agreements.length);
+                                    if (total == agreements.length) {
+                                        allCheck.checked = true;
+                                    } else {
+                                        allCheck.checked = false;
+                                    }
+
+                                    //check
+                                    if ($('#agree1').prop('checked') &&
+                                        $('#agree2').prop('checked') &&
+                                        $('#agree3').prop('checked')) {
+                                        $('#btnNextMem').css('background-color', '#57CCAF'); // 버튼 활성화 색상 변경
+                                    } else {
+                                        $('#btnNextMem').css('background-color', '#ccc'); // 버튼 비활성화 색상 변경
+                                    }
+
+                                });
+                            });
+
+                            window.addEventListener('DOMContentLoaded', function() {
+                                document.querySelectorAll('.js-open-Popup').forEach(function(btn) {
+                                    btn.addEventListener('click', function(e) {
+                                        e.preventDefault();
+                                        var id = this.getAttribute('aria-controls');
+                                        var title = this.textContent;
+                                        var content = this.parentNode.querySelector('template').innerHTML;
+                                        var agreeidx = $(this).data('idx');
+                                        openPopup('modal', {
+                                            id: id,
+                                            title: title,
+                                            content: content,
+                                            firstButton: t('확인'),
+                                            firstCallback: function() {
+                                                checkContent(agreeidx);
+                                                closePopup(document.getElementById(id));
+                                            }
+                                        });
+                                    })
+                                });
+                            });
+                        }());
+                    </script>
+                </div>
+
+                <div class="form-action-wrap">
+                    <button type="button" class="btn-round btn-tertiary" id="btnNextMem" style="background-color:#ccc;"><?= t('다음') ?></button>
+                    <!-- 가입 취소: 히스토리를 교체해 이전 가입 단계로 되돌아가지 않도록 한다 -->
+                    <a href="/member/login" class="btn-round btn-tertiary" style="margin-left:12px;background-color:#fff;border:1px solid #ccc;color:#666;" onclick="location.replace('/member/login'); return false;"><?= t('취소') ?></a>
                 </div>
 
             </div>
 
         </div>
+
     </main><!-- //page-content -->
 </div><!-- //page -->
-<div id="smsAuthBox" style="display:none; position: fixed; top: 15%; width: 400px; left: calc(50% - 200px); background-color: #fff; padding: 50px;">
-	<div>
-		<span style="font-size: 1.6em; font-weight: 600;">전화번호 <span style="color: #14715a;">인증</span>이 필요합니다.</span>
-		<a href="javascript:history.back();" style="position: absolute; top: 10px; right: 20px; font-size: 2.0em;">×</a>
-		<div style="display: block; margin-top: 50px; margin-bottom: 10px;">
-			<input id="hpno" type="text" placeholder="전화번호 입력" style="width: 180px; border: 2px solid #14715a; height: 36px; padding: 5px; margin-right: 5px;">
-			<a href="javascript:fSendAuthNo();" style="background-color: #14715a; color: #fff; padding: 0px 0px;height: 36px; line-height: 35px; width:calc(100% - 190px); text-align: center; display: inline-block; margin-top:-2px;">인증번호 받기</a>
-		</div>
-		<div style="display: block; margin-top: 10px; margin-bottom: 10px;">
-			<input id="confno" type="text" placeholder="인증번호 입력" style="width: 180px; border: 2px solid #14715a; height: 36px; padding: 5px; margin-right: 5px;" oninput="validateInput(this)">
-			<a href="javascript:fConfAuthNo();" style="background-color: #14715a; color: #fff; padding: 0px 0px;height: 36px; line-height: 35px; width:calc(100% - 190px); text-align: center; display: inline-block; margin-top:-2px;">확인</a>
-			<span id="remaintime" style="display:none; position: absolute; left: 173px; top: 187px; font-size: 14px; color: red;">2:59</span>
-		</div>
-		<div style="display: block; margin-top: 26px;">
-			<span style="display: block; color: #777; margin-bottom: 10px;">인증번호 문자를 못 받으셨나요?</span>
-			<span style="color: #777; font-size: 14px;">
-				* 인증번호가 문자로 수신되지  않을 경우 <br>
-&nbsp;&nbsp;				  정확한 정보로 재시도해 주시기 바랍니다.
-			</span>
-		</div>
-	</div>
-</div>
 
 <script>
-function disableScroll(event) {
-    // 숫자 입력 필드에서 마우스 휠 스크롤 방지
-    event.preventDefault();
-}
+    $(document).ready(function() {
+        // 위치 권한 팝업: 위치 서비스 이용약관/모두 동의 체크 시 요청
+        var LOCATION_PERMISSION_KEY = "nowjob_location_permission_status";
 
-function disableArrowKeys(event) {
-    // 위/아래 방향키를 사용한 숫자 증감을 방지
-    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-        event.preventDefault();
-    }
-}
-
-function validateInput(input) {
-    // 숫자가 아닌 문자는 제거
-    input.value = input.value.replace(/[^0-9]/g, '');
-
-    // 최대 길이 제한 (6자)
-    if (input.value.length > 6) {
-        input.value = input.value.slice(0, 6);
-    }
-}
-/*
-function validateInput(input) {
-    // 한글 문자 제거
-    input.value = input.value.replace(/[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/g, '');
-
-    // 최대 길이 제한 (6자)
-    if (input.value.length > 6) {
-        input.value = input.value.slice(0, 6);
-    }
-}
-*/
-var remaintimeNo = 3*60;
-function fSendAuthNo(){
-  if(remaintimeNo < 3*60 && remaintimeNo > 0){
-    commonAlert('이미 발송된 인증번호가 있습니다. 잠시후 다시 시도해 주세요.',function(){});
-		return;
-  }
-	if($('#hpno').val() == ''){
-		commonAlert('전화번호를 입력하세요.',function(){});
-		return;
-  }else if (!$('#hpno').val().startsWith('010')) {
-    commonAlert('전화번호를 바르게 입력하세요.', function() {});
-    return;
-	}else{
-		var params = {};
-		params["hpno"] = $("#hpno").val();
-        comAjax("/member_proc/sendSmsAuth",params,function(ret){
-            if(ret.code=="00"){
-				commonAlert('인증문자가 발송되었습니다.',function(){});
-				$('#remaintime').show();
-				remaintimeNo = 3*60;
-				$("#remaintime").html("3:00");
-
-				var timer = setInterval(function() {
-				    var time = $("#remaintime").text().split(":");
-				    var minutes = parseInt(time[0], 10);
-				    var seconds = parseInt(time[1], 10);
-				    if (seconds === 0) {
-				        if (minutes === 0) {
-				            clearInterval(timer);
-				            return;
-				        }
-				        minutes--;
-				        seconds = 59;
-				    } else {
-				        seconds--;
-				    }
-					remaintimeNo--;
-				    $("#remaintime").text(minutes + ":" + (seconds < 10 ? "0" : "") + seconds);
-				}, 1000);
-
-            }else{
-            	commonAlert(ret.msg,function(){});
+        function getStoredPermissionStatus() {
+            try {
+                return localStorage.getItem(LOCATION_PERMISSION_KEY);
+            } catch (e) {
+                return null;
             }
+        }
+
+        function setStoredPermissionStatus(status) {
+            try {
+                if (status) {
+                    localStorage.setItem(LOCATION_PERMISSION_KEY, status);
+                }
+            } catch (e) {}
+        }
+
+        function requestLocationPermissionByCheckbox() {
+            var stored = getStoredPermissionStatus();
+            if (stored === "granted" || stored === "denied") {
+                return;
+            }
+            if (!navigator.geolocation) {
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                function() {
+                    setStoredPermissionStatus("granted");
+                },
+                function(err) {
+                    // 사용자 선택 없이 타임아웃된 경우도 거부로 처리
+                    setStoredPermissionStatus("denied");
+                }, {
+                    enableHighAccuracy: false,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        function isTrustedEvent(e) {
+            if (!e) return false;
+            if (e.isTrusted === true) return true;
+            if (e.originalEvent && e.originalEvent.isTrusted === true) return true;
+            return false;
+        }
+
+        function maybeRequestLocationFromClick(e) {
+            if (!isTrustedEvent(e)) {
+                return;
+            }
+            // 클릭 후 체크 상태 확인
+            setTimeout(function() {
+                if ($("#agree3").is(":checked") || $(".js-check-all").is(":checked")) {
+                    requestLocationPermissionByCheckbox();
+                }
+            }, 0);
+        }
+
+        $(document).on("click", "#agree3, .js-check-all", function(e) {
+            maybeRequestLocationFromClick(e);
         });
 
-	}
-}
-
-function fConfAuthNo(){
-	if(remaintimeNo== (3*60)){
-		commonAlert('인증문자를 발송하세요.',function(){});
-		return;
-	}
-	if(remaintimeNo== (0)){
-		commonAlert('유효시간이 경과했습니다.',function(){});
-		return;
-	}
-	if($('#hpno').val() == ''){
-		commonAlert('전화번호를 입력하세요.',function(){});
-		return;
-	}else if($('#confno').val() == ''){
-		commonAlert('인증번호를 입력하세요.',function(){});
-		return;
-  }else if($('#confno').val().length != 6){
-		commonAlert('인증번호를 6자리로 입력하세요.',function(){});
-		return;
-	}else{
-		var params = {};
-		params["mm_phone"] = $("#hpno").val();
-		params["auth"] = $("#confno").val();
-        comAjax("/member_proc/check_pwd_auth",params,function(ret){
-            if(ret.code=="00"){
-				remaintimeNo = 0;
-				$("#remaintime").html("0:00");
-				$('#mm_phone').val($("#hpno").val());
-				$('#mm_id').val($("#hpno").val());
-				commonAlert('인증문자가 확인되었습니다.',function(){});
-				$('#smsAuthBox').hide();
-				$('#passwordbox').show();
-
-            }else{
-            	commonAlert(ret.msg,function(){});
-            }
+        $(document).on("click", "a.js-open-Popup[data-idx=\"3\"]", function(e) {
+            maybeRequestLocationFromClick(e);
         });
-	}
 
-}
+        $(document).on("click", ".js-check-all + .label-red, .js-check-all ~ .label-red", function(e) {
+            maybeRequestLocationFromClick(e);
+        });
 
-function fPassCheck1(){
-  if(chkPassword($("#mm_pwd").val())==false || $("#mm_pwd").val()==""){
-    $("#mm_pwd").focus();
-    $("#msg-mm_pwd1").removeClass("hidden");
-    $("#msg-mm_pwd2").hide();
-    return;
-  }else{
-    $("#msg-mm_pwd1").addClass("hidden");
-    $("#msg-mm_pwd2").show();
-  }
-}
+        $("#btnSearchAddr").click(function() {
+            searchText();
+        });
 
-function fPassCheck2(){
-  if($("#mm_pwd").val()==''){
-    $("#mm_pwd_c").val('');
-    commonAlert('비밀번호를 먼저 입력하세요.',function(){ $("#mm_pwd").focus(); });
-		return;
-  }
-  if($("#mm_pwd").val()!=$("#mm_pwd_c").val()){
-    $("#mm_pwd_c").focus();
-    $(".msg-mm_pwd_c").removeClass("hidden");
-    return;
-  }else{
-    $(".msg-mm_pwd_c").addClass("hidden");
-  }
-}
+        $("#txt_addr").keyup(function(e) {
+            if (e.keyCode == 13) {
+                searchText();
+            }
+        })
 
-	$(document).ready(function(){
-		$("#btnStep").click(function(){
-			//데이터 확인
-			//if(chkEmail($("#mm_id").val())==false || $("#mm_id").val()==""){
-			//	$("#mm_id").focus();
-			//	$(".msg-mm_id").removeClass("hidden");
-			//	return;
-			//}
+        //위치 정보 검색
+        $("#btnGps").click(function() {
+            window.__nowjobGpsRequested = true;
+            getJoinMemLocation(true);
+        });
 
-			//데이터 확인
-			if(chkPassword($("#mm_pwd").val())==false || $("#mm_pwd").val()==""){
-				$("#mm_pwd").focus();
-				$("#msg-mm_pwd1").removeClass("hidden");
-        $("#msg-mm_pwd2").hide();
-				return;
-			}
+        $("#btnNextMem").click(function() {
+            //if($("#ad_zipcode").val()==""){
+            //	commonAlert('주소 검색후 주소를 선택해주세요.',function(){
+            //		$("#txt_addr").focus();
+            //	});
+            //	return;
+            //}
 
-			//데이터 확인
-			if($("#mm_pwd").val()!=$("#mm_pwd_c").val()){
-				$("#mm_pwd_c").focus();
-				$(".msg-mm_pwd_c").removeClass("hidden");
-				return;
-			}
+            var agree1 = 'N';
+            var agree2 = 'N';
+            var agree3 = 'N';
+            var agree4 = 'N';
+            var agree5 = 'N';
+
+            if ($("#agree1").is(":checked") == false) {
+                commonAlert(t('서비스 이용약관(필수)에 동의해주세요.'), function() {
+                    $("#agree1").focus();
+                });
+                return;
+            }
+            agree1 = 'Y';
+
+            if ($("#agree2").is(":checked") == false) {
+                commonAlert(t('개인정보 처리방침(필수)에 동의해주세요.'), function() {
+                    $("#agree2").focus();
+                });
+                return;
+            }
+            agree2 = 'Y';
+
+            if ($("#agree3").is(":checked") == false) {
+                commonAlert(t('위치 서비스 이용약관(필수)에 동의해주세요.'), function() {
+                    $("#agree3").focus();
+                });
+                return;
+            }
+            agree3 = 'Y';
+
+            if ($("#agree4").is(":checked")) {
+                agree4 = 'Y';
+            }
+            if ($("#agree5").is(":checked")) {
+                agree5 = 'Y';
+            }
+
 
             var params = $("#frm").serialize();
-            comAjax("/member_proc/join_comp_step3",params,function(ret){
-                if(ret.code=="00"){
-                    // POST form으로 mm_id, mm_pwd를 step3으로 전달
-                    var form = document.createElement('form');
-                    form.method = 'POST';
-                    form.action = '/member/join_wcomp_step3';
-                    form.innerHTML = '<input type="hidden" name="mm_id" value="' + $("#mm_id").val().replace(/"/g, '&quot;') + '"/>' +
-                                     '<input type="hidden" name="mm_pwd" value="' + $("#mm_pwd").val().replace(/"/g, '&quot;') + '"/>';
-                    document.body.appendChild(form);
-                    form.submit();
-                }else{
-                	commonAlert(ret.msg,function(){});
+            params += '&agree1=' + agree1;
+            params += '&agree2=' + agree2;
+            params += '&agree3=' + agree3;
+            params += '&agree4=' + agree4;
+            params += '&agree5=' + agree5;
+
+            // 약관 동의값을 st_site_log의 JOIN_MEM/스텝3에 저장한다.
+            // (구 join_mem_step2 엔드포인트는 제거되어 404가 났다. 모바일과 동일한 경로를 쓴다.
+            //  join_complete_proc은 약관을 "스텝2 → 없으면 스텝3" 순으로 읽으므로 동작이 같다)
+            comAjax("/member_proc/join_mem_step3", params, function(ret2) {
+                if (ret2.code == "00") {
+                    // 약관 저장 완료 후 회원가입 완료 처리 (PART)
+                    fPassClickFromStep2();
+                } else {
+                    commonAlert(ret2.msg, function() {});
                 }
             });
-		});
-
-		$("#mm_id").blur(function(){
-			if(chkEmail($("#mm_id").val())==false || $("#mm_id").val()==""){
-				$(".msg-mm_id").removeClass("hidden");
-			}else{
-				$(".msg-mm_id").addClass("hidden");
-			}
-		});
-
-		$("#mm_pwd").blur(function(){
-			if(chkPassword($("#mm_pwd").val())==false || $("#mm_pwd").val()==""){
-				$("#msg-mm_pwd1").removeClass("hidden");
-        $("#msg-mm_pwd2").hide();
-			}else{
-				$("#msg-mm_pwd1").addClass("hidden");
-        $("#msg-mm_pwd2").show();
-			}
-		});
-
-		$("#mm_pwd_c").blur(function(){
-			if($("#mm_pwd").val()!=$("#mm_pwd_c").val()){
-				$(".msg-mm_pwd_c").removeClass("hidden");
-			}else{
-				$(".msg-mm_pwd_c").addClass("hidden");
-			}
-		});
-
-    $('#eye-open').on('click', function() {
-        let input = $('#mm_pwd');
-        $('#eye-closed').toggle();
-
-        if (input.attr('type') === 'password') {
-            input.attr('type', 'text');
-        } else {
-            input.attr('type', 'password');
-        }
+        });
     });
 
-    $('#eye-open2').on('click', function() {
-        let input = $('#mm_pwd_c');
-        $('#eye-closed2').toggle();
+    function searchText() {
+        if ($("#txt_addr").val() == "") {
+            commonAlert(t('검색하실 주소를 입력해주세요.'), function() {
+                $("#txt_addr").focus();
+            });
+            return;
+        }
 
-        if (input.attr('type') === 'password') {
-            input.attr('type', 'text');
+        $("#ad_zipcode").val("");
+        $("#ad_jibun").val("");
+        $("#ad_doro").val("");
+        $("#ad_addr").val("");
+        $("#ad_gps_x").val("");
+        $("#ad_gps_y").val("");
+
+        searchApi($("#txt_addr").val());
+    }
+
+    function searchApi(keyword) {
+        getSearchApi($("#txt_addr").val(), "search", function(html) {
+            $(".post-list").removeClass("hidden");
+            $(".post-list").html("");
+            $(".post-list").append(html);
+        })
+    }
+
+    // 검색 완료 선택 처리
+    function selectAddrInfo(zipcode, doro, jibun, addr, x, y) {
+        $("#ad_zipcode").val(zipcode);
+        $("#ad_jibun").val(doro);
+        $("#ad_doro").val(jibun);
+        $("#ad_addr").val(addr);
+        $("#ad_gps_x").val(x);
+        $("#ad_gps_y").val(y);
+    }
+
+    function getJoinMemLocation(fromUser) {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                //alert(position.coords.longitude + "::" + position.coords.latitude);
+                comAjax("/common_proc/get_gps_address", {
+                    x: position.coords.longitude,
+                    y: position.coords.latitude
+                }, function(ret) {
+                    if (ret.code == "00") {
+
+                        getSearchApi(ret.data, "gps", function(html) {
+                            $(".post-list").removeClass("hidden");
+                            $(".post-list").html("");
+                            $(".post-list").append(html);
+                        })
+                    } else {
+                        commonAlert(t('주소검색이 되지 않는 지역입니다.직접 검색해주세요.'), function() {});
+                    }
+                });
+            }, function(error) {
+                if (error.message == "User denied Geolocation") {
+                    if (fromUser === true || window.__nowjobGpsRequested === true) {
+                        commonAlert(t('위치사용을 허용 또는  주소를 입력하여 조회 해주세요.'), function() {});
+                    }
+                }
+            }, {
+                enableHighAccuracy: false,
+                maximumAge: 0,
+                timeout: Infinity
+            });
         } else {
-            input.attr('type', 'password');
+            showDaum("");
+            //alert('GPS를 지원하지 않습니다');
+            if (fromUser === true || window.__nowjobGpsRequested === true) {
+                commonAlert(t('GPS를 지원하지 않습니다.  주소를 입력하여 조회 해주세요.'), function() {});
+            }
         }
-    });
+    }
 
-    $('#mm_pwd').val('');
-    $("#msg-mm_pwd1").removeClass("hidden");//show
-    $("#msg-mm_pwd2").hide();
-    $(".msg-mm_pwd_c").removeClass("hidden");
+    function checkContent(arg) {
+        $('#agree' + arg + '').prop('checked', true); // rd_agree1 체크
+        //fClickChk(); // 상태 변경 후 fClickChk 호출
+    }
 
-	});//ready
+    // 약관 동의 후 가입 완료 페이지로 이동
+    // 계정 생성은 join_mem_finish의 QuickInfo '적용하기'에서 수행한다 (SNS/비SNS 공통).
+    // 추가 정보를 입력하지 않고 이탈하면 계정이 만들어지지 않아야 하기 때문.
+    // 가입 임시 데이터는 st_site_log에 session_id 기준으로 그대로 남아 있다.
+    function fPassClickFromStep2(){
+        location.href = "/member/join_mem_finish";
+    }
 
-	//이메일체크
-	function chkEmail(value){
-		var regExp = /^[0-9a-zA-Z]([-_.]?[0-9a-zA-Z])*@[0-9a-zA-Z]([-_.]?[0-9a-zA-Z])*.[a-zA-Z]{2,3}$/i;
-		if(!regExp.test(value)){
-			return false;
-		}
-		return true;
-	}
-
-	//비밀번호체크
-	function chkPassword(value){
-		var pattern1 = /[0-9]/;
-        var pattern2 = /[a-zA-Z]/;
-        //var pattern3 = /[~!@\#$%<>^&*]/;     // 원하는 특수문자 추가 제거
-        var pattern3 = /[!@#$%*?&]/;     // 원하는 특수문자 추가 제거
-		if(!pattern1.test(value)||!pattern2.test(value)||!pattern3.test(value)||value.length<8||value.length>20){
-			return false;
+    // 가입 중간 단계가 뒤로/앞으로 이동으로 다시 열리면 가입을 취소하고 로그인 화면으로 보낸다
+    // (브라우저가 join_mem_finish의 pushState 기록을 건너뛰고 이 페이지로 바로 돌아오는 경우 대비)
+    (function() {
+        function goLogin() {
+            location.replace('/member/login');
         }
-		return true;
-	}
+        var nav = (window.performance && performance.getEntriesByType) ? performance.getEntriesByType('navigation')[0] : null;
+        var isBackForward = nav ? (nav.type === 'back_forward') : (performance.navigation && performance.navigation.type === 2);
+        if (isBackForward) {
+            goLogin();
+            return;
+        }
+        // bfcache로 복원된 경우도 로그인으로 보낸다
+        window.addEventListener('pageshow', function(e) {
+            if (e.persisted) {
+                goLogin();
+            }
+        });
+    })();
+
+    // 브라우저 뒤로가기: 1차는 열린 약관 모달 닫기, 다시 누르면 가입을 취소하고 로그인 화면으로
+    // 그냥 두면 이전 단계(본인인증 완료 후 자동 진행되는 join_wmem_step1 리다이렉트)로 돌아가 흐름이 꼬인다.
+    (function() {
+        history.pushState(null, '', location.href);
+        window.addEventListener('popstate', function() {
+            var openPopupEl = document.querySelector('.layer-popup.in');
+            if (openPopupEl) {
+                if (typeof closePopup === 'function') {
+                    closePopup(openPopupEl);
+                }
+                history.pushState(null, '', location.href); // 소비한 항목 복구
+                return;
+            }
+            location.replace('/member/login');
+        });
+    })();
 </script>
+<?php include_once(get_base_url() . '/application/shop/views/web/_layout/addr_search_api.php'); ?>

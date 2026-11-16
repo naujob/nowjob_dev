@@ -205,10 +205,22 @@ class Resume_proc extends CI_Controller
 
     $result = $this->member_model->getResumeMapList($params);
 
-    $temp_list = $result["list"];
+    // 모바일 지도 하단 카드: 인재목록과 같은 카드 파셜
+    if (input_post("render", "") === "html") {
+      $card_list = formatResumeListRows($result["list"], getTruncateLength());
+      $result["list_html"] = $this->load->view("mobile/_partial/resume_list_card", array("card_list" => $card_list, "mm_type" => $this->user->getUserType()), true);
+      $result["list_count"] = count($card_list);
+      unset($result["list"]);
+      json_return("00", "조회성공", $result);
+      return;
+    }
+
+    // 웹 중국어 페이지: 이력서명을 자동번역문으로
+    $temp_list = translate_rows($result["list"], array('ru_name' => 'T'));
     foreach ($temp_list as $key => $row) {
       $temp_list[$key]["ru_resume_img"] = getResumeImg($row);
       $temp_list[$key]["ru_work_img"] = getWorkingImg($row["ru_work"]);
+      $temp_list[$key]["ru_work_badge"] = getWorkingBadge($row["ru_work"]);
       $temp_list[$key]["ru_work_type"] = getWorkTypeWithColor($row["ru_work_type"]);
       $temp_list[$key]["ru_price_type"] = getPriceType($row["ru_price_type"]);
       $temp_list[$key]["ru_my_type"] = getMyType($row["ru_my_type"]);
@@ -257,6 +269,16 @@ class Resume_proc extends CI_Controller
 
     $result = $this->common_model->getFavResumeList2025($params);
 
+    // render=nv이면 추천인재 nv-people2 카드 파셜로 그린 HTML만 돌려준다 (PC 인재목록 추천, 최대 8장)
+    if (input_post("render", "") === "nv") {
+      $nv_cards = array_slice(formatResumeRecoRows(isset($result["list"]) ? $result["list"] : array()), 0, 8);
+      json_return("00", "조회성공", array(
+        "list_html" => $this->load->view("web/_partial/resume_nv_reco_card", array("card_list" => $nv_cards), true),
+        "list_count" => count($nv_cards)
+      ));
+      return;
+    }
+
     // render=html이면 추천인재 카드 파셜로 그린 HTML만 돌려준다 (PC 추천 슬라이더, JS 템플릿 없이 사용)
     if (input_post("render", "") === "html") {
       $reco_cards = formatResumeRecoRows(isset($result["list"]) ? $result["list"] : array());
@@ -269,7 +291,8 @@ class Resume_proc extends CI_Controller
 
     $truncate_length = getTruncateLength();
 
-    $temp_list = $result["list"];
+    // 웹 중국어 페이지: 이력서명을 자동번역문으로 (말줄임 전에 적용 — render=html 분기의 formatResumeRecoRows()와 동일)
+    $temp_list = translate_rows($result["list"], array('ru_name' => 'T'));
     foreach ($temp_list as $key => $row) {
       $temp_list[$key]["ru_resume_img"] = getResumeImg($row);
       $temp_list[$key]["ru_work_img"] = getWorkingImg($row["ru_work"]);

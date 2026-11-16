@@ -11,25 +11,8 @@ class CI_PpurioClient
 
     public function __construct()
     {
-        // CodeIgniter 환경에서 config_item 으로 시도, 없으면 파일에서 직접 로드
-        if (function_exists('config_item')) {
-            $cfg = config_item('ppurio'); //$config['ppurio'] = '뿌리오 API 설정 ; application\common\config\ppurio.php
-            if (is_array($cfg)) {
-                $this->config = $cfg;
-                return;
-            }
-        }
-
-        // application/common/config/ppurio.php 직접 로드
-        $configPath = (defined('SHAREDPATH') ? SHAREDPATH : APPPATH . 'common/') . 'config/ppurio.php';
-        if (file_exists($configPath)) {
-            $config = array();
-            include $configPath;
-            if (isset($config['ppurio']) && is_array($config['ppurio'])) {
-                $this->config = $config['ppurio'];
-                return;
-            }
-        }
+        // 설정은 st_setting(st_group='뿌리오')에서 조회 (get_ppurio_config, common/helpers/data_helper.php)
+        $this->config = function_exists('get_ppurio_config') ? get_ppurio_config() : array();
     }
 
     /**

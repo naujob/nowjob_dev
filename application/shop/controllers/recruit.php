@@ -479,10 +479,10 @@ class Recruit extends CI_Controller
       }
     }
 
-    // PC 첫 화면 추천공고 (주소 조건 없음 — PC JS getRecoList()와 같은 조건, limit 24)
+    // PC 첫 화면 추천공고 (주소 조건 없음 — PC JS getRecoList()와 같은 조건, limit 8)
     if ($pc_ssr) {
       $pc_reco = $this->recruit_model->getRecruitRecoList(array(
-        'addr1' => '', 'addr2' => '', 'addr3' => '', 'mm_idx' => $this->mm_idx, 'limit' => 24
+        'addr1' => '', 'addr2' => '', 'addr3' => '', 'mm_idx' => $this->mm_idx, 'limit' => 8
       ));
       $pc_reco_list = formatRecruitRecoRows(isset($pc_reco['list']) ? $pc_reco['list'] : array(), getTruncateLength());
     }
@@ -718,39 +718,24 @@ class Recruit extends CI_Controller
     );
   }
 
-  // 지금 뜨는 업체 데이터 포맷팅 (chunking + 포맷팅)
+  // 추천기업 데이터 포맷팅 (최대 12곳, 한 장에 3곳)
   private function _formatHotCompanies($up_list)
   {
     if (empty($up_list) || !is_array($up_list)) {
       return ['chunks' => []];
     }
 
-    // 4개씩 chunking
-    $chunked_list = array_chunk($up_list, 4);
-
-    // 마지막 슬라이드가 4개 미만인 경우 빈 슬롯 추가
-    if (!empty($chunked_list)) {
-      $last_idx = count($chunked_list) - 1;
-      while (count($chunked_list[$last_idx]) < 4) {
-        $chunked_list[$last_idx][] = null;
-      }
-    }
-
-    // 각 항목 포맷팅
     $formatted_chunks = [];
-    foreach ($chunked_list as $chunk) {
+    foreach (array_chunk(array_slice($up_list, 0, 12), 3) as $chunk) {
       $formatted_chunk = [];
       foreach ($chunk as $row) {
-        if ($row !== null) {
-          $formatted_chunk[] = [
-            'mm_idx' => isset($row['mm_idx']) ? $row['mm_idx'] : '',
-            'mm_comp_name' => isset($row['mm_comp_name']) ? $row['mm_comp_name'] : '',
-            'comp_img' => getCompImg($row),
-            'comp_desc' => getRandomCompDesc(isset($row['mm_comp_name']) ? $row['mm_comp_name'] : '')
-          ];
-        } else {
-          $formatted_chunk[] = null;
-        }
+        $formatted_chunk[] = [
+          'mm_idx' => isset($row['mm_idx']) ? $row['mm_idx'] : '',
+          'mm_comp_name' => isset($row['mm_comp_name']) ? $row['mm_comp_name'] : '',
+          'comp_img' => getCompImg($row),
+          'comp_desc' => getRandomCompDescText(),
+          'cnt' => isset($row['cnt']) ? (int) $row['cnt'] : 0
+        ];
       }
       $formatted_chunks[] = $formatted_chunk;
     }
@@ -1060,6 +1045,9 @@ class Recruit extends CI_Controller
         $rc_price_rep = isset($row["rc_price_rep"]) ? $row["rc_price_rep"] : "";
         $view_list[$key]["rt_price_type"] = getConvertPriceType($row["rc_price_type"], $rc_price_rep);
         $view_list[$key]["rt_price"] = getConvertPrice($row["rc_price_pay"], $row["rc_price_type"]);
+        // 국적무관/내국인/외국인은 고정 라벨이라 t()로 바로 번역, 나이는 숫자가 섞여 있어 formatAgeRange()로 다시 계산(SQL의 CASE문 결과 대신)
+        $view_list[$key]["rc_nation_nm"] = t(isset($row["rc_nation_nm"]) ? $row["rc_nation_nm"] : "");
+        $view_list[$key]["rc_age_nm"] = formatAgeRange(isset($row["rc_sage"]) ? $row["rc_sage"] : "", isset($row["rc_eage"]) ? $row["rc_eage"] : "");
       }
     }
 
@@ -1086,7 +1074,19 @@ class Recruit extends CI_Controller
     // echo '<pre>';
     // echo json_encode($data["resume"], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     // echo '</pre>';
-    // die(); 
+    // die();
+
+    // 국적무관/내국인/외국인, 성별무관/남자/여자는 고정 라벨이라 t()로 바로 번역
+    // 나이는 숫자가 섞여 있어(예: "20 ~ 30대") SQL CASE 결과 대신 formatAgeRange()로 다시 계산
+    $info["rc_nation_nm"] = t(isset($info["rc_nation_nm"]) ? $info["rc_nation_nm"] : "");
+    $info["rc_sex_nm"] = t(isset($info["rc_sex_nm"]) ? $info["rc_sex_nm"] : "");
+    $info["rc_age_nm"] = formatAgeRange(isset($info["rc_sage"]) ? $info["rc_sage"] : "", isset($info["rc_eage"]) ? $info["rc_eage"] : "");
+
+    // 웹 중국어 페이지: 공고명·해시태그·상세내용(HTML)을 자동번역문으로 (기업 본인 미리보기는 원문 유지)
+    if ($preview != 1) {
+      $info = translate_row($info, array("rc_name" => "T", "rc_hash" => "T", "rc_desc" => "H"));
+      $data["view_list"] = translate_rows($view_list, array("rc_name" => "T"));
+    }
 
     $data["info"] = $info;
     $data["addr"] = $addr_info;

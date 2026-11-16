@@ -4,6 +4,8 @@
 <!-- 카카오 지도 SDK/본체/타일 서버에 미리 연결 (DNS·TLS 연결 시간 단축) -->
 <link rel="preconnect" href="https://dapi.kakao.com">
 <link rel="preconnect" href="https://t1.kakaocdn.net">
+<?= getCachCss(RES_PATH . "/css/m_card_v2.css") ?>
+<?= getCachCss(RES_PATH . "/css/m_map_v2.css") ?>
 <style>
   .btn-bookmark {
     display: block;
@@ -113,6 +115,8 @@
   .page-map .card-slider .map-card-track {
     display: flex;
     gap: 10px;
+    margin: 0;
+    list-style: none;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
@@ -128,7 +132,7 @@
     display: none;
   }
 
-  .page-map .card-slider .map-card {
+  .page-map .card-slider .map-card-track > .list-item {
     flex: 0 0 var(--map-card-w);
     /* flex 항목은 기본 min-width:auto라 긴 제목(nowrap) 폭만큼 늘어남 → 폭 고정해야 말줄임(ellipsis) 동작
        (keen-slider는 슬라이드에 min/max-width를 인라인으로 고정했었음) */
@@ -173,8 +177,8 @@
   <div class="page-content">
 
     <div class="card-slider">
-      <div class="slider-wrap map-card-track result-list-card">
-      </div>
+      <ol class="slider-wrap map-card-track result-list-card mlv2-rc" id="ajaxList">
+      </ol>
     </div>
 
     <div class="map">
@@ -182,8 +186,10 @@
     </div>
 
     <script>
+      // iOS 스와이프 뒤로가기 차단: 앱이 화면 어디서든 오른쪽 밀기를 뒤로가기로 인식해
+      // 지도를 오른쪽으로 밀 때 페이지를 벗어나는 문제 방지 (상단 뒤로 버튼으로만 나감, add.js customBack 참고)
+      window.blockSwipeBack = true;
       var data = [];
-      var recruitlist = [];
       var currentLatitude = <?= $ad_gps_y > 1 ? $ad_gps_y : 37.5665 ?>;
       var currentLongitude = <?= $ad_gps_x > 1 ? $ad_gps_x : 126.9780 ?>;
       var currentLevel = 8; // 진입 시 2km 수준으로 더 줌 (필요 시 조정)
@@ -282,36 +288,45 @@
 
           // 핀 좌표 목록 (added = 마커로 만들었는지)
           var pinPoints = [];
+         // drawPin() 함수에서 채워지는 방식 (372줄)
+          // pinPoints.push({ 
+          //   uid: d.rc_idx,      // 공고 번호
+          //   lat: lat,           // 위도
+          //   lng: lng,           // 경도
+          //   added: false        // 마커로 만들었는지 여부
+          // });
 
           var MARKER_BATCH = 100; // 한 번에 만드는 마커 수 (마커 1개 생성 ≈ 0.4ms → 100개 ≈ 40ms)
-          var markerJob = null;   // 진행 중인 마커 생성 작업 { rescan: 끝난 뒤 다시 확인할지, callbacks: 끝나면 실행할 함수들 }
+          var markerJob = null;   // 현재 일하는 중인지 기록
 
-          // 화면 범위(상하좌우 50%씩 넓힌 영역) 안의 핀 중 아직 마커가 없는 것만 마커로 만들어 클러스터에 추가
-          // - 전국 핀을 한 번에 만들면 화면이 1초 가까이 멈춤 → 화면 근처만 만든다
-          // - 그래도 1천 개 가까이 되므로 100개씩 나눠 만들고, 사이사이 브라우저에 차례를 넘겨 화면이 반응하게 한다
-          // - 클러스터 다시 그리기는 묶음마다 하지 않고 마지막에 한 번만 한다
+          
+          // 마커를 100개씩 나눠서 클러스터러에 넘기기
+          
           function addMarkersInView(onDone) {
+            // 이미 마커를 만드는 중이면 끝난 뒤 새 화면 범위를 한 번 더 확인
             if (markerJob) {
               // 이미 만드는 중이면 끝난 뒤 새 화면 범위를 한 번 더 확인
               markerJob.rescan = true;
+              // 끝나고 실행할 함수(알림 등)가 있다면 줄을 세워둠
               if (onDone) markerJob.callbacks.push(onDone);
-              return;
+              return; // 지금 함수는 여기서 끝!
             }
 
-            var bounds = map.getBounds();
-            var sw = bounds.getSouthWest();
-            var ne = bounds.getNorthEast();
+            var bounds = map.getBounds(); // 1️⃣ 지도의 현재 범위 구하기
+            var sw = bounds.getSouthWest();  // 왼쪽 아래
+            var ne = bounds.getNorthEast(); // 오른쪽 위
             var latPad = (ne.getLat() - sw.getLat()) * 0.5;
             var lngPad = (ne.getLng() - sw.getLng()) * 0.5;
-            var minLat = sw.getLat() - latPad;
+            var minLat = sw.getLat() - latPad; // 남쪽 경계 (더 남쪽으로)
             var maxLat = ne.getLat() + latPad;
             var minLng = sw.getLng() - lngPad;
             var maxLng = ne.getLng() + lngPad;
-
+            // 1. pinPoints에서 화면 범위 내의 핀만 필터링
             // 이번에 만들 핀 목록
             var todo = [];
             for (var i = 0; i < pinPoints.length; i++) {
               var p = pinPoints[i];
+              // added = false인 핀만 마커로 만들고, 화면 범위 안에 있는지 확인
               if (!p.added && p.lat >= minLat && p.lat <= maxLat && p.lng >= minLng && p.lng <= maxLng) {
                 todo.push(p);
               }
@@ -319,7 +334,7 @@
 
             markerJob = { rescan: false, callbacks: onDone ? [onDone] : [] };
             var idx = 0;
-
+             // 2. 100개씩 나눠서 마커 객체로 변환
             function step() {
               var end = Math.min(idx + MARKER_BATCH, todo.length);
               var batch = [];
@@ -343,7 +358,7 @@
 
               // 모두 만들었으면 클러스터를 한 번만 다시 그림
               if (todo.length > 0) {
-                clusterer.redraw();
+                clusterer.redraw(); // 마커들을 화면에 다시 배치하고 표시하는 함수 새로운 상태를 반영해서 화면을 갱신
               }
               var job = markerJob;
               markerJob = null;
@@ -356,7 +371,7 @@
             }
             step();
           }
-
+         // 핀 데이터를 카카오 마커 객체로 변환
           window.drawPin = function() {
             clearMarkers();
             clusterer.clear();
@@ -370,10 +385,11 @@
               pinPoints.push({ uid: d.rc_idx, lat: lat, lng: lng, added: false });
             });
             // 마커를 나눠 만든 뒤(비동기) 클러스터가 그려지면 내 위치 근처 클러스터를 자동 선택
+            // drawPin() 함수에서 마커 생성 완료 후 실행할 작업을 지정
             addMarkersInView(function() {
               // 클러스터가 이미 계산됐으면 바로 선택, 아니면 'clustered' 이벤트에서 선택
-              if (clusterer._clusters && clusterer._clusters.length > 0) {
-                runAutoSelect();
+              if (clusterer._clusters && clusterer._clusters.length > 0) { // ↑ 클러스터가 존재하고 ↑ 개수가 1개 이상이면
+                runAutoSelect(); // ← 사용자 위치 근처 클러스터 자동 선택
               } else {
                 requestAutoSelect();
               }
@@ -413,8 +429,11 @@
               cardSlider.style.display = 'none';
             }
           });
+          // 클러스터 클릭 시 해당 클러스터의 핀 목록을 가져와 카드 슬라이드 표시
           kakao.maps.event.addListener(clusterer, 'clusterclick', function(cluster) {
-            const markerList = cluster.getMarkers();
+          // 클러스터 클릭 시 지도 확대는 기본 동작이므로, 카드 슬라이드 표시만 처리  
+          // 클릭한 클러스터 안의 마커 uid들 추출
+          const markerList = cluster.getMarkers();
             const uidList = markerList.map(m => m.uid);
             pins = [...uidList];
             map.setCenter(cluster.getCenter());
@@ -425,6 +444,7 @@
             currentLatitude = latlng.Ma;
             currentLongitude = latlng.La;
             searchAddrFromCoords(latlng, displayCenterInfo);
+            // 이 공고/인재들의 상세 정보를 서버에서 받아 카드 슬라이드에 표시
             fetchRecruitList();
             // 클러스터 클릭 시 card-slider 표시
             var cardSlider = document.querySelector('.card-slider');
@@ -432,7 +452,7 @@
               cardSlider.style.display = '';
             }
           });
-
+          // 지도 중심 좌표로 주소를 검색
           function searchAddrFromCoords(coords, callback) {
             geocoder.coord2RegionCode(coords.getLng(), coords.getLat(), callback);
           }
@@ -547,7 +567,7 @@
             const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
             return R * c;
           }
-
+          // 사용자 위치 근처의 클러스터 찾아서 빨간색으로 표시
           // 현재 좌표 3km 이내의 가장 가까운 클러스터를 선택하고 목록을 불러온다 (선택 성공 시 true)
           function selectClusterByCoordinates() {
             if (typeof currentLatitude !== 'number' || typeof currentLongitude !== 'number') {
@@ -625,47 +645,10 @@
             }
           });
 
-          // 카드 HTML을 문자열로 모아 한 번에 삽입 → 브라우저 기본 가로 스크롤(scroll-snap)로 넘김
-          window.insertList = function() {
-            var fragments = '';
-            var templateHtml = document.getElementById('tpl_list').innerHTML;
-
-            recruitlist.forEach(function(d, listNo) {
-              var $content = templateHtml;
-
-              // 국적
-              if (d.rc_nation_nm == '무관' || d.rc_nation_nm == '내국인,외국인') {
-                $content = $content.replaceAll('{{rc_nation_nm}}', '국적무관');
-              } else {
-                $content = $content.replaceAll('{{rc_nation_nm}}', d.rc_nation_nm);
-              }
-
-              // 나이
-              if (d.rc_age_nm == '무관') {
-                $content = $content.replaceAll('{{rc_age_nm}}', '나이무관');
-              } else {
-                $content = $content.replaceAll('{{rc_age_nm}}', d.rc_age_nm);
-              }
-
-              // 직접 삽입 (서버에서 이미 포맷됨)
-              $content = $content.replaceAll('{{rc_idx}}',        d.rc_idx);
-              $content = $content.replaceAll('{{book_yn}}',       d.book_yn == 'Y' ? 'on' : '');
-              $content = $content.replaceAll('{{ad_addr}}',       fRemoveBigAdrJS(d.ad_addr));
-              $content = $content.replaceAll('{{rc_name}}',       d.rc_name);
-              $content = $content.replaceAll('{{rt_recruit_img}}', d.rt_recruit_img);
-              $content = $content.replaceAll('{{rt_work_img}}',   d.rt_work_img);
-              $content = $content.replaceAll('{{rt_work_type}}',  d.rt_work_type  || '');
-              $content = $content.replaceAll('{{rc_price_type}}', d.rt_price_type || '');
-              $content = $content.replaceAll('{{rc_price_pay}}',  d.rt_price_pay  || '');
-              $content = $content.replaceAll('{{rt_recom_badge}}', d.rt_recom_badge || '');
-
-              // <li> 태그 제거 후 카드 슬라이드로 감싸기
-              var innerHtml = $content.replace(/<li[^>]*>/g, '').replace(/<\/li>/g, '');
-              fragments += '<div class="map-card" id="content-li-' + listNo + '">' + innerHtml + '</div>';
-            });
-
-            var track = document.querySelector('.card-slider .slider-wrap');
-            track.innerHTML = fragments;
+          // 하단 카드: 서버가 그린 채용목록 카드 HTML을 그대로 넣고 가로 스크롤(scroll-snap)로 넘김
+          window.insertList = function(html) {
+            var track = document.getElementById('ajaxList');
+            track.innerHTML = html;
             track.scrollLeft = 0; // 새 클러스터는 첫 카드부터 보이게
             // .card-slider는 initialized 클래스가 붙어야 보임 (main.css)
             document.querySelector('.card-slider').classList.add('initialized');
@@ -689,8 +672,8 @@
     $.ajax({
       url: "/common_proc/get_addr_info",
       type: "post",
-      dataType: "json",
-      crossDomain: true,
+      dataType: "json",  // ③ 응답 데이터 형식 (JSON)
+      crossDomain: true,  // ④ CORS 요청 허용
       success: function(json) {
         if (json.code === "00" && json.data && json.data.ad_addr) {
           var addr = json.data.ad_addr;
@@ -715,10 +698,13 @@
     loadInitialAddress();
     fetchRecruitPin();
   });
-
+ // 서버에서 핀 데이터 받기 (AJAX)
+ // 페이지 진입 시 1회만 호출
+ // 위치만 받아서 지도에 표시하고({rc_idx: 7, gps_x: 127.0, gps_y: 37.0}), 클러스터 클릭 시 상세 목록을 AJAX로 받아 카드 슬라이드에 표시
+ // 지도에 핀(클러스터) 표시
   window.fetchRecruitPin = function() {
     $.ajax({
-      url: "/recruit_proc/getPins",
+      url: "/recruit_proc/getPins", // ← 공고 위치 데이터 요청 핀 데이터 = 각 공고의 위치 정보(위도/경도) + 공고 번호
       type: "post",
       traditional: true,
       dataType: "json",
@@ -727,11 +713,11 @@
         if (json.code === "00" && json.data && Array.isArray(json.data)) {
           data.length = 0;
           json.data.forEach(function(item) {
-            data.push(item);
+            data.push(item);  // ← 새로운 데이터만 추가
           });
           // 핀 수신 완료 → 지도가 준비돼 있으면 바로 그림
-          pinsReady = true;
-          tryDrawPin();
+          pinsReady = true; // ← 준비 완료 신호
+          tryDrawPin(); // ← 지도에 초록 원 그리기
         }
       },
       error: function(xhr, status, error) {
@@ -743,9 +729,10 @@
   // 클러스터 목록 요청 중복 방지: 마지막으로 요청한 pins 키와 진행 중인 요청
   var lastPinsKey = '';
   var listXhr = null;
-
+  //  서버에서 핀 데이터(위치+공고번호) 받기 / 공고 상세 정보 {rc_idx: 7, rc_title: "개발자", rc_name: "홍길동", ...} 목록 받기
+  // 클러스터 클릭할 때마다 호출 / 하단 카드 슬라이더 표시
   window.fetchRecruitList = function() {
-    var pinsKey = pins.slice().sort(function(a, b) {
+    var pinsKey = pins.slice().sort(function(a, b) {  // ← 클릭한 클러스터의 공고 번호들
       return a - b;
     }).join(',');
     if (pinsKey === '' || pinsKey === lastPinsKey) {
@@ -757,7 +744,8 @@
     lastPinsKey = pinsKey;
 
     var params = {
-      "pins[]": pins
+      "pins[]": pins,
+      "render": "html"
     };
     listXhr = $.ajax({
       url: "/recruit_proc/getPinsMapList",
@@ -767,12 +755,8 @@
       dataType: "json",
       crossDomain: true,
       success: function(json) {
-        if (json.code === "00" && json.data && Array.isArray(json.data.list)) {
-          recruitlist.length = 0;
-          json.data.list.forEach(function(item) {
-            recruitlist.push(item);
-          });
-          insertList();
+        if (json.code === "00" && json.data && typeof json.data.list_html === "string") {
+          insertList(json.data.list_html);  // ← 하단 카드로 표시
         }
       },
       error: function(xhr, status, error) {
@@ -789,7 +773,7 @@
       }
     });
   }
-
+  // 주소 정보 업데이트 (AJAX)
   function updateAddrInfo(zipcode, doro, jibun, addr, x, y) {
     var params = {};
     params["ad_zipcode"] = zipcode;
@@ -815,15 +799,17 @@
       }
     });
   }
-
+  // 카드 클릭 시 상세 페이지로 이동
   $(document).on('click', '.desc', function() {
     var rcIdx = $(this).closest('.content-li, .content-li2').data('rc_idx');
     if (rcIdx) {
+      // 상세 뒤로가기가 지도로 돌아갈 수 있도록 출발 표시를 남김 (referrer는 앱 웹뷰에서 믿을 수 없음)
+      try {
+        sessionStorage.setItem('job_back_from', 'job_map');
+      } catch (err) {}
       var url = '/recruit/job_post/' + rcIdx;
       window.location.href = url;
     }
   });
 </script>
-
-<?php $tpl_id = 'tpl_list'; $tpl_recomm_class = false; $tpl_show_toggle = false; // 지도 페이지에서는 토글 버튼 숨김 ?>
-<?php include(APPPATH . 'views/mobile/_partial/recruit_card_template.php'); ?>
+<?= getCashJs(RES_PATH . "/js/m_map_v2.js") ?>

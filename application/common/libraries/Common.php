@@ -623,6 +623,9 @@ class common
 	}
 
 	//이미지 업로드
+	// $_FILES는 원본 파일을 가리키는 입력 정보이고, $result는 그 파일을 처리한 결과표
+	// $ipt_name: input type="file" name 속성값
+	//$_FILES를 읽어서 $result를 채우는 함수
 	function img_upload($path, $ipt_name)
 	{
 		$this->CI = &get_instance();
@@ -639,7 +642,7 @@ class common
 		$config['upload_path'] = $root;     //'/website/mall/resource/upload/' . $path;
 		$config['allowed_types'] = '*';
 		$config['max_size']	= '1000048';
-		$config['encrypt_name'] = TRUE;
+		$config['encrypt_name'] = TRUE; // 파일 이름을 무작위로 바꾸기
 		$config['remove_spaces'] = TRUE;
 
 		if (isset($_FILES[$ipt_name]) == false) {
@@ -1521,29 +1524,11 @@ class common
 		return $result;
 	}
 
-	// 뿌리오 설정 로드 (PpurioClient와 동일한 방식)
+	// 뿌리오 설정 로드 — st_setting(st_group='뿌리오') 기반 (get_ppurio_config, data_helper.php)
 	private function getPpurioConfig()
 	{
 		if (!isset($this->_ppurio_config)) {
-			$this->_ppurio_config = array();
-			if (function_exists('config_item')) {
-				$cfg = config_item('ppurio');
-				if (is_array($cfg)) {
-					$this->_ppurio_config = $cfg;
-					return $this->_ppurio_config;
-				}
-			}
-            // SHAREDPATH:/var/www/html/DEV_NOWAPK/application/common/
-            // APPPATH:/var/www/html/DEV_NOWAPK/application/shop/
-
-			$configPath = (defined('SHAREDPATH') ? SHAREDPATH : APPPATH . 'common/') . 'config/ppurio.php';
-			if (file_exists($configPath)) {
-				$config = array();
-				include $configPath;
-				if (isset($config['ppurio']) && is_array($config['ppurio'])) {
-					$this->_ppurio_config = $config['ppurio'];
-				}
-			}
+			$this->_ppurio_config = function_exists('get_ppurio_config') ? get_ppurio_config() : array();
 		}
 		return $this->_ppurio_config;
 	}

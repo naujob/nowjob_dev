@@ -12,8 +12,8 @@
                             <input type="radio" name="memberType" id="memberType1" value="mem">
                             <span class="btn">
                                 <span class="ico member-type1"></span>
-                                <span>일자리를 찾으신다면</span>
-                                <strong>개인회원</strong>
+                                <span><?= t('일자리를 찾으신다면') ?></span>
+                                <strong><?= t('개인회원') ?></strong>
                             </span>
                         </label>
 
@@ -21,14 +21,14 @@
                             <input type="radio" name="memberType" id="memberType2" value="comp">
                             <span class="btn">
                                 <span class="ico member-type2"></span>
-                                <span>인재를 찾으신다면</span>
-                                <strong>기업회원</strong>
+                                <span><?= t('인재를 찾으신다면') ?></span>
+                                <strong><?= t('기업회원') ?></strong>
                             </span>
                         </label>
                     </div>
 
                     <!-- <p class="caution-msg">가입하신 기업/개인 회원구분은 <em>전환</em>이 불가합니다.</p> -->
-                    <p class="caution-msg">개인/기업 회원가입 후 <em style="color:red;">전환</em>이 불가합니다.</p>
+                    <p class="caution-msg"><?= t('개인/기업 회원가입 후') ?> <em style="color:red;"><?= t('전환') ?></em><?= t('이 불가합니다.') ?></p>
 
                     <!-- 기업회원 동의내용 -->
                     <template id="agreement">
@@ -98,7 +98,7 @@
                                     openPopup('modal', {
                                         id: 'agreementPopup',
                                         content: content,
-                                        firstButton: '동의합니다',
+                                        firstButton: t('동의합니다'),
                                         firstCallback: function() {
                                             var params = {};
                                             params["type"] = "COMP";
@@ -124,7 +124,7 @@
                                                     id: id,
                                                     title: title,
                                                     content: content,
-                                                    firstButton: '확인',
+                                                    firstButton: t('확인'),
                                                     firstCallback: function() {
                                                         closePopup(document.getElementById(id));
                                                     }
@@ -141,7 +141,7 @@
                                 openPopup('modal', {
                                     id: 'agreementPopup',
                                     content: content,
-                                    firstButton: '동의합니다',
+                                    firstButton: t('동의합니다'),
                                     firstCallback: function() {
                                         var params = {};
                                         params["type"] = "COMP";
@@ -168,7 +168,7 @@
                                                 id: id,
                                                 title: title,
                                                 content: content,
-                                                firstButton: '확인',
+                                                firstButton: t('확인'),
                                                 firstCallback: function() {
                                                     closePopup(document.getElementById(id));
                                                 }
@@ -196,7 +196,7 @@
 (nice_success)에서 인증 데이터를 opener.document로 밀어넣고, 그 직후 fsubmit()을 호출해 전송함으로써 처리
 -->
 <form id="frm2" name="frm2" action="./join_wmem_step1" method="post" onsubmit="/* return false */">
-    <input type="hidden" name="mm_name" readonly placeholder="가입자명(본인인증을 통해 입력)" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;" onfocus="commonAlert('본인인증을 완료하면 자동으로 입력됩니다.',function(){});">
+    <input type="hidden" name="mm_name" readonly placeholder="<?= t('가입자명(본인인증을 통해 입력)') ?>" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;" onfocus="commonAlert(t('본인인증을 완료하면 자동으로 입력됩니다.'),function(){});">
     <input type="hidden" name="mm_phone" id="mm_phone">
     <input type="hidden" name="mm_di" id="mm_di">
     <input type="hidden" name="mm_sex" id="mm_sex">
@@ -229,7 +229,7 @@
 
     function fnPopup() {
         if ($("[name=EncodeData]").val() == "") {
-            alert("본인인증 모듈생성에 문제가 있습니다. 관리자에 문의해주세요.");
+            alert(t("본인인증 모듈생성에 문제가 있습니다. 관리자에 문의해주세요."));
             return;
         }
         window.open('', 'popupChk', 'width=500, height=550, top=100, left=100, fullscreen=no, menubar=no, status=no, toolbar=no, titlebar=yes, location=no, scrollbar=no');
