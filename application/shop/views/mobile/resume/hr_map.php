@@ -163,9 +163,6 @@
     </div>
 
     <script>
-      // iOS 스와이프 뒤로가기 차단: 앱이 화면 어디서든 오른쪽 밀기를 뒤로가기로 인식해
-      // 지도를 오른쪽으로 밀 때 페이지를 벗어나는 문제 방지 (상단 뒤로 버튼으로만 나감, add.js customBack 참고)
-      window.blockSwipeBack = true;
       var data = [];
       var currentLatitude = <?= $ad_gps_y > 1 ? $ad_gps_y : 37.5665 ?>;
       var currentLongitude = <?= $ad_gps_x > 1 ? $ad_gps_x : 126.9780 ?>;
@@ -812,15 +809,15 @@
       return;
     }
 
-    // 이력서 상세는 모든 사용자 접근 가능 (hr_list와 동일, 비기업회원 블러는 hr_post에서 처리)
     var ruIdx = $(this).data('ru_idx');
-    if (ruIdx) {
-      // 상세 뒤로가기가 지도로 돌아갈 수 있도록 출발 표시를 남김 (referrer는 앱 웹뷰에서 믿을 수 없음)
-      try {
-        sessionStorage.setItem('resume_back_from', 'hr_map');
-      } catch (err) {}
-      window.location.href = '/resume/hr_post/' + ruIdx;
-    }
+
+    <?php if ($mm_type !== "COMP") { ?>
+      commonAlert("기업회원 전용 서비스입니다.", function() {});
+    <?php } else { ?>
+      if (ruIdx) {
+        window.location.href = '/resume/hr_post/' + ruIdx;
+      }
+    <?php } ?>
   });
 </script>
 <?= getCashJs(RES_PATH . "/js/m_map_v2.js") ?>
