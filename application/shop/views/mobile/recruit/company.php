@@ -1,3 +1,4 @@
+<?= getCachCss(RES_PATH . "/css/m_list_v2.css") ?>
 <?= getCachCss(RES_PATH . "/css/m_card_v2.css") ?>
 <style>
   /* 페이지 레이아웃 */
@@ -114,7 +115,11 @@
   }
 </style>
 <div class="page-recruit">
-  <?php include_once(get_base_url() . '/application/shop/views/mobile/_partial/main_visual_header.php'); ?>
+  <?php
+  // 공통 상단 바: 채용목록과 같은 모양이 되도록 새 목록 디자인($list_v2)으로 그린다 (스타일은 m_list_v2.css)
+  $list_v2 = true;
+  include(APPPATH . 'views/mobile/_partial/main_visual_top_bar.php');
+  ?>
 
   <div class="page-content">
     <div class="comp-info">
@@ -427,12 +432,16 @@ $mm_type = $this->user->getUserType();
   });
 
   // 채용공고 팝업 함수
-  window.openJobPostPopup = function(rcIdx) {
+  // inPlace=true: 이미 열린 팝업의 내용만 새 언어로 다시 받아 바꾼다 (언어 전환용: 닫기·열기 애니메이션 없이, 스크롤 위치 유지)
+  window.openJobPostPopup = function(rcIdx, inPlace) {
     $.ajax({
       url: '/recruit/job_post/' + rcIdx,
       headers: { 'X-Requested-With': 'XMLHttpRequest' }
     }).done(function(html) {
       var popup = document.getElementById('jobPostPopup');
+      // 바꾸기 전에 상세 본문의 스크롤 위치를 기억해 둔다 (제자리 갱신 후 복원)
+      var prevBody = popup.querySelector('.jd-body');
+      var prevScrollY = prevBody ? prevBody.scrollTop : 0;
       popup.innerHTML = html;
 
       // 로드된 HTML 내 script 태그 실행
@@ -473,24 +482,31 @@ $mm_type = $this->user->getUserType();
         }
       });
 
-      // 팝업 열림 상태를 data-state로 기록 (뒤로가기 판정에서 사용)
-      popup.setAttribute('data-state', 'open');
-      document.body.style.overflow = 'hidden';
-      sessionStorage.setItem('recruit_came_from_job_post', 'true');
-      sessionStorage.setItem('recruit_highlight_rc_idx', rcIdx);
+      // 일반 열기일 때만: 열림 상태 기록, body 잠금, 슬라이드 열기 애니메이션 (제자리 갱신은 건너뜀)
+      if (!inPlace) {
+        // 팝업 열림 상태를 data-state로 기록 (뒤로가기 판정에서 사용)
+        popup.setAttribute('data-state', 'open');
+        document.body.style.overflow = 'hidden';
+        sessionStorage.setItem('recruit_came_from_job_post', 'true');
+        sessionStorage.setItem('recruit_highlight_rc_idx', rcIdx);
 
-      // GSAP으로 팝업 열기 애니메이션
-      gsap.fromTo('#jobPostPopup',
-        {
-          x: '100%'
-        },
-        {
-          duration: 0.5,
-          x: '0%',
-          ease: "power1.out",
-          pointerEvents: 'auto'
-        }
-      );
+        // GSAP으로 팝업 열기 애니메이션
+        gsap.fromTo('#jobPostPopup',
+          {
+            x: '100%'
+          },
+          {
+            duration: 0.5,
+            x: '0%',
+            ease: "power1.out",
+            pointerEvents: 'auto'
+          }
+        );
+      } else {
+        // 제자리 갱신이면 보던 스크롤 위치를 유지한다
+        var nextBody = popup.querySelector('.jd-body');
+        if (nextBody) nextBody.scrollTop = prevScrollY;
+      }
 
       // 팝업 로드 후 이미지 lazy load 초기화
       if (typeof initLazyLoad === 'function') {
@@ -551,6 +567,50 @@ $mm_type = $this->user->getUserType();
     // data-state="open"이면 열려있는 것 (GSAP은 x 이동만 하므로 opacity로는 판단 불가)
     var popup = document.getElementById('jobPostPopup');
     return !!popup && popup.getAttribute('data-state') === 'open';
+  };
+
+  // 언어 스위치: 새로고침 없이 현재 화면을 새 언어로 다시 받아 .page-recruit 안만 교체한다
+  // js/m_lang_switch.js 가 site_lang 쿠키를 바꾼 뒤 부르므로, 같은 주소를 받으면 서버가 새 언어로 그려 준다
+  var langSwitchXhr = null; // 진행 중인 전환 요청 (연타하면 이전 요청을 취소)
+  window.onLangSwitch = function(newLang, done) {
+    var $box = $('.page-recruit');
+    var keepScrollTop = $box.scrollTop();
+    if (langSwitchXhr) { langSwitchXhr.abort(); langSwitchXhr = null; }
+
+    // /zh 로 들어온 주소는 서버가 쿠키를 zh 로 되돌리므로 /zh 를 뗀 주소를 받는다
+    var fetchUrl = (location.pathname.replace(/^\/zh(?=\/|$)/, '') || '/') + location.search;
+
+    function finishLangSwitch() {
+      if (typeof done === 'function') done();
+    }
+
+    langSwitchXhr = $.ajax({
+      url: fetchUrl,
+      type: 'get',
+      dataType: 'html'
+    }).done(function(html) {
+      langSwitchXhr = null;
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      var next = doc.querySelector('.page-recruit');
+      if (!next) { location.reload(); return; } // 예상과 다른 응답이면 기존처럼 새로고침
+
+      // innerHTML 로 넣어 응답 안의 script 는 다시 실행하지 않는다 (jQuery .html() 은 실행하므로 쓰지 않음)
+      $box[0].innerHTML = next.innerHTML;
+
+      // 목록 상태를 새 화면에 맞춘다 (서버가 그린 첫 묶음 다음 페이지 번호, 로딩 잠금 해제)
+      list_page = parseInt($(list_id).attr('data-page'), 10) || 1;
+      list_loading = false;
+      showEmpty();
+      $box.scrollTop(keepScrollTop);
+      if (typeof initLazyLoad === 'function') {
+        initLazyLoad();
+      }
+      finishLangSwitch();
+    }).fail(function(xhr) {
+      langSwitchXhr = null;
+      if (xhr.statusText === 'abort') return; // 새 전환 요청이 이전 요청을 취소한 경우
+      location.reload();
+    });
   };
 </script>
 <?php include_once(get_base_url() . '/application/shop/views/mobile/_layout/addr_popup2025_new.php'); ?>
@@ -626,3 +686,4 @@ $mm_type = $this->user->getUserType();
     });
   });
 </script>
+<?= getCashJs(RES_PATH . "/js/m_list_v2.js") ?>

@@ -448,7 +448,7 @@ $banner_list = getBannerList("BN00010005");
             <h2><?= t('추천공고') ?></h2>
             <p><?= t('내 주변에서 지금 모집 중인 일자리예요') ?></p>
           </div>
-          <a class="nv-more" href="/recruit/job_list" target="_blank"><?= t('더보기') ?> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="nv-more" href="<?= lang_url('/recruit/job_list') ?>" target="_blank"><?= t('더보기') ?> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </div>
         <div class="rv-grid" id="rvJobs"></div>
       </div>
@@ -505,9 +505,12 @@ $banner_list = getBannerList("BN00010005");
 
 
 <script>
+  // 추천 순서 seed: 페이지를 열 때 한 번 만들고, 언어 전환 때도 같은 값을 보내 추천 목록이 바뀌지 않게 한다
+  var reco_seed = Math.floor(Math.random() * 2147483646) + 1;
+
   // 추천공고는 서버가 그린 카드 파셜(rv-card)을 #rvJobs에 그대로 넣는다 (슬라이더 초기화 없음)
   function getRecoList() {
-    comAjax("/recruit_proc/getRecruitRecoList", { "addr1": "", "addr2": "", "addr3": "", "limit": "16", "render": "html" }, function(ret) {
+    comAjax("/recruit_proc/getRecruitRecoList", { "addr1": "", "addr2": "", "addr3": "", "limit": "16", "render": "html", "seed": reco_seed }, function(ret) {
       if (ret.code == "00") $("#rvJobs").html(ret.data.list_html);
     });
   }
@@ -518,13 +521,22 @@ $banner_list = getBannerList("BN00010005");
       "addr1": "",
       "addr2": "",
       "addr3": "",
-      "limit": "8"
+      "limit": "8",
+      "seed": reco_seed
     };
     comAjax("/resume_proc/search_reco_list2025", params, function(ret) {
       if (ret.code == "00") renderNvPeople(ret.data.list, "#nvPeople");
     });
   }
 
+
+  // 언어 스위치: 새로고침 없이 추천공고·추천인재 목록만 새 언어로 다시 받는다 (_layout/basic.php 가 쿠키·주소·사전을 바꾼 뒤 호출)
+  // 메인 비주얼과 섹션 제목 등 고정 문구는 새로고침 전까지 그대로 둔다
+  window.onLangSwitch = function(newLang, done) {
+    getRecoList();
+    getRecoPersonList();
+    if (typeof done === 'function') done();
+  };
 
   window.addEventListener('DOMContentLoaded', function() {
     getRecoList();

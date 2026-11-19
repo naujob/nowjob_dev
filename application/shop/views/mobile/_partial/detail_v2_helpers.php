@@ -47,7 +47,8 @@ if (!function_exists('jdTags')) {
         foreach (explode(",", (string) $csv) as $tag) {
             $tag = trim(ltrim(trim($tag), "#"));
             if ($tag === "" || $n >= $max) continue;
-            $out .= '<span><i>#</i>' . htmlspecialchars($tag, ENT_QUOTES, 'UTF-8') . '</span>';
+            // 해시태그 글자도 번역 사전을 거친다 (사전에 없으면 원래 글자 그대로)
+            $out .= '<span><i>#</i>' . htmlspecialchars(t($tag), ENT_QUOTES, 'UTF-8') . '</span>';
             $n++;
         }
         return $out === "" ? "" : '<div class="jd-tags">' . $out . '</div>';
@@ -86,6 +87,7 @@ if (!function_exists('jdWeekSummary')) {
             foreach ($idx as $i) $names[] = t($all[$i]);
             $text = implode("·", $names);
         }
-        return [$text, "주 " . $n . "일"];
+        // "주 5일" 표시: 사전의 '일'은 요일(일요일) 뜻이라 쓰지 않고 중국어는 직접 적는다 (每周5天)
+        return [$text, (site_lang() === 'zh') ? "每周" . $n . "天" : "주 " . $n . "일"];
     }
 }

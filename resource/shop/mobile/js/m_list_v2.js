@@ -1,7 +1,12 @@
 /* 모바일 채용목록·인재목록 새 디자인 동작 (배너·추천 슬라이더·A.I 버튼·검색 조건 줄·상단 그림자) */
 (function () {
   var pageType = document.getElementById('resumeStatusBanner') ? 'resume' : 'recruit';
-  var NO_REGION = '지역을 선택해 주세요';
+  var NO_REGION = '지역을 선택해 주세요'; // '지역 미선택' 판단에 쓰는 값이라 번역하지 않는다
+
+  // 화면 문구 번역 (i18n-core.js 의 window.t 사용, 없으면 원문 그대로)
+  function tr(s) {
+    return (typeof window.t === 'function') ? window.t(s) : s;
+  }
 
   function each(list, fn) {
     Array.prototype.forEach.call(list, fn);
@@ -124,6 +129,8 @@
     }, true);
   }
 
+  // 언어 전환 스위치 동작은 js/m_lang_switch.js 로 옮김 (모든 모바일 화면 공통)
+
   // 스크롤하면 고정 검색 바 아래 그림자
   function initHeadShadow() {
     var root = document.documentElement;
@@ -164,7 +171,8 @@
       each(tabList.querySelectorAll('.filter-tag-item.on'), function (tag) {
         var key = tag.getAttribute('data-filter-key') || (typeof window.inferFilterKeyFromTag === 'function' ? window.inferFilterKeyFromTag(tag) : '');
         var label = tag.querySelector('.cate') || tag;
-        var text = label.textContent.trim().replace(/\s*,\s*/g, '·');
+        // 조건 값(한국어, 검색에 쓰는 값)은 그대로 두고 화면에 보이는 글자만 항목별로 번역
+        var text = label.textContent.trim().split(/\s*,\s*/).map(tr).join('·');
         if (key && text) conds.push({ key: key, text: text });
       });
       return conds;
@@ -201,12 +209,12 @@
         area = button('sel-area', regions[0]);
         if (regions.length > 1) {
           var more = document.createElement('em');
-          more.textContent = ' 외 ' + (regions.length - 1);
+          more.textContent = ' ' + tr('외') + ' ' + (regions.length - 1);
           area.appendChild(more);
         }
         var x = document.createElement('i');
         x.className = 'sel-x';
-        x.setAttribute('aria-label', '지역 삭제');
+        x.setAttribute('aria-label', tr('지역 삭제'));
         area.appendChild(x);
         row.appendChild(area);
       }
@@ -214,12 +222,12 @@
       conds.forEach(function (c) {
         var chip = button('sel-cond', c.text);
         chip.setAttribute('data-key', c.key);
-        chip.setAttribute('aria-label', c.text + ' 조건 삭제');
+        chip.setAttribute('aria-label', c.text + ' ' + tr('조건 삭제'));
         chip.appendChild(document.createElement('i'));
         row.appendChild(chip);
       });
 
-      row.appendChild(button('sel-reset', '초기화'));
+      row.appendChild(button('sel-reset', tr('초기화')));
       row.scrollLeft = 0;
       updateEnd();
     }

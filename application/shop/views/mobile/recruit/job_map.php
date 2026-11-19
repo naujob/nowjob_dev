@@ -161,6 +161,25 @@
     min-height: 0;
     visibility: hidden;
   }
+
+  /* 언어 전환 스위치: 상단 바 오른쪽에 고정 (제목 글자가 스위치 밑으로 들어가지 않게 오른쪽 여백 확보) */
+  .page-map .top-bar .current-area {
+    padding-right: 90px;
+  }
+  .page-map .top-bar .lang-switch {
+    position: absolute;
+    top: 50%;
+    right: 1.4375rem;
+    transform: translateY(-50%);
+    width: 80px;
+    height: 36px;
+    margin: 0;
+  }
+  .page-map .top-bar .lang-switch-btn {
+    min-width: 34px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
 </style>
 <div class="backdrop-loader" hidden>
   <div class="loader show"></div>
@@ -172,6 +191,7 @@
     <h2 class="current-area">
       <span id="myLocation" class="myLocationBtn" data-loading="true"></span>
     </h2>
+    <?php $lang_switch_variant = 'top'; include(APPPATH . 'views/mobile/_partial/lang_switch.php'); ?>
   </div>
 
   <div class="page-content">
@@ -186,6 +206,9 @@
     </div>
 
     <script>
+      // iOS 스와이프 뒤로가기 차단: 앱이 화면 어디서든 오른쪽 밀기를 뒤로가기로 인식해
+      // 지도를 오른쪽으로 밀 때 페이지를 벗어나는 문제 방지 (상단 뒤로 버튼으로만 나감, add.js customBack 참고)
+      window.blockSwipeBack = true;
       var data = [];
       var currentLatitude = <?= $ad_gps_y > 1 ? $ad_gps_y : 37.5665 ?>;
       var currentLongitude = <?= $ad_gps_x > 1 ? $ad_gps_x : 126.9780 ?>;
@@ -651,6 +674,52 @@
             document.querySelector('.card-slider').classList.add('initialized');
           };
 
+          // 언어 스위치: 새로고침 없이 하단 카드 목록만 새 언어로 다시 받아 끼운다 (m_lang_switch.js 가 쿠키를 바꾼 뒤 호출)
+          // 지도·마커·선택된 클러스터는 그대로 둔다 (언어와 무관)
+          window.onLangSwitch = function(newLang, done) {
+            var finished = false;
+            function finish() {
+              if (finished) return;
+              finished = true;
+              if (typeof done === 'function') done(); // 버튼 moving 플래그 해제
+            }
+            // 안전장치: 응답이 늦거나 없어도 5초 뒤에는 버튼을 다시 쓸 수 있게
+            setTimeout(finish, 5000);
+
+            // 고른 클러스터가 없으면 다시 받을 목록도 없다
+            if (!pins || pins.length === 0) {
+              finish();
+              return;
+            }
+
+            var track = document.getElementById('ajaxList');
+            var scrollX = track.scrollLeft; // 보던 카드 위치 유지
+
+            if (listXhr) { listXhr.abort(); listXhr = null; }
+            listXhr = $.ajax({
+              url: "/recruit_proc/getPinsMapList",
+              type: "post",
+              data: { "pins[]": pins, "render": "html" },
+              traditional: true,
+              dataType: "json",
+              crossDomain: true,
+              success: function(json) {
+                if (json.code === "00" && json.data && typeof json.data.list_html === "string") {
+                  track.innerHTML = json.data.list_html;
+                  track.scrollLeft = scrollX;
+                }
+              },
+              error: function(xhr, status) {
+                if (status === 'abort') return;
+                console.error("언어 전환 목록 오류:", status);
+              },
+              complete: function(xhr) {
+                if (listXhr === xhr) listXhr = null;
+                finish();
+              }
+            });
+          };
+
 
           // 지도 준비 완료 → 핀 데이터가 먼저 도착해 있으면 바로 그림
           mapReady = true;
@@ -800,6 +869,10 @@
   $(document).on('click', '.desc', function() {
     var rcIdx = $(this).closest('.content-li, .content-li2').data('rc_idx');
     if (rcIdx) {
+      // 상세 뒤로가기가 지도로 돌아갈 수 있도록 출발 표시를 남김 (referrer는 앱 웹뷰에서 믿을 수 없음)
+      try {
+        sessionStorage.setItem('job_back_from', 'job_map');
+      } catch (err) {}
       var url = '/recruit/job_post/' + rcIdx;
       window.location.href = url;
     }

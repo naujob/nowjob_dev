@@ -9,10 +9,13 @@ if (!$socket_io_script_url) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="ko">
+<!-- 모바일 다국어: 주소는 그대로 두고 site_lang 쿠키로만 언어를 정한다 (data-lang-mode="cookie" → JS lang_url()이 /zh 를 붙이지 않음) -->
+<html lang="<?= site_lang_html_attr() ?>" data-lang-mode="cookie">
 
 <head>
   <meta charset="UTF-8">
+  <?php // JS 번역 함수 t() + 중국어일 때 문구 사전(zh.js) 로드 — PC와 같은 파일을 사용 ?>
+  <?= site_lang_head_tags($app_base_url) ?>
   <script>
     // NICE 본인인증에서 뒤로가기로 회원가입 시작 페이지(join_start)에 돌아온 경우:
     // 화면이 한 번도 그려지지 않도록 head에서 숨기고 로그인 페이지로 보낸다.
@@ -156,6 +159,7 @@ if (!$socket_io_script_url) {
   <?= getCachCss(RES_PATH . "/css/main.css") ?>
   <?= getCachCss(RES_PATH . "/js/lib/preview/magnific-popup.css") ?>
   <?= getCachCss(RES_PATH . "/css/add.css") ?>
+  <?= getCachCss("/resource/shop/mobile/css/m_lang_switch.css") ?>
 
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-PXR9Q1W94K"></script>
@@ -260,6 +264,24 @@ if (!$socket_io_script_url) {
   </div><!-- //#app -->
 
   <?php
+  // 언어 전환 플로팅 버튼 (모든 화면 공통)
+  // 화면 안에 이미 스위치가 있으면(목록 헤더, 상세 상단) 중복이라 생략
+  // 하단 메뉴가 있는 화면이면 data-nav="true"로 메뉴 위에 올린다 (위치: css/m_lang_switch.css)
+  $has_bottom_nav = (strpos((string)$contents, 'class="bottom-nav"') !== false);
+  // 화면 본문(헤더·상세 상단)에서 이미 스위치를 그렸는지: partial 이 그릴 때 남긴 표시로 판단 (HTML 문자열 검사 대신)
+  $lang_switch_drawn = !empty($GLOBALS['lang_switch_drawn']);
+  // 로그인·회원가입 화면(member 컨트롤러의 login / nowjob_login / phone_login_auth / join_* 계열)은 플로팅 스위치를 그리지 않는다
+  // (find_id / find_pwd 는 가입·로그인 흐름이 아니라 대상에서 제외)
+  $lang_switch_auth_page = (strtolower($this->router->fetch_class()) === 'member' && preg_match('/^(login|nowjob_login|phone_login_auth|join_)/', $this->router->fetch_method()) === 1);
+  // 보일 버튼이 없으면(외국어 이력 없는 ko 사용자) partial이 아무것도 그리지 않는다
+  if (!$lang_switch_drawn && !$lang_switch_auth_page) :
+    $lang_switch_variant = 'float';
+    $lang_switch_nav = $has_bottom_nav;
+    include(APPPATH . 'views/mobile/_partial/lang_switch.php');
+  endif;
+  ?>
+
+  <?php
   // 기업회원일 때 기업정보 입력 팝업 포함
   if ($this->user->isLogin() && $this->user->getUserType() == 'COMP') {
     include_once(get_base_url() . '/application/shop/views/mobile/_partial/comp_info_popup.php');
@@ -279,6 +301,7 @@ if (!$socket_io_script_url) {
   <?= getCashJs(RES_PATH . "/js/lib/plugins/monthSelect/index.js") ?>
 
   <?= getCashJs(RES_PATH . "/js/main.js") ?>
+  <?= getCashJs("/resource/shop/mobile/js/m_lang_switch.js") ?>
 
   <input type="hidden" id="is_login" name="is_login" value="<?= $this->user->isLogin() == true ? "Y" : "N" ?>" />
   <input type="hidden" id="user_id" name="user_id" value="<?= $this->user->isLogin() == true ? $this->user->getUserId() : "" ?>" />

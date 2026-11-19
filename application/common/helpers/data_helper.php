@@ -50,16 +50,44 @@ if (!function_exists('get_img_srcset')) {
  * - 2페이지 이후는 세션의 seed를 재사용해 페이지 사이 중복/누락을 막는다
  * - seed로 정렬하면 같은 방문 안에서는 순서가 유지되고, 다시 진입하면 순서가 바뀐다
  *
- * @param int $page 요청 페이지 번호
+ * @param int  $page 요청 페이지 번호
+ * @param bool $keep true면 세션에 seed가 있을 때 1페이지여도 기존 seed를 그대로 쓴다 (언어 전환처럼 같은 목록을 다시 받을 때)
  * @return int 정렬 seed
  */
 if (!function_exists('resolveRecruitListSeed')) {
-	function resolveRecruitListSeed($page)
+	function resolveRecruitListSeed($page, $keep = false)
 	{
 		$seed = isset($_SESSION["RECRUIT_LIST_SEED"]) ? (int) $_SESSION["RECRUIT_LIST_SEED"] : 0;
+		// 언어 전환은 같은 화면의 번역본만 받아야 하므로 순서(seed)를 바꾸지 않는다
+		if ($keep && $seed > 0) {
+			return $seed;
+		}
 		if ((int) $page <= 1 || $seed <= 0) {
 			$seed = mt_rand(1, 2147483646);
 			$_SESSION["RECRUIT_LIST_SEED"] = $seed;
+		}
+		return $seed;
+	}
+}
+
+/**
+ * 인재(이력서) 목록 정렬용 seed 가져오기 — resolveRecruitListSeed()와 같은 규칙, 세션 키만 다르다
+ * - 1페이지에서 새 seed를 만들어 세션에 저장, 2페이지 이후·keep=true(언어 전환)는 세션 seed를 재사용
+ *
+ * @param int  $page 요청 페이지 번호
+ * @param bool $keep true면 세션 seed가 있을 때 1페이지여도 기존 seed를 그대로 쓴다
+ * @return int 정렬 seed
+ */
+if (!function_exists('resolveResumeListSeed')) {
+	function resolveResumeListSeed($page, $keep = false)
+	{
+		$seed = isset($_SESSION["RESUME_LIST_SEED"]) ? (int) $_SESSION["RESUME_LIST_SEED"] : 0;
+		if ($keep && $seed > 0) {
+			return $seed;
+		}
+		if ((int) $page <= 1 || $seed <= 0) {
+			$seed = mt_rand(1, 2147483646);
+			$_SESSION["RESUME_LIST_SEED"] = $seed;
 		}
 		return $seed;
 	}
@@ -400,6 +428,83 @@ function getTradeImg($info)
 }
 
 
+# 스마트에디터 HTML(채용공고 상세 설명) 출력용 정제
+# strip_tags는 태그만 거르고 속성(onerror, javascript: 링크)을 남기므로,
+# 허용 태그/속성만 남기고 나머지는 제거한다. 허용 안 된 태그는 내용만 남기고 벗긴다.
+function sanitizeEditorHtml($html)
+{
+	$html = (string)$html;
+	if (trim($html) === "") {
+		return "";
+	}
+
+	$drop_tags = array("script", "style", "iframe", "object", "embed", "form", "input", "button", "textarea", "select", "svg", "math");
+	$allowed_tags = array("p", "br", "b", "i", "u", "strong", "em", "a", "img", "ul", "ol", "li", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "span", "div");
+	$allowed_attrs = array("href", "target", "src", "alt", "title", "style", "class", "width", "height", "align");
+	$url_attrs = array("href", "src");
+
+	libxml_use_internal_errors(true);
+	$dom = new DOMDocument("1.0", "UTF-8");
+	$dom->loadHTML('<?xml encoding="UTF-8"><div id="sanitize_wrap">' . $html . '</div>');
+	libxml_clear_errors();
+
+	// 문서 순서상 첫 번째 div가 위에서 넣은 래퍼다
+	$wrap_list = $dom->getElementsByTagName("div");
+	if ($wrap_list->length === 0) {
+		return "";
+	}
+	$wrap = $wrap_list->item(0);
+
+	// 순회 중 DOM이 바뀌므로 먼저 목록을 고정한다
+	$nodes = array();
+	foreach ($wrap->getElementsByTagName("*") as $node) {
+		$nodes[] = $node;
+	}
+
+	foreach ($nodes as $node) {
+		$tag = strtolower($node->nodeName);
+
+		if (in_array($tag, $drop_tags)) {
+			$node->parentNode->removeChild($node);
+			continue;
+		}
+
+		if (!in_array($tag, $allowed_tags)) {
+			// 허용되지 않은 태그는 자식만 남기고 벗긴다
+			while ($node->firstChild) {
+				$node->parentNode->insertBefore($node->firstChild, $node);
+			}
+			$node->parentNode->removeChild($node);
+			continue;
+		}
+
+		// 속성 검사: 허용 목록 밖이거나 javascript:/vbscript:/data: URL이면 제거
+		$remove = array();
+		foreach ($node->attributes as $attr) {
+			$name = strtolower($attr->nodeName);
+			if (!in_array($name, $allowed_attrs) || strpos($name, "on") === 0) {
+				$remove[] = $attr->nodeName;
+				continue;
+			}
+			if (in_array($name, $url_attrs)) {
+				$value = strtolower(preg_replace('/[\x00-\x20]+/', '', $attr->nodeValue));
+				if (strpos($value, "javascript:") === 0 || strpos($value, "vbscript:") === 0 || strpos($value, "data:") === 0) {
+					$remove[] = $attr->nodeName;
+				}
+			}
+		}
+		foreach ($remove as $attr_name) {
+			$node->removeAttribute($attr_name);
+		}
+	}
+
+	$out = "";
+	foreach ($wrap->childNodes as $child) {
+		$out .= $dom->saveHTML($child);
+	}
+	return $out;
+}
+
 # 구분
 function getWorkingImg($work, $max = 10)
 {
@@ -454,6 +559,7 @@ function getWorkBadge($work, $src = null)
 		"상담" => "#CE4559",
 		"건설" => "#00946B",
 		"기타" => "#777777",
+		"추천" => "#D6336C",
 	];
 	$labels = ["운전배달" => "운전직"];
 
@@ -542,6 +648,8 @@ function getMyType($type, $max = 3)
 	$type = str_replace(" ", ",", $type);
 	$arr_type = explode(",", $type);
 	//print_r($arr_type);
+	// 웹 중국어 페이지: 나의강점 태그를 사전으로 번역 (한국어 페이지·사전에 없는 태그는 원문 그대로)
+	$arr_type = array_map(function ($v) { return t(trim($v)); }, $arr_type);
 	$return = "<p class='tag' style='width:100%;'> ";
 	//echo "\nreturn:[".$return."]";
 	# 3개까지만 노출

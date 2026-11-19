@@ -10945,6 +10945,7 @@ form#frm {
     word-break: keep-all;
     border-radius: 5px 0 0 5px;
     background: #fff;
+        max-width: 310px;
 }
 
 .promo-card .title {
@@ -14384,4 +14385,8 @@ h3.secondary-title .menu:focus {
     letter-spacing: -0.02em;
     color: #fff;
     white-space: nowrap;
+}
+html[lang="zh-CN"] body,
+html[lang="zh-CN"] body * {
+    letter-spacing: 0rem !important;
 }

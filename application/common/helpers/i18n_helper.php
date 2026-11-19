@@ -7,11 +7,27 @@
  *  - 페이지 주소가 /zh/... 이면 중국어 (index.php 가 /zh 를 떼고 SITE_LANG_PATH='zh' 로 표시)
  *  - 주소에 언어가 없는 AJAX·POST·*_proc 요청은 site_lang 쿠키를 따른다
  *  - 그 외 페이지 요청은 한국어 (쿠키가 zh 이면 index.php 가 302 로 /zh 주소로 리다이렉트, 컨트롤러 실행 전)
- *  - 모바일(앱 WebView 포함)은 범위 밖이므로 항상 한국어
+ *  - 모바일(앱 WebView 포함)은 주소를 바꾸지 않고 site_lang 쿠키만 따른다 (쿠키가 zh 이면 중국어, /zh 리다이렉트·/zh 링크 없음)
  *
  * 정적 문구 사전: application/common/language/zh/ui_dict.php
  *  (tools/i18n/xlsx_to_dict.py 가 엑셀 번역표에서 생성 — 직접 수정 금지)
  */
+
+if (!function_exists('site_lang_is_mobile')) {
+    /**
+     * 모바일 기기(앱 WebView·모바일 브라우저) 요청인지 여부
+     * 모바일은 /zh 주소를 쓰지 않고 쿠키로만 언어를 정하므로 여러 곳에서 구분에 사용한다.
+     * @return bool
+     */
+    function site_lang_is_mobile()
+    {
+        // CLI(cron)에는 apache_request_headers()가 없어 getDeviceType()을 부를 수 없다
+        if (!function_exists('apache_request_headers') || !function_exists('getDeviceType')) {
+            return false;
+        }
+        return getDeviceType() !== 'web';
+    }
+}
 
 if (!function_exists('site_lang')) {
     /**
@@ -32,8 +48,12 @@ if (!function_exists('site_lang')) {
             return $lang;
         }
 
-        // 모바일은 다국어 범위 밖
-        if (function_exists('getDeviceType') && getDeviceType() !== 'web') {
+        // 모바일(앱 WebView 포함)은 주소를 바꾸지 않고 site_lang 쿠키로만 언어를 정한다
+        // (/zh 링크로 들어온 경우는 index.php 가 SITE_LANG_PATH='zh' + 쿠키 zh 로 맞춰 둔다)
+        if (site_lang_is_mobile()) {
+            $is_zh_path = (defined('SITE_LANG_PATH') && SITE_LANG_PATH === 'zh');
+            $is_zh_cookie = (isset($_COOKIE['site_lang']) && $_COOKIE['site_lang'] === 'zh');
+            $lang = ($is_zh_path || $is_zh_cookie) ? 'zh' : 'ko';
             return $lang;
         }
 
@@ -245,6 +265,53 @@ if (!function_exists('translate_row')) {
     }
 }
 
+if (!function_exists('translate_rows_now')) {
+    /**
+     * translate_rows() + 아직 번역이 없는 칸만 바로 번역 (중국어 페이지에서만 동작)
+     * 처음 보는 글은 translate_rows()가 대기열에만 넣어 cron 전까지 한국어로 남으므로,
+     * 그 칸에 한해 translateNow()로 즉시 번역한 뒤 다시 치환한다. 번역된 글은 st_translation 에 남아 다음부터는 바로 나온다.
+     * 주의: 첫 조회 시 Google 응답을 최대 5초까지 기다릴 수 있다 (translate_after_response 와 같은 타임아웃).
+     * @param array $rows   행 배열
+     * @param array $fields 필드명 => 'T'(텍스트)
+     * @return array 번역이 적용된 행 배열
+     */
+    function translate_rows_now($rows, $fields)
+    {
+        if (site_lang() !== 'zh' || !is_array($rows) || empty($rows)) {
+            return $rows;
+        }
+        $rows = translate_rows($rows, $fields);
+
+        // 치환 후에도 한글이 남은 칸 = 아직 번역되지 않은 원문
+        $CI =& get_instance();
+        if (!isset($CI->translation_model)) {
+            $CI->load->model('translationmodel', 'translation_model');
+        }
+        $pending = array();
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            foreach ($fields as $field => $format) {
+                if (isset($row[$field]) && $CI->translation_model->isTranslatable($row[$field])) {
+                    $pending[] = md5($row[$field]);
+                }
+            }
+        }
+        if (empty($pending)) {
+            return $rows;
+        }
+
+        $db_debug = $CI->db->db_debug;
+        $CI->db->db_debug = false;
+        $CI->translation_model->translateNow($pending, 3, 5);
+        $CI->db->db_debug = $db_debug;
+
+        // 방금 번역된 칸을 다시 치환
+        return translate_rows($rows, $fields);
+    }
+}
+
 if (!function_exists('translate_enqueue')) {
     /**
      * 저장 직후 자동번역 (언어와 무관하게 항상 실행)
@@ -357,10 +424,34 @@ if (!function_exists('lang_url')) {
         if (site_lang() !== 'zh' || $path === '' || $path[0] !== '/') {
             return $path;
         }
+        // 모바일은 쿠키로만 언어를 유지하므로 주소에 /zh 를 붙이지 않는다
+        if (site_lang_is_mobile()) {
+            return $path;
+        }
         if (preg_match('#^/zh(?=/|\?|$)#', $path)) {
             return $path;
         }
         return '/zh' . $path;
+    }
+}
+
+if (!function_exists('site_lang_registry')) {
+    /**
+     * PC 언어 전환 스위치가 쓰는 언어 목록 (새 언어는 여기 한 줄 추가)
+     *  - label      : 버튼 글자
+     *  - lang_attr  : 버튼 lang 속성
+     *  - html_lang  : <html lang> 값 (JS가 전환 시 바꾼다)
+     *  - prefix     : 주소 접두어 ('' 이면 한국어 주소). 서버 라우팅(index.php)도 같은 접두어를 알아야 한다
+     *  - dict       : 고정 문구 사전 파일 경로 ('' 이면 사전 없음 = 원문)
+     *  - flag       : _partial/lang_switch.php 의 국기 키
+     * @return array 코드 => 정보 (표시 순서대로)
+     */
+    function site_lang_registry()
+    {
+        return array(
+            'ko' => array('label' => 'KO', 'lang_attr' => 'ko', 'html_lang' => 'ko', 'prefix' => '', 'dict' => '', 'flag' => 'kr'),
+            'zh' => array('label' => '中文', 'lang_attr' => 'zh-CN', 'html_lang' => 'zh-CN', 'prefix' => '/zh', 'dict' => '/resource/shop/web/js/i18n/zh.js', 'flag' => 'cn'),
+        );
     }
 }
 
