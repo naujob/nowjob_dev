@@ -72,6 +72,8 @@ $list_v2 = true;
 <?= getCachCss(RES_PATH . "/css/m_list_v2.css") ?>
 <?= getCachCss(RES_PATH . "/css/m_card_v2.css") ?>
 <?= getCachCss(RES_PATH . "/css/hr_list.css") ?>
+<?= getCachCss(RES_PATH . "/css/m_detail_v2.css") ?>
+<?= getCachCss(RES_PATH . "/css/m_hr_post_v2.css") ?>
 <!-- Google AdSense 인피드 광고 스크립트 (비활성화) -->
 <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3622369584322145"
   crossorigin="anonymous"></script> -->
@@ -134,7 +136,7 @@ $list_v2 = true;
     </div>
 
     <!-- 추천인재 -->
-    <div class="section index_comp" id="recommSection">
+    <div class="section index_comp" id="recommSection" data-reco-seed="<?= isset($reco_seed) ? (int) $reco_seed : 0 ?>">
       <div class="container">
         <h2 class="secondary-title index" style="margin: 0 0px 1.1rem;"><?= t('추천인재') ?></h2>
         <?php if ($has_initial_reco && is_array($initial_reco)) : ?>
@@ -431,6 +433,21 @@ $list_v2 = true;
     var anchor = listScroller.getAnchor();
     list_restoring = true;
     setListLoading(true); // 목록만 흐리게 (전체 화면 가리기 없음)
+    // 목록 밖의 조각(마퀴·추천인재·배너·하단 메뉴)을 새 언어로 맞춘다 (m_lang_switch.js)
+    // 추천인재는 처음 열었을 때의 순서 기준 번호(reco_seed)를 같이 보내 같은 사람·같은 순서를 받는다
+    var recoSeedEl = document.getElementById("recommSection");
+    var recoSeedQuery = (recoSeedEl && recoSeedEl.getAttribute("data-reco-seed")) ? "reco_seed=" + recoSeedEl.getAttribute("data-reco-seed") : "";
+    var fragmentsDone = (typeof window.refreshTextFragments === "function")
+      ? window.refreshTextFragments(["#resumeStatusBanner", "#recommSection", ".main-visual", ".bottom-nav"], null, recoSeedQuery)
+      : null;
+    // 자리 복원은 위 글자가 모두 바뀐 뒤에 한다 (나중에 바뀌면 그만큼 아래로 밀린다)
+    // 맨 위에 있던 경우는 카드 기준이 아니라 맨 위(0)로 고정한다
+    var restoreAfterFragments = function (savedAnchor) {
+      var ticket = (savedAnchor.scrollTop <= 0) ? { chunk: 1, key: "", offset: 0, scrollTop: 0, heights: [] } : savedAnchor;
+      var go = function () { listScroller.restoreAt(ticket, finishLangSwitch); };
+      if (fragmentsDone && typeof fragmentsDone.then === "function") fragmentsDone.then(go);
+      else go();
+    };
 
     if (list_xhr) { list_xhr.abort(); list_xhr = null; }
     var seq = ++list_request_seq;
@@ -475,7 +492,7 @@ $list_v2 = true;
           showEmpty();
           applyLastClickedHighlight();
           updateHasMore(listLen);
-          listScroller.restoreAt(anchor, finishLangSwitch);
+          restoreAfterFragments(anchor);
         } else {
           finishLangSwitch();
         }
@@ -840,20 +857,13 @@ $list_v2 = true;
     if ($(e.target).closest('.chat_mark').length) {
       return;
     }
-    // 팝업이 이미 열리는 중이거나 열려 있으면 무시 (중복 클릭으로 히스토리 항목이 여러 개 쌓이는 것 방지)
-    var popup = document.getElementById('hrPostPopup');
-    if (popup && (popup.getAttribute('data-loading') === 'true' || popup.getAttribute('data-state') === 'open')) {
-      return;
-    }
-
     var $card = $(this);
     var ruIdx = $card.data('ru_idx') || $card.find('.person-card').data('ru_idx');
     if (!ruIdx) {
       return;
     }
 
-    pushPopupHistory();
-    window.hrPostHistoryPushed = true;
+    // 중복 클릭·닫는 중 클릭 판단과 히스토리 추가는 openHrPostPopup에서 처리한다 (팝업이 실제로 열릴 때만 기록 추가)
     handleResumeCardClick(ruIdx);
   });
 
@@ -1200,26 +1210,52 @@ $list_v2 = true;
 
   // 인재 상세 팝업 함수들
   // inPlace=true: 이미 열린 팝업의 내용만 새 언어로 다시 받아 바꾼다 (언어 전환용: 닫기·열기 애니메이션 없이, 스크롤 위치 유지)
+  // 닫는 중에 누른 카드는 대기열에 넣고 닫기 완료 후 연다 (__closeHrPostPopupNow 참고)
   window.openHrPostPopup = function(ruIdx, inPlace) {
     var popup = document.getElementById('hrPostPopup');
-    if (!popup || popup.getAttribute('data-loading') === 'true') {
+    if (!popup) {
+      return;
+    }
+    if (!inPlace && popup.getAttribute('data-state') === 'closing') {
+      window.__pendingHrPostRuIdx = ruIdx;
+      return;
+    }
+    if (popup.getAttribute('data-loading') === 'true') {
+      if (window.BrowserLogger) BrowserLogger.info('[openHrPostPopup] 로딩 중이라 무시: ' + ruIdx);
       return; // 로드 중이면 무시 (중복 클릭으로 요청·스크립트가 중복 실행되는 것 방지)
     }
     // 일반 열기는 이미 열려 있으면 무시. 제자리 갱신은 열린 상태에서 들어오므로 예외
     if (!inPlace && popup.getAttribute('data-state') === 'open') {
+      if (window.BrowserLogger) BrowserLogger.info('[openHrPostPopup] 이미 열려 있어 무시: ' + ruIdx);
       return;
     }
     popup.setAttribute('data-loading', 'true');
 
     $.ajax({
-      url: '/resume/hr_post/' + ruIdx,
-      headers: { 'X-Requested-With': 'XMLHttpRequest' }
-    }).done(function(html) {
+      // 언어 전환 재요청(inPlace)은 조회수를 올리지 않도록 lang_refresh=1을 붙인다
+      url: '/resume/hr_post/' + ruIdx + (inPlace ? '?lang_refresh=1' : ''),
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      timeout: 10000 // 네트워크가 끊겨도 로딩 상태가 영원히 남지 않도록 제한 시간을 둔다
+    }).done(function(rawHtml) {
+      // 스타일시트가 준비된 뒤에 HTML을 넣는다 (CSS 없이 보이는 깜빡임 방지, m_lang_switch.js)
+      window.hoistPopupStylesheets(rawHtml, function(html) {
+      try {
       // 바꾸기 전에 상세 본문의 스크롤 위치를 기억해 둔다 (제자리 갱신 후 복원)
       var prevBody = popup.querySelector('.jd-body');
       var prevScrollY = prevBody ? prevBody.scrollTop : 0;
+      // 제자리 갱신이면 프로필 사진(이미 받은 img 노드)을 따로 떼어 둔다
+      // 사진은 언어와 무관하므로 새 HTML로 다시 그리면 같은 이미지를 또 받게 된다
+      var prevAvatar = inPlace ? popup.querySelector('.hp-avatar') : null;
       popup.innerHTML = html;
       popup.setAttribute('data-loading', 'false');
+
+      // 떼어 둔 프로필 사진을 새 HTML의 같은 자리에 되돌려 끼운다 (노드를 그대로 옮기므로 다시 요청하지 않음)
+      if (prevAvatar) {
+        var nextAvatar = popup.querySelector('.hp-avatar');
+        if (nextAvatar && nextAvatar.parentNode) {
+          nextAvatar.parentNode.replaceChild(prevAvatar, nextAvatar);
+        }
+      }
 
       // 로드된 HTML 내 script 태그 실행
       var scripts = popup.querySelectorAll('script');
@@ -1276,6 +1312,11 @@ $list_v2 = true;
         localStorage.setItem('came_from_hr_list', 'true');
         sessionStorage.setItem('resume_highlight_ru_idx', ruIdx);
 
+        // 팝업이 실제로 열리는 시점에 히스토리 항목을 추가한다 (닫을 때 이 항목을 history.back()으로 소비)
+        // job_list의 pushPopupHistory()와 같은 동작 (스크립트 블록이 달라 직접 호출하지 않고 여기서 기록)
+        history.pushState({ popup: true }, "", location.href);
+        window.hrPostHistoryPushed = true;
+
         // GSAP으로 팝업 열기 애니메이션
         gsap.fromTo('#hrPostPopup',
           {
@@ -1309,8 +1350,20 @@ $list_v2 = true;
         var nextBody = popup.querySelector('.jd-body');
         if (nextBody) keepBodyScrollAt(nextBody, prevScrollY);
       }
-    }).fail(function() {
+      } catch (err) {
+        // 중간에 예외가 나도 로딩 상태를 풀어 다음 클릭이 막히지 않게 한다
+        popup.setAttribute('data-loading', 'false');
+        console.error('[openHrPostPopup] 팝업 처리 중 오류', err);
+        if (window.BrowserLogger) BrowserLogger.error('[openHrPostPopup] 팝업 처리 중 오류: ' + err);
+      }
+      });
+    }).fail(function(jqXHR, textStatus) {
       popup.setAttribute('data-loading', 'false');
+      if (window.BrowserLogger) BrowserLogger.info('[openHrPostPopup] 요청 실패: ' + ruIdx + ' / ' + textStatus);
+      // 사용자 입장에서 조용히 실패하지 않도록 안내한다 (언어 전환 재요청은 이미 열린 팝업이라 안내하지 않음)
+      if (!inPlace) {
+        commonAlert(t("이력서 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요."), function() {});
+      }
     });
   };
 
@@ -1337,6 +1390,12 @@ $list_v2 = true;
       $selectPanel.removeClass("on");
     }
 
+    // 닫는 중에는 'closing'으로 표시해 두어야 열림 판정(data-state==='open')과 구분된다 (닫는 0.5초 동안의 카드 탭을 무시하지 않기 위함)
+    var hrPopup = document.getElementById('hrPostPopup');
+    if (hrPopup) {
+      hrPopup.setAttribute('data-state', 'closing');
+    }
+
     // GSAP으로 팝업 닫기 애니메이션
     gsap.to('#hrPostPopup', {
       duration: 0.5,
@@ -1345,12 +1404,26 @@ $list_v2 = true;
       onComplete: function() {
         document.getElementById('hrPostPopup').setAttribute('data-state', 'closed');
         $('#hrPostPopup').html('');
+
+        // 닫는 중에 눌린 카드가 있으면 이제 연다 (히스토리 추가는 openHrPostPopup 내부에서 처리)
+        var pendingRuIdx = window.__pendingHrPostRuIdx;
+        window.__pendingHrPostRuIdx = null;
+        if (pendingRuIdx) {
+          window.openHrPostPopup(pendingRuIdx);
+        }
       }
     });
 
     document.body.style.overflow = 'auto';
     document.documentElement.style.overflow = 'auto';
     applyLastClickedHighlight();
+
+    // 팝업이 열려 있는 동안 미뤄 둔 목록 언어 전환을 이제 한 번 수행한다 (m_lang_switch.js 가 __listLangPending 설정)
+    var pendingLang = window.__listLangPending;
+    window.__listLangPending = null;
+    if (pendingLang && typeof window.onLangSwitch === 'function') {
+      window.onLangSwitch(pendingLang, function() {});
+    }
   };
 
   // 인재 상세 팝업 열림 여부: data-state="open"이면 열린 상태
