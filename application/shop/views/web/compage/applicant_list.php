@@ -76,10 +76,10 @@ function fWorkImg($str){
                 </style>
                 <div class="tabbox">
                   <ul>
-                      <li onclick="location.href='/compage/applicant_list?gbn=all';"        <?php if($_GET[gbn]!='yet' && $_GET[mq_status]!='pass' && $_GET[mq_status]!='fail'){ echo "class=\"tabon\""; }?> ><span class="tabtitle"><?=t('전체지원자')?></span><span class="tabcnt"><?=$applicant_allcnt?></span></li>
-                      <li onclick="location.href='/compage/applicant_list?gbn=yet';"        <?php if($_GET[gbn]=='yet'){ echo "class=\"tabon\""; }?> ><span class="tabtitle"><?=t('미열람')?></span><span class="tabcnt"><?=$applicant_yetcnt?></span></li>
-                      <li onclick="location.href='/compage/applicant_list?mq_status=pass';" <?php if($_GET[mq_status]=='pass'){ echo "class=\"tabon\""; }?> ><span class="tabtitle"><?=t('합격')?></span><span class="tabcnt"><?=$applicant_passcnt?></span></li>
-                      <li onclick="location.href='/compage/applicant_list?mq_status=fail';" <?php if($_GET[mq_status]=='fail'){ echo "class=\"tabon\""; }?> ><span class="tabtitle"><?=t('불합격')?></span><span class="tabcnt"><?=$applicant_failcnt?></span></li>
+                      <li onclick="location.href='/compage/applicant_list?gbn=all';"        <?php if($_GET['gbn']!='yet' && $_GET['mq_status']!='pass' && $_GET['mq_status']!='fail'){ echo "class=\"tabon\""; }?> ><span class="tabtitle"><?=t('전체지원자')?></span><span class="tabcnt"><?=$applicant_allcnt?></span></li>
+                      <li onclick="location.href='/compage/applicant_list?gbn=yet';"        <?php if($_GET['gbn']=='yet'){ echo "class=\"tabon\""; }?> ><span class="tabtitle"><?=t('미열람')?></span><span class="tabcnt"><?=$applicant_yetcnt?></span></li>
+                      <li onclick="location.href='/compage/applicant_list?mq_status=pass';" <?php if($_GET['mq_status']=='pass'){ echo "class=\"tabon\""; }?> ><span class="tabtitle"><?=t('합격')?></span><span class="tabcnt"><?=$applicant_passcnt?></span></li>
+                      <li onclick="location.href='/compage/applicant_list?mq_status=fail';" <?php if($_GET['mq_status']=='fail'){ echo "class=\"tabon\""; }?> ><span class="tabtitle"><?=t('불합격')?></span><span class="tabcnt"><?=$applicant_failcnt?></span></li>
                   </ul>
                 </div>
                 <div class="manage-my-content">
@@ -162,15 +162,15 @@ function fWorkImg($str){
                                           <p class="area" style="display: block; width: auto; overflow: initial;"><a href="/recruit/recruit_detail/<?=$row['rc_idx']?>"><?=$row['rc_name']?></a></p>
                                         </td>
                                         <td class="action" style="line-height: 50px;position:relative;">
-                                          <select id="mqidx<?=$row[mq_idx]?>" data-mq-idx="<?=$row[mq_idx]?>" onchange="fPassFail(this);" style="padding: 7px 10px; border: 1px solid #ccc; border-radius: 5px; width: 100px;">
+                                          <select id="mqidx<?=$row['mq_idx']?>" data-mq-idx="<?=$row['mq_idx']?>" onchange="fPassFail(this);" style="padding: 7px 10px; border: 1px solid #ccc; border-radius: 5px; width: 100px;">
                                             <option value=""><?=t('접수')?></option>
-                                            <option value="underrev" <?=($row[mq_status_val]=='underrev'?"selected":"")?> ><?=t('심사중')?></option>
-                                            <option value="reserved" <?=($row[mq_status_val]=='reserved'?"selected":"")?> ><?=t('예비합격')?></option>
-                                            <option value="pass"     <?=($row[mq_status_val]=='pass'    ?"selected":"")?> ><?=t('합격')?></option>
-                                            <option value="fail"     <?=($row[mq_status_val]=='fail'    ?"selected":"")?> ><?=t('불합격')?></option>
+                                            <option value="underrev" <?=($row['mq_status_val']=='underrev'?"selected":"")?> ><?=t('심사중')?></option>
+                                            <option value="reserved" <?=($row['mq_status_val']=='reserved'?"selected":"")?> ><?=t('예비합격')?></option>
+                                            <option value="pass"     <?=($row['mq_status_val']=='pass'    ?"selected":"")?> ><?=t('합격')?></option>
+                                            <option value="fail"     <?=($row['mq_status_val']=='fail'    ?"selected":"")?> ><?=t('불합격')?></option>
                                           </select>
-                                          <textarea style=" width: 100px; height: 100px; overflow: auto; border: 1px solid #ccc; border-radius: 5px; padding: 10px; resize: none; <?=($row[mq_status_val]=='underrev' || $row[mq_status_val]=='pass' || $row[mq_status_val]=='fail'?($row[mq_memo]==''?'':'background-color:#ccc;'):'')?>" placeholder="<?=t('메모를 입력해주세요.')?>"><?=$row[mq_memo]?></textarea>
-                                          <a href="javascript:fPassFail($('#mqidx<?=$row[mq_idx]?>'));" style="position: absolute; right: 15px; top: 140px; font-size: 12px; background-color: #57CCAF; width: 30px; height: 22px; padding: 0; line-height: 22px; color: #fff; border-radius: 5px;"><?=t('저장')?></a>
+                                          <textarea style=" width: 100px; height: 100px; overflow: auto; border: 1px solid #ccc; border-radius: 5px; padding: 10px; resize: none; <?=($row['mq_status_val']=='underrev' || $row['mq_status_val']=='pass' || $row['mq_status_val']=='fail'?($row['mq_memo']==''?'':'background-color:#ccc;'):'')?>" placeholder="<?=t('메모를 입력해주세요.')?>"><?=$row['mq_memo']?></textarea>
+                                          <a href="javascript:fPassFail($('#mqidx<?=$row['mq_idx']?>'));" style="position: absolute; right: 15px; top: 140px; font-size: 12px; background-color: #57CCAF; width: 30px; height: 22px; padding: 0; line-height: 22px; color: #fff; border-radius: 5px;"><?=t('저장')?></a>
                                         </td>
                                     </tr>
                                     <?php endforeach; ?>

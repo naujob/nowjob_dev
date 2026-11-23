@@ -11,8 +11,8 @@
 
         <div class="tab-container">
             <ul class="tab-list">
-                <li <?php if($_GET[gbn]=='N'){ echo "class=\"on\""; }?>><a href="javascript:_replace('/mypage/coupon_list?gbn=N');" class="tab"><?= t('사용가능한 쿠폰') ?></a></li>
-                <li <?php if($_GET[gbn]=='Y'){ echo "class=\"on\""; }?>><a href="javascript:_replace('/mypage/coupon_list?gbn=Y');" class="tab"><?= t('사용만료 쿠폰') ?></a></li>
+                <li <?php if($_GET['gbn']=='N'){ echo "class=\"on\""; }?>><a href="javascript:_replace('/mypage/coupon_list?gbn=N');" class="tab"><?= t('사용가능한 쿠폰') ?></a></li>
+                <li <?php if($_GET['gbn']=='Y'){ echo "class=\"on\""; }?>><a href="javascript:_replace('/mypage/coupon_list?gbn=Y');" class="tab"><?= t('사용만료 쿠폰') ?></a></li>
             </ul>
         </div>
 

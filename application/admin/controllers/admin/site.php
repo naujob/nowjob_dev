@@ -995,24 +995,24 @@
 		        //$result = $this->site_model->updatePoint($update,$where);
 
             $pl_point = $params["pl_point"];
-            if($params[pl_type]=="minus"){
+            if($params['pl_type']=="minus"){
               $pl_point = $pl_point * -1;
             }
 
             $sql = " insert into st_point_list
                      (mm_idx, pt_type, pl_sub_type, pl_type, pl_point, pl_last_point, pl_desc, reg_id, reg_dt)
                      values(
-                      (select min(mm_idx) from st_member where mm_id = '".$params[mm_id]."'), 'EVENT', 'system', '".$params[pl_type]."',
+                      (select min(mm_idx) from st_member where mm_id = '".$params['mm_id']."'), 'EVENT', 'system', '".$params['pl_type']."',
                       '".$pl_point."',
                       ( (select mm_point from st_member
-                       where mm_idx = (select min(mm_idx) from st_member where mm_id = '".$params[mm_id]."') )
+                       where mm_idx = (select min(mm_idx) from st_member where mm_id = '".$params['mm_id']."') )
                        + '".$pl_point."'),
-                      '포인트수동발급(".$params[pl_desc].")', 'admin', now()
+                      '포인트수동발급(".$params['pl_desc'].")', 'admin', now()
                        ) ";
             $query = $this->db->query($sql);
 
             $sql2 = "  update st_member set mm_point = mm_point + '".$pl_point."'
-                      where mm_id = '".$params[mm_id]."' ";
+                      where mm_id = '".$params['mm_id']."' ";
             $query = $this->db->query($sql2);
 
 				    $primary_key = $params["pt_idx"];
@@ -1237,7 +1237,7 @@
 		    $params = input_post_all(FALSE);
 
         /*
-        $sql = " select min(mm_idx) mm_idx from st_member where mm_id = '".$params[mm_id]."' ";
+        $sql = " select min(mm_idx) mm_idx from st_member where mm_id = '".$params['mm_id']."' ";
         $query = $this->db->query($sql);
         $result["msg"] = $query;
         json_return($result["code"],$result["msg"],"");
@@ -1386,7 +1386,7 @@
 		    //파라미터 설정
 		    $params = input_post_all(FALSE);
 
-        $sql = " select min(mm_idx) mm_idx from st_member where mm_id = '".$params[mm_id]."' ";
+        $sql = " select min(mm_idx) mm_idx from st_member where mm_id = '".$params['mm_id']."' ";
         $query = $this->db->query($sql);
         $result = $query->result_array();
         $params["mm_idx"] = $result[0]["mm_idx"];

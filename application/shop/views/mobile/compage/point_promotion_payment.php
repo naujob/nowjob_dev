@@ -26,7 +26,7 @@
           <?php
             echo "const recruitAddrArray = [ ";
             foreach ($recruit_list as $resume) {
-                echo "{ idx: ".$resume['rc_idx'].", ad_addr: \"".$resume[ad_addr]."\" }, ";
+                echo "{ idx: ".$resume['rc_idx'].", ad_addr: \"".$resume['ad_addr']."\" }, ";
             }
             echo "];";
           ?>
