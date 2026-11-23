@@ -6,9 +6,9 @@ $socket_io_script_url = $this->config->item('socket_io_script_url');
 if (!$socket_io_script_url) {
     $socket_io_script_url = rtrim($socket_base_url, '/') . '/socket.io/socket.io.js?v=0001';
 }
-// 소켓 연결 여부: 채팅 기능 일시 중단으로 채팅(chat)·거래(trade) 화면에서만 연결한다
-// (채팅 재개 시 이 값을 true 로 바꾸면 모든 화면에서 다시 연결된다)
-$socket_enabled = in_array(strtolower($this->router->fetch_class()), array('chat', 'trade'), true);
+// 소켓 연결 여부: 채팅 기능 제거(2026-11-23)로 어느 화면에서도 채팅 서버에 연결하지 않는다
+// (아래의 빈 socket 껍데기가 남아 있어 옛 스크립트의 socket.on / emit 호출은 오류 없이 지나간다)
+$socket_enabled = false;
 $og_image_url = $app_base_url . '/resource/shop/web/img/nowjob_info_logo.png';
 $favicon_url = $app_base_url . '/resource/favicon.ico';
 $is_prod_env = defined('ENVIRONMENT') && ENVIRONMENT === 'production';

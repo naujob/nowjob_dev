@@ -7,9 +7,9 @@ $socket_io_script_url = $this->config->item('socket_io_script_url');
 if (!$socket_io_script_url) {
   $socket_io_script_url = $socket_base_url . '/socket.io/socket.io.js';
 }
-// 소켓 연결 여부: 채팅 기능 일시 중단으로 채팅(chat)·거래(trade) 화면에서만 연결한다
-// (채팅 재개 시 이 값을 true 로 바꾸면 모든 화면에서 다시 연결된다)
-$socket_enabled = in_array(strtolower($this->router->fetch_class()), array('chat', 'trade'), true);
+// 소켓 연결 여부: 채팅 기능 제거(2026-11-23)로 어느 화면에서도 채팅 서버에 연결하지 않는다
+// (아래의 "빈 소켓" 껍데기가 남아 있어 옛 스크립트의 socket.on / emit 호출은 오류 없이 지나간다)
+$socket_enabled = false;
 // 날짜·시간 선택 도구(wheel, rolldate, flatpickr)를 쓰지 않는 화면 묶음: 채용(recruit)·인재(resume)·홈(home)·회원(member)
 // 이 화면들에서는 해당 파일을 불러오지 않는다. 이 컨트롤러의 화면에 날짜 선택을 새로 넣게 되면 목록에서 빼야 한다.
 $skip_date_libs = in_array(strtolower($this->router->fetch_class()), array('recruit', 'resume', 'home', 'member'), true);
