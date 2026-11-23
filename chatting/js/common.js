@@ -1,9 +1,3 @@
-const default_base_url = (typeof window !== 'undefined')
-    ? window.location.origin
-    : '';
-const base_url = (typeof window !== 'undefined' && window.__CHAT_BASE_URL)
-    ? window.__CHAT_BASE_URL
-    : default_base_url;
 const weekday = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 
 // Firebase 설정
@@ -21,54 +15,8 @@ if (typeof firebase !== 'undefined') {
     firebase.initializeApp(firebaseConfig);
 }
 
-// socket 객체는 전역에서 설정되므로 여기서는 참조만
-// (layout에서 var socket을 사용할 수 있어 let/const 재선언 충돌을 피한다)
-var socket = window.socket || null;
-
-// socket 객체가 설정될 때까지 대기
-waitForSocket();
+// 채팅 기능 제거(2026-11-23): 소켓 대기·상태 전송(updateSocket) 제거
 registerFCMToken(); // FCM 토큰 등록 추가
-
-function waitForSocket() {
-	if (window.socket) {
-		socket = window.socket;
-		updateSocket();
-	} else {
-		// socket이 아직 설정되지 않았으면 잠시 후 다시 시도
-		setTimeout(waitForSocket, 100);
-	}
-}
-
-function updateSocket(){
-	//접속 성공시 상태 처리한다.
-	if($("#os_type").val()!="android"){
-		socket.on("connection_return", function(ret) {
-			var user_id = getUserId();
-			var location = getLocation();
-			if(user_id!=""){
-				socket.emit("update_status", {user_id : user_id,last_location : location});
-				return true;
-			}else{
-				socket.emit("buyguest_status", {});
-				return true;
-			}
-		});	
-	}else{
-		var user_id = getUserId();
-		var location = getLocation();
-		if(user_id!=""){
-			if (typeof APP_NOWAPK !== 'undefined' && typeof APP_NOWAPK.update_status === 'function') {
-				APP_NOWAPK.update_status(user_id,location);
-			}
-			return true;
-		}else{
-			if (typeof APP_NOWAPK !== 'undefined' && typeof APP_NOWAPK.buyguest_status === 'function') {
-				APP_NOWAPK.buyguest_status();
-			}
-			return true;
-		}
-	}
-}
 
 // FCM 토큰 등록 함수 (안드로이드 앱에서만 실행)
 function registerFCMToken(){
@@ -80,26 +28,6 @@ function registerFCMToken(){
 		}
 	} else {
 		console.log('PC 환경이므로 FCM 토큰 등록을 건너뜁니다.');
-	}
-}
-
-function getLocation(){
-	var href = window.location.href;
-
-	if(href.indexOf("/chat/chat_list") > -1 || href.indexOf("/chat/trade_list") > -1){
-		return "chat_list";
-	}else if(href.indexOf("/chat/chat_view") > -1 || href.indexOf("/chat/trade_view") > -1){
-		return "chat_room";
-	}else{
-		return "site";
-	}
-}
-
-function getUserId(){
-	if($("#is_login").val()=="Y"){
-		return $("#user_id").val();
-	}else{
-		return "";
 	}
 }
 

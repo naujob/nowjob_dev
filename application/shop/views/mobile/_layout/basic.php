@@ -2,14 +2,6 @@
 $app_base_url = rtrim($this->config->item('app_base_url') ?: base_url(), '/');
 $app_base_host = parse_url($app_base_url, PHP_URL_HOST);
 $is_nowjob_domain = ($app_base_host === 'nowjob.co.kr');
-$socket_base_url = rtrim($this->config->item('socket_base_url') ?: $app_base_url, '/');
-$socket_io_script_url = $this->config->item('socket_io_script_url');
-if (!$socket_io_script_url) {
-  $socket_io_script_url = $socket_base_url . '/socket.io/socket.io.js';
-}
-// 소켓 연결 여부: 채팅 기능 제거(2026-11-23)로 어느 화면에서도 채팅 서버에 연결하지 않는다
-// (아래의 "빈 소켓" 껍데기가 남아 있어 옛 스크립트의 socket.on / emit 호출은 오류 없이 지나간다)
-$socket_enabled = false;
 // 날짜·시간 선택 도구(wheel, rolldate, flatpickr)를 쓰지 않는 화면 묶음: 채용(recruit)·인재(resume)·홈(home)·회원(member)
 // 이 화면들에서는 해당 파일을 불러오지 않는다. 이 컨트롤러의 화면에 날짜 선택을 새로 넣게 되면 목록에서 빼야 한다.
 $skip_date_libs = in_array(strtolower($this->router->fetch_class()), array('recruit', 'resume', 'home', 'member'), true);
@@ -77,105 +69,8 @@ $skip_date_libs = in_array(strtolower($this->router->fetch_class()), array('recr
   <?= getCashJs(RES_PATH . "/js/format-utils.js") ?>
   <?= getCashJs(RES_PATH . "/js/logger.js") ?>
   <?= getCashJs(RES_PATH . "/js/kakao-map-loader.js") ?>
-  <script>
-    window.__CHAT_BASE_URL = "<?= $socket_base_url ?>";
-    // 소켓 연결 여부 (하단 메뉴 등에서 채팅 관련 요청을 보낼지 판단할 때 사용)
-    window.__SOCKET_ENABLED = <?= $socket_enabled ? 'true' : 'false' ?>;
-  </script>
-  <?php if ($socket_enabled) : ?>
-  <script src="<?= $socket_io_script_url ?>"></script>
-  <?php else : ?>
-  <script>
-    // 빈 소켓: 소켓을 연결하지 않는 화면에서 socket.on / emit 호출이 오류 없이 지나가도록 하는 껍데기
-    window.socket = {
-      connected: false,
-      id: null,
-      on: function() {},
-      once: function() {},
-      off: function() {},
-      emit: function() {}
-    };
-  </script>
-  <?php endif; ?>
-  <script>
-    // Socket.IO 즉시 초기화 (DOM 로드 대기 없음)
-    (function() {
-      // 소켓을 연결하지 않는 화면이면 아무것도 하지 않는다 (빈 소켓 사용)
-      if (!window.__SOCKET_ENABLED) return;
-      // Socket.IO 라이브러리 로드 확인
-      if (typeof io === 'undefined') {
-        console.error('Socket.IO 라이브러리를 로드할 수 없습니다.');
-        // 대체 CDN에서 로드 시도
-        var script = document.createElement('script');
-        script.src = 'https://cdn.socket.io/4.5.4/socket.io.min.js';
-        script.onload = function() {
-
-          createSocket();
-        };
-        script.onerror = function() {
-
-        };
-        document.head.appendChild(script);
-      } else {
-        createSocket();
-      }
-    })();
-
-    function createSocket() {
-      // Socket 연결 초기화
-      const base_url = "<?= $socket_base_url ?>";
-      console.log('Socket.IO 연결 시도:', base_url); // https://dev.nowjob.co.kr
-      const socket = io(base_url, {
-        secure: true,
-        rejectUnauthorized: false, // SSL 인증서 검증 비활성화
-        transports: ['websocket', 'polling']
-      });
-
-      // 전역 socket 객체 설정
-      window.socket = socket;
-
-      // 연결 상태 모니터링
-      socket.on('connect', function() {
-        console.log('Socket.IO 연결 성공:', socket.id);
-      });
-
-      socket.on('disconnect', function() {
-        console.log('Socket.IO 연결 끊김');
-      });
-
-      socket.on('connect_error', function(error) {
-        console.error('Socket.IO 연결 오류:', error);
-      });
-    }
-
-
-    // 전역 함수들
-    function getUserId() {
-      if ($("#is_login").val() == "Y") {
-        return $("#user_id").val();
-      } else {
-        return "";
-      }
-    }
-
-    function getLocation() {
-      var href = window.location.href;
-      if (href.indexOf("/chat/chat_list") > -1 || href.indexOf("/chat/trade_list") > -1) {
-        return "chat_list";
-      } else if (href.indexOf("/chat/chat_view") > -1 || href.indexOf("/chat/trade_view") > -1) {
-        return "chat_room";
-      } else {
-        return "site";
-      }
-    }
-  </script>
-  <!-- 기존 고정 버전 번호 방식 (파일 변경 시 캐시 문제 발생 가능) -->
-  <!-- <script src="/chatting/js/common.js?v=10009"></script> -->
-  <!-- <script src="/chatting/js/chatting.js?v=10009"></script> -->
-
   <!-- 파일 수정 시간 기반 버전 관리 (파일 변경 시 자동으로 새 버전 로드) -->
   <script src="/chatting/js/common.js?vs=<?= getFileVersion('/chatting/js/common.js') ?>"></script>
-  <script src="/chatting/js/chatting.js?vs=<?= getFileVersion('/chatting/js/chatting.js') ?>"></script>
 
   <!-- Style -->
   <?= getCachCss(RES_PATH . "/css/keen-slider.min.css") ?>
@@ -537,18 +432,4 @@ $skip_date_libs = in_array(strtolower($this->router->fetch_class()), array('recr
 
   // Android는 네이티브 앱에서 customBack() 함수를 직접 호출하여 뒤로가기 처리
   // iOS는 네이티브 앱의 allowsBackForwardNavigationGestures 설정으로 제어
-
-  if (typeof socket !== 'undefined' && socket && typeof socket.on === 'function') {
-    socket.on('connect_error', function(error) {
-      console.error('Socket connection error:', error);
-
-      // 사용자에게 경고 메시지 표시
-      //alert('서버 연결에 실패했습니다.\n다시 연결합니다.');
-
-      // 화면 새로고침
-      //setTimeout(function () {
-      //    location.reload();
-      //}, 2000); // 2초 후 새로고침
-    });
-  }
 </script>
