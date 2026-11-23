@@ -378,9 +378,16 @@ function remove_param($param, $data)
 }
 
 //SQL 인젠션 처리
+// mysql_real_escape_string은 PHP 7에서 삭제되어 사이트 DB 연결(mysqli)의 이스케이프로 대체
 function inject($str)
 {
-	return mysql_real_escape_string($str);
+	// 이스케이프에 쓸 DB 연결 (요청당 한 번만 준비)
+	static $db = null;
+	if ($db === null) {
+		$CI = &get_instance();
+		$db = (isset($CI->db) && is_object($CI->db)) ? $CI->db : DB('default', true);
+	}
+	return $db->escape_str(is_array($str) ? $str : (string) $str);
 }
 
 function get_pagenation($configure = false)
