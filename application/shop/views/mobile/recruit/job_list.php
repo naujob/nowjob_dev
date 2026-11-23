@@ -932,18 +932,9 @@ $list_v2 = true;
     }
   });
 
-  // 채팅 마크 클릭 시 채팅방으로 이동
+  // 지원·제안 표시(마크) 클릭: 채팅 기능 제거(2026-11-23)로 이동하지 않는다 (카드 클릭으로 번지지 않게만 막음)
   $(document).on('click', '.chat_mark', function(e) {
     e.stopPropagation();
-    var $mark = $(this);
-    var rmIdx = $mark.data('rm_idx');
-    var chatType = $mark.data('chat_type');
-    var visible = $mark.data('visible');
-
-    if (rmIdx) {
-      var targetUrl = '/chat/chat_view?rm_idx=' + rmIdx + '&from=job_list';
-      location.href = targetUrl;
-    }
   });
 
   // 이력서 작성 버튼 클릭 이벤트

@@ -423,7 +423,7 @@ class memberModel extends MY_Model
 		// 채팅 목록·채팅방은 매번 이 user 컬렉션에서 이름/사진을 실시간으로 가져오므로(chat_model.js getRoom/getRoomList),
 		// 여기서 한 번만 바꿔두면 기존 대화방·대화 내용은 그대로 둔 채 표시만 즉시 바뀐다
 		try {
-			$mongo_user = get_mongodb("user");
+			$mongo_user = null; // 채팅 저장소 제거(2026-11-23): 회원 사본을 쓰지 않으므로 아래 갱신은 실행되지 않는다
 			if ($mongo_user) {
 				$mongo_user->update(
 					['user_id' => $mem_info["mm_id"]],
@@ -569,7 +569,7 @@ class memberModel extends MY_Model
 		$this->setMongoUserStatus($mem_info["mm_id"], "N");
 		$this->_exitChatRoomsOnWithdraw($mem_info["mm_id"]);
 		try {
-			$mongo_user = get_mongodb("user");
+			$mongo_user = null; // 채팅 저장소 제거(2026-11-23): 회원 사본을 쓰지 않으므로 아래 갱신은 실행되지 않는다
 			if ($mongo_user) {
 				$mongo_user->update(
 					['user_id' => $mem_info["mm_id"]],
@@ -596,7 +596,7 @@ class memberModel extends MY_Model
 		}
 
 		try {
-			$room_collection = get_mongodb("room");
+			$room_collection = null; // 채팅 저장소 제거(2026-11-23): 채팅방이 없으므로 바로 아래에서 끝난다
 			if (!$room_collection) {
 				return;
 			}
@@ -739,7 +739,7 @@ class memberModel extends MY_Model
 			return;
 		}
 		try {
-			$mongo_user = get_mongodb("user");
+			$mongo_user = null; // 채팅 저장소 제거(2026-11-23): 회원 사본을 쓰지 않으므로 아래 갱신은 실행되지 않는다
 			if ($mongo_user) {
 				$mongo_user->update(
 					['user_id' => $mm_id],
@@ -1021,7 +1021,7 @@ class memberModel extends MY_Model
 
 		// Mongo user 문서 익명화 (채팅방·메시지는 유지, 이름/사진만 제거)
 		try {
-			$mongo_user = get_mongodb("user");
+			$mongo_user = null; // 채팅 저장소 제거(2026-11-23): 회원 사본을 쓰지 않으므로 아래 갱신은 실행되지 않는다
 			if ($mongo_user) {
 				$mongo_user->update(
 					['user_id' => $mem_info["mm_id"]],

@@ -1087,21 +1087,8 @@ function sendFcm($info, $token_list)
 		];
 	}
 
-	// iOS 배지 숫자: 실제 미확인 알림 개수 조회
-	$badge_count = 0; // 기본값: 조회 실패 시 배지 숨김
-	if (isset($info['user_id']) && !empty($info['user_id'])) {
-		try {
-			$tbl_alarm = get_mongodb("alarm");
-			if ($tbl_alarm) {
-				$alarm_cnt = $tbl_alarm->find(["show_yn" => "N", "user_id" => $info['user_id']])->count();
-				$badge_count = $alarm_cnt; // 실제 알림 개수 (0이면 배지 숨김)
-			}
-		} catch (Exception $e) {
-			// MongoDB 조회 실패 시 배지 숨김 (0)
-	
-			$badge_count = 0;
-		}
-	}
+	// iOS 배지 숫자: 종 모양 알림 제거(2026-11-23)로 항상 0 (배지 숨김)
+	$badge_count = 0;
 
 	// FCM HTTP v1 API 메시지 구성
 	$messages = [];
@@ -1889,37 +1876,8 @@ function removeBigAddr($addr) {
  */
 function isUserInChatRoom($user_id, $rm_idx)
 {
-	// 환경 판별: dev/prod 구분
-	$is_dev_env = defined('ENVIRONMENT') && ENVIRONMENT === 'development';
-	$base_url = $is_dev_env ? "http://127.0.0.1:3031" : "https://127.0.0.1:3030";
-
-	$url = $base_url . "/chat/is_user_in_room?" . http_build_query([
-		'user_id' => $user_id,
-		'rm_idx' => $rm_idx
-	]);
-
-	try {
-		$ch = curl_init($url);
-		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-		curl_setopt($ch, CURLOPT_TIMEOUT, 3);
-		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-
-		$result = curl_exec($ch);
-		$http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-		curl_close($ch);
-
-		if ($result === false || $http_code !== 200) {
-			// 호출 실패 시 false 반환 (안전하게 푸시 발송)
-			return false;
-		}
-
-		$data = json_decode($result, true);
-		return isset($data['in_room']) && $data['in_room'] === true;
-	} catch (Exception $e) {
-		// 예외 발생 시 false 반환
-		return false;
-	}
+	// 채팅 기능 제거(2026-11-23): 채팅 서버에 묻지 않는다. 항상 "채팅방에 없음"이라 지원·제안 푸시는 언제나 발송된다
+	return false;
 }
 
 /**

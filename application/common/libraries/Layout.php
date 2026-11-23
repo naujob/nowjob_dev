@@ -65,13 +65,8 @@ class Layout {
 			];
 		}
 
-        # 알림 카운트
+        # 알림 카운트: 종 모양 알림 제거(2026-11-23)로 항상 0 (옛 화면이 변수를 참조하므로 값만 남김)
         $view_data["g_alarm_cnt"] = 0;
-        if($user_info!=null){
-            $tbl_alarm = get_mongodb("alarm");
-            $alarm_cnt = $tbl_alarm->find(["show_yn"=>"N","user_id"=>$user_info["mm_id"]])->count();
-            $view_data["g_alarm_cnt"] = $alarm_cnt;
-        }
 
 		# 채용공고 등록 여부 확인 (COMP 사용자용 말풍선 표시)
 		$view_data["show_recruit_bubble"] = false;

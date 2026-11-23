@@ -104,7 +104,7 @@ class Common_proc extends CI_Controller
 						$mongo_info = [
 							'mm_id' => $mem_info["mm_id"],
 							'token' => $token,
-							'last_update' => class_exists('MongoDB\BSON\UTCDateTime') ? new MongoDB\BSON\UTCDateTime() : new MongoDate()
+							'last_update' => date('Y-m-d H:i:s') // 채팅 저장소 제거(2026-11-23): 저장되지 않는 값
 						];
 						$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
 					}
@@ -300,7 +300,7 @@ class Common_proc extends CI_Controller
 						$mongo_info = [
 							'mm_id' => $mem_info["mm_id"],
 							'token' => $token,
-							'last_update' => class_exists('MongoDB\BSON\UTCDateTime') ? new MongoDB\BSON\UTCDateTime() : new MongoDate()
+							'last_update' => date('Y-m-d H:i:s') // 채팅 저장소 제거(2026-11-23): 저장되지 않는 값
 						];
 						$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
 					}
@@ -335,7 +335,7 @@ class Common_proc extends CI_Controller
 							$mongo_info = [
 								'mm_id' => $mem_info["mm_id"],
 								'token' => $token,
-								'last_update' => class_exists('MongoDB\BSON\UTCDateTime') ? new MongoDB\BSON\UTCDateTime() : new MongoDate()
+								'last_update' => date('Y-m-d H:i:s') // 채팅 저장소 제거(2026-11-23): 저장되지 않는 값
 							];
 							$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
 						}
@@ -417,45 +417,15 @@ class Common_proc extends CI_Controller
 				$mongo_info = [
 					'mm_id' => $mem_info["mm_id"],
 					'token' => $token,
-					'last_update' => class_exists('MongoDB\BSON\UTCDateTime') ? new MongoDB\BSON\UTCDateTime() : new MongoDate()
+					'last_update' => date('Y-m-d H:i:s') // 채팅 저장소 제거(2026-11-23): 저장되지 않는 값
 				];
 				$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
 				$mongo_success = $mongo_result;
 			}
 
-			// Socket.IO 서버에도 토큰 등록 (chat_server.js의 update_token 이벤트와 동일)
-			$socket_success = false;
-			try {
-				$socket_data = [
-					"user_id" => $mem_info["mm_id"],
-					"token" => $token
-				];
+			// 채팅 서버(Socket.IO)에 토큰을 알리던 호출은 제거됨(2026-11-23) — 채팅 서버가 꺼져 있으면 응답을 5초씩 기다리게 되므로 삭제
 
-				$socket_url = "https://nowjob.co.kr:3030";
-				$socket_data_json = json_encode($socket_data);
-
-				$ch = curl_init();
-				curl_setopt($ch, CURLOPT_URL, $socket_url . "/update_token");
-				curl_setopt($ch, CURLOPT_POST, true);
-				curl_setopt($ch, CURLOPT_POSTFIELDS, $socket_data_json);
-				curl_setopt($ch, CURLOPT_HTTPHEADER, [
-					'Content-Type: application/json',
-					'Content-Length: ' . strlen($socket_data_json)
-				]);
-				curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-				curl_setopt($ch, CURLOPT_TIMEOUT, 5);
-				curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-
-				$socket_result = curl_exec($ch);
-				$http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-				curl_close($ch);
-
-				$socket_success = ($http_code == 200);
-			} catch (Exception $socket_error) {
-				// Socket.IO 토큰 등록 에러는 무시하고 계속 진행
-			}
-
-			// 최소 하나라도 성공하면 성공으로 처리 (chat_server.js의 로직과 동일)
+			// 최소 하나라도 성공하면 성공으로 처리
 			if ($mysql_success || $mongo_success) {
 				json_return("00", "FCM 토큰이 성공적으로 등록되었습니다.");
 			} else {
@@ -548,7 +518,7 @@ class Common_proc extends CI_Controller
 				$mongo_info = [
 					'mm_id' => $mem_info["mm_id"],
 					'token' => $device_info["token"],
-					'last_update' => class_exists('MongoDB\BSON\UTCDateTime') ? new MongoDB\BSON\UTCDateTime() : new MongoDate()
+					'last_update' => date('Y-m-d H:i:s') // 채팅 저장소 제거(2026-11-23): 저장되지 않는 값
 				];
 				$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
 			}
@@ -621,43 +591,13 @@ class Common_proc extends CI_Controller
 				$mongo_info = [
 					'mm_id' => $mem_info["mm_id"],
 					'token' => $token,
-					'last_update' => class_exists('MongoDB\BSON\UTCDateTime') ? new MongoDB\BSON\UTCDateTime() : new MongoDate()
+					'last_update' => date('Y-m-d H:i:s') // 채팅 저장소 제거(2026-11-23): 저장되지 않는 값
 				];
 				$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
 				$mongo_success = $mongo_result;
 			}
 
-			// Socket.IO 서버에도 토큰 갱신
-			$socket_success = false;
-			try {
-				$socket_data = [
-					"user_id" => $mem_info["mm_id"],
-					"token" => $token
-				];
-
-				$socket_url = "https://nowjob.co.kr:3030";
-				$socket_data_json = json_encode($socket_data);
-
-				$ch = curl_init();
-				curl_setopt($ch, CURLOPT_URL, $socket_url . "/update_token");
-				curl_setopt($ch, CURLOPT_POST, true);
-				curl_setopt($ch, CURLOPT_POSTFIELDS, $socket_data_json);
-				curl_setopt($ch, CURLOPT_HTTPHEADER, [
-					'Content-Type: application/json',
-					'Content-Length: ' . strlen($socket_data_json)
-				]);
-				curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-				curl_setopt($ch, CURLOPT_TIMEOUT, 5);
-				curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-
-				$socket_result = curl_exec($ch);
-				$http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-				curl_close($ch);
-
-				$socket_success = ($http_code == 200);
-			} catch (Exception $socket_error) {
-				// Socket.IO 토큰 갱신 에러는 무시하고 계속 진행
-			}
+			// 채팅 서버(Socket.IO)에 토큰을 알리던 호출은 제거됨(2026-11-23)
 
 			// 최소 하나라도 성공하면 성공으로 처리
 			if ($mysql_success || $mongo_success) {
@@ -774,32 +714,7 @@ class Common_proc extends CI_Controller
 							$fcm_result = sendFcm($info, $token_list);
 						}
 						#####################################################
-
-						#####################################################
-						# 알림 등록 (MongoDB 에러 방지)
-						#####################################################
-						try {
-							$tbl_alarm = get_mongodb("alarm");
-
-							if ($tbl_alarm) {
-								//알림 추가
-								$alarm = [
-									"user_id" => $book_user_info["mm_id"],
-									"al_type" => "bookmark",
-									"al_key" => "" . $mm_idx,
-									"al_text" => "<strong><em>" . $mm_name . "</em>님이 <em>즐겨찾기 등록</em>했습니다.</strong>",
-									"al_etc" => "",
-									"al_url" => "",
-									"show_yn" => "N",
-									"reg_dt" => get_today(),
-								];
-
-								$tbl_alarm->insert($alarm);
-							}
-						} catch (Exception $mongo_error) {
-							// MongoDB 에러는 무시하고 계속 진행
-						}
-						#####################################################
+						// 종 모양 알림 등록은 제거됨(2026-11-23) — 소식은 위의 푸시로만 전달
 					}
 				} catch (Exception $push_error) {
 					// 푸시/알림 에러는 무시하고 계속 진행
@@ -816,17 +731,7 @@ class Common_proc extends CI_Controller
 	{
 		$user_id = $this->user->getUserId();
 
-		# 미확인 업데이트
-		if ($user_id != "") {
-			$tbl_alarm = get_mongodb("alarm");
-			// 읽음 처리 시점 저장 (show_dt 필드 추가)
-			$tbl_alarm->update(
-				["user_id" => $user_id, "show_yn" => "N"],
-				['$set' => ['show_yn' => "Y", 'show_dt' => get_today()]],
-				['upsert' => true, 'multiple' => true]
-			);
-		}
-
+		// 종 모양 알림 제거(2026-11-23): 저장소를 쓰지 않는다. 옛 화면이 이 주소를 불러도 오류가 나지 않게 성공만 돌려준다
 		json_return("00", "조회성공");
 	}
 
@@ -933,56 +838,9 @@ class Common_proc extends CI_Controller
 			return null;
 		}
 
-		$rm_idx = $result_chat["key"];
-		$current_user_id = $this->user->getUserId();
-
-		$mongo_room_data = [
-			"rm_idx" => (int)$rm_idx,
-			"rc_idx" => (int)$rc_idx,
-			"ru_idx" => (int)$ru_idx,
-			"rm_type" => "recruit",
-			"rm_img" => "",
-			"rm_subject" => "채용공고 채팅방",
-			"rm_desc" => "채용공고 관련 채팅방",
-			"rm_last_msg" => "",
-			"rm_last_dt" => date('Y-m-d H:i:s'),
-			"rm_users" => [
-				["user_id" => $current_user_id] // 현재 사용자
-			],
-			"user_info" => [
-				["user_id" => $current_user_id]
-			],
-			"rm_status" => "N",
-			"rm_messages" => []
-		];
-
-		// MongoDB 채팅방 생성 API 호출 (실패해도 chat_view 진입 시 소켓 room_info에서 자동 생성됨)
-		try {
-			$is_dev_env = defined('ENVIRONMENT') && ENVIRONMENT === 'development';
-			$chat_server_url = $is_dev_env
-				? "http://127.0.0.1:3031/newroommake"
-				: "https://127.0.0.1:3030/newroommake";
-
-			$ch = curl_init($chat_server_url);
-			curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-			curl_setopt($ch, CURLOPT_POST, true);
-			curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($mongo_room_data));
-			curl_setopt($ch, CURLOPT_HTTPHEADER, [
-				'Content-Type: application/json'
-			]);
-			curl_setopt($ch, CURLOPT_TIMEOUT, 5);
-			curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-			curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-			curl_exec($ch);
-			curl_close($ch);
-		} catch (Exception $e) {
-			// error_log("[DEBUG] _create_recruit_room newroommake cURL 예외: " . $e->getMessage());
-		}
-
-		// 신규 방 생성 직후 exit_yn을 리셋해야 목록에 보임 (기존 방 재사용 시와 동일)
-		$this->_reset_room_exit_status($rm_idx);
-
-		return $rm_idx;
+		// 채팅 기능 제거(2026-11-23): 채팅 서버에 방을 만들지 않는다.
+		// 방 번호(rm_idx)는 지원·제안 기록과 목록을 잇는 연결 고리라 일반 DB(st_room)에는 계속 만든다
+		return $result_chat["key"];
 	}
 
 	// 이 방에서 이미 채팅하기를 했고(direct_yn='Y') 요청한 내가 방을 나가지 않은 상태인지 ("이미 채팅중" 판단)
@@ -1015,15 +873,8 @@ class Common_proc extends CI_Controller
 			json_return("90", "요청 데이터가 올바르지 않습니다.");
 		}
 
-		// 상대방 mm_idx로 기업↔개인 쌍 결정 (RECRUIT: 개인이 공고에서 / RESUME: 기업이 이력서에서)
-		$opponent_mm_idx = $this->get_opponent_mm_idx($mq_type, $target_idx);
-		$rm_idx = $this->find_existing_room_by_opponent($mm_idx, $opponent_mm_idx, $mq_type);
-
-		$already_chatting = ($rm_idx && $this->_is_already_direct_chatting($rm_idx)) ? "Y" : "N";
-		json_return("00", "조회성공", [
-			"already_chatting" => $already_chatting,
-			"rm_idx" => ($already_chatting == "Y") ? $rm_idx : "",
-		]);
+		// 채팅 기능 제거(2026-11-23): 채팅하기는 종료됨
+		json_return("90", "채팅 기능은 종료되었습니다.");
 	}
 
 	// 다이렉트 채팅(채팅하기) 시작
@@ -1033,6 +884,9 @@ class Common_proc extends CI_Controller
 	// - already_chatting: 이 방에서 이미 채팅하기를 했고(direct_yn='Y') 내가 나가지 않은 상태면 "Y"
 	private function _start_direct_chat($mq_type, $mq_idxs, $mm_idx)
 	{
+		// 채팅 기능 제거(2026-11-23): 채팅하기는 더 이상 방·더미 공고/이력서를 만들지 않고 종료 안내만 돌려준다
+		json_return("90", "채팅 기능은 종료되었습니다.");
+
 		$target_idx = (is_array($mq_idxs) && isset($mq_idxs[0])) ? $mq_idxs[0] : null;
 		if (empty($target_idx)) {
 			json_return("90", "요청 데이터가 올바르지 않습니다.");
@@ -1402,7 +1256,7 @@ class Common_proc extends CI_Controller
 								// MongoDB에서도 토큰 조회 시도
 								$mongo_token = null;
 								try {
-									$tbl_user = get_mongodb("user");
+									$tbl_user = null; // 채팅 저장소 제거(2026-11-23): 푸시 토큰은 일반 DB(st_member_device)에서만 찾는다
 									if ($tbl_user && is_object($tbl_user)) {
 										$mongo_user = $tbl_user->findOne(["mm_id" => $member_info['mm_id']]);
 										if ($mongo_user && isset($mongo_user['token'])) {
@@ -1453,30 +1307,7 @@ class Common_proc extends CI_Controller
 										// error_log("[PUSH_APPLICATION_WARN] FCM 토큰 없어 푸시 발송 스킵 - recipient_mm_id: " . $member_info['mm_id']);
 									}
 
-									// MongoDB 알림 등록 (토큰 유무와 관계없이 항상 등록)
-									try {
-										$tbl_alarm = get_mongodb("alarm");
-										if ($tbl_alarm && is_object($tbl_alarm)) {
-											$alarm = [
-												"user_id" => $member_info['mm_id'],
-												"al_type" => "job_application",
-												"al_key" => "" . $mm_idx,
-												"al_text" => "<strong><em>" . $applicant_name . "</em>님이 <em>채용공고에 지원</em>했습니다.</strong><br><small>지원서를 확인하고 연락해보세요.</small>",
-												"al_etc" => json_encode([
-													"applicant_name" => $applicant_name,
-													"applicant_idx" => $mm_idx,
-													"recruit_idx" => $idx
-												]),
-												"al_url" => "/resume/hr_post/" . $data["ru_idx"],
-												"show_yn" => "N",
-												"reg_dt" => get_today(),
-											];
-											$tbl_alarm->insert($alarm);
-											// error_log("[PUSH_APPLICATION] MongoDB 알림 등록 성공 - recipient_mm_id: " . $member_info['mm_id']);
-										}
-									} catch (Exception $mongo_error) {
-										// error_log("[PUSH_APPLICATION_ERROR] MongoDB 알림 등록 실패 - recipient_mm_id: " . $member_info['mm_id'] . ", error: " . $mongo_error->getMessage());
-									}
+									// 종 모양 알림 등록은 제거됨(2026-11-23) — 지원 소식은 위의 푸시로만 전달
 								}
 							}
 						}
@@ -1524,7 +1355,7 @@ class Common_proc extends CI_Controller
 								// MongoDB에서도 토큰 조회 시도
 								$mongo_token = null;
 								try {
-									$tbl_user = get_mongodb("user");
+									$tbl_user = null; // 채팅 저장소 제거(2026-11-23): 푸시 토큰은 일반 DB(st_member_device)에서만 찾는다
 									if ($tbl_user && is_object($tbl_user)) {
 										$mongo_user = $tbl_user->findOne(["mm_id" => $member_info['mm_id']]);
 										if ($mongo_user && isset($mongo_user['token'])) {
@@ -1575,30 +1406,7 @@ class Common_proc extends CI_Controller
 										// error_log("[PUSH_OFFER_WARN] FCM 토큰 없어 푸시 발송 스킵 - recipient_mm_id: " . $member_info['mm_id']);
 									}
 
-									// MongoDB 알림 등록 (토큰 유무와 관계없이 항상 등록)
-									try {
-										$tbl_alarm = get_mongodb("alarm");
-										if ($tbl_alarm && is_object($tbl_alarm)) {
-											$alarm = [
-												"user_id" => $member_info['mm_id'],
-												"al_type" => "job_offer",
-												"al_key" => "" . $mm_idx,
-												"al_text" => "<strong><em>" . $company_name . "</em>에서 <em>채용 제안</em>을 보냈습니다.</strong><br><small>이력서를 확인하고 제안에 응답해보세요.</small>",
-												"al_etc" => json_encode([
-													"company_name" => $company_name,
-													"company_idx" => $mm_idx,
-													"resume_idx" => $idx
-												]),
-												"al_url" => "/recruit/job_post/" . $data["rc_idx"],
-												"show_yn" => "N",
-												"reg_dt" => get_today(),
-											];
-											$tbl_alarm->insert($alarm);
-											// error_log("[PUSH_OFFER] MongoDB 알림 등록 성공 - recipient_mm_id: " . $member_info['mm_id']);
-										}
-									} catch (Exception $mongo_error) {
-										// error_log("[PUSH_OFFER_ERROR] MongoDB 알림 등록 실패 - recipient_mm_id: " . $member_info['mm_id'] . ", error: " . $mongo_error->getMessage());
-									}
+									// 종 모양 알림 등록은 제거됨(2026-11-23) — 제안 소식은 위의 푸시로만 전달
 								}
 							}
 						}
@@ -1782,33 +1590,7 @@ class Common_proc extends CI_Controller
 			// 트랙젝션 완료
 			$this->db->trans_commit();
 
-			// MongoDB에서 채팅방 삭제 처리
-			if (!empty($rooms_to_close)) {
-				try {
-					$uri = "mongodb://localhost:27017";
-					@$mongo = new Mongo($uri);
-					$database = $mongo->chat;
-					$collection = $database->room;
-
-					foreach ($rooms_to_close as $room_info) {
-						// ru_idx와 rc_idx로 채팅방 찾기
-						$query = [
-							'ru_idx' => $room_info["ru_idx"],
-							'rc_idx' => $room_info["rc_idx"]
-						];
-
-						$room = $collection->findOne($query);
-
-						if ($room) {
-							// 채팅방 상태를 CLOSED로 변경 (삭제 대신 상태 변경)
-							$update_data = ['$set' => ['rm_status' => 'CLOSED']];
-							$collection->update($query, $update_data);
-						}
-					}
-				} catch (Exception $e) {
-					// MongoDB 오류는 무시하고 계속 진행 (제안 취소는 성공으로 처리)
-				}
-			}
+			// 채팅 저장소의 방을 닫던 처리는 제거됨(2026-11-23)
 		} else if ($proc_type == "bookmark") {
 			foreach ($mq_idxs as $idx) {
 				$result = $this->member_model->deleteBookmark(["bk_idx" => $idx]);
@@ -2161,11 +1943,8 @@ class Common_proc extends CI_Controller
 			return 0;
 		}
 
-		$mm_id = $this->user->getUserId();
-
-		$tbl_alarm = get_mongodb("alarm");
-		$alarm_cnt = $tbl_alarm->find(["show_yn" => "N", "user_id" => $mm_id])->count();
-		json_return("00", "조회성공", ["count" => $alarm_cnt]);
+		// 종 모양 알림 제거(2026-11-23): 항상 0건 (옛 화면이 이 주소를 불러도 오류가 나지 않게 남김)
+		json_return("00", "조회성공", ["count" => 0]);
 	}
 
 	function get_location_data()
@@ -2555,16 +2334,10 @@ ORDER BY distance_km ASC;
 	 */
 	function send_chat_push()
 	{
-		// CORS 헤더 설정 (Node.js에서 호출 가능하도록)
-		header('Access-Control-Allow-Origin: *');
-		header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
-		header('Access-Control-Allow-Headers: Content-Type');
-		
-		// OPTIONS 요청 처리
-		if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-			http_response_code(200);
-			exit;
-		}
+		// 채팅 기능 제거(2026-11-23): 채팅 서버만 부르던 주소라 닫는다.
+		// (로그인 확인 없이 아무 토큰에나 임의 내용의 푸시를 보낼 수 있던 주소였음)
+		json_return("90", "종료된 기능입니다.");
+		return;
 
 		try {
 			// JSON 입력 데이터 받기

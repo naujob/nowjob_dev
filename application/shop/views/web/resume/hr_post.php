@@ -1123,11 +1123,7 @@ function fRemoveBigAdrPHP($arg)
                     <button type="button" aria-haspopup="dialog" data-ru_idx="<?= $info["ru_idx"] ?>" id="btnPropose" class="btn-request btn-primary" style="background-color:#ccc;" disabled><?= t('제안하기') ?></button>
                   <?php } else { ?>
                     <button type="button" aria-haspopup="dialog" data-ru_idx="<?= $info["ru_idx"] ?>" id="btnPropose" class="btn-request btn-primary"><?= t('제안하기') ?></button>
-                    <!-- 기업과 인재 사이에 지원/제안 이력이 있을 때: 채팅하기 버튼 -->
-                    <button type="button" id="btnGoChat" class="btnGoChat btn-request btn-primary"
-                        data-rm_idx="<?= isset($chat_rm_idx) ? htmlspecialchars($chat_rm_idx, ENT_QUOTES, 'UTF-8') : '' ?>"
-                        data-rc_idx="<?= isset($chat_rc_idx) ? htmlspecialchars($chat_rc_idx, ENT_QUOTES, 'UTF-8') : '' ?>"
-                        data-tab="<?= isset($chat_tab) ? htmlspecialchars($chat_tab, ENT_QUOTES, 'UTF-8') : '2' ?>"><?= t('채팅하기') ?></button>
+                    <?php // 채팅하기 버튼은 채팅 기능 제거(2026-11-23)로 삭제 ?>
                   <?php } ?>
                 <!-- 전화하기 버튼: 기업회원만 사용 가능 (일반회원/비로그인은 클릭 시 안내 팝업) -->
                 <button type="button" id="btnCallResume" class="btn-request btn-primary" data-state="idle">

@@ -118,28 +118,7 @@ class Common_proc extends CI_Controller
 			];
 			$fcm_result = sendFcm($info, $token_list);
 			#####################################################
-
-			#####################################################
-			# 알림 등록
-			#####################################################
-
-			$tbl_alarm = get_mongodb("alarm");
-
-			//알림 추가
-			$alarm = [
-				"user_id" => $book_user_info["mm_id"],
-				"al_type" => "bookmark",
-				"al_key" => "" . $mm_idx,
-				"al_text" => "<strong><em>" . $mm_name . "</em>님이 <em>즐겨찾기 등록</em>했습니다.</strong>",
-				"al_etc" => "",
-				"al_url" => "",
-				"show_yn" => "N",
-				"reg_dt" => get_today(),
-			];
-
-			$tbl_alarm->insert($alarm);
-
-			#####################################################
+			// 종 모양 알림 등록은 제거됨(2026-11-23) — 소식은 위의 푸시로만 전달
 		}
 
 		json_return("00", "처리완료", ["yn" => $result, "user_name" => $mm_name]);
@@ -149,16 +128,7 @@ class Common_proc extends CI_Controller
 	{
 		$user_id = $this->user->getUserId();
 
-		# 미확인 업데이트
-		if ($user_id != "") {
-			$tbl_alarm = get_mongodb("alarm");
-			$tbl_alarm->update(
-				["user_id" => $user_id],
-				['$set' => ['show_yn' => "Y"]],
-				['upsert' => true, 'multiple' => true]
-			);
-		}
-
+		// 종 모양 알림 제거(2026-11-23): 저장소를 쓰지 않고 성공만 돌려준다
 		json_return("00", "조회성공");
 	}
 
@@ -695,11 +665,8 @@ class Common_proc extends CI_Controller
 			return 0;
 		}
 
-		$mm_id = $this->user->getUserId();
-
-		$tbl_alarm = get_mongodb("alarm");
-		$alarm_cnt = $tbl_alarm->find(["show_yn" => "N", "user_id" => $mm_id])->count();
-		json_return("00", "조회성공", ["count" => $alarm_cnt]);
+		// 종 모양 알림 제거(2026-11-23): 항상 0건
+		json_return("00", "조회성공", ["count" => 0]);
 	}
 
 	// Summernote 에디터용 이미지 업로드 처리

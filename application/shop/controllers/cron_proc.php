@@ -16,6 +16,10 @@ class Cron_proc extends CI_Controller
     // 지원 미확인 기업회원에게 알림톡 발송 (설정값 기반)
     public function check_unread_alimtalk()
     {
+        // 채팅 기능 제거(2026-11-23): 채팅 메시지의 읽음 여부로 대상을 고르던 작업이라 더 이상 할 일이 없다
+        echo "채팅 기능 제거로 중단된 작업입니다.\n";
+        return;
+
         // 동시에 두 번 실행되면 같은 건을 중복 발송할 수 있으므로 한 번에 하나만 실행
         if (!$this->_acquireAlimtalkLock('nowjob_unread_alimtalk_comp')) {
             echo "이미 실행 중\n";
@@ -216,6 +220,10 @@ class Cron_proc extends CI_Controller
     // 공고 미확인 개인회원에게 알림톡 발송 (설정값 기반)
     public function check_unread_alimtalk_mem()
     {
+        // 채팅 기능 제거(2026-11-23): 채팅 메시지의 읽음 여부로 대상을 고르던 작업이라 더 이상 할 일이 없다
+        echo "채팅 기능 제거로 중단된 작업입니다.\n";
+        return;
+
         // 동시에 두 번 실행되면 같은 건을 중복 발송할 수 있으므로 한 번에 하나만 실행
         if (!$this->_acquireAlimtalkLock('nowjob_unread_alimtalk_mem')) {
             echo "이미 실행 중\n";
@@ -1368,6 +1376,10 @@ class Cron_proc extends CI_Controller
     // crontab: 0 3 * * * curl -s https://nowjob.co.kr/cron_proc/cleanup_closed_room_messages > /dev/null 2>&1
     public function cleanup_closed_room_messages()
     {
+        // 채팅 기능 제거(2026-11-23): 채팅 저장소를 쓰지 않으므로 정리할 대상이 없다
+        echo "채팅 기능 제거로 중단된 작업입니다.\n";
+        return;
+
         $uri = get_mongo_uri();
         $dbName = get_mongo_db_name();
         $expire_seconds = 30 * 24 * 60 * 60; // 30일
