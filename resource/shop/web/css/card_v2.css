@@ -238,6 +238,7 @@
   justify-content: flex-end;
   gap: 4px;
   margin-bottom: 8px;
+  margin-right: -4px;
 }
 
 .nc-card .nc-pt.is-mid {
