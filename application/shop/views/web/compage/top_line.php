@@ -152,7 +152,7 @@ $mem_info = $this->member_model->getMemberInfo($this->mm_idx);
                 <a href="/compage/coupon_list" class="tab"><span><?= t('쿠폰관리') ?></span></a>
             </li>
             <!-- li class="<?= $tab_on == "tab5" ? "on" : "" ?>">
-            <a href="/compage/trade_list" class="tab"><span>중고거래 관리</span></a>
+            <?php // 중고거래 관리 탭은 기능 제거(2026-11-23)로 삭제 ?>
         </li -->
 
             <!-- <li class="<?= $tab_on == "tab7" ? "on" : "" ?>">

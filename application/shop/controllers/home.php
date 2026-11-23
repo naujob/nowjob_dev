@@ -495,19 +495,10 @@ class Home extends CI_Controller
 		$this->layout->shop('/home/search_resume', $data);
 	}
 
+	// 중고거래 기능 제거(2026-11-23): 중고거래 검색 주소로 들어오면 메인으로 넘긴다
 	function search_trade()
 	{
-		$data = [];
-		$text = input_get("text");
-		$data["text"] = $text;
-
-		if ($text == "") {
-			go_location("/", "잘못된 접근입니다.");
-		}
-
-		$tag_info = $this->setting_model->getSettingInfo(["st_group" => "태그", "st_key" => "search"]);
-		$data["tag_list"] = $tag_info["search"] != "" ? explode(",", $tag_info["search"]) : [];
-		$this->layout->shop('/home/search_trade', $data);
+		redirect("/");
 	}
 
 	// 개인정보처리방침 파일 보여주기 2025.07.18

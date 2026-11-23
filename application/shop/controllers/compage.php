@@ -2076,44 +2076,16 @@ class Compage extends CI_Controller
 		$this->layout->shop('/compage/bookmark_list', $data);
 	}
 
+	// 중고거래 기능 제거(2026-11-23): 옛 주소로 들어오면 마이페이지로 넘긴다
 	function trade_list()
 	{
-		$data = [];
-
-		//데이터 설정
-		$params = [
-			"pagesize" => 100,
-			"page" => 1,
-			"mm_idx" => $this->mm_idx,
-		];
-		$result = $this->site_model->getTradeSearchListV2($params);
-
-		$data["result_list"] = $result["list"];
-		$data["result_count"] = $result["count"];
-		$this->layout->shop('/compage/trade_list', $data);
+		redirect("/compage/index");
 	}
 
+	// 중고거래 기능 제거(2026-11-23): 옛 주소로 들어오면 마이페이지로 넘긴다
 	function trade_edit($td_idx = 0)
 	{
-		$data = [];
-
-		# 로그인확인후 이동처리
-		if ($this->user->isLogin() == false) {
-			go_back("로그인후 이용 가능합니다.");
-		}
-
-		$mm_idx = $this->user->getUserIdx();
-		$trade_info = $this->site_model->getTrade(["td_idx" => $td_idx]);
-
-		if ($td_idx != 0 && $trade_info == null) {
-			go_location("/trade", "잘못된 접근입니다.");
-		}
-
-		$data["info"] = $trade_info;
-		$data["addr_list"]  = $this->member_model->getAddressList(["ad_type" => "TRADE", "mm_idx" => $mm_idx, "ad_key" => $td_idx]);
-		$data["td_category_list"]  = $this->site_model->getCodeList(["cd_grp" => "중고카테고리"]);
-		$data["td_hash_list"]  = $this->site_model->getCodeList(["cd_grp" => "중고해시태그"]);
-		$this->layout->shop('/compage/trade_edit', $data);
+		redirect("/compage/index");
 	}
 
 	# 문의하기 리스트

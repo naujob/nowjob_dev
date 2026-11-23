@@ -7,7 +7,6 @@
         <ul>
             <li><a href="/" class="sub-menu1">HOME</a></li>
             <li><a href="/recruit" class="sub-menu2">채용정보</a></li>
-            <li><a href="/trade" class="sub-menu3">중고거래</a></li>
             <?php if($this->user->isLogin()) : ?>
             	<li><a href="/<?=($this->user->getUserType()=="COMP") ? "compage":"mypage" ?>/index" class="sub-menu5">마이페이지</a></li>	
             <?php else : ?>

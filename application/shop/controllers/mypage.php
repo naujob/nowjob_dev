@@ -1002,7 +1002,10 @@
 			$this->layout->shop('/mypage/coupon_list',$data);
 		}
 
+		// 중고거래 기능 제거(2026-11-23): 옛 주소로 들어오면 마이페이지로 넘긴다 (아래 옛 처리는 실행되지 않음)
 		function trade_list(){
+			redirect("/mypage/index");
+			return;
 			$data = [];
 
 			//데이터 설정
@@ -1018,7 +1021,10 @@
 			$this->layout->shop('/mypage/trade_list',$data);
 		}
 
+		// 중고거래 기능 제거(2026-11-23): 옛 주소로 들어오면 마이페이지로 넘긴다 (아래 옛 처리는 실행되지 않음)
 		function trade_edit($td_idx = 0){
+			redirect("/mypage/index");
+			return;
 			$data = [];
 
 			# 로그인확인후 이동처리
