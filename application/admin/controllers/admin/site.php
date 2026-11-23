@@ -509,53 +509,6 @@
       json_return($result["code"],($result["code"]=="00" ? "처리완료":"발송실패"));
 		}
 
-        function push_test(){
-            $api_key = 'AAAAnxT3SxM:APA91bFJ8J15zetEFWbt-TDpK5qbl9pkDnTbm220mGU4-P-0YO-cIF9ETasrx1BtT7A41HI8KHejbVO6nGmjn6rTS_dUS7zsDv8vXSIcVrvzHmvRFVDQKzmgxwoXYvsH4orqRQwpqdXI';	//IOS
-            //$api_key = "AAAA3ugDuzk:APA91bGMLsfQLJUdjxaqSWZmmSYrQ8APcjTBO8eSG4MGq62T26eSDtBj0c06C-vGDo7O08RMklk-elgbyOWks4S3i41TmasQPvwJEYDD7PyUNbUzDKvndCLSVeewyGtV5EWUbfXr6JJ8";	//ANDROID
-            $fcmUrl = 'https://fcm.googleapis.com/fcm/send';
-
-            $info = [
-                "title"=>"테스트입니다.",
-                "body"=>"테스트입니다...",
-                "url"=>"",
-
-            ];
-            $token_list[] = "eqURTIGTFkgOo1jaQxIpR0:APA91bFwUMYF86PD_O1yqyd46JrGqlqAs83AiaVnKQ4FoXXcNBlzYVXcGjjAzxjcJqJ1wmp_Q9GbbeB5mxTmarLt8_Tlxs3R8y4SI6V5sNyH4sGy_fRErOXYhb3RjUh2XR9mHghnkAxZ";
-            $token_list[] = "eNjnFS-9TzeC62jOatGs6M:APA91bHPsbWNiPYVoRbsQnRfh3rflX9WwrzdP2C81n6bmyzBvZ6cE41kuPE27QrrU-2cBCAqQrqDnPa16dyQJzsVUETAM1liD9aToGk_fVnfMxpaAvjTnTzNIhi04gS9RXWmAvkxxbDF";
-
-            $notification = [
-                'title' =>$info["title"],
-                'body' => $info["body"],
-                'url' => $info["url"],
-            ];
-            $extraNotificationData = ["message" => $notification,"moredata" =>'dd'];
-            $fcmNotification = [
-                'registration_ids' => $token_list, //multple token array
-                //'to'        => $token, //single token
-                'notification' => $notification,
-                'data' => $extraNotificationData
-            ];
-            $headers = [
-                'Authorization: key=' . $api_key,
-                'Content-Type:application/json'
-            ];
-
-
-            $ch = curl_init();
-            curl_setopt($ch, CURLOPT_URL,$fcmUrl);
-            curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($fcmNotification));
-            $result = curl_exec($ch);
-            curl_close($ch);
-
-            $json_result = json_decode($result,true);
-
-            var_dump($json_result);
-        }
-
 		//페이지 관리
 		function page_list(){
 			//파라미터 설정
