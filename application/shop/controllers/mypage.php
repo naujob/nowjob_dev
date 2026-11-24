@@ -133,6 +133,8 @@
 				}
 			}
 
+			// 이벤트 대상 상품 코드 (기간 밖이면 빈 배열이라 뱃지가 안 나옴)
+			$data["event_codes"] = $this->order_model->getChargeEventCodes();
 			$this->layout->shop('/mypage/point_charge_step1',$data);
 		}
 
@@ -237,6 +239,8 @@
 			$data = [];
 			$data["mem_info"] = $this->member_model->getMember(["mm_idx"=>$this->mm_idx]);
 			$data["order_list"] = $this->order_model->getChargePointList($this->mm_idx);
+			// 주문별 이벤트 포인트 합계 (환불 시 결제분과 함께 회수되는 금액 표시용)
+			$data["event_map"] = $this->order_model->getChargeEventPointMap($this->mm_idx);
 			$this->layout->shop('/mypage/point_charge_list',$data);
 		}
 
