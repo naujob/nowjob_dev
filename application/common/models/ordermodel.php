@@ -237,7 +237,7 @@ class orderModel extends MY_Model {
 	# 기간/상품을 바꾸거나 이벤트를 끝낼 때는 이 함수만 수정한다
 	function getChargeEventCodes(){
 		$now = date("Y-m-d H:i:s");
-		if($now < "2026-11-23 00:00:00" || $now > "2026-12-31 23:59:59"){
+		if($now < "2026-11-24 00:00:00" || $now > "2026-12-31 23:59:59"){
 			return [];
 		}
 		return ["P003", "P004", "P005", "P006"];
