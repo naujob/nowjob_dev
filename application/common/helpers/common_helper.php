@@ -551,8 +551,8 @@ function get_pagenation_mobile($configure = false)
 
 function device_type()
 {
-	$headers = apache_request_headers();
-	if (isset($headers["os_type"]) && $headers["os_type"] != "") {
+	// 앱이면 모바일(M)로 판단 (헤더 또는 user-agent 이름표 기준)
+	if (get_app_os_type() !== '') {
 		return "M";
 	}
 

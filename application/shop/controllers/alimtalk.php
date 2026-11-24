@@ -10,8 +10,8 @@ class Alimtalk extends CI_Controller
 
 		// 모든 요청에서 os_type 헤더를 세션에 저장 (앱 웹뷰 판별용)
 		$headers = apache_request_headers();
-		if(isset($headers["os_type"])){
-			$this->common->setSession("os_type", $headers["os_type"]);
+		if(get_app_os_type() !== ''){
+			$this->common->setSession("os_type", get_app_os_type());
 		}
 	}
 

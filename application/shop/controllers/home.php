@@ -294,7 +294,7 @@ class Home extends CI_Controller
 		// uuid 헤더는 네이티브 앱만 보낸다. 브라우저 접근 시 미정의이므로 빈 문자열로 막는다
 		// (null이 뷰로 내려가면 JS에서 null != "" 가 참이 되어 엉뚱한 분기를 탄다)
 		$uuid = isset($headers["uuid"]) ? $headers["uuid"] : "";
-		$os_type = isset($headers["os_type"]) ? $headers["os_type"] : "";
+		$os_type = get_app_os_type();
 
 		# 첫접속이면 승인한것 모두 제거한다.
 		if ($is_first == "Y") {

@@ -465,8 +465,8 @@ class common
 	//접속경로 확인 (태블릿은 PC로 취급)
 	function getLocation()
 	{
-		$headers = apache_request_headers(); // 헤더에 적힌 정보들을 배열에 담는 함수
-		if (isset($headers["os_type"]) && $headers["os_type"] != "") {
+		// 앱이면 모바일(M)로 판단 (헤더 또는 user-agent 이름표 기준)
+		if (get_app_os_type() !== '') {
 			return "M";
 		}
 

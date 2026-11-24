@@ -1400,7 +1400,7 @@ class Member extends CI_Controller
 
 		$headers = apache_request_headers();
 		$data["uuid"] = $headers["uuid"];
-		$data["os_type"] = isset($headers["os_type"]) ? $headers["os_type"] : "";
+		$data["os_type"] = get_app_os_type(); // 밑줄 헤더 대신 공통 함수로 판별
 
 		$join_type = input_get("join_type", "");
 

@@ -2075,7 +2075,7 @@ class Member_proc extends CI_Controller
         //echo "<script>alert('nice_success');</script>"; //test
 
         $headers = apache_request_headers();
-        $os_type = isset($headers["os_type"]) ? $headers["os_type"] : "";
+        $os_type = get_app_os_type(); // 밑줄 헤더 대신 공통 함수로 판별
         if ($os_type === '') {
             $ua = $_SERVER['HTTP_USER_AGENT'] ? $_SERVER['HTTP_USER_AGENT'] : '';
             $isIOS = preg_match('/\b(iPhone|iPad|iPod)\b/i', $ua) || (stripos($ua, 'Macintosh') !== false && stripos($ua, 'Mobile') !== false);
@@ -2854,7 +2854,7 @@ class Member_proc extends CI_Controller
     function nice_fail()
     {
         $headers = apache_request_headers();
-        $os_type = isset($headers["os_type"]) ? $headers["os_type"] : "";
+        $os_type = get_app_os_type(); // 밑줄 헤더 대신 공통 함수로 판별
 
         $return = $this->member_model->getNiceReturnData("fail");
 

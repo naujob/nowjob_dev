@@ -11,7 +11,6 @@ class Layout {
 	//쇼핑몰
 	function shop($view = '' , $view_data = array(), $return = FALSE)
     {
-    	$headers = apache_request_headers();
         $this->CI =& get_instance();
 		$setting = getSettingInfo([]);
 		$device_type = getDeviceType();
@@ -22,14 +21,16 @@ class Layout {
 
 		# 설정정보 설정
         $view_data["g_ios_publish"] = false;
-		$view_data["os_type"] = $headers["os_type"];
+		// 앱 OS 종류 (android / ios / 빈 값). 로그인 화면 등 뷰에서 사용
+		$app_os_type = get_app_os_type();
+		$view_data["os_type"] = $app_os_type;
 		$view_data["g_setting"] = $setting;
 		$view_data["g_addr_list"] = $addr_list;
 		$view_data["g_tag_list"] = $tag_list;
 
 		# 세션정보 설정
-		if(isset($headers["os_type"])){
-			$this->CI->common->setSession("os_type",(isset($headers["os_type"]) ? $headers["os_type"]:""));
+		if ($app_os_type !== '') {
+			$this->CI->common->setSession("os_type", $app_os_type);
 		}
 
 		//경로 설정

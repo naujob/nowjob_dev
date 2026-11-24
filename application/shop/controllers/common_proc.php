@@ -200,8 +200,8 @@ class Common_proc extends CI_Controller
 		// OS 타입 감지 (iOS/Android)
 		$os_type = "";
 		$headers = apache_request_headers();
-		if (isset($headers["os_type"]) && $headers["os_type"] != "") {
-			$os_type = strtolower($headers["os_type"]);
+		if (get_app_os_type() !== '') {
+			$os_type = get_app_os_type();
 		} else {
 			// User-Agent로 OS 타입 감지
 			$user_agent = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
