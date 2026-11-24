@@ -450,6 +450,23 @@ class Cron_proc extends CI_Controller
         $ppurio = new CI_PpurioClient();
         echo "[DEBUG] PpurioClient 로드 성공\n";
 
+        // 0. 발송 시각 사전 확인: 발송 시각이 아니면 이력서/공고를 읽지 않고 바로 끝낸다 (매분 실행 시 전체 조회 방지)
+        $any_due = false;
+        foreach (array('usual', 'subs') as $pre_type) {
+            $pre_setting = $this->ppurio_setting_model->getSetting($pre_type);
+            if (empty($pre_setting)) continue;
+            if ($this->_isMatchDayToday($pre_setting['comp_match_days']) && $this->_isAlarmWindowNow($pre_setting['comp_match_alarm1_time'])) {
+                $any_due = true;
+            }
+            if ($this->_isMatchDayToday($pre_setting['mem_match_days']) && $this->_isAlarmWindowNow($pre_setting['mem_match_alarm1_time'])) {
+                $any_due = true;
+            }
+        }
+        if (!$any_due) {
+            echo "⚠️  발송 대상 시각 아님\n";
+            return;
+        }
+
         // 2. 활성 이력서 조회 (주소 포함) - 광고 동의(Y) + 미응답(빈값) 회원 포함, 거부(N) 제외
         $resumes = $this->match_model->getActiveResumes(true);
         if (empty($resumes)) {
@@ -510,9 +527,12 @@ class Cron_proc extends CI_Controller
             // 기업 매칭 처리
             if ($comp_due) {
                 echo "[DEBUG] 기업 매칭 계산 시작...\n";
-                $matches_for_corp = $this->_calculateCorpMatches($resumes, $recruits, $comp_cond_arr);
-                echo "[DEBUG] 기업 매칭 결과: " . count($matches_for_corp) . "건\n";
+                // 이번 주 발송 이력(수신인별)을 먼저 읽고, 수신인당 "이미 보낸 수 + 5"건까지만 후보로 모은다
+                $sent_map_corp = $this->_loadRecentSentMap('COMP');
+                $matches_for_corp = $this->_collectBoundedMatches($resumes, $recruits, $comp_cond_arr, true, $sent_map_corp);
+                echo "[DEBUG] 기업 매칭 후보(수신인별 상한 적용): " . count($matches_for_corp) . "건\n";
                 $sent_corp = $this->_sendCorpAlimtalk($matches_for_corp, $current_week, $ppurio);
+                unset($matches_for_corp, $sent_map_corp);
                 echo "[DEBUG] 기업 발송 완료: {$sent_corp}건\n";
                 $total_sent_corp += $sent_corp;
             }
@@ -520,9 +540,11 @@ class Cron_proc extends CI_Controller
             // 개인 매칭 처리
             if ($mem_due) {
                 echo "[DEBUG] 개인 매칭 계산 시작...\n";
-                $matches_for_member = $this->_calculateMemMatches($resumes, $recruits, $mem_cond_arr);
-                echo "[DEBUG] 개인 매칭 결과: " . count($matches_for_member) . "건\n";
+                $sent_map_mem = $this->_loadRecentSentMap('MEM');
+                $matches_for_member = $this->_collectBoundedMatches($resumes, $recruits, $mem_cond_arr, false, $sent_map_mem);
+                echo "[DEBUG] 개인 매칭 후보(수신인별 상한 적용): " . count($matches_for_member) . "건\n";
                 $sent_member = $this->_sendMemberAlimtalk($matches_for_member, $current_week, $ppurio);
+                unset($matches_for_member, $sent_map_mem);
                 echo "[DEBUG] 개인 발송 완료: {$sent_member}건\n";
                 $total_sent_member += $sent_member;
             }
@@ -540,6 +562,180 @@ class Cron_proc extends CI_Controller
     /**
      * 기업 대상 매칭 계산
      */
+    /**
+     * 같은 대상 재발송 금지 기간(일). 이 기간 안에 보낸 대상은 다시 보내지 않는다.
+     */
+    private function _matchCooldownDays()
+    {
+        return 30;
+    }
+
+    /**
+     * 최근 N일 이내 발송 이력을 수신인(mm_idx)별로 읽는다 (알림톡 + SMS 이력 합침)
+     * 반환: array(mm_idx => array(target_key => true))
+     */
+    private function _loadRecentSentMap($sender_type)
+    {
+        $cooldown = $this->_matchCooldownDays();
+        $rows = $this->db->query(
+            "SELECT receiver_mm_idx, target_key FROM st_match_alimtalk_sent
+             WHERE sender_type = ? AND sent_dt >= DATE_SUB(NOW(), INTERVAL ? DAY)
+             UNION
+             SELECT receiver_mm_idx, target_key FROM st_match_sms_sent
+             WHERE sender_type = ? AND sent_dt >= DATE_SUB(NOW(), INTERVAL ? DAY)",
+            array($sender_type, $cooldown, $sender_type, $cooldown)
+        )->result_array();
+
+        $map = array();
+        foreach ($rows as $row) {
+            $map[$row['receiver_mm_idx']][(string)$row['target_key']] = true;
+        }
+        return $map;
+    }
+
+    /**
+     * 행(주소 1줄)의 지역(시/도 + 시/군/구)을 구한다. 캐시로 DB 조회를 줄인다.
+     */
+    private function _rowArea($row, &$area_cache)
+    {
+        // 지번주소가 있으면 지번, 없으면 도로명주소 (기존 그룹화 기준과 동일)
+        $addr = (isset($row['ad_jibun']) && $row['ad_jibun'] !== '' && $row['ad_jibun'] !== null)
+            ? $row['ad_jibun']
+            : (isset($row['ad_addr']) ? $row['ad_addr'] : '');
+        if (!isset($area_cache[$addr])) {
+            $area_cache[$addr] = $this->_extractAreaSido($addr);
+        }
+        return $area_cache[$addr];
+    }
+
+    /**
+     * 수신인 한 명의 후보 묶음(bucket)에 항목을 넣는다.
+     * 묶음에는 최신 $limit건(등록일 기준)만 남긴다. 같은 대상은 한 번만 넣는다.
+     */
+    private function _addBoundedCandidate(&$bucket, $target_id, $resume_row, $recruit_row, $reg_ts, $limit)
+    {
+        if (isset($bucket[$target_id])) return;
+
+        $item = array('resume' => $resume_row, 'recruit' => $recruit_row, 'reg_ts' => $reg_ts);
+        if (count($bucket) < $limit) {
+            $bucket[$target_id] = $item;
+            return;
+        }
+
+        // 묶음이 가득 찼으면 가장 오래된 항목과 비교해서 더 최신이면 교체
+        $min_key = null;
+        $min_ts = null;
+        foreach ($bucket as $key => $existing) {
+            if ($min_ts === null || $existing['reg_ts'] < $min_ts) {
+                $min_ts = $existing['reg_ts'];
+                $min_key = $key;
+            }
+        }
+        if ($reg_ts > $min_ts) {
+            unset($bucket[$min_key]);
+            $bucket[$target_id] = $item;
+        }
+    }
+
+    /**
+     * 매칭 후보를 수신인별로 상한을 두고 모은다 (메모리 절약용, 결과는 전체 계산과 같음)
+     * - 수신인별 상한 = 5 + 이번 주 이미 보낸 대상 수
+     *   (이미 보낸 것이 최대 그만큼 섞여 있어도, 미발송 최신 5건은 항상 상한 안에 들어간다)
+     * - $is_corp: true면 수신인=기업(공고 쪽), 대상=개인(이력서 쪽)
+     * 반환: array(array('resume' => 행, 'recruit' => 행), ...)
+     */
+    private function _collectBoundedMatches($resumes, $recruits, $cond_arr, $is_corp, $sent_map)
+    {
+        $use_area = in_array('area', $cond_arr);
+
+        // 수신 쪽/대상 쪽 행 (기업 매칭: 수신=공고, 대상=이력서 / 개인 매칭: 반대)
+        $recv_rows = $is_corp ? $recruits : $resumes;
+        $tgt_rows  = $is_corp ? $resumes : $recruits;
+        // 한 공고(또는 이력서)가 주소 여러 줄로 여러 행이 되므로, 단위 id로 중복을 없앤다
+        $recv_unit_key = $is_corp ? 'rc_idx' : 'ru_idx';
+        $tgt_unit_key  = $is_corp ? 'ru_idx' : 'rc_idx';
+
+        // 1) 단위별 첫 행 저장
+        $recv_first = array();
+        foreach ($recv_rows as $row) {
+            $unit = $row[$recv_unit_key];
+            if (!isset($recv_first[$unit])) $recv_first[$unit] = $row;
+        }
+        $tgt_first = array();
+        foreach ($tgt_rows as $row) {
+            $unit = $row[$tgt_unit_key];
+            if (!isset($tgt_first[$unit])) $tgt_first[$unit] = $row;
+        }
+
+        // 2) 지역 조건이 켜져 있으면 지역 → 대상 목록 인덱스를 만든다 (전체 쌍 비교 대신 같은 지역만 확인)
+        $area_cache = array();
+        $tgt_by_area = array();
+        $recv_areas = array();
+        if ($use_area) {
+            foreach ($tgt_rows as $row) {
+                $area = $this->_rowArea($row, $area_cache);
+                if ($area !== null) {
+                    $tgt_by_area[$area][$row[$tgt_unit_key]] = true;
+                }
+            }
+            foreach ($recv_rows as $row) {
+                $area = $this->_rowArea($row, $area_cache);
+                if ($area !== null) {
+                    $recv_areas[$row[$recv_unit_key]][$area] = true;
+                }
+            }
+        }
+        $all_tgt_ids = array_keys($tgt_first);
+
+        // 3) 수신 단위별로 후보를 찾고, 수신인(mm_idx) 묶음에 상한을 두고 넣는다
+        $buckets = array();
+        foreach ($recv_first as $unit => $recv_row) {
+            if ($use_area) {
+                if (!isset($recv_areas[$unit])) continue;
+                $cand_ids = array();
+                foreach ($recv_areas[$unit] as $area => $flag) {
+                    if (!isset($tgt_by_area[$area])) continue;
+                    foreach ($tgt_by_area[$area] as $tid => $flag2) {
+                        $cand_ids[$tid] = true;
+                    }
+                }
+                $cand_ids = array_keys($cand_ids);
+            } else {
+                $cand_ids = $all_tgt_ids;
+            }
+            if (empty($cand_ids)) continue;
+
+            $mm_idx = $recv_row['mm_idx'];
+            if (!isset($buckets[$mm_idx])) $buckets[$mm_idx] = array();
+            $limit = 5 + (isset($sent_map[$mm_idx]) ? count($sent_map[$mm_idx]) : 0);
+
+            foreach ($cand_ids as $tid) {
+                $tgt_row = $tgt_first[$tid];
+                if ($is_corp) {
+                    $resume_row = $tgt_row;
+                    $recruit_row = $recv_row;
+                } else {
+                    $resume_row = $recv_row;
+                    $recruit_row = $tgt_row;
+                }
+                // 조건 판정은 항상 (이력서, 공고) 순서로 넘긴다
+                if (!$this->_isMatched($resume_row, $recruit_row, $cond_arr)) continue;
+
+                $reg_ts = (int)strtotime($tgt_row['reg_dt']);
+                $this->_addBoundedCandidate($buckets[$mm_idx], $tid, $resume_row, $recruit_row, $reg_ts, $limit);
+            }
+        }
+
+        // 4) 묶음을 발송 함수가 쓰는 형태(행 배열)로 펼친다
+        $result = array();
+        foreach ($buckets as $bucket) {
+            foreach ($bucket as $item) {
+                $result[] = array('resume' => $item['resume'], 'recruit' => $item['recruit']);
+            }
+        }
+        return $result;
+    }
+
     private function _calculateCorpMatches($resumes, $recruits, $comp_cond_arr)
     {
         $matches_for_corp = array();
@@ -786,15 +982,16 @@ class Cron_proc extends CI_Controller
             if ($agree_ad === 'N') continue;
             $is_agreed = ($agree_ad === 'Y');
 
-            // 2) 이번 주 이미 보낸 대상 (알림톡/SMS 이력 둘 다 — 매칭 리스트가 두 테이블을 합쳐 보여주므로 중복 표시 방지)
+            // 2) 최근 N일 이내 이미 보낸 대상 (알림톡/SMS 이력 둘 다 — 매칭 리스트가 두 테이블을 합쳐 보여주므로 중복 표시 방지)
+            $cooldown = $this->_matchCooldownDays();
             $sent_rows = $this->db->query(
                 "SELECT target_key FROM st_match_alimtalk_sent
-                 WHERE sender_type = ? AND receiver_mm_idx = ? AND sent_week = ?
+                 WHERE sender_type = ? AND receiver_mm_idx = ? AND sent_dt >= DATE_SUB(NOW(), INTERVAL ? DAY)
                  UNION
                  SELECT target_key FROM st_match_sms_sent
-                 WHERE sender_type = ? AND receiver_mm_idx = ? AND sent_week = ?",
-                array($cfg['sender_type'], $receiver_idx, $current_week,
-                      $cfg['sender_type'], $receiver_idx, $current_week)
+                 WHERE sender_type = ? AND receiver_mm_idx = ? AND sent_dt >= DATE_SUB(NOW(), INTERVAL ? DAY)",
+                array($cfg['sender_type'], $receiver_idx, $cooldown,
+                      $cfg['sender_type'], $receiver_idx, $cooldown)
             )->result_array();
             $sent_keys = array();
             foreach ($sent_rows as $row) {
@@ -1738,14 +1935,14 @@ class Cron_proc extends CI_Controller
             }
         }
 
-        // 5. 이번 주 이미 발송된 기업 알림 이력 (발송 로직의 중복 방지 기준과 동일)
-        $current_week = date('Y-W');
+        // 5. 최근 N일 이내 발송된 기업 알림 이력 (발송 로직의 중복 방지 기준과 동일)
+        $cooldown = $this->_matchCooldownDays();
         $sent_rows = $this->db->query(
             "SELECT target_key, sent_dt FROM st_match_alimtalk_sent
-             WHERE sender_type = 'COMP' AND receiver_mm_idx = ? AND sent_week = ?",
-            array($mm_idx, $current_week)
+             WHERE sender_type = 'COMP' AND receiver_mm_idx = ? AND sent_dt >= DATE_SUB(NOW(), INTERVAL ? DAY)",
+            array($mm_idx, $cooldown)
         )->result_array();
-        echo "\n[TEST] 이번 주({$current_week}) 기업 매칭 발송 이력: " . count($sent_rows) . "건\n";
+        echo "\n[TEST] 최근 {$cooldown}일 기업 매칭 발송 이력: " . count($sent_rows) . "건\n";
         foreach ($sent_rows as $sent) {
             echo "  - target_key(ru_idx)={$sent['target_key']}, 발송시각={$sent['sent_dt']}\n";
         }
