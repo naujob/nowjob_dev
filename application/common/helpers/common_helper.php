@@ -949,48 +949,13 @@ function getFileVersion($filepath)
 	}
 }
 
-# FCM 발송 (HTTP v1 API 버전)
-# Firebase Admin SDK를 사용한 새로운 API
-function sendFcm($info, $token_list)
+/**
+ * Firebase 서비스 계정 JSON 파일 경로 결정 (키 경로를 읽는 곳은 이 함수 하나)
+ * 우선순위: 1) 환경별 환경변수 2) 공통 환경변수 3) 파일명 규칙 fallback(개발/운영 순서 분리)
+ * @return string 존재하는 키 파일 경로, 없으면 빈 문자열
+ */
+function get_firebase_service_account_path()
 {
-	// 디버그 로그 추가
-
-
-	// 토큰 로그 추가
-	//error_log("FCM 발송 시도 - 제목: " . (isset($info['title']) ? $info['title'] : '없음') . ", 토큰 개수: " . (is_array($token_list) ? count($token_list) : 0));
-
-	// 입력값 검증
-	if (!is_array($info) || !isset($info['title']) || !isset($info['body'])) {
-	
-		//error_log("FCM 발송 실패 - 필수 정보 누락 (title, body)");
-		return [
-			'success' => false,
-			'error' => '필수 정보가 누락되었습니다 (title, body)',
-			'result' => null
-		];
-	}
-
-	// body 값이 0이거나 빈 값인 경우 기본값 설정
-	if ($info['body'] === 0 || $info['body'] === '0' || empty($info['body'])) {
-	
-		$info['body'] = "알림이 도착했습니다.";
-	}
-
-	if (!is_array($token_list) || empty($token_list)) {
-		//error_log("FCM 발송 실패 - 토큰 리스트가 비어있음");
-		return [
-			'success' => false,
-			'error' => '토큰 리스트가 비어있습니다',
-			'result' => null
-		];
-	}
-
-	// 토큰 상세 로그 추가
-	foreach ($token_list as $index => $token) {
-		//error_log("FCM 토큰[" . $index . "]: " . (strlen($token) > 20 ? substr($token, 0, 20) . '...' : $token));
-	}
-
-	// Firebase 서비스 계정 파일 경로 결정 (환경별 우선순위 적용)
 	// project_root:/website/dev_nowapk/
 	$project_root = realpath(__DIR__ . '/../../../');
 	$environment = defined('ENVIRONMENT') ? strtolower(ENVIRONMENT) : '';
@@ -1040,13 +1005,63 @@ function sendFcm($info, $token_list)
 		}
 	}
 
-	$service_account_file = '';
+	// 존재하는 첫 번째 파일을 채택
 	foreach ($candidate_paths as $candidate_path) {
 		if (!empty($candidate_path) && file_exists($candidate_path)) {
-			$service_account_file = $candidate_path;
-			break;
+			return $candidate_path;
 		}
 	}
+
+	return '';
+}
+
+# FCM 발송 (HTTP v1 API 버전)
+# Firebase Admin SDK를 사용한 새로운 API
+function sendFcm($info, $token_list)
+{
+	// 디버그 로그 추가
+
+
+	// 토큰 로그 추가
+	//error_log("FCM 발송 시도 - 제목: " . (isset($info['title']) ? $info['title'] : '없음') . ", 토큰 개수: " . (is_array($token_list) ? count($token_list) : 0));
+
+	// 입력값 검증
+	if (!is_array($info) || !isset($info['title']) || !isset($info['body'])) {
+	
+		//error_log("FCM 발송 실패 - 필수 정보 누락 (title, body)");
+		return [
+			'success' => false,
+			'error' => '필수 정보가 누락되었습니다 (title, body)',
+			'result' => null
+		];
+	}
+
+	// body 값이 0이거나 빈 값인 경우 기본값 설정
+	if ($info['body'] === 0 || $info['body'] === '0' || empty($info['body'])) {
+	
+		$info['body'] = "알림이 도착했습니다.";
+	}
+
+	if (!is_array($token_list) || empty($token_list)) {
+		//error_log("FCM 발송 실패 - 토큰 리스트가 비어있음");
+		return [
+			'success' => false,
+			'error' => '토큰 리스트가 비어있습니다',
+			'result' => null
+		];
+	}
+
+	// 토큰 상세 로그 추가
+	foreach ($token_list as $index => $token) {
+		//error_log("FCM 토큰[" . $index . "]: " . (strlen($token) > 20 ? substr($token, 0, 20) . '...' : $token));
+	}
+
+	// 환경 판별 (아래 프로젝트 ID 선택에도 사용)
+	$environment = defined('ENVIRONMENT') ? strtolower(ENVIRONMENT) : '';
+	$is_dev_env = in_array($environment, ['development', 'dev', 'local', 'test', 'testing', 'stage', 'staging'], true);
+
+	// 서비스 계정 키 경로는 get_firebase_service_account_path()에서만 결정한다
+	$service_account_file = get_firebase_service_account_path();
 
 	// 서비스 계정 키 파일 존재 확인
 	if (empty($service_account_file) || !file_exists($service_account_file)) {
