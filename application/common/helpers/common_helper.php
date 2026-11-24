@@ -951,13 +951,12 @@ function getFileVersion($filepath)
 
 /**
  * Firebase 서비스 계정 JSON 파일 경로 결정 (키 경로를 읽는 곳은 이 함수 하나)
- * 우선순위: 1) 환경별 환경변수 2) 공통 환경변수 3) 파일명 규칙 fallback(개발/운영 순서 분리)
+ * 우선순위: 1) 환경별 환경변수(_DEV/_PROD) 2) 공통 환경변수
+ * 웹 폴더 안의 파일은 찾지 않는다 (키는 /etc/nowjob/ 같은 웹 밖 경로를 환경변수로 지정)
  * @return string 존재하는 키 파일 경로, 없으면 빈 문자열
  */
 function get_firebase_service_account_path()
 {
-	// project_root:/website/dev_nowapk/
-	$project_root = realpath(__DIR__ . '/../../../');
 	$environment = defined('ENVIRONMENT') ? strtolower(ENVIRONMENT) : '';
 	$is_dev_env = in_array($environment, ['development', 'dev', 'local', 'test', 'testing', 'stage', 'staging'], true);
 
@@ -988,22 +987,7 @@ function get_firebase_service_account_path()
 		$candidate_paths[] = $env_service_account_file;
 	}
 
-	// 3) 파일명 규칙 기반 fallback (개발/운영 우선순위 분리)
-	if (!empty($project_root)) {
-		if ($is_dev_env) {
-			$candidate_paths[] = $project_root . '/firebase-service-account-dev.json';
-			$candidate_paths[] = $project_root . '/chatting/chat/config/firebase-service-account-dev.json';
-			$candidate_paths[] = $project_root . '/firebase-service-account.json';
-			$candidate_paths[] = $project_root . '/chatting/chat/config/firebase-service-account.json';
-		} else {
-			$candidate_paths[] = $project_root . '/firebase-service-account-prod.json';
-			$candidate_paths[] = $project_root . '/chatting/chat/config/firebase-service-account-prod.json';
-			$candidate_paths[] = $project_root . '/firebase-service-account.json';
-			$candidate_paths[] = $project_root . '/chatting/chat/config/firebase-service-account.json';
-			$candidate_paths[] = $project_root . '/firebase-service-account-dev.json';
-			$candidate_paths[] = $project_root . '/chatting/chat/config/firebase-service-account-dev.json';
-		}
-	}
+	// 웹 폴더 안의 파일명 규칙 fallback은 쓰지 않는다 (키는 웹 밖 환경변수 경로에만 둔다)
 
 	// 존재하는 첫 번째 파일을 채택
 	foreach ($candidate_paths as $candidate_path) {

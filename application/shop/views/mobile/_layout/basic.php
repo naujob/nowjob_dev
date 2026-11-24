@@ -70,7 +70,7 @@ $skip_date_libs = in_array(strtolower($this->router->fetch_class()), array('recr
   <?= getCashJs(RES_PATH . "/js/logger.js") ?>
   <?= getCashJs(RES_PATH . "/js/kakao-map-loader.js") ?>
   <!-- 파일 수정 시간 기반 버전 관리 (파일 변경 시 자동으로 새 버전 로드) -->
-  <script src="/chatting/js/common.js?vs=<?= getFileVersion('/chatting/js/common.js') ?>"></script>
+  <script src="/resource/shop/common/js/common.js?vs=<?= getFileVersion('/resource/shop/common/js/common.js') ?>"></script>
 
   <!-- Style -->
   <?= getCachCss(RES_PATH . "/css/keen-slider.min.css") ?>

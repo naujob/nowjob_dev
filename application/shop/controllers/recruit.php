@@ -1624,10 +1624,6 @@ class Recruit extends CI_Controller
 
       //telegram send end
 
-      //node 재실행 시작
-      $nodeCommand = "node /website/nowapk/chatting/chat/chat_server.js &";
-      exec($nodeCommand);
-      //node 재실행 종료
     }
 
     // now check end

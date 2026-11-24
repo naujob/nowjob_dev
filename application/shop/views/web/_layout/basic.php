@@ -135,7 +135,7 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
     <?= getCashJs(RES_PATH . "/js/lib/preview/jquery.magnific-popup.min.js") ?>
     <?= getCashJs(RES_PATH . "/js/add.js") ?>
     <!-- 채팅 기능 제거(2026-11-23): 소켓 코드 제거. 공통 함수만 남김 -->
-    <script src="/chatting/js/common.js?vs=<?= getFileVersion('/chatting/js/common.js') ?>"></script>
+    <script src="/resource/shop/common/js/common.js?vs=<?= getFileVersion('/resource/shop/common/js/common.js') ?>"></script>
 
 
     <!-- Style -->

@@ -1319,7 +1319,7 @@ class Common_proc extends CI_Controller
 				// 제안하기 푸시알림 (이력서 소유자에게)
 				if ($mq_type == "RESUME") {
 					try {
-						error_log("[PUSH_OFFER] 제안하기 푸시 알림 시작 - ru_idx: " . $idx . ", mm_idx: " . $mm_idx . ", rc_idx: " . $data["rc_idx"]);
+						// error_log("[PUSH_OFFER] 제안하기 푸시 알림 시작 - ru_idx: " . $idx . ", mm_idx: " . $mm_idx . ", rc_idx: " . $data["rc_idx"]);
 
 						// 이력서 소유자의 mm_idx 조회
 						$resume_sql = "SELECT mm_idx FROM st_resume WHERE ru_idx = ? AND ru_show_yn = 'Y'";
@@ -1327,7 +1327,7 @@ class Common_proc extends CI_Controller
 						$resume_info = $resume_result->row_array();
 
 						if (!$resume_info) {
-							error_log("[PUSH_OFFER_ERROR] 이력서 정보 없음 - ru_idx: " . $idx);
+							// error_log("[PUSH_OFFER_ERROR] 이력서 정보 없음 - ru_idx: " . $idx);
 						} elseif ($resume_info) {
 							// 회원 정보 조회
 							$member_sql = "SELECT mm_id FROM st_member WHERE mm_idx = ? AND mm_status = 'Y'";
@@ -1335,9 +1335,9 @@ class Common_proc extends CI_Controller
 							$member_info = $member_result->row_array();
 
 							if (!$member_info) {
-								error_log("[PUSH_OFFER_ERROR] 회원 정보 없음 - resume_owner_mm_idx: " . $resume_info['mm_idx']);
+								// error_log("[PUSH_OFFER_ERROR] 회원 정보 없음 - resume_owner_mm_idx: " . $resume_info['mm_idx']);
 							} elseif ($member_info) {
-								error_log("[PUSH_OFFER] 회원 정보 조회 성공 - mm_id: " . $member_info['mm_id']);
+								// error_log("[PUSH_OFFER] 회원 정보 조회 성공 - mm_id: " . $member_info['mm_id']);
 
 								// FCM 토큰 조회 (여러 방법으로 시도)
 								// 1. mm_idx로 조회 시도
@@ -1370,19 +1370,19 @@ class Common_proc extends CI_Controller
 								$final_token = null;
 								if ($token_info && !empty($token_info['token'])) {
 									$final_token = $token_info['token'];
-									error_log("[PUSH_OFFER] FCM 토큰 조회 성공 (MySQL) - mm_id: " . $member_info['mm_id']);
+									// error_log("[PUSH_OFFER] FCM 토큰 조회 성공 (MySQL) - mm_id: " . $member_info['mm_id']);
 								} else if ($mongo_token && !empty($mongo_token)) {
 									$final_token = $mongo_token;
 									// error_log("[PUSH_OFFER] FCM 토큰 조회 성공 (MongoDB) - mm_id: " . $member_info['mm_id']);
 								} else {
-									error_log("[PUSH_OFFER_WARN] FCM 토큰 없음 (push_yn='Y' 기기 없음) - mm_id: " . $member_info['mm_id']);
+									// error_log("[PUSH_OFFER_WARN] FCM 토큰 없음 - mm_id: " . $member_info['mm_id']);
 								}
 
 								// 제안한 기업 정보 조회
 								$company_info = $this->member_model->getMember(["mm_idx" => $mm_idx]);
 
 								if (!$company_info) {
-									error_log("[PUSH_OFFER_ERROR] 제안 기업 정보 없음 - company_mm_idx: " . $mm_idx);
+									// error_log("[PUSH_OFFER_ERROR] 제안 기업 정보 없음 - company_mm_idx: " . $mm_idx);
 								} elseif ($company_info && !empty($company_info["mm_comp_name"])) {
 									$company_name = !empty($company_info["mm_comp_name"]) ? $company_info["mm_comp_name"] : "기업";
 									// error_log("[PUSH_OFFER] 제안 기업 정보 - company_name: " . $company_name);
@@ -1401,11 +1401,9 @@ class Common_proc extends CI_Controller
 										if (!isUserInChatRoom($member_info['mm_id'], $rm_idx)) {
 											$fcm_result = sendFcm($info, $token_list);
 										}
-										// FCM 실제 실패 사유는 results[0]에 있다 (요약 문구 error만으로는 원인을 알 수 없음)
-$fcm_detail = (isset($fcm_result['results'][0]) ? $fcm_result['results'][0] : array());
-error_log("[PUSH_OFFER] FCM 발송 결과 - recipient_mm_id: " . $member_info['mm_id'] . ", success: " . (isset($fcm_result) && $fcm_result['success'] ? "Y" : "N") . ", error: " . (isset($fcm_result['error']) ? $fcm_result['error'] : "-") . ", http_code: " . (isset($fcm_detail['http_code']) ? $fcm_detail['http_code'] : "-") . ", fcm_error_code: " . (isset($fcm_detail['error_code']) ? $fcm_detail['error_code'] : "-") . ", fcm_message: " . (isset($fcm_detail['error_message']) ? $fcm_detail['error_message'] : "-"));
+										// error_log("[PUSH_OFFER] FCM 푸시 발송 - recipient_mm_id: " . $member_info['mm_id'] . ", company: " . $company_name);
 									} else {
-										error_log("[PUSH_OFFER_WARN] FCM 토큰 없어 푸시 발송 스킵 - recipient_mm_id: " . $member_info['mm_id']);
+										// error_log("[PUSH_OFFER_WARN] FCM 토큰 없어 푸시 발송 스킵 - recipient_mm_id: " . $member_info['mm_id']);
 									}
 
 									// 종 모양 알림 등록은 제거됨(2026-11-23) — 제안 소식은 위의 푸시로만 전달
@@ -1413,7 +1411,7 @@ error_log("[PUSH_OFFER] FCM 발송 결과 - recipient_mm_id: " . $member_info['m
 							}
 						}
 					} catch (Exception $push_error) {
-						error_log("[PUSH_OFFER_ERROR] 제안하기 푸시 알림 처리 중 예외 발생 - ru_idx: " . $idx . ", error: " . $push_error->getMessage());
+						// error_log("[PUSH_OFFER_ERROR] 제안하기 푸시 알림 처리 중 예외 발생 - ru_idx: " . $idx . ", error: " . $push_error->getMessage());
 					}
 				}
 			}
