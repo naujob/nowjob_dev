@@ -493,9 +493,9 @@
 			//포인트 확인
 			$point_info = $this->setting_model->getCodeInfo(["cd_grp"=>"구매포인트","cd_key"=>$order_info["o_goods_code"]]);
 			// 이벤트로 받은 포인트도 함께 회수한다 (결제분 차감 후 잔액 / 이벤트분까지 차감 후 잔액)
-				$event_point = $this->order_model->getChargeEventPoint($order_info["o_num"]);
-				$base_last_point = $mem_info["mm_point"] - $point_info["cd_val2"];
-				$last_point = $base_last_point - $event_point;
+			$event_point = $this->order_model->getChargeEventPoint($order_info["o_num"]);
+			$base_last_point = $mem_info["mm_point"] - $point_info["cd_val2"];
+			$last_point = $base_last_point - $event_point;
 
 			if($last_point < 0){
 				json_return("91","보유 포인트가 부족하여 환불이 불가능합니다.");

@@ -11,7 +11,7 @@
                         <ul class="list">
                             <?php foreach($order_list as $row) : ?>
                                 <?php // 결제 행은 결제분+이벤트분 합계를 환불 금액으로 쓴다 (이벤트 행은 환불 버튼 없음) ?>
-                                <?php $total_point = $row["pl_point"] + (($row["pt_type"]=="ORDER" && isset($event_map[$row["o_num"]])) ? $event_map[$row["o_num"]] : 0); ?>
+                                <?php $total_point = $row["pl_point"] + (($row["pt_type"]==="ORDER") ? ($event_map[$row["o_num"]] ?? 0) : 0); ?>
                             <li>
                                 <div class="log-info">
                                     <p class="point"><strong><?=number_format($row["pl_point"])?>P</strong></p>
