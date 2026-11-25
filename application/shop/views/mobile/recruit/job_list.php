@@ -152,7 +152,7 @@ $list_v2 = true;
     <div class="marquee-wrap">
       <span class="mq-tag"><?= $status_tag ?></span>
       <div class="mq-view">
-        <div class="marquee-track"><?php for ($mq = 0; $mq < 4; $mq++) { ?><span class="mq-set"<?= $mq ? ' aria-hidden="true"' : '' ?>><?= $status_items_html ?></span><?php } ?></div>
+        <div class="marquee-track"><span class="mq-set"><?= $status_items_html ?></span></div>
       </div>
     </div>
   </div>
@@ -304,6 +304,8 @@ $list_v2 = true;
     sex: "",
     sage: "",
     eage: "",
+    // 등록일 기간 (URL reg 값, 화면 UI는 없고 AJAX 조회에만 쓴다)
+    reg_days: <?= json_encode(isset($initial_reg_days) ? (string) $initial_reg_days : "") ?>,
   };
 
   var tab_list = [];
@@ -363,6 +365,9 @@ $list_v2 = true;
       for (var age = sage; age <= eage; age += 10) ages.push(age);
       qs.push("age=" + ages.join(","));
     }
+    // 등록일 조건(reg)은 필터 화면에 없으므로 현재 주소의 값을 그대로 이어 붙인다
+    var curReg = new URLSearchParams(location.search).get("reg");
+    if (curReg) qs.push("reg=" + encodeURIComponent(curReg));
 
     var url = location.pathname + (qs.length ? "?" + qs.join("&") : "");
     if (url !== location.pathname + location.search) {
@@ -463,6 +468,7 @@ $list_v2 = true;
       nationality: search_array.nationality,
       sage: search_array.sage,
       eage: search_array.eage,
+      reg_days: search_array.reg_days,
       save_yn: save_yn === "Y" ? "Y" : "N",
       render: "html", // 첫 화면과 같은 카드 파셜로 서버가 그린 HTML을 받음
     };
@@ -678,8 +684,9 @@ $list_v2 = true;
     // 추천기업 문구는 페이지 기준 번호(desc_seed)를 같이 보내 처음 열었을 때와 같은 문구를 받는다
     var hotSeedEl = document.getElementById("hotListSection");
     var hotSeedQuery = (hotSeedEl && hotSeedEl.getAttribute("data-desc-seed")) ? "desc_seed=" + hotSeedEl.getAttribute("data-desc-seed") : "";
+    // 검색 바(.search-option)와 상세검색 패널(#advancedSearch)도 새 언어로 맞춘다 (지역 칩·카운터 등 동적 영역은 data-lang-skip 으로 제외됨)
     var fragmentsDone = (typeof window.refreshTextFragments === "function")
-      ? window.refreshTextFragments(["#recruitStatusBanner", "#hotListSection", ".main-visual", ".bottom-nav"], null, hotSeedQuery)
+      ? window.refreshTextFragments(["#recruitStatusBanner", "#hotListSection", ".main-visual", ".bottom-nav", ".search-option", "#advancedSearch"], null, hotSeedQuery)
       : null;
     // 자리 복원은 위 글자가 모두 바뀐 뒤에 한다 (나중에 바뀌면 그만큼 아래로 밀린다)
     // 맨 위에 있던 경우는 카드 기준이 아니라 맨 위(0)로 고정한다
@@ -713,6 +720,7 @@ $list_v2 = true;
         nationality: search_array.nationality,
         sage: search_array.sage,
         eage: search_array.eage,
+        reg_days: search_array.reg_days,
         save_yn: "N",
         keep_seed: "Y", // 언어만 바뀌므로 목록 순서(seed)를 유지해 같은 공고를 번역해서 받는다
         render: "html"
@@ -925,18 +933,9 @@ $list_v2 = true;
     }
   });
 
-  // 채팅 마크 클릭 시 채팅방으로 이동
+  // 지원·제안 표시(마크) 클릭: 채팅 기능 제거(2026-11-23)로 이동하지 않는다 (카드 클릭으로 번지지 않게만 막음)
   $(document).on('click', '.chat_mark', function(e) {
     e.stopPropagation();
-    var $mark = $(this);
-    var rmIdx = $mark.data('rm_idx');
-    var chatType = $mark.data('chat_type');
-    var visible = $mark.data('visible');
-
-    if (rmIdx) {
-      var targetUrl = '/chat/chat_view?rm_idx=' + rmIdx + '&from=job_list';
-      location.href = targetUrl;
-    }
   });
 
   // 이력서 작성 버튼 클릭 이벤트

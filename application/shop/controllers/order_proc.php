@@ -492,7 +492,10 @@
 
 			//포인트 확인
 			$point_info = $this->setting_model->getCodeInfo(["cd_grp"=>"구매포인트","cd_key"=>$order_info["o_goods_code"]]);
-			$last_point = $mem_info["mm_point"] - $point_info["cd_val2"];
+			// 이벤트로 받은 포인트도 함께 회수한다 (결제분 차감 후 잔액 / 이벤트분까지 차감 후 잔액)
+				$event_point = $this->order_model->getChargeEventPoint($order_info["o_num"]);
+				$base_last_point = $mem_info["mm_point"] - $point_info["cd_val2"];
+				$last_point = $base_last_point - $event_point;
 
 			if($last_point < 0){
 				json_return("91","보유 포인트가 부족하여 환불이 불가능합니다.");
@@ -544,7 +547,7 @@
 				"pt_type" => "ORDER",
 				"pl_type" => "minus",
 				"pl_point" => $point_info["cd_val2"],
-				"pl_last_point" => $last_point,
+				"pl_last_point" => $base_last_point,
 				"pl_desc" => $order_info["o_num"] . " 결제취소",
 				"reg_id" => "system",
 			];
@@ -552,6 +555,22 @@
 
 			//회원 정보 갱신한다.
 			if($result_point["code"]=="00"){
+				// 이벤트 포인트 회수 이력 (결제분 minus 행과 따로 기록)
+				if($event_point > 0){
+					$event_insert = [
+						"mm_idx" => $mem_info["mm_idx"],
+						"o_num" => $order_info["o_num"],
+						"pt_type" => "EVENT",
+						"pl_sub_type" => "결제이벤트",
+						"pl_type" => "minus",
+						"pl_point" => $event_point,
+						"pl_last_point" => $last_point,
+						"pl_desc" => $order_info["o_num"] . " 결제취소 이벤트회수",
+						"reg_id" => "system",
+					];
+					$this->site_model->insertPointList($event_insert);
+				}
+
 				$this->member_model->updateMember(["mm_point"=>$last_point],["mm_idx"=>$order_info["mm_idx"]]);
 			}
 

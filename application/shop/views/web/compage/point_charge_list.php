@@ -10,12 +10,14 @@
                     <div class="log-list">
                         <ul class="list">
                             <?php foreach($order_list as $row) : ?>
+                                <?php // 결제 행은 결제분+이벤트분 합계를 환불 금액으로 쓴다 (이벤트 행은 환불 버튼 없음) ?>
+                                <?php $total_point = $row["pl_point"] + (($row["pt_type"]=="ORDER" && isset($event_map[$row["o_num"]])) ? $event_map[$row["o_num"]] : 0); ?>
                             <li>
                                 <div class="log-info">
                                     <p class="point"><strong><?=number_format($row["pl_point"])?>P</strong></p>
                                     <div class="meta">
                                         <p><?= t('충전일') ?> : <em><?=substr($row["pl_reg_dt"], 0, 10)?></em></p>
-                                        <?php if($mem_info["mm_point"] > $row["pl_point"] && date("Y-m-d H:i:s") <= $row["o_refund_allow_dt"] && $row["o_status"]=="결제완료") : ?>
+                                        <?php if($row["pt_type"]=="ORDER" && $mem_info["mm_point"] > $total_point && date("Y-m-d H:i:s") <= $row["o_refund_allow_dt"] && $row["o_status"]=="결제완료") : ?>
                                         	<p><?= t('환불가능기간') ?> : <em><?=get_yyyymmdd($row["o_pay_dt"])?> ~ <?=get_yyyymmdd($row["o_refund_allow_dt"])?></em></p>
                                         <?php endif; ?>
                                     </div>
@@ -26,9 +28,9 @@
                                     <?php $description = preg_replace('/\s*\([^)]*\)$/', "", $description); ?>
                                 <?php endif; ?>
                                 <div class="status">
-                                	<p class="txt-color2"><?=$description?></p>
-                                     <?php if(date("Y-m-d H:i:s") <= $row["o_refund_allow_dt"] && $row["o_status"]=="결제완료") : ?>
-                                    <button type="button" aria-haspopup="dialog" class="btn-dark btn-round btnRefund" data-date="<?=get_yyyymmdd($row["o_pay_dt"])?>" data-point="<?=($row["pl_point"])?>" data-o_num="<?=$row["o_num"]?>"><?= t('환불가능') ?></button>
+                                	<p class="txt-color2"><?= ($row["pt_type"]=="EVENT") ? t('결제 이벤트 포인트 지급') : t_point_desc($description) ?></p>
+                                     <?php if($row["pt_type"]=="ORDER" && date("Y-m-d H:i:s") <= $row["o_refund_allow_dt"] && $row["o_status"]=="결제완료") : ?>
+                                    <button type="button" aria-haspopup="dialog" class="btn-dark btn-round btnRefund" data-date="<?=get_yyyymmdd($row["o_pay_dt"])?>" data-point="<?=($total_point)?>" data-o_num="<?=$row["o_num"]?>"><?= t('환불가능') ?></button>
                                     <?php endif; ?>
                                 </div>
                             </li>

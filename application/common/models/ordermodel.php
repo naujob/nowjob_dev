@@ -233,6 +233,88 @@ class orderModel extends MY_Model {
 		return $qry->result_array();
 	}
 
+	# 결제 이벤트 포인트 대상 상품 코드 (기간 안이면 목록, 기간 밖이면 빈 배열)
+	# 기간/상품을 바꾸거나 이벤트를 끝낼 때는 이 함수만 수정한다
+	function getChargeEventCodes(){
+		$now = date("Y-m-d H:i:s");
+		if($now < "2026-11-24 00:00:00" || $now > "2026-12-31 23:59:59"){
+			return [];
+		}
+		return ["P003", "P004", "P005", "P006"];
+	}
+
+	# 이 상품 결제가 이벤트 포인트 대상인지 확인
+	function isChargeEventGoods($goods_code){
+		return in_array($goods_code, $this->getChargeEventCodes(), true);
+	}
+
+	# 결제 완료 후 이벤트 포인트 지급 (같은 o_num, pt_type=EVENT 행으로 따로 기록)
+	# $last_point: 결제 포인트 지급 후 잔액 / 반환값: 이벤트 포인트 지급 후 잔액
+	function addChargeEventPoint($order, $mem_info, $point_info, $last_point){
+		if(!$this->isChargeEventGoods($order["o_goods_code"])){
+			return $last_point;
+		}
+
+		# 같은 주문에 이벤트 행이 이미 있으면 중복 지급하지 않는다 (입금통보 재전송 대비)
+		$exists = $this->db_row("st_point_list", ["o_num"=>$order["o_num"], "pt_type"=>"EVENT", "pl_type"=>"plus"]);
+		if($exists!=null){
+			return $last_point;
+		}
+
+		$event_last_point = $last_point + $point_info["cd_val2"];
+		$insert = [
+			"mm_idx" => $order["mm_idx"],
+			"o_num" => $order["o_num"],
+			"pt_type" => "EVENT",
+			"pl_sub_type" => "결제이벤트",
+			"pl_type" => "plus",
+			"pl_point" => $point_info["cd_val2"],
+			"pl_last_point" => $event_last_point,
+			"pl_desc" => $order["o_num"] . " 결제 충전 이벤트",
+			"reg_id" => "system",
+		];
+		$result_point = $this->site_model->insertPointList($insert);
+		if($result_point["code"]!="00"){
+			return $last_point;
+		}
+
+		$this->member_model->updateMember(["mm_point"=>$event_last_point],["mm_idx"=>$order["mm_idx"]]);
+		return $event_last_point;
+	}
+
+	# 회원의 주문별 이벤트 포인트 합계 (충전내역 환불 금액 표시용) 반환: ["o_num" => 합계]
+	function getChargeEventPointMap($mm_idx){
+		$sql = "
+			select o_num, sum(pl_point) as event_point
+			FROM st_point_list
+			where mm_idx = " . $this->db->escape($mm_idx) . "
+			and pt_type = 'EVENT'
+			and pl_type = 'plus'
+			group by o_num
+		";
+		$qry = $this->db->query($sql);
+
+		$map = [];
+		foreach($qry->result_array() as $row){
+			$map[$row["o_num"]] = (int)$row["event_point"];
+		}
+		return $map;
+	}
+
+	# 주문 1건의 이벤트 포인트 합계 (환불 시 회수할 금액)
+	function getChargeEventPoint($o_num){
+		$sql = "
+			select coalesce(sum(pl_point), 0) as event_point
+			FROM st_point_list
+			where o_num = " . $this->db->escape($o_num) . "
+			and pt_type = 'EVENT'
+			and pl_type = 'plus'
+		";
+		$qry = $this->db->query($sql);
+		$row = $qry->row_array();
+		return (int)$row["event_point"];
+	}
+
 	# 가상계좌로그 등록
 	function insertOrderVbankLog($o_num,$vl_msg){
 		$order_log = array(
@@ -362,6 +444,8 @@ class orderModel extends MY_Model {
 						//회원 정보 갱신한다.
 						if($result_point["code"]=="00"){
 							$this->member_model->updateMember(["mm_point"=>$last_point],["mm_idx"=>$order["mm_idx"]]);
+							// 이벤트 대상 상품이면 같은 결제에 이벤트 포인트를 추가로 지급한다
+							$last_point = $this->addChargeEventPoint($order, $mem_info, $point_info, $last_point);
 						}
 					}
 				}
@@ -419,6 +503,8 @@ class orderModel extends MY_Model {
 				//회원 정보 갱신한다.
 				if($result_point["code"]=="00"){
 					$this->member_model->updateMember(["mm_point"=>$last_point],["mm_idx"=>$order["mm_idx"]]);
+							// 이벤트 대상 상품이면 같은 결제에 이벤트 포인트를 추가로 지급한다
+							$last_point = $this->addChargeEventPoint($order, $mem_info, $point_info, $last_point);
 				}
 
 				//로그등록
@@ -485,6 +571,8 @@ class orderModel extends MY_Model {
 					//회원 정보 갱신한다.
 					if($result_point["code"]=="00"){
 						$this->member_model->updateMember(["mm_point"=>$last_point],["mm_idx"=>$order["mm_idx"]]);
+							// 이벤트 대상 상품이면 같은 결제에 이벤트 포인트를 추가로 지급한다
+							$last_point = $this->addChargeEventPoint($order, $mem_info, $point_info, $last_point);
 					}
 
 					//로그등록

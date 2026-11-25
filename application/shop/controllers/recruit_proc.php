@@ -374,6 +374,15 @@ class Recruit_proc extends CI_Controller
 
 		$result = $this->member_model->getRecruitSearchList2025($params);
 
+		// render=html: PC 통합검색은 채용목록과 같은 카드 파셜로 그린 HTML을 받는다
+		if (input_post("render", "") === "html") {
+			$card_list = formatRecruitListRows($result["list"], getTruncateLength());
+			$result["list_html"] = $this->load->view("web/_partial/recruit_list_card", array("card_list" => $card_list, "mm_type" => $this->user->getUserType()), true);
+			$result["list_count"] = count($card_list);
+			unset($result["list"]);
+			json_return("00", "조회성공", $result);
+		}
+
 		$temp_list = $result["list"];
 		foreach ($temp_list as $key => $row) {
 			$temp_list[$key]["rt_recruit_img"] = getRecruitImg($row);
@@ -473,6 +482,7 @@ class Recruit_proc extends CI_Controller
 		$search_addr = input_post('search_addr');
 		$addrName = input_post("addrName", "");
 		$searchAreaStr = input_post("searchAreaStr", "");
+		$reg_days = input_post("reg_days", "");
 
 		// 검색 실행(save_yn=Y)이면 조건 저장도 같은 요청에서 처리 (예전에는 search_save_params2025를 따로 호출해 요청 2건)
 		if (input_post("save_yn", "") === "Y") {
@@ -520,6 +530,7 @@ class Recruit_proc extends CI_Controller
 			"search_addr_step" => $search_addr_step,
 			"compidx"    => $compidx,
 			// 유료 공고 정렬 seed (1페이지에서 만든 값을 세션에서 재사용)
+			"reg_days"   => $reg_days,
 			"seed"       => resolveRecruitListSeed($page, input_post("keep_seed", "") === "Y"),
 		];
 

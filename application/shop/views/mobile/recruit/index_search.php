@@ -296,13 +296,13 @@
 
                <div class="region-step-container">
                  <span class="region-label"><?= t('근무지역') ?></span>
-                 <span class="region-counter" id="regionCounter"><span style="color: #57CCAF;">0</span><span class="separator">/</span><span class="max-count">3</span></span>
+                 <span class="region-counter" id="regionCounter" data-lang-skip><span style="color: #57CCAF;">0</span><span class="separator">/</span><span class="max-count">3</span></span>
                </div>
                <button type="button" class="region-select-btn" id="regionSelectBtn">
                  <span class="add-icon">+</span>
                  <span class="add-text"><?= t('추가하기') ?></span>
                </button>
-               <div class="selected-regions-container" id="selectedRegionsContainer">
+               <div class="selected-regions-container" id="selectedRegionsContainer" data-lang-skip>
                  <!-- 선택된 지역들이 여기에 동적으로 추가됩니다 -->
                </div>
              </div>
@@ -310,7 +310,7 @@
              <div class="form-row">
                <div class="region-step-container" style="margin-bottom: 16px;">
                  <span class="region-label"><?= t('업직종') ?></span>
-                 <span class="region-counter" id="categoryCounter"><span style="color: #57CCAF;">0</span><span class="separator">/</span><span class="max-count">3</span></span>
+                 <span class="region-counter" id="categoryCounter" data-lang-skip><span style="color: #57CCAF;">0</span><span class="separator">/</span><span class="max-count">3</span></span>
                </div>
                <div class="form-toggle-group category-toggle-group option-table-group option-table-cols-3">
                  <?php

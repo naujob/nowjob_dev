@@ -112,10 +112,10 @@ $list_v2 = !empty($list_v2);
         <a href="#advancedSearch" role="button" aria-haspopup="dialog" aria-controls="advancedSearch" class="btn js-toggle-panel sch-open"><?= t('상세검색') ?></a>
       <?php endif; ?>
       <?php // 주의: 아래 "지역을 선택해 주세요"는 JS가 '지역 미선택' 판단에 쓰는 값이라 t()로 감싸지 않는다 (새 목록 디자인에서는 화면에 보이지 않음) ?>
-      <a href="#changeArea" role="button" aria-haspopup="dialog" aria-controls="changeArea" class="btn js-toggle-panel addrName" data-selected="false">지역을 선택해 주세요</a>
-      <div id="selected-regions-list" data-has-regions="false"></div>
+      <a href="#changeArea" role="button" aria-haspopup="dialog" aria-controls="changeArea" class="btn js-toggle-panel addrName" data-selected="false" data-lang-skip>지역을 선택해 주세요</a>
+      <div id="selected-regions-list" data-has-regions="false" data-lang-skip></div>
       <?php if ($list_v2) : ?>
-        <div class="sel-row" id="selRow"></div>
+        <div class="sel-row" id="selRow" data-lang-skip></div>
       <?php endif; ?>
       <a href="#advancedSearch" role="button" aria-haspopup="dialog" aria-controls="advancedSearch" class="btn-option js-toggle-panel"><span class="sr-text"><?= t('상세검색 열기') ?></span></a>
     </div>
@@ -279,7 +279,7 @@ $list_v2 = !empty($list_v2);
   <!-- 선택된 카테고리 (recruit 페이지) -->
   <?php if ($is_recruit_page) : ?>
     <div class="categories recruit-filter-tags">
-      <div class="container" id="tab_list">
+      <div class="container" id="tab_list" data-lang-skip>
 
       </div>
     </div>
@@ -288,7 +288,7 @@ $list_v2 = !empty($list_v2);
   <!-- 선택된 카테고리 (resume 페이지) -->
   <?php if ($is_resume_page) : ?>
     <div class="categories resume-filter-tags">
-      <div class="container" id="tab_list">
+      <div class="container" id="tab_list" data-lang-skip>
 
       </div>
     </div>

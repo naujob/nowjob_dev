@@ -165,11 +165,16 @@
     // 같은 모양의 요소끼리 글자(텍스트 노드·aria-label·title)만 옮긴다
     // 요소 순서·종류가 한 개라도 다르면 아무것도 바꾸지 않고 false를 돌려준다 (뱃지·상태 속성·이벤트가 붙은 요소 보호)
     // 무한 넘김용 복제 슬라이드(data-loop-clone, m_list_v2.js)는 서버 HTML에 없으므로 비교에서 뺀다
+    // data-lang-skip 이 붙은 요소(와 그 안쪽 전부)는 사용자 조작·JS로 값이 바뀌는 영역이라 글자를 건드리지 않는다
+    //   예: 지역 칩, 선택 카운터(0/3), 필터 칩, 지역 버튼 (main_visual.php · index_search.php 에 붙어 있음)
     function collectTreeNodes(root) {
       var out = [];
       var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
         acceptNode: function (n) {
-          return (n.nodeType === 1 && n.hasAttribute('data-loop-clone')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+          if (n.nodeType === 1 && (n.hasAttribute('data-loop-clone') || n.hasAttribute('data-lang-skip'))) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          return NodeFilter.FILTER_ACCEPT;
         }
       }, false);
       while (walker.nextNode()) out.push(walker.currentNode);
