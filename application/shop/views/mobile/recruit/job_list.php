@@ -684,8 +684,9 @@ $list_v2 = true;
     // 추천기업 문구는 페이지 기준 번호(desc_seed)를 같이 보내 처음 열었을 때와 같은 문구를 받는다
     var hotSeedEl = document.getElementById("hotListSection");
     var hotSeedQuery = (hotSeedEl && hotSeedEl.getAttribute("data-desc-seed")) ? "desc_seed=" + hotSeedEl.getAttribute("data-desc-seed") : "";
+    // 검색 바(.search-option)와 상세검색 패널(#advancedSearch)도 새 언어로 맞춘다 (지역 칩·카운터 등 동적 영역은 data-lang-skip 으로 제외됨)
     var fragmentsDone = (typeof window.refreshTextFragments === "function")
-      ? window.refreshTextFragments(["#recruitStatusBanner", "#hotListSection", ".main-visual", ".bottom-nav"], null, hotSeedQuery)
+      ? window.refreshTextFragments(["#recruitStatusBanner", "#hotListSection", ".main-visual", ".bottom-nav", ".search-option", "#advancedSearch"], null, hotSeedQuery)
       : null;
     // 자리 복원은 위 글자가 모두 바뀐 뒤에 한다 (나중에 바뀌면 그만큼 아래로 밀린다)
     // 맨 위에 있던 경우는 카드 기준이 아니라 맨 위(0)로 고정한다
