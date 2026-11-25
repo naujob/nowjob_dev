@@ -563,62 +563,14 @@ class memberModel extends MY_Model
 	}
 
 	# withdrawMember() 내부용: 참여 중인 모든 채팅방에서 본인을 "나간 사람"으로 처리
-	# chat_proc.php::exit_room()과 같은 상태 전이(exit_yn='Y', exit_dt 기록, 전원 나가면 rm_status='CLOSED')를
-	# 본인 요청 없이 서버가 대신 적용한다. 메시지 삭제/첨부파일 삭제는 하지 않음(기존 30일 정리 배치가 처리).
-	# 주의: chat_server.js의 "상대방 메시지 수신 시 나간 사람 자동 복구" 로직은 mm_status를 확인해
-	#       탈퇴 회원은 복구하지 않도록 별도로 수정되어 있어야 한다(그래야 이 처리가 의미가 있음).
+	# 채팅 저장소 제거(2026-11-23): 채팅방 나가기 처리는 중단되었다. 호출부는 그대로 두었다.
 	private function _exitChatRoomsOnWithdraw($mm_id)
 	{
 		if (empty($mm_id)) {
 			return;
 		}
 
-		try {
-			$room_collection = null; // 채팅 저장소 제거(2026-11-23): 채팅방이 없으므로 바로 아래에서 끝난다
-			if (!$room_collection) {
-				return;
-			}
-
-			$cursor = $room_collection->find(['rm_users.user_id' => $mm_id]);
-			foreach ($cursor as $room) {
-				$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
-				if (empty($rm_users)) {
-					continue;
-				}
-
-				$changed = false;
-				foreach ($rm_users as $key => $room_user) {
-					if (isset($room_user["user_id"]) && $room_user["user_id"] == $mm_id) {
-						if (!isset($room_user["exit_yn"]) || $room_user["exit_yn"] != "Y") {
-							$rm_users[$key]["exit_yn"] = "Y";
-							$rm_users[$key]["exit_dt"] = new MongoDate();
-							$changed = true;
-						}
-					}
-				}
-
-				if (!$changed) {
-					continue;
-				}
-
-				$all_exited = true;
-				foreach ($rm_users as $room_user) {
-					if (!isset($room_user["exit_yn"]) || $room_user["exit_yn"] != "Y") {
-						$all_exited = false;
-						break;
-					}
-				}
-
-				$update_data = ['$set' => ['rm_users' => $rm_users]];
-				if ($all_exited) {
-					$update_data['$set']['rm_status'] = 'CLOSED';
-				}
-
-				$room_collection->update(['rm_idx' => $room["rm_idx"]], $update_data);
-			}
-		} catch (Exception $e) {
-			error_log("[_exitChatRoomsOnWithdraw] 실패 mm_id=" . $mm_id . " " . $e->getMessage());
-		}
+		// 채팅 저장소 제거(2026-11-23): 나갈 채팅방이 없으므로 아무 일도 하지 않는다
 	}
 
 	# 최근 탈퇴 회원 조회 (탈퇴 후 WITHDRAW_BLOCK_DAYS일 이내, 상태 'N'/'H')
