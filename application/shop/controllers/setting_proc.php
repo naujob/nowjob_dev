@@ -3,8 +3,7 @@
 		function __construct() {
 	        parent::__construct();
 			$this->load->model('membermodel','member_model');
-			$this->load->model('mongomodel','mongo_model');
-			$this->load->model('boardmodel','board_model');
+						$this->load->model('boardmodel','board_model');
 			//$this->load->model('settingmodel','setting_model');
 			//$this->load->model('sitemodel','site_model');
 
@@ -135,8 +134,7 @@
 
 			#몽고 업데이트
 			$update["mm_id"] = $mm_id;
-			$this->mongo_model->updateUserInfo($update);
-
+			
             return json_return($result["code"],$result["msg"]);
         }
 

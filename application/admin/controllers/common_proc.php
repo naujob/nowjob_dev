@@ -8,8 +8,7 @@ class Common_proc extends CI_Controller
 		$this->load->model('sitemodel', 'site_model');
 		$this->load->model('membermodel', 'member_model');
 		$this->load->model('settingmodel', 'setting_model');
-		$this->load->model('mongomodel', 'mongo_model');
-		$this->load->model('commonmodel', 'common_model');
+				$this->load->model('commonmodel', 'common_model');
 	}
 
 	function set_uuid()
@@ -52,11 +51,7 @@ class Common_proc extends CI_Controller
 				
 				if ($mem_info != null) {
 					
-					$mongo_info = [
-						'mm_id' => $mem_info["mm_id"],
-						'token' => $token  // 방금 업데이트한 토큰 사용
-					];
-					$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
+					// 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 갱신 없음
 					
 				} else {
 					
@@ -616,8 +611,7 @@ class Common_proc extends CI_Controller
 				"user_img" => $mm_thumb,
 			];
 			$update["mm_id"] = $mem_info["mm_id"];
-			$this->mongo_model->updateUserInfo($update);
-
+			
 			json_return($result["code"], $result["msg"]);
 		} else {
 			json_return("90", "이미지가 업로드 되지 않았습니다.");

@@ -11,7 +11,6 @@ class Common_proc extends CI_Controller
 		$this->load->model('sitemodel', 'site_model');
 		$this->load->model('membermodel', 'member_model');
 		$this->load->model('settingmodel', 'setting_model');
-		$this->load->model('mongomodel', 'mongo_model');
 		$this->load->model('commonmodel', 'common_model');
 		$this->load->model('admodel', 'ad_model');
 
@@ -98,16 +97,7 @@ class Common_proc extends CI_Controller
 			if ($token != "" && $push_yn == "Y") {
 				$mem_device = $this->member_model->getMemberDevice(["uuid" => $uuid]);
 				if ($mem_device && $mem_device["mm_idx"] > 0) {
-					// 이미 사용자와 연결된 경우 MongoDB에 동기화
-					$mem_info = $this->member_model->getMember(["mm_idx" => $mem_device["mm_idx"]]);
-					if ($mem_info) {
-						$mongo_info = [
-							'mm_id' => $mem_info["mm_id"],
-							'token' => $token,
-							'last_update' => date('Y-m-d H:i:s') // 채팅 저장소 제거(2026-11-23): 저장되지 않는 값
-						];
-						$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
-					}
+					// 채팅 저장소 제거(2026-11-23): 토큰은 st_member_device에만 저장한다
 				} else {
 					// 사용자와 연결되지 않은 경우, 나중에 연결할 수 있도록 토큰만 저장
 				}
@@ -294,17 +284,6 @@ class Common_proc extends CI_Controller
 
 				// 사용자가 연결되어 있으면 MongoDB에도 동기화 (업데이트된 mm_idx 사용)
 				$final_mm_idx = isset($update_data["mm_idx"]) ? $update_data["mm_idx"] : $device_info["mm_idx"];
-				if ($final_mm_idx > 0) {
-					$mem_info = $this->member_model->getMember(["mm_idx" => $final_mm_idx]);
-					if ($mem_info) {
-						$mongo_info = [
-							'mm_id' => $mem_info["mm_id"],
-							'token' => $token,
-							'last_update' => date('Y-m-d H:i:s') // 채팅 저장소 제거(2026-11-23): 저장되지 않는 값
-						];
-						$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
-					}
-				}
 
 				json_return("00", "FCM 토큰이 성공적으로 등록되었습니다.");
 				return;
@@ -328,19 +307,6 @@ class Common_proc extends CI_Controller
 				$insert_result = $this->member_model->insertMemberDevice($new_device_data);
 
 				if ($insert_result && isset($insert_result['code']) && $insert_result['code'] == '00') {
-					// 사용자가 연결되어 있으면 MongoDB에도 동기화
-					if ($mm_idx > 0) {
-						$mem_info = $this->member_model->getMember(["mm_idx" => $mm_idx]);
-						if ($mem_info) {
-							$mongo_info = [
-								'mm_id' => $mem_info["mm_id"],
-								'token' => $token,
-								'last_update' => date('Y-m-d H:i:s') // 채팅 저장소 제거(2026-11-23): 저장되지 않는 값
-							];
-							$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
-						}
-					}
-
 					json_return("00", "FCM 토큰이 성공적으로 등록되었습니다.");
 					return;
 				} else {
@@ -410,17 +376,12 @@ class Common_proc extends CI_Controller
 				$mysql_success = $result;
 			}
 
-			// MongoDB에 토큰 저장
+			// 채팅 저장소 제거(2026-11-23): 토큰 저장은 st_member_device만 사용하므로 Mongo 갱신은 없다
+			// 기존 조건식 유지: 회원 정보가 있으면 "저장 성공"으로 본다
 			$mongo_success = false;
 			$mem_info = $this->member_model->getMember(["mm_idx" => $mm_idx]);
 			if ($mem_info) {
-				$mongo_info = [
-					'mm_id' => $mem_info["mm_id"],
-					'token' => $token,
-					'last_update' => date('Y-m-d H:i:s') // 채팅 저장소 제거(2026-11-23): 저장되지 않는 값
-				];
-				$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
-				$mongo_success = $mongo_result;
+				$mongo_success = true;
 			}
 
 			// 채팅 서버(Socket.IO)에 토큰을 알리던 호출은 제거됨(2026-11-23) — 채팅 서버가 꺼져 있으면 응답을 5초씩 기다리게 되므로 삭제
@@ -512,17 +473,6 @@ class Common_proc extends CI_Controller
 				return;
 			}
 
-			// MongoDB에도 토큰 동기화
-			$mem_info = $this->member_model->getMember(["mm_idx" => $mm_idx]);
-			if ($mem_info) {
-				$mongo_info = [
-					'mm_id' => $mem_info["mm_id"],
-					'token' => $device_info["token"],
-					'last_update' => date('Y-m-d H:i:s') // 채팅 저장소 제거(2026-11-23): 저장되지 않는 값
-				];
-				$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
-			}
-
 			json_return("00", "FCM 토큰이 로그인한 사용자와 성공적으로 연결되었습니다.");
 		} catch (Exception $e) {
 			json_return("90", "FCM 토큰 연결 중 오류가 발생했습니다.");
@@ -584,17 +534,12 @@ class Common_proc extends CI_Controller
 				$mysql_success = $result;
 			}
 
-			// MongoDB 토큰 갱신
+			// 채팅 저장소 제거(2026-11-23): 토큰 갱신은 st_member_device만 사용하므로 Mongo 갱신은 없다
+			// 기존 조건식 유지: 회원 정보가 있으면 "저장 성공"으로 본다
 			$mongo_success = false;
 			$mem_info = $this->member_model->getMember(["mm_idx" => $mm_idx]);
 			if ($mem_info) {
-				$mongo_info = [
-					'mm_id' => $mem_info["mm_id"],
-					'token' => $token,
-					'last_update' => date('Y-m-d H:i:s') // 채팅 저장소 제거(2026-11-23): 저장되지 않는 값
-				];
-				$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
-				$mongo_success = $mongo_result;
+				$mongo_success = true;
 			}
 
 			// 채팅 서버(Socket.IO)에 토큰을 알리던 호출은 제거됨(2026-11-23)
@@ -1886,7 +1831,6 @@ class Common_proc extends CI_Controller
 				"user_img" => $mm_thumb,
 			];
 			$update["mm_id"] = $mem_info["mm_id"];
-			$this->mongo_model->updateUserInfo($update);
 
 			json_return($result["code"], $result["msg"]);
 		} else {
@@ -2119,175 +2063,6 @@ ORDER BY distance_km ASC;
 
 		$result = $this->db->query($sql)->result_array();
 		json_return("00", "조회 성공", $result);
-	}
-
-	/**
-	 * MongoDB 채팅 서버에 방 정보 생성
-	 */
-	private function createChatRoomInMongoDB($rm_idx, $data, $mm_idx)
-	{
-		try {
-
-			// MongoDB 연결 시도 (최신 드라이버 사용)
-			$mongo = null;
-			try {
-				// 최신 MongoDB 드라이버 시도
-				if (class_exists('MongoDB\Client')) {
-					$mongo = new MongoDB\Client("mongodb://localhost:27017");
-					$database = $mongo->chat;
-					$collection = $database->room;
-				} else {
-					// 구식 드라이버 fallback
-					$mongo = new Mongo("mongodb://localhost:27017");
-					$database = $mongo->chat;
-					$collection = $database->room;
-				}
-			} catch (Exception $mongo_connect_error) {
-				// MongoDB 연결 실패 시 채팅방 생성을 건너뛰고 계속 진행
-				return;
-			}
-
-			// 사용자 정보 조회
-			$user_info = $this->member_model->getMemberInfo($mm_idx);
-			$target_user_info = null;
-
-			if ($data["mq_type"] == "RECRUIT") {
-				// 제안하기: 이력서 소유자 정보 조회
-				$target_user_info = $this->getMemberInfoByResume($data["ru_idx"]);
-			} else if ($data["mq_type"] == "RESUME") {
-				// 지원하기: 채용공고 소유자 정보 조회
-				try {
-					$target_user_info = $this->getMemberInfoByRecruit($data["rc_idx"]);
-				} catch (Exception $e) {
-					$target_user_info = null;
-				}
-			}
-
-			// 사용자 정보가 없어도 채팅방은 생성 (빈 user_id로 처리)
-			if (!$user_info) {
-				$user_info = [
-					"mm_idx" => $mm_idx,
-					"mm_name" => "알 수 없음",
-					"mm_phone" => "",
-					"mm_img1" => "",
-					"mm_desc" => ""
-				];
-			}
-
-			if (!$target_user_info) {
-				// 대상 사용자 정보가 없어도 채팅방은 생성 (기본값으로 처리)
-				$target_user_info = [
-					"mm_idx" => 0,
-					"mm_name" => "알 수 없음",
-					"mm_phone" => "",
-					"mm_img1" => "",
-					"mm_desc" => ""
-				];
-			}
-
-			// 방 정보 생성
-			$room_document = [
-				"rm_idx" => (int)$rm_idx,
-				"rc_idx" => (int)$data["rc_idx"],
-				"ru_idx" => (int)$data["ru_idx"],
-				"rm_type" => "recruit",
-				"rm_img" => "",
-				"rm_subject" => "채용공고 채팅방",
-				"rm_desc" => "채용공고 관련 채팅방",
-				"rm_last_msg" => "",
-				"rm_last_dt" => class_exists('MongoDB\BSON\UTCDateTime') ? new MongoDB\BSON\UTCDateTime() : new MongoDate(),
-				"rm_users" => [
-					[
-						"user_id" => $user_info["mm_phone"],
-						"user_nick" => $user_info["mm_name"],
-						"user_img" => isset($user_info["mm_img1"]) ? $user_info["mm_img1"] : "",
-						"user_desc" => isset($user_info["mm_desc"]) ? $user_info["mm_desc"] : "",
-						"user_status" => "Y"
-					],
-					[
-						"user_id" => $target_user_info["mm_phone"],
-						"user_nick" => $target_user_info["mm_name"],
-						"user_img" => isset($target_user_info["mm_img1"]) ? $target_user_info["mm_img1"] : "",
-						"user_desc" => isset($target_user_info["mm_desc"]) ? $target_user_info["mm_desc"] : "",
-						"user_status" => "N"
-					]
-				],
-				"user_info" => [
-					[
-						"user_id" => $user_info["mm_phone"],
-						"user_nick" => $user_info["mm_name"],
-						"user_img" => isset($user_info["mm_img1"]) ? $user_info["mm_img1"] : "",
-						"user_desc" => isset($user_info["mm_desc"]) ? $user_info["mm_desc"] : "",
-						"user_status" => "Y"
-					],
-					[
-						"user_id" => $target_user_info["mm_phone"],
-						"user_nick" => $target_user_info["mm_name"],
-						"user_img" => isset($target_user_info["mm_img1"]) ? $target_user_info["mm_img1"] : "",
-						"user_desc" => isset($target_user_info["mm_desc"]) ? $target_user_info["mm_desc"] : "",
-						"user_status" => "N"
-					]
-				],
-				"rm_status" => "N",
-				"rm_messages" => []
-			];
-
-			// MongoDB에 방 정보 삽입
-			$collection->insert($room_document);
-
-			// 사용자 정보도 MongoDB에 등록
-			$this->createUserInMongoDB($user_info);
-			$this->createUserInMongoDB($target_user_info);
-		} catch (Exception $e) {
-			// MongoDB 채팅방 생성 오류는 무시
-		}
-	}
-
-	/**
-	 * MongoDB에 사용자 정보 생성
-	 */
-	private function createUserInMongoDB($user_info)
-	{
-		try {
-			// MongoDB 연결 시도 (최신 드라이버 사용)
-			$mongo = null;
-			try {
-				// 최신 MongoDB 드라이버 시도
-				if (class_exists('MongoDB\Client')) {
-					$mongo = new MongoDB\Client("mongodb://localhost:27017");
-					$database = $mongo->chat;
-					$collection = $database->user;
-				} else {
-					// 구식 드라이버 fallback
-					$mongo = new Mongo("mongodb://localhost:27017");
-					$database = $mongo->chat;
-					$collection = $database->user;
-				}
-			} catch (Exception $mongo_connect_error) {
-				return;
-			}
-
-			// 기존 사용자 확인
-			$existing_user = $collection->findOne(["user_id" => $user_info["mm_phone"]]);
-
-			if (!$existing_user) {
-				// 새 사용자 생성
-				$user_document = [
-					"user_id" => $user_info["mm_phone"],
-					"user_nick" => $user_info["mm_name"],
-					"user_img" => isset($user_info["mm_img1"]) ? $user_info["mm_img1"] : "",
-					"user_desc" => isset($user_info["mm_desc"]) ? $user_info["mm_desc"] : "",
-					"user_status" => "N", // 기본값: 비접속
-					"token" => "", // FCM 토큰은 나중에 등록
-					"socket_id" => "",
-					"reg_dt" => class_exists('MongoDB\BSON\UTCDateTime') ? new MongoDB\BSON\UTCDateTime() : new MongoDate()
-				];
-
-				$collection->insert($user_document);
-			}
-		} catch (Exception $e) {
-			// MongoDB 사용자 생성 오류는 무시
-		}
 	}
 
 	/**

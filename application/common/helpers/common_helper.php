@@ -14,38 +14,6 @@ function get_mongo_db_name()
 	return isset($CI->config->config['mongo_db']) ? $CI->config->config['mongo_db'] : 'chat';
 }
 
-// 채팅 MongoDB 컬렉션 조회 - 접속 주소/DB명은 config(mongo_uri, mongo_db) 기준 (개발: dev_chat, 운영: chat)
-function get_mongodb($name)
-{
-	$m = new MongoClient(get_mongo_uri());
-	$db = $m->selectDB(get_mongo_db_name());
-	$collection = null;
-	if ($name == "user") {
-		$collection = $db->user;
-	} else if ($name == "alarm") {
-		$collection = $db->alarm;
-	} else if ($name == "noti") {
-		$collection = $db->notification;
-	} else if ($name == "room") {
-		$collection = $db->room;
-	} else if ($name == "table_key") {
-		$collection = $db->table_key;
-	}
-
-	return $collection;
-}
-
-function key_mongodb($tbl_name)
-{
-	$collection = get_mongodb("table_key");
-	$info = $collection->findOne(['_id' => $tbl_name]);
-	$collection->update(
-		['_id' => $tbl_name],
-		['$set' => ['seq' => $info['seq'] + 1]]
-	);
-	return $info["seq"];
-}
-
 # 배열 확인 리턴
 function in_array_return($taraget, $arr, $format = "bool")
 {

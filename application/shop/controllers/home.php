@@ -6,7 +6,6 @@ class Home extends CI_Controller
 		parent::__construct();
 
 		$this->load->model('membermodel', 'member_model');
-		$this->load->model('mongomodel', 'mongo_model');
 		$this->load->model('settingmodel', 'setting_model');
 		$this->load->model('sitemodel', 'site_model');
 		$this->load->model('commonmodel', 'common_model');
@@ -43,21 +42,6 @@ class Home extends CI_Controller
 			}
 
 			$this->member_model->setMemberDevice($info, ["uuid" => $uuid]);
-		}
-
-		# 몽고디비 동기화
-		# 로그인중이면서 채팅정보 없다면 등록한다.
-		if ($this->user->isLogin() == true) {
-			$mm_id = $this->user->getUserId();
-			$chk_id = $this->mongo_model->isUserData($mm_id);
-
-			if ($chk_id == null) {
-				$mem_info = $this->member_model->getMember(["mm_id" => $mm_id]);
-				if ($mem_info != null) {
-					$mem_device = $this->member_model->getMemberDevice(["uuid" => $uuid]);
-					$this->mongo_model->insertUserInfo($mem_info, $mem_device["token"]);
-				}
-			}
 		}
 
 		# 로그인 전 가려던 페이지가 있으면 그곳으로 이동 (알림톡 링크 등)
@@ -326,15 +310,6 @@ class Home extends CI_Controller
 				$this->member_model->setMemberDevice(["mm_idx" => $this->user->getUserIdx()], ["uuid" => $uuid]);
 			}
 
-			# 로그인중이면서 채팅정보 없다면 등록한다.
-			if ($this->user->isLogin() == true) {
-				$mm_id = $this->user->getUserId();
-
-				$mem_info = $this->member_model->getMember(["mm_id" => $mm_id]);
-				if ($mem_info != null) {
-					$this->mongo_model->insertUserInfo($mem_info, $mem_device["token"]);
-				}
-			}
 		}
 
 		$data["uuid"] = $uuid;
