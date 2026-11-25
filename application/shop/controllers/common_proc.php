@@ -1198,28 +1198,11 @@ class Common_proc extends CI_Controller
 									$token_info = $token_result2->row_array();
 								}
 
-								// MongoDB에서도 토큰 조회 시도
-								$mongo_token = null;
-								try {
-									$tbl_user = null; // 채팅 저장소 제거(2026-11-23): 푸시 토큰은 일반 DB(st_member_device)에서만 찾는다
-									if ($tbl_user && is_object($tbl_user)) {
-										$mongo_user = $tbl_user->findOne(["mm_id" => $member_info['mm_id']]);
-										if ($mongo_user && isset($mongo_user['token'])) {
-											$mongo_token = $mongo_user['token'];
-										}
-									}
-								} catch (Exception $mongo_error) {
-									// error_log("[PUSH_APPLICATION_ERROR] MongoDB 토큰 조회 실패 - mm_id: " . $member_info['mm_id'] . ", error: " . $mongo_error->getMessage());
-								}
-
-								// 토큰 우선순위: MySQL > MongoDB
+								// 토큰은 일반 DB(st_member_device)에서만 찾는다 (채팅 저장소 제거 2026-11-23)
 								$final_token = null;
 								if ($token_info && !empty($token_info['token'])) {
 									$final_token = $token_info['token'];
 									// error_log("[PUSH_APPLICATION] FCM 토큰 조회 성공 (MySQL) - mm_id: " . $member_info['mm_id']);
-								} else if ($mongo_token && !empty($mongo_token)) {
-									$final_token = $mongo_token;
-									// error_log("[PUSH_APPLICATION] FCM 토큰 조회 성공 (MongoDB) - mm_id: " . $member_info['mm_id']);
 								} else {
 									// error_log("[PUSH_APPLICATION_WARN] FCM 토큰 없음 - mm_id: " . $member_info['mm_id']);
 								}
@@ -1297,28 +1280,11 @@ class Common_proc extends CI_Controller
 									$token_info = $token_result2->row_array();
 								}
 
-								// MongoDB에서도 토큰 조회 시도
-								$mongo_token = null;
-								try {
-									$tbl_user = null; // 채팅 저장소 제거(2026-11-23): 푸시 토큰은 일반 DB(st_member_device)에서만 찾는다
-									if ($tbl_user && is_object($tbl_user)) {
-										$mongo_user = $tbl_user->findOne(["mm_id" => $member_info['mm_id']]);
-										if ($mongo_user && isset($mongo_user['token'])) {
-											$mongo_token = $mongo_user['token'];
-										}
-									}
-								} catch (Exception $mongo_error) {
-									// error_log("[PUSH_OFFER_ERROR] MongoDB 토큰 조회 실패 - mm_id: " . $member_info['mm_id'] . ", error: " . $mongo_error->getMessage());
-								}
-
-								// 토큰 우선순위: MySQL > MongoDB
+								// 토큰은 일반 DB(st_member_device)에서만 찾는다 (채팅 저장소 제거 2026-11-23)
 								$final_token = null;
 								if ($token_info && !empty($token_info['token'])) {
 									$final_token = $token_info['token'];
 									// error_log("[PUSH_OFFER] FCM 토큰 조회 성공 (MySQL) - mm_id: " . $member_info['mm_id']);
-								} else if ($mongo_token && !empty($mongo_token)) {
-									$final_token = $mongo_token;
-									// error_log("[PUSH_OFFER] FCM 토큰 조회 성공 (MongoDB) - mm_id: " . $member_info['mm_id']);
 								} else {
 									// error_log("[PUSH_OFFER_WARN] FCM 토큰 없음 - mm_id: " . $member_info['mm_id']);
 								}

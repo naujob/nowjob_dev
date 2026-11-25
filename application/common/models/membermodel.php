@@ -422,17 +422,6 @@ class memberModel extends MY_Model
 		// 채팅방 이름/사진을 "탈퇴회원"으로 즉시 익명화 (15일 뒤 정리 배치까지 기다리지 않음)
 		// 채팅 목록·채팅방은 매번 이 user 컬렉션에서 이름/사진을 실시간으로 가져오므로(chat_model.js getRoom/getRoomList),
 		// 여기서 한 번만 바꿔두면 기존 대화방·대화 내용은 그대로 둔 채 표시만 즉시 바뀐다
-		try {
-			$mongo_user = null; // 채팅 저장소 제거(2026-11-23): 회원 사본을 쓰지 않으므로 아래 갱신은 실행되지 않는다
-			if ($mongo_user) {
-				$mongo_user->update(
-					['user_id' => $mem_info["mm_id"]],
-					['$set' => ['user_nick' => '탈퇴회원', 'user_img' => '']]
-				);
-			}
-		} catch (Exception $e) {
-			error_log("[withdrawMember] 채팅 익명화 실패 mm_idx=" . $mm_idx . " " . $e->getMessage());
-		}
 
 		// 참여 중인 모든 채팅방에서 "나간 사람"으로 처리 (exit_room()과 동일한 상태 전이)
 		// 안 하면: ① 메시지 전송 차단이 로그인 차단에만 의존하게 되고 ② 상대가 안 나가는 한 방이 영원히
@@ -568,17 +557,6 @@ class memberModel extends MY_Model
 		// 채팅: 접속상태 오프라인, 나감 처리, 이름/사진 익명화 (대화 메시지는 상대방을 위해 유지)
 		$this->setMongoUserStatus($mem_info["mm_id"], "N");
 		$this->_exitChatRoomsOnWithdraw($mem_info["mm_id"]);
-		try {
-			$mongo_user = null; // 채팅 저장소 제거(2026-11-23): 회원 사본을 쓰지 않으므로 아래 갱신은 실행되지 않는다
-			if ($mongo_user) {
-				$mongo_user->update(
-					['user_id' => $mem_info["mm_id"]],
-					['$set' => ['user_nick' => '탈퇴회원', 'user_img' => '']]
-				);
-			}
-		} catch (Exception $e) {
-			error_log("[deleteMemberCompletely] 채팅 익명화 실패 mm_idx=" . $mm_idx . " " . $e->getMessage());
-		}
 
 		error_log("[deleteMemberCompletely] 완료 mm_idx=" . $mm_idx);
 		return ["code" => "00", "msg" => "삭제 처리 완료"];
@@ -738,17 +716,7 @@ class memberModel extends MY_Model
 		if (empty($mm_id)) {
 			return;
 		}
-		try {
-			$mongo_user = null; // 채팅 저장소 제거(2026-11-23): 회원 사본을 쓰지 않으므로 아래 갱신은 실행되지 않는다
-			if ($mongo_user) {
-				$mongo_user->update(
-					['user_id' => $mm_id],
-					['$set' => ['user_status' => $user_status]]
-				);
-			}
-		} catch (Exception $e) {
-			error_log("[setMongoUserStatus] 실패 mm_id=" . $mm_id . " " . $e->getMessage());
-		}
+		// 채팅 저장소 제거(2026-11-23): 접속상태를 저장할 곳이 없으므로 아무 일도 하지 않는다
 	}
 
 	# 15일 지난 탈퇴 회원 데이터 실제 정리 (매일 배치, cron_proc.php::cleanup_withdrawn_members에서 호출)
@@ -1020,17 +988,6 @@ class memberModel extends MY_Model
 		$this->_exitChatRoomsOnWithdraw($mem_info["mm_id"]);
 
 		// Mongo user 문서 익명화 (채팅방·메시지는 유지, 이름/사진만 제거)
-		try {
-			$mongo_user = null; // 채팅 저장소 제거(2026-11-23): 회원 사본을 쓰지 않으므로 아래 갱신은 실행되지 않는다
-			if ($mongo_user) {
-				$mongo_user->update(
-					['user_id' => $mem_info["mm_id"]],
-					['$set' => ['user_nick' => '탈퇴회원', 'user_img' => '']]
-				);
-			}
-		} catch (Exception $e) {
-			error_log("[cleanupWithdrawnMembers] Mongo 익명화 실패 mm_idx=" . $mm_idx . " " . $e->getMessage());
-		}
 
 		error_log("[cleanupWithdrawnMembers] 완료 mm_idx=" . $mm_idx);
 		return true;

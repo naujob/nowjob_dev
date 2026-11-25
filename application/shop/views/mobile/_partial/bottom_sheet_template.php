@@ -92,7 +92,7 @@ function renderBottomSheet($id, $title, $content, $buttonText, $buttonId, $butto
  * @param string $contentClass - 본문 콘텐츠 클래스 (기본: bottom-sheet-content-body)
  * @param bool $footerWrap - bottom-sheet-footer 부모 태그 출력 여부 (기본: true)
  */
-function renderSelectBottomSheet($id, $title, $content, $button1Text, $button1Id, $button1Onclick = '', $button2Text, $button2Id, $button2Onclick = '', $containerClass = '', $contentClass = 'bottom-sheet-content-body', $footerWrap = true)
+function renderSelectBottomSheet($id, $title, $content, $button1Text, $button1Id, $button1Onclick, $button2Text, $button2Id, $button2Onclick = '', $containerClass = '', $contentClass = 'bottom-sheet-content-body', $footerWrap = true)
 {
     $buttons = [
         [
