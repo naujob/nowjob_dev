@@ -410,7 +410,7 @@ class memberModel extends MY_Model
 		if ($this->db->trans_status() === false) {
 			$error = $this->db->error();
 			$this->db->trans_rollback();
-			error_log("[withdrawMember] 실패 mm_idx=" . $mm_idx . " status=" . $status . " error=" . $error["message"]);
+		
 			return ["code" => "99", "msg" => t("탈퇴 처리 중 오류가 발생하였습니다.")];
 		}
 		$this->db->trans_commit();
@@ -428,7 +428,7 @@ class memberModel extends MY_Model
 		// CLOSED가 안 돼서 cleanup_closed_room_messages() 정리 대상에도 영원히 못 들어감
 		$this->_exitChatRoomsOnWithdraw($mem_info["mm_id"]);
 
-		error_log("[withdrawMember] 완료 mm_idx=" . $mm_idx . " status=" . $status);
+		
 		return ["code" => "00", "msg" => t("탈퇴 처리 완료")];
 	}
 
@@ -544,7 +544,7 @@ class memberModel extends MY_Model
 		if ($this->db->trans_status() === false) {
 			$error = $this->db->error();
 			$this->db->trans_rollback();
-			error_log("[deleteMemberCompletely] 실패 mm_idx=" . $mm_idx . " error=" . $error["message"]);
+		
 			return ["code" => "99", "msg" => "삭제 처리 중 오류가 발생하였습니다."];
 		}
 		$this->db->trans_commit();
@@ -558,7 +558,7 @@ class memberModel extends MY_Model
 		$this->setMongoUserStatus($mem_info["mm_id"], "N");
 		$this->_exitChatRoomsOnWithdraw($mem_info["mm_id"]);
 
-		error_log("[deleteMemberCompletely] 완료 mm_idx=" . $mm_idx);
+		
 		return ["code" => "00", "msg" => "삭제 처리 완료"];
 	}
 
@@ -655,7 +655,7 @@ class memberModel extends MY_Model
 					AND (" . implode(" OR ", $conds) . ")";
 			$this->db->query($sql);
 			if ($this->db->affected_rows() > 0) {
-				error_log("[prepareJoinIdentity] 이전 탈퇴 행 정리 " . $this->db->affected_rows() . "건");
+				
 			}
 		}
 
@@ -925,7 +925,8 @@ class memberModel extends MY_Model
 		if ($this->db->trans_status() === false) {
 			$error = $this->db->error();
 			$this->db->trans_rollback();
-			error_log("[cleanupWithdrawnMembers] 실패 mm_idx=" . $mm_idx . " error=" . $error["message"]);
+			
+			
 			return false;
 		}
 		$this->db->trans_commit();
@@ -941,7 +942,7 @@ class memberModel extends MY_Model
 
 		// Mongo user 문서 익명화 (채팅방·메시지는 유지, 이름/사진만 제거)
 
-		error_log("[cleanupWithdrawnMembers] 완료 mm_idx=" . $mm_idx);
+		
 		return true;
 	}
 

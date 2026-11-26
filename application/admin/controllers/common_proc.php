@@ -667,14 +667,15 @@ class Common_proc extends CI_Controller
 	function img_upload()
 	{
 		// Common.php의 img_upload_url 함수 사용
-		$result = $this->common->img_upload_url("editor", "file");
-
+								
+			$result = $this->common->img_upload_url("editor", "file");
+			
 		if ($result != "") {
 			// 성공 시 URL만 반환 (Summernote가 기대하는 형식)
 			echo $result;
 		} else {
 			// 업로드 실패 시 에러 반환
-			echo json_encode(["code" => "90", "msg" => "이미지 업로드 실패"]);
+							echo json_encode(["code" => "90", "msg" => "이미지 업로드 실패"]);
 		}
 	}
 }
