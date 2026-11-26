@@ -622,7 +622,7 @@ class Common_proc extends CI_Controller
 	{
 		exit;
 		$_api_url = 'https://message.ppurio.com/api/send_utf8_json.php';     // UTF-8 인코딩과 JSON 응답용 호출 페이지
-		$_param['userid'] = 'dongwonstec124';           // [필수] 뿌리오 아이디
+		$_param['userid'] = 'nau2025';           // [필수] 뿌리오 아이디 (dongwonstec124는 미사용 계정이라 폐기)
 		$_param['callback'] = '07077122610';    // [필수] 발신번호 - 숫자만
 		$_param['phone'] = '01091190227';       // [필수] 수신번호 - 여러명일 경우 |로 구분 '010********|010********|010********'
 		$_param['msg'] = '진우씨 테스트발송입니다.';   // [필수] 문자내용 - 이름(names)값이 있다면 [*이름*]가 치환되서 발송됨
@@ -667,15 +667,14 @@ class Common_proc extends CI_Controller
 	function img_upload()
 	{
 		// Common.php의 img_upload_url 함수 사용
-								
-			$result = $this->common->img_upload_url("editor", "file");
-			
+		$result = $this->common->img_upload_url("editor", "file");
+
 		if ($result != "") {
 			// 성공 시 URL만 반환 (Summernote가 기대하는 형식)
 			echo $result;
 		} else {
 			// 업로드 실패 시 에러 반환
-							echo json_encode(["code" => "90", "msg" => "이미지 업로드 실패"]);
+			echo json_encode(["code" => "90", "msg" => "이미지 업로드 실패"]);
 		}
 	}
 }
