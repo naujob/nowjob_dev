@@ -136,7 +136,7 @@ class Cron_proc extends CI_Controller
             // 기업 매칭 처리
             if ($comp_due) {
                 echo "[DEBUG] 기업 매칭 계산 시작...\n";
-                // 이번 주 발송 이력(수신인별)을 먼저 읽고, 수신인당 "이미 보낸 수 + 5"건까지만 후보로 모은다
+                // 이번 주 발송 이력(수신인별)을 먼저 읽고, 수신인당 "이미 보낸 수 + 1"건까지만 후보로 모은다
                 $sent_map_corp = $this->_loadRecentSentMap('COMP');
                 $matches_for_corp = $this->_collectBoundedMatches($resumes, $recruits, $comp_cond_arr, true, $sent_map_corp);
                 echo "[DEBUG] 기업 매칭 후보(수신인별 상한 적용): " . count($matches_for_corp) . "건\n";
@@ -248,8 +248,8 @@ class Cron_proc extends CI_Controller
 
     /**
      * 매칭 후보를 수신인별로 상한을 두고 모은다 (메모리 절약용, 결과는 전체 계산과 같음)
-     * - 수신인별 상한 = 5 + 이번 주 이미 보낸 대상 수
-     *   (이미 보낸 것이 최대 그만큼 섞여 있어도, 미발송 최신 5건은 항상 상한 안에 들어간다)
+     * - 수신인별 상한 = 1 + 이번 주 이미 보낸 대상 수
+     *   (이미 보낸 것이 최대 그만큼 섞여 있어도, 미발송 최신 1건은 항상 상한 안에 들어간다)
      * - $is_corp: true면 수신인=기업(공고 쪽), 대상=개인(이력서 쪽)
      * 반환: array(array('resume' => 행, 'recruit' => 행), ...)
      */
@@ -316,7 +316,7 @@ class Cron_proc extends CI_Controller
 
             $mm_idx = $recv_row['mm_idx'];
             if (!isset($buckets[$mm_idx])) $buckets[$mm_idx] = array();
-            $limit = 5 + (isset($sent_map[$mm_idx]) ? count($sent_map[$mm_idx]) : 0);
+            $limit = 1 + (isset($sent_map[$mm_idx]) ? count($sent_map[$mm_idx]) : 0);
 
             foreach ($cand_ids as $tid) {
                 $tgt_row = $tgt_first[$tid];
@@ -514,7 +514,7 @@ class Cron_proc extends CI_Controller
 
     /**
      * 기업회원에게 매칭 이력서 알림 발송
-     * - 기업마다 메시지 1통, 이번 주 아직 안 보낸 추천 이력서를 최신순 최대 5건 기록
+     * - 기업마다 메시지 1통, 이번 주 아직 안 보낸 추천 이력서를 최신순 최대 1건 기록
      * - 광고 동의(Y): 알림톡 + 푸시 + 정보형 SMS / 미응답(빈값): (광고) SMS만
      * 반환: 발송 성공한 기업 수
      */
@@ -533,7 +533,7 @@ class Cron_proc extends CI_Controller
 
     /**
      * 개인회원에게 매칭 공고 알림 발송
-     * - 개인마다 메시지 1통, 이번 주 아직 안 보낸 추천 공고를 최신순 최대 5건 기록
+     * - 개인마다 메시지 1통, 이번 주 아직 안 보낸 추천 공고를 최신순 최대 1건 기록
      * - 광고 동의(Y): 알림톡 + 푸시 + 정보형 SMS / 미응답(빈값): (광고) SMS만
      * 반환: 발송 성공한 개인 수
      */
@@ -559,7 +559,7 @@ class Cron_proc extends CI_Controller
         if (empty($matches)) return 0;
 
         // 수신인당 기록할 최대 매칭 건수
-        $per_receiver_limit = 5;
+        $per_receiver_limit = 1;
 
         // 1) 수신인(mm_idx)별로 매칭 묶기 + 같은 대상은 한 번만
         $groups = array();
@@ -607,7 +607,7 @@ class Cron_proc extends CI_Controller
                 $sent_keys[(string)$row['target_key']] = true;
             }
 
-            // 3) 안 보낸 것만 최신순으로 최대 5건
+            // 3) 안 보낸 것만 최신순으로 최대 1건
             $items = array();
             foreach ($group['items'] as $item) {
                 if (!isset($sent_keys[(string)$item['target_idx']])) {
