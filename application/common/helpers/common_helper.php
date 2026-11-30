@@ -1315,8 +1315,9 @@ function sendFcm($info, $token_list)
  * @param string $type 수신자 타입 ('COMP' or 'MEM')
  * @param string $target_name 대상 이름 (이력서명 또는 공고명)
  * @param int $target_idx 대상 idx (ru_idx 또는 rc_idx)
+ * @param int $item_count 이번에 함께 알리는 매칭 건수 (2건 이상이면 매칭 목록 화면으로 연결)
  */
-function sendMatchPush($receiver_mm_idx, $type, $target_name, $target_idx)
+function sendMatchPush($receiver_mm_idx, $type, $target_name, $target_idx, $item_count = 1)
 {
 	try {
 		// 토큰 조회 - 정상 회원(mm_status='Y')만 (탈퇴 후 앱 실행으로 push_yn이 다시 Y가 되어도 발송 안 되게)
@@ -1354,6 +1355,11 @@ function sendMatchPush($receiver_mm_idx, $type, $target_name, $target_idx)
 				'url' => '/recruit/job_post/' . $target_idx . '?from=match',
 				'type' => 'match_recruit'
 			);
+		}
+
+		// 여러 건을 한 번에 알릴 때는 상세 화면 대신 매칭 목록 화면으로 연결 (SMS 링크 규칙과 동일)
+		if ((int)$item_count > 1) {
+			$info['url'] = ($type === 'COMP' ? '/compage/match_list' : '/mypage/match_list') . '?from=match';
 		}
 
 		// PUSH 발송

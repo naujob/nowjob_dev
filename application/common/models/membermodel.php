@@ -6939,21 +6939,29 @@ LIMIT 0 , 200
 				ON addr.mm_idx = m.mm_idx AND addr.ad_type = 'RESUME' AND addr.ad_key = r.ru_idx
 			LEFT JOIN st_bookmark bk
 				ON bk.bk_key = r.ru_idx AND bk.bk_type = 'RESUME' AND bk.mm_idx = ?
-			ORDER BY s.sent_dt DESC, r.ru_idx DESC
+			ORDER BY s.sent_dt DESC, r.ru_idx DESC, addr.ad_idx ASC
 		";
 		$params = array_merge([$mm_idx], $page_dates, [$mm_idx], $page_dates, [$mm_idx]);
 		$rows = $this->db->query($sql_list, $params)->result_array();
 
 		# 3) 날짜별로 그룹핑 (page_dates 순서 유지)
+		#    이력서에 주소가 여러 개면 주소 수만큼 행이 나오므로, 같은 날짜의 같은 이력서는 첫 행(첫 번째 주소)만 남긴다
 		$grouped = [];
+		$seen = []; // 이미 담은 "날짜_이력서번호"
 		foreach ($page_dates as $d) {
 			$grouped[$d] = [];
 		}
 		foreach ($rows as $row) {
 			$d = substr($row["sent_dt"], 0, 10);
-			if (isset($grouped[$d])) {
-				$grouped[$d][] = $row;
+			if (!isset($grouped[$d])) {
+				continue;
 			}
+			$seen_key = $d . "_" . $row["ru_idx"];
+			if (isset($seen[$seen_key])) {
+				continue;
+			}
+			$seen[$seen_key] = true;
+			$grouped[$d][] = $row;
 		}
 
 		foreach ($page_dates as $d) {
@@ -7042,21 +7050,29 @@ LIMIT 0 , 200
 				ON a.mm_idx = m.mm_idx AND a.ad_type = 'RECRUIT' AND a.ad_key = c.rc_idx
 			LEFT JOIN st_bookmark b
 				ON b.bk_key = c.rc_idx AND b.bk_type = 'RECRUIT' AND b.mm_idx = ?
-			ORDER BY s.sent_dt DESC, c.rc_idx DESC
+			ORDER BY s.sent_dt DESC, c.rc_idx DESC, a.ad_idx ASC
 		";
 		$params = array_merge([$mm_idx], $page_dates, [$mm_idx], $page_dates, [$mm_idx]);
 		$rows = $this->db->query($sql_list, $params)->result_array();
 
 		# 3) 날짜별로 그룹핑 (page_dates 순서 유지)
+		#    주소 행이 여러 개면 같은 공고가 반복되므로, 같은 날짜의 같은 공고는 첫 행(첫 번째 주소)만 남긴다
 		$grouped = [];
+		$seen = []; // 이미 담은 "날짜_공고번호"
 		foreach ($page_dates as $d) {
 			$grouped[$d] = [];
 		}
 		foreach ($rows as $row) {
 			$d = substr($row["sent_dt"], 0, 10);
-			if (isset($grouped[$d])) {
-				$grouped[$d][] = $row;
+			if (!isset($grouped[$d])) {
+				continue;
 			}
+			$seen_key = $d . "_" . $row["rc_idx"];
+			if (isset($seen[$seen_key])) {
+				continue;
+			}
+			$seen[$seen_key] = true;
+			$grouped[$d][] = $row;
 		}
 
 		foreach ($page_dates as $d) {

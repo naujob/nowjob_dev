@@ -81,6 +81,29 @@ class Matchmodel extends CI_Model {
     }
 
     /**
+     * 유료광고(C001~C004)를 현재 사용 중인 공고 번호 목록
+     * 매칭 발송에서 기업의 공고 우선순위(유료 먼저)를 정할 때 쓴다
+     * 반환: array(rc_idx => true)
+     */
+    public function getPaidRecruitIdxMap() {
+        $sql = "
+            SELECT DISTINCT rc_idx
+            FROM st_promotion
+            WHERE pm_status = 'Y'
+              AND pm_code IN ('C001', 'C002', 'C003', 'C004')
+              AND pm_sdate <= NOW()
+              AND pm_edate >= NOW()
+        ";
+        $rows = $this->db->query($sql)->result_array();
+
+        $map = array();
+        foreach ($rows as $row) {
+            $map[$row['rc_idx']] = true;
+        }
+        return $map;
+    }
+
+    /**
      * 이력서와 채용공고의 세부 조건 매칭 확인
      * 모든 조건이 일치해야 매칭됨
      * $conditions: null이면 전체 검사, 배열이면 해당 조건만 검사 (예: ['area', 'work', 'sex'])
