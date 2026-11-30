@@ -772,11 +772,12 @@ class Cron_proc extends CI_Controller
         $body = $is_corp ? '추천인재가 매칭되었습니다.' : '추천공고가 매칭되었습니다.';
 
         if ($item_count > 1) {
-            // from=match: 알림으로 들어왔음을 표시 (뒤로가기 목적지 규칙용, add.js getMatchEntryBackUrl)
-            $link = $base_url . ($is_corp ? '/compage/match_list' : '/mypage/match_list') . '?from=match';
+            // 여러 건: 앱 브릿지 → 매칭 목록 (브릿지 파라미터 없음)
+            $link = $base_url . ($is_corp ? '/alimtalk/send_match_corp_bridge' : '/alimtalk/send_match_per_bridge');
             $button = $is_corp ? '[추천인재 보러가기]' : '[추천공고 보러가기]';
         } else {
-            $link = $base_url . ($is_corp ? '/resume/hr_post/' : '/recruit/job_post/') . (int)$target_idx . '?from=match';
+            // 1건: 앱 브릿지 → 추천 상세 (ru_idx / rc_idx 전달)
+            $link = $base_url . ($is_corp ? '/alimtalk/send_match_corp_bridge?ru_idx=' : '/alimtalk/send_match_per_bridge?rc_idx=') . (int)$target_idx;
             $button = $is_corp ? '[이력서 바로가기]' : '[채용공고 바로가기]';
         }
 
