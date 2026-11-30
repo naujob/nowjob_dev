@@ -2070,61 +2070,6 @@ ORDER BY distance_km ASC;
 	}
 
 	/**
-	 * 채팅 푸시 알림 발송 API (Node.js에서 호출)
-	 * common_proc의 sendFcm() 함수를 사용하여 채팅 푸시를 발송
-	 */
-	function send_chat_push()
-	{
-		// 채팅 기능 제거(2026-11-23): 채팅 서버만 부르던 주소라 닫는다.
-		// (로그인 확인 없이 아무 토큰에나 임의 내용의 푸시를 보낼 수 있던 주소였음)
-		json_return("90", "종료된 기능입니다.");
-		return;
-
-		try {
-			// JSON 입력 데이터 받기
-			$input = file_get_contents('php://input');
-			$data = json_decode($input, true);
-
-			// 필수 파라미터 검증
-			if (!isset($data['token']) || empty($data['token'])) {
-				json_return("90", "토큰이 필요합니다.");
-				return;
-			}
-
-			if (!isset($data['info']) || !is_array($data['info'])) {
-				json_return("90", "푸시 정보가 필요합니다.");
-				return;
-			}
-
-			$token = $data['token'];
-			$info = $data['info'];
-
-			// 필수 필드 검증
-			if (!isset($info['title']) || !isset($info['body']) || !isset($info['url'])) {
-				json_return("90", "제목, 내용, URL이 필요합니다.");
-				return;
-			}
-
-			// 토큰 리스트 생성
-			$token_list = [$token];
-
-			// common_proc와 동일한 sendFcm() 함수 사용
-			$fcm_result = sendFcm($info, $token_list);
-
-			// 결과 반환
-			if ($fcm_result && isset($fcm_result['success']) && $fcm_result['success']) {
-				json_return("00", "푸시 발송 완료", $fcm_result);
-			} else {
-				$error_msg = isset($fcm_result['error']) ? $fcm_result['error'] : "푸시 발송 실패";
-				json_return("90", $error_msg, $fcm_result);
-			}
-
-		} catch (Exception $e) {
-			json_return("99", "서버 오류: " . $e->getMessage());
-		}
-	}
-
-	/**
 	 * 사용자 저장된 주소 정보 조회
 	 * hr_map 등에서 초기 로드 시 사용자의 저장된 주소를 조회
 	 */

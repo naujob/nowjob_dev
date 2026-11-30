@@ -71,42 +71,36 @@
 				json_return("91","결제 정보가 정상적이지 않습니다.결제를 다시 진행해주세요.","");
 			}
 
-			# 쿠폰검증
-			if(isset($post["coupon_idx"]) && $post["coupon_idx"]!=""){
-				if($post["coupon_price"]!=$coupon_info["coupon_price"]){
-					json_return("91","쿠폰금액이 정상적이지 않습니다. 다시 주문을 진행해주세요.","");
+			# 쿠폰 할인액은 서버에서만 계산한다 (화면에서 보낸 금액은 신뢰하지 않음)
+				$coupon_price = 0;
+				if($coupon_info!=null){
+					if($coupon_info["cl_dan"]=="won"){
+						$coupon_price = $coupon_info["cl_price"];
+					}else{
+						$coupon_price = round($point_info["cd_val"] * ($coupon_info["cl_price"]/100));
+					}
 				}
-			}
+
+				# 할인 후 결제 금액 (0원 미만은 0원)
+				$total_price = $point_info["cd_val"] - $coupon_price;
+				if($total_price < 0){
+					$total_price = 0;
+				}
 
 			if($point_info["cd_val"] <= 0){
 					json_return("91","결제 금액은 0원 이상이어야 합니다. 다시 주문을 진행해주세요.","");
 				}
 
 			#결제 금액 검증
-			if($post["pay_method"]=="COPUPON"){
-				if($point_info["cd_val"] > $post["coupon_price"]){
+			if($post["pay_method"]=="COUPON"){
+				if($total_price > 0){
 					json_return("91","쿠폰 금액이 부족하여 쿠폰결제 진행이 불가능합니다. 다시 주문을 진행해주세요.","");
 				}
 			}else{
-				if($point_info["cd_val"] - $post["coupon_price"] <=0){
+				if($total_price <= 0){
 					json_return("91","결제 금액은 0원 이상이어야 합니다. 다시 주문을 진행해주세요.","");
 				}
 			}
-
-			if($coupon_info!=null){
-				if($coupon_info["cl_dan"]=="won"){
-					$coupon_price = $coupon_info["cl_price"];
-				}else{
-					$coupon_price = round($point_info["cd_val"] * ($coupon_info["cl_price"]/100));
-				}
-			}
-
-			$total_price = $point_info["cd_val"] - $coupon_price;
-
-			if($total_price < 0){
-				$total_price = 0;
-			}
-
 
 			# 주문마스터 정보
 			$array = [

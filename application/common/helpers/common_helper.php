@@ -1043,7 +1043,7 @@ function sendFcm($info, $token_list)
 	}
 	$fcmUrl = "https://fcm.googleapis.com/v1/projects/{$project_id}/messages:send";
 
-	// Access Token 생성
+	// jwt 토큰 생성 및 액세스 토큰 획득
 	$access_token = getFirebaseAccessToken($service_account_file);
 	if (!$access_token) {
 	
@@ -1392,6 +1392,15 @@ function getFirebaseAccessToken($service_account_file)
 		return false;
 	}
 
+	// 액세스 토큰 캐시: Google 발급 토큰은 1시간 유효하므로 만료 5분 전까지 재사용 (요청마다 새로 받지 않음)
+	$cache_file = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'nowjob_fcm_token_' . md5($service_account['client_email']) . '.json';
+	if (is_file($cache_file)) {
+		$cached = json_decode((string) @file_get_contents($cache_file), true);
+		if (is_array($cached) && !empty($cached['access_token']) && isset($cached['expires_at']) && $cached['expires_at'] > time() + 300) {
+			return $cached['access_token'];
+		}
+	}
+
 	// JWT 헤더
 	$header = [
 		'alg' => 'RS256',
@@ -1442,11 +1451,13 @@ function getFirebaseAccessToken($service_account_file)
 	curl_close($ch);
 
 	if ($error) {
+		error_log("[FCM_TOKEN] 토큰 요청 curl 오류: " . $error);
 		
 		return false;
 	}
 
 	if ($http_code !== 200) {
+		error_log("[FCM_TOKEN] 토큰 발급 실패 HTTP " . $http_code);
 		
 		return false;
 	}
@@ -1457,6 +1468,12 @@ function getFirebaseAccessToken($service_account_file)
 		return false;
 	}
 
+
+	// 발급받은 토큰을 캐시에 저장 (다른 사용자가 읽지 못하도록 권한 600을 먼저 적용)
+	$expires_in = isset($token_data['expires_in']) ? (int) $token_data['expires_in'] : 3600;
+	@touch($cache_file);
+	@chmod($cache_file, 0600);
+	@file_put_contents($cache_file, json_encode(['access_token' => $token_data['access_token'], 'expires_at' => time() + $expires_in]), LOCK_EX);
 
 	return $token_data['access_token'];
 }

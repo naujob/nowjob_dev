@@ -11,6 +11,8 @@ class Layout {
 	//쇼핑몰
 	function shop($view = '' , $view_data = array(), $return = FALSE)
     {
+		// PHP 8: 빈 문자열 등 배열이 아닌 값이 넘어오면 배열 키 대입에서 Error가 나므로 배열로 바로잡는다
+		if (!is_array($view_data)) { $view_data = array(); }
         $this->CI =& get_instance();
 		$setting = getSettingInfo([]);
 		$device_type = getDeviceType();
@@ -152,6 +154,8 @@ class Layout {
 	//관리자
 	function admin($view = '' , $view_data = array(), $return = FALSE)
     {
+		// PHP 8: 빈 문자열 등 배열이 아닌 값이 넘어오면 배열 키 대입에서 Error가 나므로 배열로 바로잡는다
+		if (!is_array($view_data)) { $view_data = array(); }
         $this->CI =& get_instance();
 		$setting = getSettingInfo([]);	//@TODO:수정해야함.
 
@@ -210,6 +214,8 @@ class Layout {
 	//관리자 빈값
 	function admin_empty($view = '' , $view_data = array(), $return = FALSE)
     {
+		// PHP 8: 빈 문자열 등 배열이 아닌 값이 넘어오면 배열 키 대입에서 Error가 나므로 배열로 바로잡는다
+		if (!is_array($view_data)) { $view_data = array(); }
         $this->CI =& get_instance();
 		$setting = getSettingInfo([]);
 		$view_data["g_setting"] = $setting;
@@ -220,6 +226,8 @@ class Layout {
 	//관리자 팝업
 	function admin_popup($view = '' , $view_data = array(), $return = FALSE)
     {
+		// PHP 8: 빈 문자열 등 배열이 아닌 값이 넘어오면 배열 키 대입에서 Error가 나므로 배열로 바로잡는다
+		if (!is_array($view_data)) { $view_data = array(); }
         $this->CI =& get_instance();
 
 		//변경해야함.

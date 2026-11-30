@@ -1,4 +1,3 @@
-<script src="https://ssl.daumcdn.net/dmaps/map_js_init/postcode.v2.js"></script>
 <div id="content" class="page page-join page-member-type1">
     <main class="page-content">
 
