@@ -47,6 +47,9 @@ class Compage_proc extends CI_Controller
     $point_key = input_post("point_key", "");
     $point_price = input_post("point_price", "");
 
+    # 시작세션 생성 (결제 결과 처리 order_proc/inicis_order_next가 이 세션을 확인한다. 개인회원 mypage_proc와 동일)
+    $this->common->setSession("ORDER_PROC", "NOWJOB_STEP1");
+
     #로그 생성
     $sl_txt = [
       "point_key" => $point_key,
