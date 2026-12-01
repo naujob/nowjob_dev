@@ -6,6 +6,8 @@
 <link rel="preconnect" href="https://t1.kakaocdn.net">
 <?= getCachCss(RES_PATH . "/css/m_card_v2.css") ?>
 <?= getCachCss(RES_PATH . "/css/m_map_v2.css") ?>
+<?= getCachCss(RES_PATH . "/css/m_detail_v2.css") ?>
+<?= getCachCss(RES_PATH . "/css/m_hr_post_v2.css") ?>
 <style>
   .page-map .result-wrap .slider-wrap {
     padding: 0;
@@ -409,7 +411,7 @@
             var downSlider = document.querySelector('.card-slider.is-down');
             if (downSlider) {
               clearTimeout(cardUpTimer);
-              cardUpTimer = setTimeout(function() { downSlider.classList.remove('is-down'); }, 350);
+              cardUpTimer = setTimeout(function() { downSlider.classList.remove('is-down'); }, 500);
             }
             // 지도를 옮기거나 축소해 새로 보이는 영역의 핀을 마커로 추가
             if (pinPoints.length > 0) {
@@ -888,12 +890,10 @@
     // 이력서 상세는 모든 사용자 접근 가능 (hr_list와 동일, 비기업회원 블러는 hr_post에서 처리)
     var ruIdx = $(this).data('ru_idx');
     if (ruIdx) {
-      // 상세 뒤로가기가 지도로 돌아갈 수 있도록 출발 표시를 남김 (referrer는 앱 웹뷰에서 믿을 수 없음)
-      try {
-        sessionStorage.setItem('resume_back_from', 'hr_map');
-      } catch (err) {}
-      window.location.href = '/resume/hr_post/' + ruIdx;
+      window.openHrPostPopup(ruIdx);
     }
   });
 </script>
 <?= getCashJs(RES_PATH . "/js/m_map_v2.js") ?>
+<?= getCashJs(RES_PATH . "/js/m_post_popup.js") ?>
+<script>MPostPopup.setup('hr');</script>

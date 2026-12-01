@@ -1,0 +1,41 @@
+/* 이벤트 목록 (모바일) */
+.page-settings.nv-event{min-height:100vh;background:#F2F5F4;color:#111;font-family:Pretendard,sans-serif;-webkit-font-smoothing:antialiased}
+.nv-event *{box-sizing:border-box}
+
+/* 상단 바 */
+
+/* 진행중·종료 탭 */
+.nv-event .nv-ev-tabwrap{padding:4px 20px 12px;background:#fff;border-bottom:1px solid #E3E8E6}
+.nv-event .nv-ev-tabs{position:relative;display:flex;padding:4px;border-radius:14px;background:#EEF2F0}
+.nv-event .nv-ev-tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:10px;background:#fff;box-shadow:0 1px 4px rgba(17,60,45,.14);transition:transform 220ms cubic-bezier(.2,.8,.2,1)}
+.nv-event .nv-ev-tabs.is-end::before{transform:translateX(100%)}
+.nv-event .nv-ev-tabs a{position:relative;z-index:1;flex:1;height:44px;font-size:17px;font-weight:500;line-height:44px;text-align:center;color:#7A8682;text-decoration:none;transition:color 160ms}
+.nv-event .nv-ev-tabs a em{margin-left:5px;font-style:normal;font-weight:700;color:#A6B0AC}
+.nv-event .nv-ev-tabs a.on{color:#111;font-weight:700}
+.nv-event .nv-ev-tabs a.on em{color:#1B9D7D}
+
+/* 카드 */
+.nv-event .nv-ev-list{margin:0;padding:16px 20px 40px;list-style:none}
+.nv-event .nv-ev-card{overflow:hidden;margin:0 0 14px;padding:8px 8px 14px;border:1px solid #E1E7E4;border-radius:16px;background:#fff;box-shadow:0 2px 8px rgba(17,80,62,.05);transition:transform 120ms ease}
+.nv-event .nv-ev-card:last-child{margin-bottom:0}
+.nv-event .nv-ev-card:active{transform:scale(.985)}
+.nv-event .nv-ev-card .link{display:block;color:inherit;text-decoration:none}
+.nv-event .nv-ev-img{position:relative;aspect-ratio:15/8;overflow:hidden;border-radius:17px;background:#F2F5F4}
+.nv-event .nv-ev-img img{display:block;width:100%;height:100%;object-fit:cover}
+.nv-event .nv-ev-dday{position:absolute;top:10px;left:10px;height:26px;padding:0 10px;border-radius:13px;background:rgba(17,17,17,.78);color:#fff;font-size:15px;font-weight:700;line-height:26px}
+.nv-event .nv-ev-dday.is-soon{background:#D2483B}
+.nv-event .nv-ev-title{margin:12px 8px 0;font-size:19px;font-weight:700;line-height:26px;letter-spacing:-.4px;word-break:keep-all;color:#111}
+.nv-event .nv-ev-date{display:flex;align-items:center;gap:5px;margin:6px 8px 0;font-size:15px;color:#888}
+.nv-event .nv-ev-date svg{flex:none;width:15px;height:15px}
+
+/* 종료 카드 */
+.nv-event .nv-ev-card.is-end .nv-ev-img img{filter:grayscale(1);opacity:.55}
+.nv-event .nv-ev-card.is-end .nv-ev-img::after{content:"종료된 이벤트";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;color:#333}
+.nv-event .nv-ev-card.is-end .nv-ev-title{color:#666}
+
+.nv-event .nv-ev-empty{padding:90px 0;text-align:center;font-size:17px;color:#888}
+.nv-event .nv-ev-empty p{margin:0}
+/* 상단 바 (모바일 공통: 제목 왼쪽) */
+.nv-event .top-bar{position:relative;display:flex;align-items:center;justify-content:flex-start;height:56px;padding:0 20px 0 8px;border-bottom:1px solid #EEF1F0;background:#fff;color:#222}
+.nv-event .top-bar .btn-back,.nv-event .top-bar .btn-replace{position:static;flex:none;float:none;display:flex;align-items:center;width:44px;height:44px;margin:0;padding:0 0 0 9px;color:#222;background:url("../img/ic_back_dark.svg") no-repeat 12px 50%;background-size:auto 18px}
+.nv-event .top-bar .title{position:static;top:auto;left:auto;flex:1;min-width:0;max-width:none;margin:0 0 0 4px;font-size:19px;font-weight:700;line-height:1.3;color:#222;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

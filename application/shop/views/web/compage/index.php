@@ -184,7 +184,7 @@
                             <span>Representative name HAN OG CHOI</span>
                         </p>
                         <p>Address 1st floor, 2, Juju-ro 80beon-gil, Namyang-eup, Hwaseong-si, Gyeonggi-do</p>
-                        <p>Tel 031-255-0119</p>
+                        <p>Tel 032-833-0018</p>
                     </div>
                 </div>
 

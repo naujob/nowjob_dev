@@ -1,73 +1,12 @@
 <?php
-$mem_info = $this->member_model->getMemberInfo($this->mm_idx);
+$mem_info = $this->member_model->getMemberInfo($this->mm_idx) ?: ((isset($mem_info) && is_array($mem_info)) ? $mem_info : []);
+$tab_on = $tab_on ?? '';
+$tab_on2 = $tab_on2 ?? '';
+$mb_kind = 'p';
+include(get_base_url() . '/application/shop/views/web/_partial/mypage_band.php');
 ?>
-<style>
-    .profile-status .form-pic {
-        cursor: auto;
-    }
 
-    .profile-status .form-pic.on {
-        cursor: pointer;
-    }
-
-    .profile-status .form-pic:before {
-        display: none;
-    }
-
-    .profile-status .form-pic.on:before {
-        display: block;
-        top: auto;
-        left: auto;
-        right: -18px;
-        width: 38px;
-        height: 38px;
-        pointer-events: inherit;
-        background-image: url('/resource/shop/web/img/ic_camera2.svg');
-        z-index: 2;
-    }
-</style>
-<h2 class="primary-title"><?= t('마이페이지') ?></h2>
-<div class="profile-status" style="position: relative;">
-    <div class="thumb-wrap">
-        <label class="form-pic">
-            <input type="file" id="newProfile" name="profile2" accept="image/*" disabled>
-            <span class="preview">
-                <img id="profilePhoto" src="<?= getResumeImg($mem_info) ?>" alt="<?= t('프로필 이미지') ?>" onError="this.src='/resource/shop/mobile/img/common/noimage4.png'">
-            </span>
-        </label>
-    </div>
-    <!-- <div class="profile-name"> -->
-        <!-- 이름 -->
-        <!-- <p class="name"><em><?= $mem_info["mm_name"] ?></em>님</p> -->
-        <!-- 평점 -->
-        <!-- <p class="star-rating v2">
-           
-            <span class="star" style="width:<?= ($mem_info["eval_num"] * 20) ?>%;"></span>
-            <span class="sr-text">평점</span>
-            <span class="sr-text"><?= $mem_info["eval_num"] ?></span>
-        </p> -->
-    <!-- </div> -->
-    <div class="profile-detail">
-        <div class="meta">
-            <!-- 연락처 -->
-            <p class="phone"><?= $mem_info["mm_phone"] ?></p>
-            <!-- 메일주소 -->
-            <!-- <p class="email"><?= ($mem_info["mm_id"] == $mem_info["mm_phone"] ? "" : $mem_info["mm_id"]) ?></p> -->
-            <!-- 포인트 -->
-            <p class="point">
-                <em><?= number_format($mem_info["mm_point"]) ?>P</em>
-                <a href="/mypage/point_charge_step1"><?= t('포인트 충전하기') ?></a>
-            </p>
-        </div>
-    </div>
-    <ul class="profile-record">
-        <li><span class="label"><?= t('프로필 조회') ?></span><em class="value"><?= $mem_info["hit_cnt"] ?></em></li>
-        <li><span class="label"><?= t('받은제안') ?></span><em class="value"><?= $mem_info["req_cnt"] ?></em></li>
-        <li><span class="label"><?= t('즐겨찾기') ?></span><em class="value"><?= $mem_info["fav_cnt"] ?></em></li>
-    </ul>
-    <a href="/mypage/mypage" style="position: absolute; top: 20px; right: 20px;"><img src="/resource/shop/web/img/setting_white_down.png" style="width: 24px;"></a>
-</div>
-
+<?php if (empty($hide_tabs)) : ?>
 <div class="tabs-wrap" style="overflow:visible;">
     <ul class="tabs has-sub is-focusing" style="overflow:visible;">
         <!-- 활성화 항목 : on 클래스 추가 -->
@@ -79,14 +18,14 @@ $mem_info = $this->member_model->getMemberInfo($this->mm_idx);
                     <li class="<?= $tab_on2 == "menu1" ? "on" : "" ?>">
                         <a href="/mypage/point_charge_step1" class="tab"><?= t('포인트충전') ?></a>
                     </li>
-                    <li class="<?= $tab_on2 == "menu2" ? "on" : "" ?>">
-                        <a href="/mypage/point_charge_list" class="tab"><?= t('포인트 충전내역') ?></a>
-                    </li>
-                    <li class="<?= $tab_on2 == "menu3" ? "on" : "" ?>">
-                        <a href="/mypage/point_use_list" class="tab"><?= t('포인트 사용내역') ?></a>
-                    </li>
                     <li class="<?= $tab_on2 == "menu4" ? "on" : "" ?>">
                         <a href="/mypage/point_promotion_buy" class="tab"><?= t('광고구매') ?></a>
+                    </li>
+                    <li class="<?= $tab_on2 == "menu2" ? "on" : "" ?>">
+                        <a href="/mypage/point_charge_list" class="tab"><?= t('충전내역') ?></a>
+                    </li>
+                    <li class="<?= $tab_on2 == "menu3" ? "on" : "" ?>">
+                        <a href="/mypage/point_use_list" class="tab"><?= t('사용내역') ?></a>
                     </li>
                     <li class="<?= $tab_on2 == "menu5" ? "on" : "" ?>">
                         <a href="/mypage/point_promotion_list" class="tab"><?= t('광고관리') ?></a>
@@ -153,6 +92,7 @@ $mem_info = $this->member_model->getMemberInfo($this->mm_idx);
         </li>
     </ul>
 </div>
+<?php endif; ?>
 <script>
     $(".has-sub").find(".js-toggle").hover(function() {
         //$(this).closest("li").find(".is-sub").css("visibility","visibility");
