@@ -774,7 +774,7 @@
                                 <select name="pm_addr4" class="form-text js-find-loc" style="text-align:right;">
                                   <option value=""><?= t('지역선택') ?></option>
                                   <?php foreach ($addr_list as $addr) : ?>
-                                    <option value="<?= $addr["ad_addr"] ?>"><?= $addr["ad_addr"] ?></option>
+                                    <option value="<?= $addr ?>"><?= $addr ?></option>
                                   <?php endforeach; ?>
                                 </select>
                               </label>
@@ -853,7 +853,7 @@
                                 <select name="pm_addr" class="form-text js-find-loc" style="text-align:right;">
                                   <option value=""><?= t('지역선택') ?></option>
                                   <?php foreach ($addr_list as $addr) : ?>
-                                    <option value="<?= $addr["ad_addr"] ?>"><?= $addr["ad_addr"] ?></option>
+                                    <option value="<?= $addr ?>"><?= $addr ?></option>
                                   <?php endforeach; ?>
                                 </select>
                               </label>
@@ -933,7 +933,7 @@
                                 <select name="pm_addr2" class="form-text js-find-loc" style="text-align:right;">
                                   <option value=""><?= t('지역선택') ?></option>
                                   <?php foreach ($addr_list as $addr) : ?>
-                                    <option value="<?= $addr["ad_addr"] ?>"><?= $addr["ad_addr"] ?></option>
+                                    <option value="<?= $addr ?>"><?= $addr ?></option>
                                   <?php endforeach; ?>
                                 </select>
                               </label>
@@ -1012,7 +1012,7 @@
                                 <select name="pm_addr2" class="form-text js-find-loc" style="text-align:right;">
                                   <option value=""><?= t('지역선택') ?></option>
                                   <?php foreach ($addr_list as $addr) : ?>
-                                    <option value="<?= $addr["ad_addr"] ?>"><?= $addr["ad_addr"] ?></option>
+                                    <option value="<?= $addr ?>"><?= $addr ?></option>
                                   <?php endforeach; ?>
                                 </select>
                               </label>

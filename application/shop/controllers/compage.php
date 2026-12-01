@@ -140,6 +140,8 @@ class Compage extends CI_Controller
 			}
 		}
 
+		// 이벤트 대상 상품 코드 (기간 밖이면 빈 배열이라 뱃지가 안 나옴)
+		$data["event_codes"] = $this->order_model->getChargeEventCodes();
 		$this->layout->shop('/compage/point_charge_step1', $data);
 	}
 
@@ -242,6 +244,8 @@ class Compage extends CI_Controller
 		$data = [];
 		$data["mem_info"] = $this->member_model->getMember(["mm_idx" => $this->mm_idx]);
 		$data["order_list"] = $this->order_model->getChargePointList($this->mm_idx);
+		// 주문별 이벤트 포인트 합계 (환불 시 결제분과 함께 회수되는 금액 표시용)
+		$data["event_map"] = $this->order_model->getChargeEventPointMap($this->mm_idx);
 		$this->layout->shop('/compage/point_charge_list', $data);
 	}
 
@@ -307,7 +311,9 @@ class Compage extends CI_Controller
 		$addr_list = array_unique($addr_list);
 
 		$data["type"] = $type;
-		$data["recruit_list"] = $recruit_list;
+		// 중국어 화면: 공고 제목을 자동번역문으로 (광고 대상 공고 선택 목록 표시용)
+		// 번역은 st_translation 의 원문 해시로 찾으며, 아직 번역이 없으면 원문 그대로 나온다. rc_idx·주소 등 다른 값은 바뀌지 않는다
+		$data["recruit_list"] = translate_rows($recruit_list, array('rc_name' => 'T'));
 		$data["addr_list"] = $addr_list;
 		$data["mem_info"] = $this->member_model->getMember(["mm_idx" => $this->mm_idx]);
 		$data["promotion_info"] = $promotion_info;
@@ -1889,6 +1895,9 @@ class Compage extends CI_Controller
 			$info["rc_img99"] = "";
 		}
 
+		// 웹 중국어 페이지: 공고명·해시태그·상세내용을 자동번역문으로 (한국어 페이지면 원문 그대로)
+		$info = translate_row($info, array("rc_name" => "T", "rc_hash" => "T", "rc_desc" => "H"));
+
 		$data["info"] = $info;
 		$data["addr"] = $addr;
 		$data["kakao_key"] = $kakao_key;
@@ -1935,6 +1944,7 @@ class Compage extends CI_Controller
 		$data["list"] = $result["list"];
 		$data["count"] = $result["count"];
 		$data["list"] = translate_rows($data["list"], array('ru_name' => 'T'));
+		$data["recruit_list"] = $this->member_model->getRecruitActaiveList($this->mm_idx);
 		$this->layout->shop('/compage/bookmark_person1', $data);
 	}
 
@@ -2070,44 +2080,16 @@ class Compage extends CI_Controller
 		$this->layout->shop('/compage/bookmark_list', $data);
 	}
 
+	// 중고거래 기능 제거(2026-11-23): 옛 주소로 들어오면 마이페이지로 넘긴다
 	function trade_list()
 	{
-		$data = [];
-
-		//데이터 설정
-		$params = [
-			"pagesize" => 100,
-			"page" => 1,
-			"mm_idx" => $this->mm_idx,
-		];
-		$result = $this->site_model->getTradeSearchListV2($params);
-
-		$data["result_list"] = $result["list"];
-		$data["result_count"] = $result["count"];
-		$this->layout->shop('/compage/trade_list', $data);
+		redirect("/compage/index");
 	}
 
+	// 중고거래 기능 제거(2026-11-23): 옛 주소로 들어오면 마이페이지로 넘긴다
 	function trade_edit($td_idx = 0)
 	{
-		$data = [];
-
-		# 로그인확인후 이동처리
-		if ($this->user->isLogin() == false) {
-			go_back("로그인후 이용 가능합니다.");
-		}
-
-		$mm_idx = $this->user->getUserIdx();
-		$trade_info = $this->site_model->getTrade(["td_idx" => $td_idx]);
-
-		if ($td_idx != 0 && $trade_info == null) {
-			go_location("/trade", "잘못된 접근입니다.");
-		}
-
-		$data["info"] = $trade_info;
-		$data["addr_list"]  = $this->member_model->getAddressList(["ad_type" => "TRADE", "mm_idx" => $mm_idx, "ad_key" => $td_idx]);
-		$data["td_category_list"]  = $this->site_model->getCodeList(["cd_grp" => "중고카테고리"]);
-		$data["td_hash_list"]  = $this->site_model->getCodeList(["cd_grp" => "중고해시태그"]);
-		$this->layout->shop('/compage/trade_edit', $data);
+		redirect("/compage/index");
 	}
 
 	# 문의하기 리스트

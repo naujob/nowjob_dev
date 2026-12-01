@@ -1,10 +1,7 @@
-<?php
-$banner_list = getBannerList("BN00010001");
-$banner = null;
-if (count($banner_list) > 0) {
-  $banner = $banner_list[0];
-}
-?>
+<?= getCachCss(RES_PATH . "/css/m_list_v2.css") ?>
+<?= getCachCss(RES_PATH . "/css/m_card_v2.css") ?>
+<?= getCachCss(RES_PATH . "/css/m_detail_v2.css") ?>
+<?= getCachCss(RES_PATH . "/css/m_job_post_v2.css") ?>
 <style>
   /* 페이지 레이아웃 */
   .page-content {
@@ -120,7 +117,11 @@ if (count($banner_list) > 0) {
   }
 </style>
 <div class="page-recruit">
-  <?php include_once(get_base_url() . '/application/shop/views/mobile/_partial/main_visual_header.php'); ?>
+  <?php
+  // 공통 상단 바: 채용목록과 같은 모양이 되도록 새 목록 디자인($list_v2)으로 그린다 (스타일은 m_list_v2.css)
+  $list_v2 = true;
+  include(APPPATH . 'views/mobile/_partial/main_visual_top_bar.php');
+  ?>
 
   <div class="page-content">
     <div class="comp-info">
@@ -160,7 +161,7 @@ if (count($banner_list) > 0) {
     <div class="section is-last">
       <div class="container">
         <h2 class="sr-text">채용공고</h2>
-        <ol class="result-list result-list-card" id="ajaxList" data-page="1" data-more="Y">
+        <ol class="result-list result-list-card mlv2-rc" id="ajaxList" data-page="<?= $use_server_render ? 2 : 1 ?>" data-more="<?= ($use_server_render && $initial_total_count <= count($initial_recruits['list'])) ? 'N' : 'Y' ?>" data-ssr="<?= $use_server_render ? 'Y' : 'N' ?>"><?php $card_list = $use_server_render ? $initial_recruits['list'] : array(); include(APPPATH . 'views/mobile/_partial/recruit_list_card.php'); ?>
         </ol>
         <div id="ajaxEmpty" class="is-empty_v2" style="display:none;background:#F4F4F4;">
           <p>등록된 정보가 없습니다.</p>
@@ -181,7 +182,7 @@ if (count($banner_list) > 0) {
 $tpl_id = 'tpl_list';
 $tpl_recomm_class = true;
 $mm_type = $this->user->getUserType();
-include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
+// 채용공고 카드는 서버 렌더(recruit_list_card)로 바뀌어 tpl_list 템플릿 include는 하지 않음
 ?>
 
 <template id="tpl_category">
@@ -208,6 +209,12 @@ include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
     overflow-y: auto;
     transform: translateX(100%);
     pointer-events: none;
+  }
+
+  /* 팝업 상태: data-state 속성으로 열림/닫힘 관리 (job_list.css와 동일 규칙) */
+  #jobPostPopup[data-state="open"] {
+    transform: none;
+    pointer-events: auto;
   }
 
   /* 팝업 스타일 */
@@ -248,7 +255,7 @@ include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
   var ad_addr = <?= json_encode(isset($addr_info["ad_addr"]) ? $addr_info["ad_addr"] : "", JSON_UNESCAPED_UNICODE) ?>;
   var list_id = "#ajaxList";
   var list_empty_id = "#ajaxEmpty";
-  var list_page = 1;
+  var list_page = <?= $use_server_render ? 2 : 1 ?>;
   var list_loading = false;
   var search_addr = [];
   var searchAreaStr = "";
@@ -310,6 +317,11 @@ include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
   }
 
   function initLoadData() {
+    // 서버가 첫 화면 카드를 그렸으면 첫 AJAX를 건너뛰고 2페이지부터 스크롤로 이어 받는다
+    if ($(list_id).attr("data-ssr") === "Y") {
+      showEmpty();
+      return;
+    }
     getBoardList("");
   }
 
@@ -327,6 +339,7 @@ include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
       sex: search_array.sex,
       sage: search_array.sage,
       eage: search_array.eage,
+      render: "html",
     };
 
     if (save_yn === "Y") {
@@ -356,14 +369,15 @@ include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
       dataType: "json",
       crossDomain: true,
       success: function(ret) {
-        $(list_id).attr("data-more", ret.data.list.length > 0 ? "Y" : "N");
-        if (ret.code === "00" && ret.data && Array.isArray(ret.data.list)) {
+        var cnt = (ret.data && ret.data.list_count) ? ret.data.list_count : 0;
+        $(list_id).attr("data-more", cnt > 0 ? "Y" : "N");
+        if (ret.code === "00" && ret.data && typeof ret.data.list_html === "string") {
           //console.log(ret);
           list_page++;
           $(list_id).attr("data-page", list_page);
           setTimeout(function() {
-            showBoardList(ret.data.list);
-          }, 100);
+            showBoardList(ret.data.list_html);
+          }, 0);
 
         }
       },
@@ -374,47 +388,9 @@ include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
   }
 
   //데이터 보여주기
-  function showBoardList(list) {
-
-    list.forEach(function(row) {
-
-      var $clone = $("#tpl_list").clone();
-      var $content = $clone.html();
-
-      if (row.pm_idx == null) {
-        $content = $content.replaceAll("<div class=\"content-li recomm\"", "<div class=\"content-li\"");
-        $content = $content.replaceAll("<p class=\"recomm-badge\"><span>추천</span></p>", "");
-      }
-      if (row.rc_nation_nm == "무관" || row.rc_nation_nm == "내국인,외국인") {
-        $content = $content.replaceAll("{{rc_nation_nm}}", "국적무관");
-      } else {
-        $content = $content.replaceAll("{{rc_nation_nm}}", row.rc_nation_nm);
-      }
-
-      if (row.rc_age_nm == "무관") {
-        $content = $content.replaceAll("{{rc_age_nm}}", "나이무관");
-      } else {
-        $content = $content.replaceAll("{{rc_age_nm}}", row.rc_age_nm);
-      }
-
-      $content = $content.replaceAll("{{rc_idx}}", row.rc_idx);
-      $content = $content.replaceAll("{{book_yn}}", row.book_yn == "Y" ? "on" : "");
-      $content = $content.replaceAll("{{ad_addr}}", fRemoveBigAdrJS(row.ad_addr));
-      $content = $content.replaceAll("{{rc_name}}", row.rc_name);
-      $content = $content.replaceAll("{{rt_recruit_img}}", row.rt_recruit_img);
-      $content = $content.replaceAll("{{rt_work_img}}", row.rt_work_img);
-      $content = $content.replaceAll("{{rt_work_type}}", row.rt_work_type || "");
-      $content = $content.replaceAll("{{rc_price_type}}", row.rt_price_type || "");
-      $content = $content.replaceAll("{{rc_price_pay}}", row.rt_price_pay || "");
-      $content = $content.replaceAll("{{rt_recom_badge}}", row.rt_recom_badge || "");
-
-      $clone.html($content);
-      $(list_id).append($clone.html());
-
-    });
-
+  function showBoardList(html) {
+    $(list_id).append(html);
     showEmpty();
-
   }
 
 
@@ -458,13 +434,41 @@ include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
   });
 
   // 채용공고 팝업 함수
-  window.openJobPostPopup = function(rcIdx) {
+  // inPlace=true: 이미 열린 팝업의 내용만 새 언어로 다시 받아 바꾼다 (언어 전환용: 닫기·열기 애니메이션 없이, 스크롤 위치 유지)
+  window.openJobPostPopup = function(rcIdx, inPlace) {
     $.ajax({
-      url: '/recruit/job_post/' + rcIdx,
+      // 언어 전환 재요청(inPlace)은 조회수를 올리지 않도록 lang_refresh=1을 붙인다
+      url: '/recruit/job_post/' + rcIdx + (inPlace ? '?lang_refresh=1' : ''),
       headers: { 'X-Requested-With': 'XMLHttpRequest' }
-    }).done(function(html) {
+    }).done(function(rawHtml) {
+      // 스타일시트가 준비된 뒤에 HTML을 넣는다 (CSS 없이 보이는 깜빡임 방지, m_lang_switch.js)
+      window.hoistPopupStylesheets(rawHtml, function(html) {
       var popup = document.getElementById('jobPostPopup');
+      // 바꾸기 전에 상세 본문의 스크롤 위치를 기억해 둔다 (제자리 갱신 후 복원)
+      var prevBody = popup.querySelector('.jd-body');
+      var prevScrollY = prevBody ? prevBody.scrollTop : 0;
+      // 제자리 갱신이면 슬라이드 영역(이미 받은 이미지·초기화된 슬라이더)을 따로 떼어 둔다
+      // 슬라이드는 언어와 무관하므로 새 HTML로 다시 그리면 이미지를 처음부터 다시 받게 된다
+      var prevPhoto = inPlace ? popup.querySelector('.jd-photo') : null;
+      // 지도도 언어와 무관하므로 같은 방식으로 떼어 둔다 (다시 그리면 지도 타일을 새로 받음)
+      var prevMap = inPlace ? popup.querySelector('.jd-map') : null;
       popup.innerHTML = html;
+
+      // 떼어 둔 슬라이드·지도 영역을 새 HTML의 같은 자리에 되돌려 끼운다 (노드를 그대로 옮기므로 슬라이더·확대·지도 기능도 유지됨)
+      var sliderKept = false;
+      if (prevPhoto) {
+        var nextPhoto = popup.querySelector('.jd-photo');
+        if (nextPhoto && nextPhoto.parentNode) {
+          nextPhoto.parentNode.replaceChild(prevPhoto, nextPhoto);
+          sliderKept = true;
+        }
+      }
+      if (prevMap) {
+        var nextMap = popup.querySelector('.jd-map');
+        if (nextMap && nextMap.parentNode) {
+          nextMap.parentNode.replaceChild(prevMap, nextMap);
+        }
+      }
 
       // 로드된 HTML 내 script 태그 실행
       var scripts = popup.querySelectorAll('script');
@@ -504,22 +508,31 @@ include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
         }
       });
 
-      document.body.style.overflow = 'hidden';
-      sessionStorage.setItem('recruit_came_from_job_post', 'true');
-      sessionStorage.setItem('recruit_highlight_rc_idx', rcIdx);
+      // 일반 열기일 때만: 열림 상태 기록, body 잠금, 슬라이드 열기 애니메이션 (제자리 갱신은 건너뜀)
+      if (!inPlace) {
+        // 팝업 열림 상태를 data-state로 기록 (뒤로가기 판정에서 사용)
+        popup.setAttribute('data-state', 'open');
+        document.body.style.overflow = 'hidden';
+        sessionStorage.setItem('recruit_came_from_job_post', 'true');
+        sessionStorage.setItem('recruit_highlight_rc_idx', rcIdx);
 
-      // GSAP으로 팝업 열기 애니메이션
-      gsap.fromTo('#jobPostPopup',
-        {
-          x: '100%'
-        },
-        {
-          duration: 0.5,
-          x: '0%',
-          ease: "power1.out",
-          pointerEvents: 'auto'
-        }
-      );
+        // GSAP으로 팝업 열기 애니메이션
+        gsap.fromTo('#jobPostPopup',
+          {
+            x: '100%'
+          },
+          {
+            duration: 0.5,
+            x: '0%',
+            ease: "power1.out",
+            pointerEvents: 'auto'
+          }
+        );
+      } else {
+        // 제자리 갱신이면 보던 스크롤 위치를 유지한다
+        var nextBody = popup.querySelector('.jd-body');
+        if (nextBody) nextBody.scrollTop = prevScrollY;
+      }
 
       // 팝업 로드 후 이미지 lazy load 초기화
       if (typeof initLazyLoad === 'function') {
@@ -527,7 +540,8 @@ include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
       }
 
       // 팝업 로드 후 keen-slider 초기화
-      if (typeof KeenSlider !== 'undefined') {
+      // 슬라이드 영역을 그대로 남겼다면 기존 슬라이더를 쓰므로 다시 만들지 않는다 (중복 초기화 방지)
+      if (!sliderKept && typeof KeenSlider !== 'undefined') {
         new KeenSlider(".view-visual-slider .slider-wrap", {
           loop: true,
         }, [
@@ -537,12 +551,15 @@ include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
       }
 
       // 팝업 로드 후 이미지 확대 기능 초기화 (magnificPopup)
-      if (typeof jQuery !== 'undefined') {
+      if (!sliderKept && typeof jQuery !== 'undefined') {
         $('#jobPostPopup .view-visual-slider').magnificPopup({
           delegate: 'img',
           type: 'image',
+          showCloseBtn: false,
+          closeOnContentClick: true,
           gallery: {
-            enabled: true
+            enabled: true,
+            navigateByImgClick: false
           }
         });
       }
@@ -551,6 +568,7 @@ include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
       if (typeof window.initJobPostDescFeatures === 'function') {
         window.initJobPostDescFeatures();
       }
+      });
     });
   };
 
@@ -564,7 +582,8 @@ include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
       ease: "power1.out",
       pointerEvents: 'none',
       onComplete: function() {
-        $('#jobPostPopup').html('');
+        // 닫힘 상태를 data-state로 기록 후 내용 비우기
+        $('#jobPostPopup').attr('data-state', 'closed').html('');
       }
     });
 
@@ -573,8 +592,53 @@ include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
   };
 
   window.isJobPostPopupOpen = function() {
-    // GSAP 애니메이션: opacity > 0.5이면 열려있는 것
-    return parseFloat($('#jobPostPopup').css('opacity')) > 0.5;
+    // data-state="open"이면 열려있는 것 (GSAP은 x 이동만 하므로 opacity로는 판단 불가)
+    var popup = document.getElementById('jobPostPopup');
+    return !!popup && popup.getAttribute('data-state') === 'open';
+  };
+
+  // 언어 스위치: 새로고침 없이 현재 화면을 새 언어로 다시 받아 .page-recruit 안만 교체한다
+  // js/m_lang_switch.js 가 site_lang 쿠키를 바꾼 뒤 부르므로, 같은 주소를 받으면 서버가 새 언어로 그려 준다
+  var langSwitchXhr = null; // 진행 중인 전환 요청 (연타하면 이전 요청을 취소)
+  window.onLangSwitch = function(newLang, done) {
+    var $box = $('.page-recruit');
+    var keepScrollTop = $box.scrollTop();
+    if (langSwitchXhr) { langSwitchXhr.abort(); langSwitchXhr = null; }
+
+    // /zh 로 들어온 주소는 서버가 쿠키를 zh 로 되돌리므로 /zh 를 뗀 주소를 받는다
+    var fetchUrl = (location.pathname.replace(/^\/zh(?=\/|$)/, '') || '/') + location.search;
+
+    function finishLangSwitch() {
+      if (typeof done === 'function') done();
+    }
+
+    langSwitchXhr = $.ajax({
+      url: fetchUrl,
+      type: 'get',
+      dataType: 'html'
+    }).done(function(html) {
+      langSwitchXhr = null;
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      var next = doc.querySelector('.page-recruit');
+      if (!next) { location.reload(); return; } // 예상과 다른 응답이면 기존처럼 새로고침
+
+      // innerHTML 로 넣어 응답 안의 script 는 다시 실행하지 않는다 (jQuery .html() 은 실행하므로 쓰지 않음)
+      $box[0].innerHTML = next.innerHTML;
+
+      // 목록 상태를 새 화면에 맞춘다 (서버가 그린 첫 묶음 다음 페이지 번호, 로딩 잠금 해제)
+      list_page = parseInt($(list_id).attr('data-page'), 10) || 1;
+      list_loading = false;
+      showEmpty();
+      $box.scrollTop(keepScrollTop);
+      if (typeof initLazyLoad === 'function') {
+        initLazyLoad();
+      }
+      finishLangSwitch();
+    }).fail(function(xhr) {
+      langSwitchXhr = null;
+      if (xhr.statusText === 'abort') return; // 새 전환 요청이 이전 요청을 취소한 경우
+      location.reload();
+    });
   };
 </script>
 <?php include_once(get_base_url() . '/application/shop/views/mobile/_layout/addr_popup2025_new.php'); ?>
@@ -650,3 +714,4 @@ include(APPPATH . 'views/mobile/_partial/recruit_card_template.php');
     });
   });
 </script>
+<?= getCashJs(RES_PATH . "/js/m_list_v2.js") ?>

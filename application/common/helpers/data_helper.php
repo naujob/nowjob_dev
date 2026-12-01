@@ -50,16 +50,44 @@ if (!function_exists('get_img_srcset')) {
  * - 2페이지 이후는 세션의 seed를 재사용해 페이지 사이 중복/누락을 막는다
  * - seed로 정렬하면 같은 방문 안에서는 순서가 유지되고, 다시 진입하면 순서가 바뀐다
  *
- * @param int $page 요청 페이지 번호
+ * @param int  $page 요청 페이지 번호
+ * @param bool $keep true면 세션에 seed가 있을 때 1페이지여도 기존 seed를 그대로 쓴다 (언어 전환처럼 같은 목록을 다시 받을 때)
  * @return int 정렬 seed
  */
 if (!function_exists('resolveRecruitListSeed')) {
-	function resolveRecruitListSeed($page)
+	function resolveRecruitListSeed($page, $keep = false)
 	{
 		$seed = isset($_SESSION["RECRUIT_LIST_SEED"]) ? (int) $_SESSION["RECRUIT_LIST_SEED"] : 0;
+		// 언어 전환은 같은 화면의 번역본만 받아야 하므로 순서(seed)를 바꾸지 않는다
+		if ($keep && $seed > 0) {
+			return $seed;
+		}
 		if ((int) $page <= 1 || $seed <= 0) {
 			$seed = mt_rand(1, 2147483646);
 			$_SESSION["RECRUIT_LIST_SEED"] = $seed;
+		}
+		return $seed;
+	}
+}
+
+/**
+ * 인재(이력서) 목록 정렬용 seed 가져오기 — resolveRecruitListSeed()와 같은 규칙, 세션 키만 다르다
+ * - 1페이지에서 새 seed를 만들어 세션에 저장, 2페이지 이후·keep=true(언어 전환)는 세션 seed를 재사용
+ *
+ * @param int  $page 요청 페이지 번호
+ * @param bool $keep true면 세션 seed가 있을 때 1페이지여도 기존 seed를 그대로 쓴다
+ * @return int 정렬 seed
+ */
+if (!function_exists('resolveResumeListSeed')) {
+	function resolveResumeListSeed($page, $keep = false)
+	{
+		$seed = isset($_SESSION["RESUME_LIST_SEED"]) ? (int) $_SESSION["RESUME_LIST_SEED"] : 0;
+		if ($keep && $seed > 0) {
+			return $seed;
+		}
+		if ((int) $page <= 1 || $seed <= 0) {
+			$seed = mt_rand(1, 2147483646);
+			$_SESSION["RESUME_LIST_SEED"] = $seed;
 		}
 		return $seed;
 	}
@@ -400,6 +428,83 @@ function getTradeImg($info)
 }
 
 
+# 스마트에디터 HTML(채용공고 상세 설명) 출력용 정제
+# strip_tags는 태그만 거르고 속성(onerror, javascript: 링크)을 남기므로,
+# 허용 태그/속성만 남기고 나머지는 제거한다. 허용 안 된 태그는 내용만 남기고 벗긴다.
+function sanitizeEditorHtml($html)
+{
+	$html = (string)$html;
+	if (trim($html) === "") {
+		return "";
+	}
+
+	$drop_tags = array("script", "style", "iframe", "object", "embed", "form", "input", "button", "textarea", "select", "svg", "math");
+	$allowed_tags = array("p", "br", "b", "i", "u", "strong", "em", "a", "img", "ul", "ol", "li", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "span", "div");
+	$allowed_attrs = array("href", "target", "src", "alt", "title", "style", "class", "width", "height", "align");
+	$url_attrs = array("href", "src");
+
+	libxml_use_internal_errors(true);
+	$dom = new DOMDocument("1.0", "UTF-8");
+	$dom->loadHTML('<?xml encoding="UTF-8"><div id="sanitize_wrap">' . $html . '</div>');
+	libxml_clear_errors();
+
+	// 문서 순서상 첫 번째 div가 위에서 넣은 래퍼다
+	$wrap_list = $dom->getElementsByTagName("div");
+	if ($wrap_list->length === 0) {
+		return "";
+	}
+	$wrap = $wrap_list->item(0);
+
+	// 순회 중 DOM이 바뀌므로 먼저 목록을 고정한다
+	$nodes = array();
+	foreach ($wrap->getElementsByTagName("*") as $node) {
+		$nodes[] = $node;
+	}
+
+	foreach ($nodes as $node) {
+		$tag = strtolower($node->nodeName);
+
+		if (in_array($tag, $drop_tags)) {
+			$node->parentNode->removeChild($node);
+			continue;
+		}
+
+		if (!in_array($tag, $allowed_tags)) {
+			// 허용되지 않은 태그는 자식만 남기고 벗긴다
+			while ($node->firstChild) {
+				$node->parentNode->insertBefore($node->firstChild, $node);
+			}
+			$node->parentNode->removeChild($node);
+			continue;
+		}
+
+		// 속성 검사: 허용 목록 밖이거나 javascript:/vbscript:/data: URL이면 제거
+		$remove = array();
+		foreach ($node->attributes as $attr) {
+			$name = strtolower($attr->nodeName);
+			if (!in_array($name, $allowed_attrs) || strpos($name, "on") === 0) {
+				$remove[] = $attr->nodeName;
+				continue;
+			}
+			if (in_array($name, $url_attrs)) {
+				$value = strtolower(preg_replace('/[\x00-\x20]+/', '', $attr->nodeValue));
+				if (strpos($value, "javascript:") === 0 || strpos($value, "vbscript:") === 0 || strpos($value, "data:") === 0) {
+					$remove[] = $attr->nodeName;
+				}
+			}
+		}
+		foreach ($remove as $attr_name) {
+			$node->removeAttribute($attr_name);
+		}
+	}
+
+	$out = "";
+	foreach ($wrap->childNodes as $child) {
+		$out .= $dom->saveHTML($child);
+	}
+	return $out;
+}
+
 # 구분
 function getWorkingImg($work, $max = 10)
 {
@@ -454,6 +559,7 @@ function getWorkBadge($work, $src = null)
 		"상담" => "#CE4559",
 		"건설" => "#00946B",
 		"기타" => "#777777",
+		"추천" => "#D6336C",
 	];
 	$labels = ["운전배달" => "운전직"];
 
@@ -542,6 +648,8 @@ function getMyType($type, $max = 3)
 	$type = str_replace(" ", ",", $type);
 	$arr_type = explode(",", $type);
 	//print_r($arr_type);
+	// 웹 중국어 페이지: 나의강점 태그를 사전으로 번역 (한국어 페이지·사전에 없는 태그는 원문 그대로)
+	$arr_type = array_map(function ($v) { return t(trim($v)); }, $arr_type);
 	$return = "<p class='tag' style='width:100%;'> ";
 	//echo "\nreturn:[".$return."]";
 	# 3개까지만 노출
@@ -914,6 +1022,19 @@ function getLifeType($type, $add_class = "")
 		"기숙사운영" => "benefit4-7" . $add_class
 	];
 
+	// 저장값(원문) → 화면 표시 문구. 저장값은 그대로 두고 표시만 바꾼다(기존 공고 데이터 호환)
+	$arr_label = [
+		"야근근로수당" => "야근수당",
+		"휴일근로수당" => "휴일수당",
+		"장기근속수당" => "근속수당",
+		"연장근로수당" => "잔업수당",
+		"인센티브제" => "인센티브",
+		"근무복지급" => "근무복",
+		"통근버스운행" => "통근버스",
+		"차량유류비지원" => "교통비",
+		"기숙사운영" => "기숙사"
+	];
+
 	$return = "";
 	if ($type == null || $type == "") {
 		return "";
@@ -923,7 +1044,9 @@ function getLifeType($type, $add_class = "")
 	foreach ($arr_type as $txt) {
 		// 클래스 조회($arr_target[$txt])는 원문 기준, 화면 표시만 번역
 		$class = $arr_target[$txt];
-		$return .= "<li class='item'><p class='benefit-label " . $class . "'>" . t($txt) . "</p></li>";
+		// 표시 문구: 매핑에 있으면 새 문구, 없으면 저장값 그대로
+		$label = isset($arr_label[$txt]) ? $arr_label[$txt] : $txt;
+		$return .= "<li class='item'><p class='benefit-label " . $class . "'>" . t($label) . "</p></li>";
 	}
 	return $return;
 }
@@ -1558,6 +1681,21 @@ function getRandomCompDesc($comp_name)
 		. '<br><span style="color: #666;">' . t($descriptions[$randomIndex]) . '</span>';
 }
 
+# 회사 설명 문구만 (글자, 모바일 추천기업 카드용)
+# $seed 를 주면 같은 값마다 같은 문구를 고른다 (언어 전환 때 문구가 다시 뽑히지 않도록). 없으면 무작위
+function getRandomCompDescText($seed = null)
+{
+	$descriptions = [
+		"내일을 만들어 나갈 인재를 모집합니다.",
+		"함께 할 인재를 모집합니다.",
+		"직원을 모집합니다.",
+		"함께 성장할 인재를 모집합니다.",
+		"함께 할 인재를 찾습니다."
+	];
+	$index = ($seed === null) ? mt_rand(0, count($descriptions) - 1) : ((int) $seed) % count($descriptions);
+	return t($descriptions[$index]);
+}
+
 /**
  * 나이 범위를 포맷팅된 문자열로 변환
  * @param string $rc_sage 시작 나이 (예: "20", "0", "")
@@ -1718,6 +1856,9 @@ if (!function_exists('formatResumeListRows')) {
 				'ru_work_type' => getWorkTypeWithColor($ru_work_type),
 				'ru_price_type' => getPriceType($ru_price_type),
 				'ru_price_type_raw' => $ru_price_type,
+				'ru_work_type_raw' => $ru_work_type,
+				'ru_week_raw' => $ru_week,
+				'rc_idx' => isset($row['rc_idx']) ? $row['rc_idx'] : '',
 				'ru_week' => getWeekYoil($ru_week),
 				'mm_nation' => $mm_nation,
 				'mm_age' => getKoreanAge($mm_birth),
@@ -1738,13 +1879,63 @@ if (!function_exists('formatResumeListRows')) {
 if (!function_exists('isPcListSsrEntry')) {
 	function isPcListSsrEntry()
 	{
-		$keys = array('area', 'category', 'work', 'pay', 'price_type', 'week', 'sex', 'nation', 'age', 'sort', 'page', 'text', 'sage', 'eage');
+		$keys = array('area', 'category', 'work', 'pay', 'price_type', 'week', 'sex', 'nation', 'age', 'reg', 'sort', 'page', 'text', 'sage', 'eage');
 		foreach ($keys as $key) {
 			if (isset($_GET[$key]) && $_GET[$key] !== '') {
 				return false;
 			}
 		}
 		return getDeviceType() == 'web';
+	}
+}
+
+// 등록일 조건(reg) 파싱: 하루(YYMMDD 6자리) 또는 기간(YYMMDDYYMMDD 12자리, 시작+종료)
+// 이미 변환된 "YYYY-MM-DD~YYYY-MM-DD" 문자열도 그대로 받는다 (컨트롤러 변환 후 모델이 다시 읽는 경우)
+// 결과: "시작~종료" (YYYY-MM-DD~YYYY-MM-DD), 형식이 틀리거나 날짜가 없거나 시작이 종료보다 늦으면 ""
+// 기간 길이는 제한하지 않는다
+if (!function_exists('parseRegRange')) {
+	function parseRegRange($value)
+	{
+		if (!is_string($value)) {
+			return "";
+		}
+		if (preg_match('/^(\d{4})-(\d{2})-(\d{2})~(\d{4})-(\d{2})-(\d{2})$/', $value, $p)) {
+			$from = regDateSafe($p[1], $p[2], $p[3]);
+			$to = regDateSafe($p[4], $p[5], $p[6]);
+		} elseif (preg_match('/^\d{6}$/', $value)) {
+			$from = regDateFromYYMMDD(substr($value, 0, 6));
+			$to = $from;
+		} elseif (preg_match('/^\d{12}$/', $value)) {
+			$from = regDateFromYYMMDD(substr($value, 0, 6));
+			$to = regDateFromYYMMDD(substr($value, 6, 6));
+		} else {
+			return "";
+		}
+		if ($from === "" || $to === "" || $from > $to) {
+			return "";
+		}
+		return $from . "~" . $to;
+	}
+
+	// 년·월·일을 검사해서 YYYY-MM-DD로 만든다 (실제 없는 날짜면 "")
+	function regDateSafe($y, $m, $d)
+	{
+		return checkdate((int) $m, (int) $d, (int) $y) ? sprintf('%04d-%02d-%02d', (int) $y, (int) $m, (int) $d) : "";
+	}
+
+	// YYMMDD 6자리를 YYYY-MM-DD로 바꾼다 (20xx년으로 본다)
+	function regDateFromYYMMDD($s)
+	{
+		return regDateSafe(2000 + (int) substr($s, 0, 2), substr($s, 2, 2), substr($s, 4, 2));
+	}
+}
+
+// 주소의 reg 값을 읽어 "시작~종료" 형식으로 돌려준다 (없거나 잘못된 값이면 "")
+// 채용공고(recruit.php)와 인재 목록(resume.php) 컨트롤러가 함께 쓴다
+if (!function_exists('getUrlRegDate')) {
+	function getUrlRegDate()
+	{
+		return parseRegRange(input_get("reg", ""));
 	}
 }
 
@@ -1903,7 +2094,10 @@ if (!function_exists('formatRecruitListRows')) {
 				'rt_price_type' => getConvertPriceType($rc_price_type, $rc_price_rep),
 				'rt_price_pay' => getConvertPrice($rc_price_pay, $rc_price_type),
 				'rc_price_type' => $rc_price_type,
+				'rc_price_rep' => $rc_price_rep,
 				'rc_price_pay' => $rc_price_pay,
+				'rc_work_type' => $rc_work_type,
+				'mq_idx' => isset($row['mq_idx']) ? $row['mq_idx'] : '',
 				'rc_nation_nm' => (in_array($rc_nation_nm, array("무관", "내국인,외국인"))) ? "국적무관" : $rc_nation_nm,
 				'rc_age_nm' => formatAgeRange($rc_sage, $rc_eage),
 				'ad_addr' => removeBigAddr($ad_addr),
@@ -2028,59 +2222,8 @@ if (!function_exists('is_withdrawn_chat_user')) {
 if (!function_exists('reset_room_exit_status')) {
 	function reset_room_exit_status($mongo_uri, $mongo_db, $rm_idx)
 	{
-		if (empty($rm_idx)) {
-			return;
-		}
-
-		try {
-			@$mongo = new Mongo($mongo_uri);
-			$database = $mongo->{$mongo_db};
-			$collection = $database->room;
-
-			// 채팅방 조회
-			$query = ['rm_idx' => (int)$rm_idx];
-			$room = $collection->findOne($query);
-
-			if (!$room) {
-				return;
-			}
-
-			// rm_users 배열 처리
-			// 재요청(제안/지원/채팅)이 들어오면 대화가 다시 활성화되는 것이므로,
-			// 요청자 본인 여부와 상관없이 나갔던(exit_yn=Y) 모든 참여자를 복구한다.
-			// 단, 탈퇴 회원은 복구하지 않는다 (탈퇴 시 나감 처리는 영구적이어야 함 - chat_server.js 상대방 복구와 동일 정책)
-			$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
-			$updated = false;
-
-			foreach ($rm_users as $key => $room_user) {
-				if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
-					$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
-					if (is_withdrawn_chat_user($room_user_id)) {
-						continue;
-					}
-					$rm_users[$key]["exit_yn"] = "N";
-					// exit_dt는 보존 (메시지 필터링 기준점으로 사용)
-					$updated = true;
-				}
-			}
-
-			// rm_status가 CLOSED였다면 활성 상태로 되돌림
-			$update_data = [];
-			if ($updated) {
-				$update_data['$set']['rm_users'] = $rm_users;
-			}
-
-			if (isset($room["rm_status"]) && $room["rm_status"] == "CLOSED") {
-				$update_data['$set']['rm_status'] = "N";
-			}
-
-			// 업데이트가 필요한 경우만 실행
-			if (!empty($update_data)) {
-				$collection->update($query, $update_data);
-			}
-		} catch (Exception $e) {
-			// MongoDB 연결 실패는 무시 - 제안/지원/채팅 흐름 자체를 막지 않음
-		}
+		// 채팅 기능 제거(2026-11-23): 채팅 저장소를 쓰지 않으므로 아무 일도 하지 않는다 (호출부가 남아 있어 함수는 유지)
+		return;
 	}
 }
 
@@ -2095,26 +2238,7 @@ if (!function_exists('reset_room_exit_status')) {
 if (!function_exists('has_room_exit_history')) {
 	function has_room_exit_history($rm_idx)
 	{
-		if (empty($rm_idx)) {
-			return false;
-		}
-		try {
-			$uri = get_mongo_uri();
-			$dbName = get_mongo_db_name();
-			@$mongo = new Mongo($uri);
-			$collection = $mongo->{$dbName}->room;
-			$room = $collection->findOne(array('rm_idx' => (int)$rm_idx), array('rm_users' => 1));
-			if (!$room || empty($room['rm_users'])) {
-				return false;
-			}
-			foreach ($room['rm_users'] as $room_user) {
-				if (isset($room_user['exit_dt']) && !empty($room_user['exit_dt'])) {
-					return true;
-				}
-			}
-		} catch (Exception $e) {
-			error_log("[has_room_exit_history] MongoDB Exception: " . $e->getMessage());
-		}
+		// 채팅 기능 제거(2026-11-23): 채팅방을 나간다는 개념이 없으므로 항상 "나간 적 없음"
 		return false;
 	}
 }
@@ -2129,35 +2253,7 @@ if (!function_exists('has_room_exit_history')) {
 if (!function_exists('get_exited_rm_idxs')) {
 	function get_exited_rm_idxs($rm_idxs, $user_id, $user_phone = null)
 	{
-		if (empty($rm_idxs)) {
-			return array();
-		}
-
-		$exited = array();
-		try {
-			$uri = get_mongo_uri();
-			$dbName = get_mongo_db_name();
-			@$mongo = new Mongo($uri);
-			$collection = $mongo->{$dbName}->room;
-
-			// rm_idx 배열을 정수로 변환 (레거시 Mongo 드라이버 호환성, PHP 5.4)
-			$rm_idx_ints = array();
-			foreach (array_unique($rm_idxs) as $idx) {
-				$rm_idx_ints[] = (int)$idx;
-			}
-			$query = array('rm_idx' => array('$in' => $rm_idx_ints));
-			$cursor = $collection->find($query, array('rm_idx' => 1, 'rm_users' => 1));
-
-			foreach ($cursor as $room) {
-				$rm_users = isset($room['rm_users']) ? $room['rm_users'] : array();
-				if (is_room_user_exited($rm_users, $user_id, $user_phone)) {
-					$exited[] = $room['rm_idx'];
-				}
-			}
-		} catch (Exception $e) {
-			// MongoDB 오류 시 빈 배열 반환 (기존 동작 유지, 배지는 그대로 보여줌)
-			error_log("[get_exited_rm_idxs] MongoDB Exception: " . $e->getMessage());
-		}
-		return $exited;
+		// 채팅 기능 제거(2026-11-23): 채팅방을 나간다는 개념이 없으므로 항상 "나간 방 없음"
+		return array();
 	}
 }

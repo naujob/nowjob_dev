@@ -2,17 +2,18 @@
 $app_base_url = rtrim($this->config->item('app_base_url') ?: base_url(), '/');
 $app_base_host = parse_url($app_base_url, PHP_URL_HOST);
 $is_nowjob_domain = ($app_base_host === 'nowjob.co.kr');
-$socket_base_url = rtrim($this->config->item('socket_base_url') ?: $app_base_url, '/');
-$socket_io_script_url = $this->config->item('socket_io_script_url');
-if (!$socket_io_script_url) {
-  $socket_io_script_url = $socket_base_url . '/socket.io/socket.io.js';
-}
+// 날짜·시간 선택 도구(wheel, rolldate, flatpickr)를 쓰지 않는 화면 묶음: 채용(recruit)·인재(resume)·홈(home)·회원(member)
+// 이 화면들에서는 해당 파일을 불러오지 않는다. 이 컨트롤러의 화면에 날짜 선택을 새로 넣게 되면 목록에서 빼야 한다.
+$skip_date_libs = in_array(strtolower($this->router->fetch_class()), array('recruit', 'resume', 'home', 'member'), true);
 ?>
 <!DOCTYPE html>
-<html lang="ko">
+<!-- 모바일 다국어: 주소는 그대로 두고 site_lang 쿠키로만 언어를 정한다 (data-lang-mode="cookie" → JS lang_url()이 /zh 를 붙이지 않음) -->
+<html lang="<?= site_lang_html_attr() ?>" data-lang-mode="cookie">
 
 <head>
   <meta charset="UTF-8">
+  <?php // JS 번역 함수 t() + 중국어일 때 문구 사전(zh.js) 로드 — PC와 같은 파일을 사용 ?>
+  <?= site_lang_head_tags($app_base_url) ?>
   <script>
     // NICE 본인인증에서 뒤로가기로 회원가입 시작 페이지(join_start)에 돌아온 경우:
     // 화면이 한 번도 그려지지 않도록 head에서 숨기고 로그인 페이지로 보낸다.
@@ -62,93 +63,14 @@ if (!$socket_io_script_url) {
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <?= getCashJs(RES_PATH . "/js/lib/jquery-3.5.1.min.js") ?>
   <!-- <?= getCashJs(RES_PATH . "/js/lib/mobiscroll.jquery.min.js") ?> -->
-  <?= getCashJs(RES_PATH . "/js/lib/proj4.js") ?>
+  <?php // proj4.js(좌표 변환)는 유일한 사용처인 _layout/addr_search_api.php 에서 직접 불러온다 ?>
   <?= getCashJs(RES_PATH . "/js/lib/preview/jquery.magnific-popup.min.js") ?>
   <?= getCashJs(RES_PATH . "/js/add.js") ?>
   <?= getCashJs(RES_PATH . "/js/format-utils.js") ?>
   <?= getCashJs(RES_PATH . "/js/logger.js") ?>
   <?= getCashJs(RES_PATH . "/js/kakao-map-loader.js") ?>
-  <script>
-    window.__CHAT_BASE_URL = "<?= $socket_base_url ?>";
-  </script>
-  <script src="<?= $socket_io_script_url ?>"></script>
-  <script>
-    // Socket.IO 즉시 초기화 (DOM 로드 대기 없음)
-    (function() {
-      // Socket.IO 라이브러리 로드 확인
-      if (typeof io === 'undefined') {
-        console.error('Socket.IO 라이브러리를 로드할 수 없습니다.');
-        // 대체 CDN에서 로드 시도
-        var script = document.createElement('script');
-        script.src = 'https://cdn.socket.io/4.5.4/socket.io.min.js';
-        script.onload = function() {
-
-          createSocket();
-        };
-        script.onerror = function() {
-
-        };
-        document.head.appendChild(script);
-      } else {
-        createSocket();
-      }
-    })();
-
-    function createSocket() {
-      // Socket 연결 초기화
-      const base_url = "<?= $socket_base_url ?>";
-      console.log('Socket.IO 연결 시도:', base_url); // https://dev.nowjob.co.kr
-      const socket = io(base_url, {
-        secure: true,
-        rejectUnauthorized: false, // SSL 인증서 검증 비활성화
-        transports: ['websocket', 'polling']
-      });
-
-      // 전역 socket 객체 설정
-      window.socket = socket;
-
-      // 연결 상태 모니터링
-      socket.on('connect', function() {
-        console.log('Socket.IO 연결 성공:', socket.id);
-      });
-
-      socket.on('disconnect', function() {
-        console.log('Socket.IO 연결 끊김');
-      });
-
-      socket.on('connect_error', function(error) {
-        console.error('Socket.IO 연결 오류:', error);
-      });
-    }
-
-
-    // 전역 함수들
-    function getUserId() {
-      if ($("#is_login").val() == "Y") {
-        return $("#user_id").val();
-      } else {
-        return "";
-      }
-    }
-
-    function getLocation() {
-      var href = window.location.href;
-      if (href.indexOf("/chat/chat_list") > -1 || href.indexOf("/chat/trade_list") > -1) {
-        return "chat_list";
-      } else if (href.indexOf("/chat/chat_view") > -1 || href.indexOf("/chat/trade_view") > -1) {
-        return "chat_room";
-      } else {
-        return "site";
-      }
-    }
-  </script>
-  <!-- 기존 고정 버전 번호 방식 (파일 변경 시 캐시 문제 발생 가능) -->
-  <!-- <script src="/chatting/js/common.js?v=10009"></script> -->
-  <!-- <script src="/chatting/js/chatting.js?v=10009"></script> -->
-
   <!-- 파일 수정 시간 기반 버전 관리 (파일 변경 시 자동으로 새 버전 로드) -->
-  <script src="/chatting/js/common.js?vs=<?= getFileVersion('/chatting/js/common.js') ?>"></script>
-  <script src="/chatting/js/chatting.js?vs=<?= getFileVersion('/chatting/js/chatting.js') ?>"></script>
+  <script src="/resource/shop/common/js/common.js?vs=<?= getFileVersion('/resource/shop/common/js/common.js') ?>"></script>
 
   <!-- Style -->
   <?= getCachCss(RES_PATH . "/css/keen-slider.min.css") ?>
@@ -156,6 +78,7 @@ if (!$socket_io_script_url) {
   <?= getCachCss(RES_PATH . "/css/main.css") ?>
   <?= getCachCss(RES_PATH . "/js/lib/preview/magnific-popup.css") ?>
   <?= getCachCss(RES_PATH . "/css/add.css") ?>
+  <?= getCachCss("/resource/shop/mobile/css/m_lang_switch.css") ?>
 
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-PXR9Q1W94K"></script>
@@ -260,6 +183,31 @@ if (!$socket_io_script_url) {
   </div><!-- //#app -->
 
   <?php
+  // 언어 전환 플로팅 버튼 (모든 화면 공통)
+  // 화면 안에 이미 스위치가 있으면(목록 헤더, 상세 상단) 중복이라 생략
+  // 하단 메뉴가 있는 화면이면 data-nav="true"로 메뉴 위에 올린다 (위치: css/m_lang_switch.css)
+  $has_bottom_nav = (strpos((string)$contents, 'class="bottom-nav"') !== false);
+  // 화면 본문(헤더·상세 상단)에서 이미 스위치를 그렸는지: partial 이 그릴 때 남긴 표시로 판단 (HTML 문자열 검사 대신)
+  $lang_switch_drawn = !empty($GLOBALS['lang_switch_drawn']);
+  // 플로팅 스위치를 그릴 화면 목록 (class/method 쌍)
+  // 채용목록·인재목록·기업정보·지도·상세는 본문 안에 스위치가 있거나(목록 헤더·상세 상단) 여기서 플로팅으로 그린다
+  $lang_switch_float_pages = array(
+    'recruit' => array('job_list', 'job_map', 'job_post', 'company'),
+    'resume'  => array('hr_list', 'hr_map', 'hr_post'),
+  );
+  // 현재 화면이 플로팅 대상인지 (class/method 는 소문자로 비교)
+  $lang_switch_fetch_class = strtolower($this->router->fetch_class());
+  $lang_switch_fetch_method = strtolower($this->router->fetch_method());
+  $lang_switch_float_page = (isset($lang_switch_float_pages[$lang_switch_fetch_class]) && in_array($lang_switch_fetch_method, $lang_switch_float_pages[$lang_switch_fetch_class], true));
+  // 보일 버튼이 없으면(외국어 이력 없는 ko 사용자) partial이 아무것도 그리지 않는다
+  if (!$lang_switch_drawn && $lang_switch_float_page) :
+    $lang_switch_variant = 'float';
+    $lang_switch_nav = $has_bottom_nav;
+    include(APPPATH . 'views/mobile/_partial/lang_switch.php');
+  endif;
+  ?>
+
+  <?php
   // 기업회원일 때 기업정보 입력 팝업 포함
   if ($this->user->isLogin() && $this->user->getUserType() == 'COMP') {
     include_once(get_base_url() . '/application/shop/views/mobile/_partial/comp_info_popup.php');
@@ -272,13 +220,16 @@ if (!$socket_io_script_url) {
   <!-- Script -->
   <?= getCashJs(RES_PATH . "/js/lib/lozad.min.js") ?>
   <?= getCashJs(RES_PATH . "/js/lib/keen-slider.js") ?>
+  <?php if (!$skip_date_libs) : // 날짜·시간 선택 도구: 쓰는 화면에서만 불러온다 ?>
   <?= getCashJs(RES_PATH . "/js/lib/wheel.min.js") ?>
   <?= getCashJs(RES_PATH . "/js/lib/rolldate.min.js") ?>
   <?= getCashJs(RES_PATH . "/js/lib/flatpickr.js") ?>
   <?= getCashJs(RES_PATH . "/js/lib/l10n/ko.js") ?>
   <?= getCashJs(RES_PATH . "/js/lib/plugins/monthSelect/index.js") ?>
+  <?php endif; ?>
 
   <?= getCashJs(RES_PATH . "/js/main.js") ?>
+  <?= getCashJs("/resource/shop/mobile/js/m_lang_switch.js") ?>
 
   <input type="hidden" id="is_login" name="is_login" value="<?= $this->user->isLogin() == true ? "Y" : "N" ?>" />
   <input type="hidden" id="user_id" name="user_id" value="<?= $this->user->isLogin() == true ? $this->user->getUserId() : "" ?>" />
@@ -486,18 +437,4 @@ if (!$socket_io_script_url) {
 
   // Android는 네이티브 앱에서 customBack() 함수를 직접 호출하여 뒤로가기 처리
   // iOS는 네이티브 앱의 allowsBackForwardNavigationGestures 설정으로 제어
-
-  if (typeof socket !== 'undefined' && socket && typeof socket.on === 'function') {
-    socket.on('connect_error', function(error) {
-      console.error('Socket connection error:', error);
-
-      // 사용자에게 경고 메시지 표시
-      //alert('서버 연결에 실패했습니다.\n다시 연결합니다.');
-
-      // 화면 새로고침
-      //setTimeout(function () {
-      //    location.reload();
-      //}, 2000); // 2초 후 새로고침
-    });
-  }
 </script>

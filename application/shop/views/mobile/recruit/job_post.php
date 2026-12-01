@@ -1,32 +1,15 @@
 <?php
 require_once(get_base_url() . '/application/shop/views/mobile/_partial/bottom_sheet_template.php');
+require_once(get_base_url() . '/application/shop/views/mobile/_partial/detail_v2_helpers.php');
+require_once(get_base_url() . '/application/shop/views/mobile/_partial/job_post_fields.php');
 
-function formatPhoneNumber($number)
-{
-    $number = preg_replace('/[^0-9]/', '', $number);
-
-    if (preg_match('/^01[016789]\d{7,8}$/', $number)) {
-        return preg_replace('/^(\d{3})(\d{3,4})(\d{4})$/', '$1-$2-$3', $number);
-    }
-
-    if (preg_match('/^02\d{7,8}$/', $number)) {
-        return preg_replace('/^(02)(\d{3,4})(\d{4})$/', '$1-$2-$3', $number);
-    }
-
-    if (preg_match('/^0[3-9]{1}[0-9]{1}\d{7,8}$/', $number)) {
-        return preg_replace('/^(0\d{2})(\d{3,4})(\d{4})$/', '$1-$2-$3', $number);
-    }
-
-    if (preg_match('/^(15|16|18)\d{6}$/', $number)) {
-        return preg_replace('/^(\d{4})(\d{4})$/', '$1-$2', $number);
-    }
-
-    return $number;
-}
+// formatPhoneNumber() 은 _partial/job_post_fields.php 로 옮겼다 (JSON 응답에서도 필요)
 
 $isPopup = isset($is_popup) ? $is_popup : false;
 ?>
 <input type="hidden" name="rc_idx" value="<?= $info["rc_idx"] ?>" />
+<?= getCachCss("/resource/shop/mobile/css/m_detail_v2.css") ?>
+<?= getCachCss("/resource/shop/mobile/css/m_job_post_v2.css") ?><?= getCashJs("/resource/shop/mobile/js/m_detail_v2.js") ?>
 <style>
     /* 채용공고 확인 팝업(openPopup modal)은 role=dialog라 alertdialog 전용 크기/여백이 빠져 작게 보임 → 같은 값으로 맞춤 */
     [id^="recruitSubmitConfirm"] .popup-container {
@@ -303,21 +286,24 @@ $restrict_manage_msg = null; // null = 정상 동작(기업회원 본인공고)
 if (!$isLogin) {
     $restrict_manage_msg = '__LOGIN_GUIDE__'; // showLoginGuideFromPopup() 사용
 } elseif ($userType === 'MEM') {
-    $restrict_manage_msg = '기업회원만 가능한 기능입니다.';
+    $restrict_manage_msg = t('기업회원만 가능한 기능입니다.');
 } elseif ($userType === 'COMP' && !$isOwnRecruit) {
-    $restrict_manage_msg = '본인의 공고만 가능한 기능입니다.';
+    $restrict_manage_msg = t('본인의 공고만 가능한 기능입니다.');
 }
 ?>
-<div class="post page page-view">
-    <div class="top-bar">
-        <a href="#" class="btn-back" onclick="<?= $isPopup ? 'closeJobPostPopup(event)' : 'goBackToEdit(event)' ?>"><span class="sr-text">이전으로</span></a>
-        <h1 class="title">채용공고</h1>
-        <span class="rt-group">
-            <!-- <a href="#" class="btn-action" id="btnResume">이력서 작성</a> -->
-            <a href="#sharePanel" aria-haspopup="dialog" aria-controls="sharePanel" class="btn-share js-toggle-panel"><span class="sr-text">공유하기</span></a>
+<div class="post page page-view jd-page">
+    <div class="jd-top">
+        <a href="#" class="jd-top-btn" aria-label="<?= t('이전으로') ?>" onclick="<?= $isPopup ? 'closeJobPostPopup(event)' : 'goBackToEdit(event)' ?>"><?= jdIcon("back") ?></a>
+        <h1 class="jd-top-title"><?= t('채용공고') ?></h1>
+        <span class="jd-top-rt">
+            <?php if ($mm_type === "MEM") { ?>
+                <button type="button" data-bk_type="RECRUIT" data-bk_key="<?= $info["rc_idx"] ?>" data-user_id="<?= $mem_info["mm_id"] ?>" class="jd-top-btn jd-fav btnBookMark js-toggle-bookmark <?= $book_yn == "Y" ? "on" : "" ?>"><span class="sr-text"><?= t('즐겨찾기 추가') ?></span><?= jdIcon("heart") ?></button>
+            <?php } ?>
+            <a href="#sharePanel" aria-haspopup="dialog" aria-controls="sharePanel" class="jd-top-btn js-toggle-panel" aria-label="<?= t('공유하기') ?>"><?= jdIcon("share") ?></a>
         </span>
-    </div><!-- //top-bar -->
+    </div>
 
+    <div class="jd-body">
     <!-- 앱 딥링크 -->
     <?= getCashJs("/resource/shop/mobile/js/app-deeplink.js") ?>
 
@@ -329,6 +315,13 @@ if (!$isLogin) {
         // 공고 목록 페이지에서 돌아올 때 하이라이트 처리
         sessionStorage.setItem('recruit_highlight_rc_idx', rcIdx);
         sessionStorage.setItem('recruit_came_from_job_post', 'true');
+
+        // 지도(job_map)에서 카드를 눌러 들어온 경우 표시를 한 번 읽고 지운다 (이후 다른 경로 진입에 남지 않도록)
+        var jpFromJobMap = false;
+        try {
+            jpFromJobMap = sessionStorage.getItem('job_back_from') === 'job_map';
+            sessionStorage.removeItem('job_back_from');
+        } catch (jpStorageErr) {}
 
         // preview 모드에서 draft 데이터 로드
         var draftData = {};
@@ -367,6 +360,12 @@ if (!$isLogin) {
                 var matchBackUrl = typeof getMatchEntryBackUrl === 'function' ? getMatchEntryBackUrl() : null;
                 if (matchBackUrl) {
                     location.replace(matchBackUrl);
+                // 공고 목록(job_list) 또는 지도(job_map)에서 들어온 경우 브라우저 히스토리대로 뒤로 이동
+                } else if (jpFromJobMap && history.length > 1) {
+                    // 지도에서 카드를 눌러 들어온 경우: 출발 표시 기준으로 바로 뒤로 이동 (referrer 미사용)
+                    history.back();
+                } else if (history.length > 1 && (document.referrer.indexOf(location.host + '/recruit/job_list') !== -1 || document.referrer.indexOf(location.host + '/recruit/job_map') !== -1)) {
+                    history.back();
                 } else {
                     location.href = '/recruit/job_list';
                 }
@@ -446,9 +445,13 @@ if (!$isLogin) {
         }
     </script>
 
-    <div class="page-content">
+    <div class="page-content jd">
+        <?php
+        // 화면 표시값 (2a 단계): 뷰와 format=data 응답이 같은 함수(_partial/job_post_fields.php)로 만든다
+        $jdf = jobPostFields($info, $mem_info, $addr, $auto_notice_text);
+        ?>
 
-        <div class="view-visual-slider">
+        <div class="view-visual-slider jd-photo">
             <div class="slider-wrap keen-slider">
                 <?php
                 // 슬라이더 이미지: 표시용은 md(800), 확대보기(data-mfp-src)는 원본 lg를 쓴다.
@@ -462,7 +465,7 @@ if (!$isLogin) {
                     $_img_display = get_img_variant($_img_url, "md");
                     $_img_srcset = get_img_srcset($_img_url);
                 ?>
-                    <div class="keen-slider__slide">
+                    <div class="keen-slider__slide" style="--bg:url('<?= htmlspecialchars($_img_display, ENT_QUOTES, 'UTF-8') ?>')">
                         <img data-src="<?= $_img_display ?>"
                             <?php if ($_img_srcset != "") : ?>data-srcset="<?= $_img_srcset ?>" sizes="100vw" <?php endif; ?>
                             data-mfp-src="<?= $_img_url ?>" alt="" class="lozad">
@@ -482,388 +485,223 @@ if (!$isLogin) {
             });
         </script>
 
-        <div class="section view-header">
-            <?php if ($mm_type === "MEM") { ?>
-                <!-- 즐겨찾기 -->
-                <button type="button" data-bk_type="RECRUIT" data-bk_key="<?= $info["rc_idx"] ?>" ata-user_id="<?= $mem_info["mm_id"] ?>" class="btnBookMark btn-view-bookmark js-toggle-bookmark <?= $book_yn == "Y" ? "on" : "" ?>">
-                    <span class="sr-text">즐겨찾기 추가</span>
-                </button>
-            <?php } ?>
-            <div class="title-wrap">
-                <div class="container">
-                    <div class="meta">
-                        <!-- 작성일 <?= get_yyyymmdd($info["reg_dt"]) ?> -->
-                        <p class="date"><?= $info["rc_idx"] ?></p>
-                        <!-- 총 즐겨찾기수 -->
-                        <p class="total-bookmark">
-                            <span class="sr-text">총 즐겨찾기수</span>
-                            <em><?= $info["fav_cnt"] ?></em>
-                        </p>
-                        <!-- 조회수 -->
-                        <p class="total-view">
-                            <span class="sr-text">조회수</span>
-                            <em><?= $info["rc_hit"] ?></em>
-                        </p>
-                    </div>
-                    <!-- 제목 -->
-                    <h2 class="view-title"><?= $info["rc_name"] ?></h2>
-                    <!-- 모집기간 -->
-                    <p class="recruit-period">
-                        <span>모집기간</span>
-                        <em><?= get_yyyymmdd($info["rc_sdate"]) ?> ~ <?= get_yyyymmdd($info["rc_edate"]) ?></em>
-                    </p>
-                    <!-- 신고하기 -->
-                    <!-- <button type="button" aria-haspopup="dialog" aria-controls="reportForm1" class="btn-report js-report"><span class="sr-text">신고하기</span></button> -->
+        <div class="jd-head">
+            <p class="jd-meta">
+                <span>No.<?= $info["rc_idx"] ?></span>
+                <span><span class="sr-text"><?= t('조회수') ?></span><?= jdIcon("eye", "jd-i s") ?><?= $info["rc_hit"] ?></span>
+                <span><span class="sr-text"><?= t('총 즐겨찾기수') ?></span><?= jdIcon("heart", "jd-i s") ?><?= $info["fav_cnt"] ?></span>
+            </p>
+            <h2 class="jd-title view-title" data-field="rc_name"><?= $info["rc_name"] ?></h2>
+            <p class="jd-period">
+                <span class="sr-text"><?= t('모집기간') ?></span><?= jdIcon("cal", "jd-i s") ?>
+                <b><?= get_yyyymmdd($info["rc_sdate"]) ?> ~ <?= get_yyyymmdd($info["rc_edate"]) ?></b>
+                <?php if ($jdf["dday_txt"] !== "") : ?><span class="jd-dday<?= $jdf["dday_closed"] ? " is-closed" : "" ?>" data-field="dday_txt"><?= $jdf["dday_txt"] ?></span><?php endif; ?>
+            </p>
+            <div class="jd-keys">
+                <div class="jd-key wide">
+                    <p class="k"><?= jdIcon("won", "jd-i k") ?><?= t('급여') ?></p>
+                    <p class="v" data-field="pay_html"><?= $jdf["pay_html"] ?></p>
+                </div>
+                <div class="jd-key">
+                    <p class="k"><?= jdIcon("clock", "jd-i k") ?><?= t('근무형태') ?></p>
+                    <p class="v" data-field="wt_card_html"><?= $jdf["wt_card_html"] ?></p>
+                </div>
+                <div class="jd-key">
+                    <p class="k"><?= jdIcon("cal", "jd-i k") ?><?= t('근무요일') ?></p>
+                    <p class="v" data-field="week_html"><?= $jdf["week_html"] ?></p>
+                </div>
+                <div class="jd-key wide">
+                    <p class="k"><?= jdIcon("pin", "jd-i k") ?><?= t('근무지') ?></p>
+                    <p class="v" data-jd="area" data-field="area_txt"><?= $jdf["area_txt"] ?></p>
                 </div>
             </div>
+        </div>
 
-            <!-- 신고하기 양식 -->
-            <template id="ReportTemp">
-                <div class="alert-msg">
-                    <p>해당게시글을 신고하시겠습니까?<br> 신고사유를 작성해주세요</p>
-                    <div class="report-form">
-                        <label>
-                            <span class="sr-text">신고사유입력</span>
-                            <textarea name="br_desc" placeholder="신고사유를 작성해주세요" class="form-textarea js-autoheight"></textarea>
-                        </label>
+        <nav class="jd-tabs" aria-label="<?= t('공고 내용 바로가기') ?>">
+            <a onclick="return false" href="#jdInfo" class="on"><?= t('구인정보') ?></a>
+            <?php if ($jdf["has_ben"]) : ?><a onclick="return false" href="#jdBenefit"><?= t('복리후생') ?></a><?php endif; ?>
+            <a onclick="return false" href="#jdDesc"><?= t('상세업무') ?></a>
+            <a onclick="return false" href="#jdLoc"><?= t('근무지') ?></a>
+        </nav>
+
+        <section class="jd-sec" id="jdInfo">
+            <h3 class="jd-h"><?= t('구인정보') ?></h3>
+            <dl class="jd-rows">
+                <div class="jd-row"><dt><?= t('업무구분') ?></dt><dd class="is-list"><?= jdWorkText($info["rc_work"]) ?></dd></div>
+                <div class="jd-row"><dt><?= t('급여형태') ?></dt><dd data-field="pay_detail_html"><?= $jdf["pay_detail_html"] ?></dd></div>
+                <div class="jd-row"><dt><?= t('근무형태') ?></dt><dd class="jd-wt" data-field="wt_rows_html"><?= $jdf["wt_rows_html"] ?></dd></div>
+                <?php // 성별·국적 값은 비교는 한국어 원본으로 하고, 화면에 낼 때만 t_list()로 항목별 번역 ?>
+                <div class="jd-row"><dt><?= t('성별') ?></dt><dd data-field="sex_txt"><?= $jdf["sex_txt"] ?></dd></div>
+                <div class="jd-row"><dt><?= t('국적') ?></dt><dd data-field="nation_txt"><?= $jdf["nation_txt"] ?></dd></div>
+                <div class="jd-row"><dt><?= t('나이') ?></dt><dd data-field="age_txt"><?= $jdf["age_txt"] ?></dd></div>
+                <div class="jd-row"><dt><?= t('근무요일') ?></dt><dd data-field="week_days_html"><?= $jdf["week_days_html"] ?></dd></div>
+            </dl>
+        </section>
+
+        <?php if ($jdf["has_ben"]) : ?>
+        <section class="jd-sec" id="jdBenefit">
+            <h3 class="jd-h"><?= t('복리후생') ?></h3>
+            <ul class="benefit-group jd-ben" data-field="ben_html"><?= $jdf["ben_html"] ?></ul>
+        </section>
+        <?php endif; ?>
+
+        <section class="jd-sec view-desc" id="jdDesc">
+            <div class="jd-h-row">
+                <h3 class="jd-h"><?= t('상세업무정보') ?></h3>
+                <button type="button" class="jd-zoom detail-recruit-content__preview" aria-label="<?= t('새 창으로 크게 보기') ?>"><?= jdIcon("zoom", "jd-i s") ?><?= t('크게 보기') ?></button>
+            </div>
+            <div class="jd-desc">
+                <div class="desc-clip">
+                    <div class="desc">
+                        <div class="desc-content" data-field="rc_desc"><?= $info["rc_desc"] ?></div>
                     </div>
                 </div>
-            </template>
-            <!-- //신고하기 양식 -->
+                <span data-field="hash_html" style="display:contents"><?= $jdf["hash_html"] ?></span>
+            </div>
+            <?php // 자동번역 안내 (jd-desc 박스 밖, 아래). 문구가 없으면 숨김 상태로 두어, 언어 전환 때 JS가 채울 수 있게 한다 ?>
+            <p class="auto-translate-notice" data-field="auto_notice_text"<?= $jdf["auto_notice_text"] === '' ? ' style="display:none"' : '' ?>><?= $jdf["auto_notice_text"] ?></p>
+        </section>
 
-            <script>
-                /* 신고내용 작성 팝업 */
-                window.addEventListener('DOMContentLoaded', function() {
-                    document.querySelector('.js-report').addEventListener('click', function() {
-                        var content = document.querySelector('#ReportTemp').innerHTML;
-                        openPopup('modal', {
-                            id: 'reportForm',
-                            title: '신고하기',
-                            content: content,
-                            firstButton: '확인',
-                            firstCallback: function() {
-                                if ($("[name=br_desc]").val() == "") {
-                                    commonAlert("내용을 입력해주세요.", function() {
-                                        $("[name=br_desc]").focus();
-                                    });
-                                    return false;
-                                }
-                                var params = {};
-                                params["bd_idx"] = $("[name=rc_idx]").val();
-                                params["br_type"] = "recruit";
-                                params["br_desc"] = $("[name=br_desc]").val();
-                                comAjax("/setting_proc/board_report", params, function(ret) {
-                                    if (ret.code == "00") {
-                                        removeElement("#ReportWriter1");
-                                        commonAlert("신고 처리 되었습니다.", function() {});
-                                    } else {
-                                        commonAlert("신고 처리시 오류가 발생하였습니다.", function() {});
-                                    }
-                                });
+        <!-- 신고하기 양식 -->
+        <template id="ReportTemp">
+            <div class="alert-msg">
+                <p><?= t('해당게시글을 신고하시겠습니까?') ?><br> <?= t('신고사유를 작성해주세요') ?></p>
+                <div class="report-form">
+                    <label>
+                        <span class="sr-text"><?= t('신고사유입력') ?></span>
+                        <textarea name="br_desc" placeholder="<?= t('신고사유를 작성해주세요') ?>" class="form-textarea js-autoheight"></textarea>
+                    </label>
+                </div>
+            </div>
+        </template>
+        <!-- //신고하기 양식 -->
+
+        <script>
+            /* 신고내용 작성 팝업 */
+            $(document).off('click.jdReport').on('click.jdReport', '.jd-page .js-report', function() {
+                var content = document.querySelector('#ReportTemp').innerHTML;
+                openPopup('modal', {
+                    id: 'reportForm',
+                    title: t('신고하기'),
+                    content: content,
+                    firstButton: t('확인'),
+                    firstCallback: function() {
+                        if ($("[name=br_desc]").val() == "") {
+                            commonAlert(t("내용을 입력해주세요."), function() {
+                                $("[name=br_desc]").focus();
+                            });
+                            return false;
+                        }
+                        var params = {};
+                        params["bd_idx"] = $("[name=rc_idx]").val();
+                        params["br_type"] = "recruit";
+                        params["br_desc"] = $("[name=br_desc]").val();
+                        comAjax("/setting_proc/board_report", params, function(ret) {
+                            if (ret.code == "00") {
+                                removeElement("#ReportWriter1");
+                                commonAlert(t("신고 처리 되었습니다."), function() {});
+                            } else {
+                                commonAlert(t("신고 처리시 오류가 발생하였습니다."), function() {});
                             }
                         });
+                    }
+                });
+            });
+        </script>
+
+        <section class="jd-sec" id="jdLoc">
+            <h3 class="jd-h"><?= t('근무지') ?></h3>
+            <ul class="jd-cards">
+                <li><span class="jd-cic"><?= jdIcon("bld") ?></span><b data-jd="comp" data-field="comp_txt"><?= $jdf["comp_txt"] ?></b></li>
+                <li><span class="jd-cic"><?= jdIcon("phone") ?></span><b data-jd="phone" data-field="phone_txt"><?= $jdf["phone_txt"] ?></b></li>
+                <li><span class="jd-cic"><?= jdIcon("pin") ?></span><b data-jd="addr" data-field="addr_html"><?= $jdf["addr_html"] ?></b></li>
+            </ul>
+            <?php
+            // preview 모드에서도 지도 초기화를 위해 좌표 설정 ($addr이 없으면 draftData로 JavaScript에서 복원)
+            $gps_y = (isset($addr["ad_gps_y"]) && $addr["ad_gps_y"]) ? $addr["ad_gps_y"] : '';
+            $gps_x = (isset($addr["ad_gps_x"]) && $addr["ad_gps_x"]) ? $addr["ad_gps_x"] : '';
+            $initial_geocoder = ($gps_y && $gps_x) ? "$gps_y,$gps_x" : '';
+            ?>
+            <div class="jd-map"<?= $initial_geocoder ? '' : ' hidden' ?>>
+                <input type="hidden" id="geocoder" value="<?= $initial_geocoder ?>">
+                <div id="jsMap" class="js-map"></div>
+            </div>
+            <?php if (empty($g_ios_publish)) : ?>
+                <div class="jd-route" aria-label="<?= t('길찾기') ?>" data-name="<?= htmlspecialchars($jdf["comp_txt"], ENT_QUOTES, 'UTF-8') ?>">
+                    <a href="#" data-route="kakao" aria-label="<?= t('카카오맵으로 길찾기') ?>"><img src="/resource/shop/mobile/img/map_kakao.png" alt=""><?= t('카카오맵') ?></a>
+                    <a href="#" data-route="naver" aria-label="<?= t('네이버지도로 길찾기') ?>"><img src="/resource/shop/mobile/img/map_naver.png" alt=""><?= t('네이버지도') ?></a>
+                    <a href="#" data-route="tmap" aria-label="<?= t('티맵으로 길찾기') ?>"><img src="/resource/shop/mobile/img/mpa_tmap.png" alt=""><?= t('티맵') ?></a>
+                </div>
+            <?php endif; ?>
+            <?php if (!$isPreview && !$isOwnRecruit) : ?>
+                <button type="button" class="jd-report js-report"><?= t('이 공고 신고하기') ?></button>
+            <?php endif; ?>
+
+            <script>
+                // 지도 초기화 함수 (SDK 로드 완료 후 호출됨)
+                window.initKakaoMap = function() {
+                    var mapContainer = document.getElementById('jsMap');
+                    if (!mapContainer) return;
+                    // 이미 지도가 그려진 컨테이너면 다시 만들지 않는다 (언어 전환 시 기존 지도 노드를 그대로 쓰므로 타일을 다시 받지 않게 함)
+                    if (mapContainer.getAttribute('data-map-ready') === 'true') return;
+
+                    var geocoder = document.getElementById('geocoder').value;
+                    var coords, map, marker;
+
+                    if (!geocoder) {
+                        return;
+                    }
+
+                    geocoder = geocoder.split(',');
+                    coords = new kakao.maps.LatLng(geocoder[0], geocoder[1]);
+
+                    map = new kakao.maps.Map(mapContainer, {
+                        center: coords,
+                        level: 3,
                     });
+
+                    marker = new kakao.maps.Marker({
+                        position: coords,
+                        image: new kakao.maps.MarkerImage(
+                            '/resource/shop/mobile/img/ic_loc_pin_on.svg',
+                            new kakao.maps.Size(36, 47), {
+                                offset: new kakao.maps.Point(16, 42)
+                            }
+                        )
+                    });
+
+                    marker.setMap(map);
+                    // 지도가 그려졌다는 표시 (다음 제자리 갱신 때 같은 노드를 쓰면서 다시 그리지 않도록)
+                    mapContainer.setAttribute('data-map-ready', 'true');
+                };
+
+                // SDK 로드(또는 재사용) 후 지도 초기화 — popup/non-popup 양쪽에서 동일하게 동작
+                if (typeof window.loadKakaoMapSdk === 'function') {
+                    window.loadKakaoMapSdk('<?= $kakao_key["인증키"] ?>', function() {
+                        window.initKakaoMap();
+                    });
+                }
+
+                // 길찾기 버튼
+                $(document).off('click.jdRoute').on('click.jdRoute', '.jd-page .jd-route a', function(e) {
+                    e.preventDefault();
+                    var ll = (document.getElementById('geocoder').value || '').split(','),
+                        name = $(this).closest('.jd-route').attr('data-name') || '',
+                        fn = { kakao: window.kakaoMap, naver: window.naverMap, tmap: window.tMap }[$(this).attr('data-route')];
+                    if (ll.length < 2 || !ll[0]) {
+                        commonAlert(t("위치 정보가 없습니다."), function() {});
+                        return;
+                    }
+                    if (typeof fn === 'function') fn(name, ll[0], ll[1]);
                 });
             </script>
-
-            <div class="section summary-wrapper">
-                <div class="summary">
-                    <div class="container">
-                        <h3 class="secondary-title jobinfo-title">구인정보</h3>
-                        <table class="info-table">
-                            <caption><span class="sr-text">구인정보</span></caption>
-                            <colgroup>
-                                <col>
-                                <col>
-                            </colgroup>
-                            <tbody>
-                                <tr>
-                                    <td class="label">업무구분</td>
-                                    <td class="value">
-                                        <!-- 직종라벨 -->
-                                        <?= getWorkingImg($info["rc_work"]) ?>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="label">급여</td>
-                                    <td class="value">
-                                        <span class="pay">
-                                            <?php if (strpos($info["rc_price_type"], "협의") !== false) { ?>
-                                                <em class="amount">급여협의</em>
-                                            <?php } else {
-                                                // recruit_view.php와 동일한 급여 표시 형식 (getConvertPriceType 사용)
-                                                $rc_price_rep = isset($info["rc_price_rep"]) ? $info["rc_price_rep"] : "";
-                                                $price_type_html = getConvertPriceType($info["rc_price_type"], $rc_price_rep);
-                                            ?>
-                                                <em class="amount"><?= number_format($info["rc_price_pay"]) ?> 원</em>
-                                                <span>(<?= $price_type_html ?>)</span>
-                                            <?php } ?>
-                                        </span>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="label">근무형태</td>
-                                    <td class="value">
-                                        <?php
-                                          $work_items = [];
-                                          if (preg_match_all('/<span>(.*?)<\/span>/', $info["rc_work_type"], $matches)) {
-                                            $work_items = $matches[1];
-                                          } else {
-                                            $work_items = preg_split('/\s*,\s*/', $info["rc_work_type"]);
-                                          }
-                                          $item_set = array_unique(array_map('trim', $work_items));
-                                          $is_consultation = in_array('근무협의', $item_set) ||
-                                            (in_array('주간', $item_set) && in_array('야간', $item_set) && in_array('2교대', $item_set));
-
-                                          if ($is_consultation) {
-                                            echo '<span class="working-time"><em class="wtype0">근무협의</em></span>';
-                                          } else {
-                                        ?>
-                                        <div class="worktype">
-                                          <?php
-                                            if (strpos($info["rc_work_type"], "2교대") !== false) {
-                                              if ($info["rc_am_stime"] != "" && $info["rc_am_etime"]) {
-                                                echo '<div><em class="wtype1">주간</em><em>(' . $info["rc_am_stime"] . '~' . $info["rc_am_etime"] . ')</em></div>';
-                                              }
-                                              if ($info["rc_pm_stime"] != "" && $info["rc_pm_etime"]) {
-                                                echo '<div><em class="wtype2">야간</em><em>(' . $info["rc_pm_stime"] . '~' . $info["rc_pm_etime"] . ')</em></div>';
-                                              }
-                                            } else {
-                                              if (strpos($info["rc_work_type"], "주간") !== false && $info["rc_am_stime"] != "" && $info["rc_am_etime"]) {
-                                                echo '<div><em class="wtype1">주간</em><em>(' . $info["rc_am_stime"] . '~' . $info["rc_am_etime"] . ')</em></div>';
-                                              }
-                                              if (strpos($info["rc_work_type"], "야간") !== false && $info["rc_pm_stime"] != "" && $info["rc_pm_etime"]) {
-                                                echo '<div><em class="wtype2">야간</em><em>(' . $info["rc_pm_stime"] . '~' . $info["rc_pm_etime"] . ')</em></div>';
-                                              }
-                                            }
-                                          ?>
-                                        </div>
-                                        <?php } ?>
-                                    </td>
-                                </tr>
-                                <?php /* 근무시간 표시 주석처리
-                            <tr>
-                                <td class="label">근무시간</td>
-                                <td class="value">
-                                    <?php if ($info["rc_am_stime"] == "" && $info["rc_pm_stime"] == "") : ?>
-                                        -
-                                    <?php else : ?>
-                                        <?php if (strpos($info["rc_work_type"], "2교대") !== false) : ?>
-
-                                            <?php if ($info["rc_am_stime"] != "" && $info["rc_am_etime"]) : ?>
-                                                <span class="time"><?= $info["rc_am_stime"] ?>~<?= $info["rc_am_etime"] ?>(주간)</span>
-                                            <?php else : ?>
-                                                -
-                                            <?php endif; ?>
-
-                                            <?php if ($info["rc_pm_stime"] != "" && $info["rc_pm_etime"]) : ?>
-                                                <span class="time"><?= $info["rc_pm_stime"] ?>~<?= $info["rc_pm_etime"] ?>(야간)</span>
-                                            <?php else : ?>
-                                                -
-                                            <?php endif; ?>
-                                        <?php endif; ?>
-                                        <?php if (strpos($info["rc_work_type"], "주간") !== false && strpos($info["rc_work_type"], "2교대") === false) :  ?>
-                                            <?php if ($info["rc_am_stime"] != "" && $info["rc_am_etime"]) : ?>
-                                                <span class="time"><?= $info["rc_am_stime"] ?>~<?= $info["rc_am_etime"] ?>(주간)</span>
-                                            <?php else : ?>
-                                                -
-                                            <?php endif; ?>
-                                        <?php endif; ?>
-                                        <?php if (strpos($info["rc_work_type"], "야간") !== false && strpos($info["rc_work_type"], "2교대") === false) :  ?>
-                                            <?php if ($info["rc_pm_stime"] != "" && $info["rc_pm_etime"]) : ?>
-                                                <span class="time"><?= $info["rc_pm_stime"] ?>~<?= $info["rc_pm_etime"] ?>(야간)</span>
-                                            <?php else : ?>
-                                                -
-                                            <?php endif; ?>
-                                        <?php endif; ?>
-                                    <?php endif; ?>
-                                </td>
-                            </tr>
-                            */ ?>
-                                <tr>
-                                    <td class="label">희망국적</td>
-                                    <td class="value"><?= ($info["rc_nation"] == "내국인,외국인" || trim($info["rc_nation"]) == "" ? "무관" : $info["rc_nation"]) ?></td>
-                                </tr>
-                                <tr>
-                                    <td class="label">희망성별</td>
-                                    <td class="value"><?= ($info["rc_sex"] == "남자,여자" || trim($info["rc_sex"]) == "" ? "무관" : $info["rc_sex"]) ?></td>
-                                </tr>
-                                <tr>
-                                    <td class="label">희망나이</td>
-                                    <td class="value"><?php
-                                        // 저장된 시작/종료 연령을 "20 ~ 40대" 형식으로 표시
-                                        // DB 기본값 0 또는 빈 값이면 무관으로 표시 (두 값 모두 0/빈 값일 때만)
-                                        $_sage = trim((string) $info["rc_sage"]);
-                                        $_eage = trim((string) $info["rc_eage"]);
-                                        if ((int) $_sage === 0 && (int) $_eage === 0) {
-                                            echo "무관";
-                                        } else {
-                                            echo $_sage . " ~ " . $_eage . "대";
-                                        }
-                                        ?></td>
-                                </tr>
-                                <tr>
-                                    <td class="label">근무요일</td>
-                                    <td class="value">
-                                        <?php
-                                        // recruit_view.php와 동일한 근무요일 표시 (무관 여부 / 저장값 없으면 월~금 기본값)
-                                        $isWeekUnlimited = (isset($info["rc_week_yn"]) && $info["rc_week_yn"] === "Y");
-                                        $hasSavedWeek = trim((string) $info["rc_week"]) !== "";
-                                        $weekDisplaySource = $hasSavedWeek ? $info["rc_week"] : "월,화,수,목,금";
-                                        ?>
-                                        <?php if ($isWeekUnlimited) : ?>
-                                            무관
-                                        <?php else : ?>
-                                            <ul class="working-day">
-                                                <?= getWeekYoil($weekDisplaySource) ?>
-                                            </ul>
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="section view-benefit">
-            <div class="container">
-                <h3 class="secondary-title">복리후생</h3>
-                <ul class="benefit-group">
-                    <?= getLifeType($info["rc_life_type"], "-v2") ?>
-                </ul>
-            </div>
-        </div>
-
-        <div class="section view-desc">
-            <div class="container">
-                <div class="title-section" style="justify-content: flex-start;    gap: 15px; ">
-                    <h3 class="secondary-title">상세업무정보</h3>
-                    <p class="desc-guide" style="text-align: left;     width: 205px; white-space: nowrap;">상세업무를 <span class="desc-guide__highlight">확대</span>할 수 있습니다</p>
-                     <div class="title-form__aside" style ="margin-left: 90px;">
-                    <button class="detail-recruit-content__preview" type="button" aria-label="새 창으로 보기">
-                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                        <span class="screen-out">새 창으로 보기</span>
-                    </button>
-                </div>
-                </div>
-               
-                <!-- 작성내용 -->
-                <div class="desc-clip">
-                    <div class="desc" style="width: 100%;">
-                        <p class="desc-content"><?= $info["rc_desc"] ?></p><br>
-
-                    </div>
-                </div>
-                <div class="hashtag">
-                    <?= getHashTag($info["rc_hash"]) ?>
-                </div>
-            </div>
-        </div>
-
-        <div class="section view-location">
-            <div class="container">
-                
-                    <h3 class="secondary-title">기본정보</h3>
-                  
-               
-                <div class="location">
-                    <table class="info-table">
-                        <tr>
-                            <td class="label">상호명</td>
-                            <td class="value">
-                                <span><?= (isset($mem_info["mm_comp_name"]) && $mem_info["mm_comp_name"]) ? $mem_info["mm_comp_name"] : (isset($info["mm_comp_name"]) && $info["mm_comp_name"] ? $info["mm_comp_name"] : "-") ?></span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="label">연락처</td>
-                            <td class="value">
-                                <span><?= (isset($mem_info["mm_phone"]) && $mem_info["mm_phone"]) ? formatPhoneNumber($mem_info["mm_phone"]) : (isset($info["mm_phone"]) && $info["mm_phone"] ? formatPhoneNumber($info["mm_phone"]) : "-") ?></span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="label">상세주소</td>
-                            <td class="value">
-                                <span><?php
-                                    $displayAddr = "";
-                                    if (isset($addr["ad_jibun"]) && $addr["ad_jibun"]) {
-                                        $displayAddr = $addr["ad_jibun"] . (isset($addr["ad_detail"]) && $addr["ad_detail"] ? " " . $addr["ad_detail"] : "");
-                                    } elseif (isset($info["ad_jibun"]) && $info["ad_jibun"]) {
-                                        $displayAddr = $info["ad_jibun"] . (isset($info["ad_detail"]) && $info["ad_detail"] ? " " . $info["ad_detail"] : "");
-                                    }
-                                    echo $displayAddr ?: "-";
-                                ?></span>
-                            </td>
-                        </tr>
-                    </table>
-                    <?php if ($g_ios_publish != true) : ?>
-                        <a href="#findLocation" role="button" aria-haspopup="dialog" aria-controls="findLocation" class="btn-primary btn-round js-toggle-panel">길찾기</a>
-                    <?php endif; ?>
-                </div>
-                <div class="map">
-                    <!-- 회사 지도 좌표  -->
-                    <?php
-                    // preview 모드에서도 지도 초기화를 위해 좌표 설정
-                    $gps_y = (isset($addr["ad_gps_y"]) && $addr["ad_gps_y"]) ? $addr["ad_gps_y"] : '';
-                    $gps_x = (isset($addr["ad_gps_x"]) && $addr["ad_gps_x"]) ? $addr["ad_gps_x"] : '';
-
-                    // preview 모드에서 $addr이 없으면 draftData로부터 복원됨 (JavaScript에서)
-                    $initial_geocoder = ($gps_y && $gps_x) ? "$gps_y,$gps_x" : '';
-                    ?>
-                    <input type="hidden" id="geocoder" value="<?= $initial_geocoder ?>">
-                    <div id="jsMap" class="js-map"></div>
-                </div>
-
-                <script>
-                    // 지도 초기화 함수 (SDK 로드 완료 후 호출됨)
-                    window.initKakaoMap = function() {
-                        var mapContainer = document.getElementById('jsMap');
-                        if (!mapContainer) return;
-
-                        var geocoder = document.getElementById('geocoder').value;
-                        var coords, map, marker;
-
-                        if (!geocoder) {
-                            return;
-                        }
-
-                        geocoder = geocoder.split(',');
-                        coords = new kakao.maps.LatLng(geocoder[0], geocoder[1]);
-
-                        map = new kakao.maps.Map(mapContainer, {
-                            center: coords,
-                            level: 3,
-                        });
-
-                        marker = new kakao.maps.Marker({
-                            position: coords,
-                            image: new kakao.maps.MarkerImage(
-                                '/resource/shop/mobile/img/ic_loc_pin_on.svg',
-                                new kakao.maps.Size(36, 47), {
-                                    offset: new kakao.maps.Point(16, 42)
-                                }
-                            )
-                        });
-
-                        marker.setMap(map);
-                    };
-
-                    // SDK 로드(또는 재사용) 후 지도 초기화 — popup/non-popup 양쪽에서 동일하게 동작
-                    if (typeof window.loadKakaoMapSdk === 'function') {
-                        window.loadKakaoMapSdk('<?= $kakao_key["인증키"] ?>', function() {
-                            window.initKakaoMap();
-                        });
-                    }
-                </script>
-            </div>
-        </div>
+        </section>
 
         <!-- 미리보기 모드 footer 버튼 -->
         <?php if ($isPreview) { ?>
         <div class="view-footer">
-            <button type="button" class="btn btn-secondary" onclick="window.history.back()">수정하기</button>
-            <button type="button" class="btn btn-primary" onclick="submitPreview()">등록하기</button>
+            <button type="button" class="btn btn-secondary" onclick="window.history.back()"><?= t('수정하기') ?></button>
+            <button type="button" class="btn btn-primary" onclick="submitPreview()"><?= t('등록하기') ?></button>
         </div>
         <?php } ?>
 
@@ -871,13 +709,8 @@ if (!$isLogin) {
         <?php if (!$isPreview) : ?>
         <div id="floating-actions" data-state="open" <?php echo ($userType === "COMP" && $isOwnRecruit) ? 'data-own-recruit="true"' : ''; ?>>
 
-            <!-- 로그인 버튼 (비로그인 시에만 노출) -->
-            <?php if (!$isLogin) : ?>
-                <a href="/member/login" class="floating-action-item" data-action="login" title="로그인">
-                    <img src="/resource/shop/mobile/img/login-post.png" alt="로그인">
-                    <span class="action-label">로그인</span>
-                </a>
-            <?php endif; ?>
+            <!-- 언어 전환: 플로팅 그룹 맨 위 (floating-action-item 위쪽) -->
+            <?php $lang_switch_variant = 'stack'; include(APPPATH . 'views/mobile/_partial/lang_switch.php'); ?>
 
             <!-- 지원하기/채팅하기/전화하기: 기업회원 본인 공고에서는 노출하지 않음 (관리 기능만 제공) -->
             <?php if (!$isOwnRecruit) : ?>
@@ -886,20 +719,20 @@ if (!$isLogin) {
             <?php if (!$isLogin) : ?>
                 <!-- 비로그인: 로그인 안내 -->
                 <a href="#" class="floating-action-item" onclick="window.showLoginGuideFromPopup(); return false;" data-action="propose" title="지원">
-                    <img src="/resource/shop/mobile/img/propose.png" alt="지원">
-                    <span class="action-label">지원하기</span>
+                    <img src="/resource/shop/mobile/img/propose.png" alt="<?= t('지원') ?>">
+                    <span class="action-label"><?= t('지원하기') ?></span>
                 </a>
             <?php elseif ($userType === 'MEM') : ?>
                 <!-- 개인회원: 정상 동작 -->
                 <a href="#" id="btnRequest" class="floating-action-item btnRequest" data-action="propose" title="제안">
-                    <img src="/resource/shop/mobile/img/propose.png" alt="지원">
-                    <span class="action-label">지원하기</span>
+                    <img src="/resource/shop/mobile/img/propose.png" alt="<?= t('지원') ?>">
+                    <span class="action-label"><?= t('지원하기') ?></span>
                 </a>
             <?php else : ?>
                 <!-- 기업회원: 차단 -->
-                <a href="#" class="floating-action-item" onclick="commonAlert('개인회원만 가능한 기능입니다.', function(){}); return false;" data-action="propose" title="지원">
-                    <img src="/resource/shop/mobile/img/propose.png" alt="지원">
-                    <span class="action-label">지원하기</span>
+                <a href="#" class="floating-action-item" onclick="commonAlert(t('개인회원만 가능한 기능입니다.'), function(){}); return false;" data-action="propose" title="지원">
+                    <img src="/resource/shop/mobile/img/propose.png" alt="<?= t('지원') ?>">
+                    <span class="action-label"><?= t('지원하기') ?></span>
                 </a>
             <?php endif; ?>
 
@@ -918,8 +751,9 @@ if (!$isLogin) {
                 foreach ($manage_actions as $action) :
                 ?>
                     <a href="<?= $action['href'] ?>" class="floating-action-item" <?php echo !empty($action['id']) ? 'id="' . $action['id'] . '"' : ''; ?> data-action="<?= strtolower($action['label']) ?>">
-                        <img src="<?= $action['img'] ?>" alt="<?= $action['label'] ?>">
-                        <span class="action-label"><?= $action['label'] ?></span>
+                        <?php // data-action 값(위)은 한국어 원본 그대로 두고, 보이는 글자만 번역 ?>
+                        <img src="<?= $action['img'] ?>" alt="<?= t($action['label']) ?>">
+                        <span class="action-label"><?= t($action['label']) ?></span>
                     </a>
                 <?php endforeach; ?>
             <?php endif; ?>
@@ -927,8 +761,8 @@ if (!$isLogin) {
             <!-- 전화하기 (내 공고 제외 모두에게 노출, 로그인 게이트 없음) -->
             <?php if (!$isOwnRecruit) : ?>
             <a id="callLog" href="tel:<?= isset($mem_info["mm_phone"]) ? htmlspecialchars($mem_info["mm_phone"], ENT_QUOTES, 'UTF-8') : '' ?>" class="floating-action-item js-call-log" data-rc_idx="<?= $info["rc_idx"] ?>" data-action="call" title="전화">
-                <img src="/resource/shop/mobile/img/call-post.png" alt="전화">
-                <span class="action-label">전화하기</span>
+                <img src="/resource/shop/mobile/img/call-post.png" alt="<?= t('전화') ?>">
+                <span class="action-label"><?= t('전화하기') ?></span>
             </a>
             <?php endif; ?>
         </div><!-- //#floating-actions -->
@@ -938,28 +772,29 @@ if (!$isLogin) {
         <?php if (!$isPreview && $restrict_manage_msg === null) : ?>
             <?php renderSelectBottomSheet(
                 'reregisterSheet',
-                '채용공고 재등록',
-                '<p>모집기간이 오늘부터 60일간으로 재설정되어 공고가 다시 등록됩니다.<br>재등록하시겠습니까?</p>',
-                '취소', 'btnReregisterCancel', "closePanel(document.getElementById('reregisterSheet'));",
-                '재등록', 'btnReregisterConfirm', 'confirmReregisterRecruit();'
+                t('채용공고 재등록'),
+                '<p>' . t('모집기간이 오늘부터 60일간으로 재설정되어 공고가 다시 등록됩니다.') . '<br>' . t('재등록하시겠습니까?') . '</p>',
+                t('취소'), 'btnReregisterCancel', "closePanel(document.getElementById('reregisterSheet'));",
+                t('재등록'), 'btnReregisterConfirm', 'confirmReregisterRecruit();'
             ); ?>
             <?php renderSelectBottomSheet(
                 'endRecruitSheet',
-                '채용공고 마감',
-                '<p>해당 공고를 마감 처리하시겠습니까?</p>',
-                '취소', 'btnEndCancel', "closePanel(document.getElementById('endRecruitSheet'));",
-                '마감', 'btnEndConfirm', 'confirmEndRecruit();'
+                t('채용공고 마감'),
+                '<p>' . t('해당 공고를 마감 처리하시겠습니까?') . '</p>',
+                t('취소'), 'btnEndCancel', "closePanel(document.getElementById('endRecruitSheet'));",
+                t('마감'), 'btnEndConfirm', 'confirmEndRecruit();'
             ); ?>
             <?php renderSelectBottomSheet(
                 'deleteRecruitSheet',
-                '채용공고 삭제',
-                '<p>삭제된 공고는 복구할 수 없습니다.<br>완전 삭제하시겠습니까?</p>',
-                '취소', 'btnDeleteCancel', "closePanel(document.getElementById('deleteRecruitSheet'));",
-                '삭제', 'btnDeleteConfirm', 'confirmDeleteRecruit();'
+                t('채용공고 삭제'),
+                '<p>' . t('삭제된 공고는 복구할 수 없습니다.') . '<br>' . t('완전 삭제하시겠습니까?') . '</p>',
+                t('취소'), 'btnDeleteCancel', "closePanel(document.getElementById('deleteRecruitSheet'));",
+                t('삭제'), 'btnDeleteConfirm', 'confirmDeleteRecruit();'
             ); ?>
         <?php endif; ?>
 
     </div><!-- //page-content -->
+    </div>
 
 <?php if (!$isPopup) { ?>
 <?php include_once(get_base_url() . '/application/shop/views/mobile/_partial/app_intercept_layer.php'); ?>
@@ -971,9 +806,9 @@ if (!$isLogin) {
     <div class="bottom-sheet-container">
         <!-- 핸들바 + X 버튼: 다른 바텀시트와 같은 형태 -->
         <div class="bottom-sheet-handlebar"></div>
-        <button type="button" class="bottom-sheet-close-btn" aria-label="닫기" onclick="closePanel(document.getElementById('sharePanel'));"></button>
+        <button type="button" class="bottom-sheet-close-btn" aria-label="<?= t('닫기') ?>" onclick="closePanel(document.getElementById('sharePanel'));"></button>
         <div class="bottom-sheet-header">
-            <h2 class="bottom-sheet-title">공유하기</h2>
+            <h2 class="bottom-sheet-title"><?= t('공유하기') ?></h2>
         </div>
         <div class="panel-body">
             <div class="panel-content">
@@ -981,12 +816,12 @@ if (!$isLogin) {
                     <!-- 카카오톡: 카드로 공유 (앱이면 카카오톡 공유 화면, 브라우저면 카카오 웹 공유) -->
                     <a href="javascript:void(0);" onclick="shareKakaoFromPanel();return false;" class="share-link1">
                         <span class="ico"><img src="/resource/shop/mobile/img/share_vendor1.svg" alt=""></span>
-                        <span>카카오톡</span>
+                        <span><?= t('카카오톡') ?></span>
                     </a>
                     <!-- 다른 앱: 기기 공유창(메모장, 메시지 등) -->
                     <a href="javascript:void(0);" onclick="shareOtherAppsFromPanel();return false;" class="share-link2 share-other">
                         <span class="ico"><img src="/resource/shop/mobile/img/share_copy_url.svg" alt=""></span>
-                        <span>다른 앱으로 공유</span>
+                        <span><?= t('다른 앱으로 공유') ?></span>
                     </a>
                 </div>
 
@@ -1141,36 +976,6 @@ if (!$isLogin) {
 </div>
 <!-- //온보딩 튜토리얼 팝업 -->
 
-<!-- 길찾기 팝업 -->
-<div id="findLocation" class="layer-panel card-type" tabindex="-1">
-    <div class="bottom-sheet-container">
-        <!-- 핸들바 + X 버튼: 공유하기 바텀시트와 같은 형태 -->
-        <div class="bottom-sheet-handlebar"></div>
-        <button type="button" class="bottom-sheet-close-btn" aria-label="닫기" onclick="closePanel(document.getElementById('findLocation'));"></button>
-        <div class="panel-body">
-            <div class="panel-content">
-
-                <div class="vendor-links">
-                    <a href="javascript:naverMap('<?= $info["mm_comp_name"] ?>','<?= $addr["ad_gps_y"] ?>','<?= $addr["ad_gps_x"] ?>');" id="findNaverMap" class="vendor-link1">
-                        <span class="ico" style="border:none;"><img src="/resource/shop/mobile/img/map_naver.png" alt=""></span>
-                        <span>네이버</span>
-                    </a>
-                    <a href="javascript:kakaoMap('<?= $info["mm_comp_name"] ?>','<?= $addr["ad_gps_y"] ?>','<?= $addr["ad_gps_x"] ?>');" class="vendor-link2">
-                        <span class="ico" style="border:none;"><img src="/resource/shop/mobile/img/map_kakao.png" alt=""></span>
-                        <span>카카오</span>
-                    </a>
-                    <a href="javascript:tMap('<?= $info["mm_comp_name"] ?>','<?= $addr["ad_gps_y"] ?>','<?= $addr["ad_gps_x"] ?>');" class="vendor-link3">
-                        <span class="ico" style="border:none;"><img src="/resource/shop/mobile/img/mpa_tmap.png" alt=""></span>
-                        <span>티맵</span>
-                    </a>
-                </div>
-
-            </div>
-        </div>
-    </div>
-</div>
-<!-- //길찾기 팝업 -->
-
 <input type="hidden" name="rc_idx" value="<?= $info["rc_idx"] ?>" />
 <input type="hidden" name="rc_name" value="<?= $info["rc_name"] ?>" />
 <input type="hidden" name="resume_yn" value="<?= $resume == null ? "N" : "Y" ?>" />
@@ -1217,7 +1022,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
             location.href = "tmap://route?goalx=" + lng + "&goaly=" + lat + "&goalname=" + encodeURIComponent(name);
         } else {
             // 웹 브라우저에서는 웹 URL 호출 금지
-            alert("모바일 앱에서만 길안내가 가능합니다.");
+            alert(t("모바일 앱에서만 길안내가 가능합니다."));
         }
 
         //var tmapUrl = 'tmap://route?rGoName='+encodeURIComponent(name)+'&rGoX='+lng+'&rGoY='+lat;
@@ -1273,7 +1078,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
             location.href = "kakaomap://route?ep=" + lat + "," + lng + "&by=CAR";
         } else {
             // 웹 브라우저에서는 웹 URL 호출 금지
-            alert("모바일 앱에서만 길안내가 가능합니다.");
+            alert(t("모바일 앱에서만 길안내가 가능합니다."));
         }
 
         //location.href="kakaomap://route?sp=",127.005515&ep=37.4979502,127.0276368&by=" + name;
@@ -1493,13 +1298,13 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
             .on('click.jobPostPreview', '.detail-recruit-content__preview', function() {
                 var descHtml = $('.view-desc .desc').html();
                 if (!descHtml) {
-                    commonAlert("표시할 내용이 없습니다.", function() {});
+                    commonAlert(t("표시할 내용이 없습니다."), function() {});
                     return;
                 }
 
                 var previewWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes');
                 if (!previewWindow) {
-                    commonAlert("팝업 차단이 해제되어야 열 수 있습니다.", function() {});
+                    commonAlert(t("팝업 차단이 해제되어야 열 수 있습니다."), function() {});
                     return;
                 }
 
@@ -1537,41 +1342,16 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
                 }
             }
 
-            // 기본정보 테이블 업데이트
-            var rows = document.querySelectorAll('.view-location .info-table tr');
-
-            // 상호명
-            if (previewMemInfo.mm_comp_name) {
-                for (var i = 0; i < rows.length; i++) {
-                    var label = rows[i].querySelector('.label');
-                    if (label && label.textContent.includes('상호명')) {
-                        rows[i].querySelector('.value span').textContent = previewMemInfo.mm_comp_name;
-                        break;
-                    }
-                }
-            }
-
-            // 연락처
-            if (previewMemInfo.mm_phone) {
-                for (var i = 0; i < rows.length; i++) {
-                    var label = rows[i].querySelector('.label');
-                    if (label && label.textContent.includes('연락처')) {
-                        rows[i].querySelector('.value span').textContent = previewMemInfo.mm_phone;
-                        break;
-                    }
-                }
-            }
-
-            // 상세주소 (화면 표시는 지번주소를 우선 사용 - recruit_write1_1.php와 동일한 기준)
+            // 근무지 카드 업데이트
+            var jdSet = function(key, text) {
+                var el = document.querySelector('.jd-page [data-jd="' + key + '"]');
+                if (el && text) el.textContent = text;
+            };
+            jdSet('comp', previewMemInfo.mm_comp_name);
+            jdSet('phone', previewMemInfo.mm_phone);
             if (draftData.ad_jibun) {
-                for (var i = 0; i < rows.length; i++) {
-                    var label = rows[i].querySelector('.label');
-                    if (label && label.textContent.includes('상세주소')) {
-                        var addrText = draftData.ad_jibun + (draftData.ad_detail ? ' ' + draftData.ad_detail : '');
-                        rows[i].querySelector('.value span').textContent = addrText;
-                        break;
-                    }
-                }
+                jdSet('addr', draftData.ad_jibun + (draftData.ad_detail ? ' ' + draftData.ad_detail : ''));
+                if (typeof fRemoveBigAdrJS === 'function') jdSet('area', fRemoveBigAdrJS(draftData.ad_jibun));
             }
 
             // 상세업무정보 (rc_desc) 업데이트
@@ -1580,7 +1360,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
                 if (descEl) {
                     // contenteditable div의 HTML을 그대로 사용 (\n을 <br>로 변환)
                     var descHtml = draftData.rc_desc.replace(/\n/g, '<br>');
-                    descEl.innerHTML = '<p class="desc-content" style="font-size: 1.1rem;">' + descHtml + '</p><br>';
+                    descEl.innerHTML = '<div class="desc-content">' + descHtml + '</div>';
                 }
             }
 
@@ -1593,7 +1373,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
 
                     // 지도 div의 hidden 속성 제거
                     var mapDiv = geocoderEl.parentNode;
-                    if (mapDiv && mapDiv.getAttribute('hidden')) {
+                    if (mapDiv && mapDiv.hasAttribute('hidden')) {
                         mapDiv.removeAttribute('hidden');
                     }
 
@@ -1609,11 +1389,101 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
             }
         }
 
+        <?php if (!$isPopup && !$isPreview) : ?>
+        // 독립 페이지(채용공고 상세) 언어 전환: 새로고침 대신 본문(.jd-page)만 새 언어로 바꾼다
+        // 슬라이드(.jd-photo)·지도(.jd-map)는 언어와 무관하므로 기존 노드를 옮겨 끼워 이미지·지도를 다시 받지 않는다
+        // 팝업(openJobPostPopup)과 미리보기는 이 블록을 타지 않는다 (기존 방식 유지)
+        // 언어 전환: JSON 표시값 경로(JOB_POST_JSON_REFRESH가 켜졌을 때만, 실패하면 HTML 경로로 돌아간다)
+        window.onLangSwitch = function(newLang, done) {
+            var jsonRoot = document.querySelector('.jd-page');
+            if (window.JOB_POST_JSON_REFRESH && jsonRoot && typeof window.refreshJobPostPopupText === 'function') {
+                window.refreshJobPostPopupText(rcIdx, function() { jpHtmlRefresh(done); }, jsonRoot, done);
+                return;
+            }
+            jpHtmlRefresh(done);
+        };
+
+        // HTML 경로: .jd-page 를 새 언어 HTML로 교체하고 슬라이드·지도 노드는 그대로 옮겨 끼운다
+        function jpHtmlRefresh(done) {
+            var root = document.querySelector('.jd-page');
+            if (!root || !window.DOMParser) {
+                location.reload();
+                return;
+            }
+            // 바꾸기 전에 스크롤 위치를 기억해 둔다 (교체 후 복원)
+            var prevBody = root.querySelector('.jd-body');
+            var prevBodyY = prevBody ? prevBody.scrollTop : 0;
+            var prevWinY = window.pageYOffset || 0;
+
+            // 언어 전환 재요청(lang_refresh=1)은 조회수를 올리지 않는다
+            var refreshUrl = location.pathname + (location.search ? location.search + '&' : '?') + 'lang_refresh=1';
+            $.ajax({ url: refreshUrl, cache: false, dataType: 'html' }).done(function(html) {
+                // DOMParser 문서는 이미지·스크립트를 불러오지 않으므로 여기서 요청이 나가지 않는다
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var nextRoot = doc.querySelector('.jd-page');
+                var keepSels = { photo: '.jd-photo', map: '.jd-map' };
+                var keptNodes = {};
+                var key;
+
+                // 기존 슬라이드·지도 노드를 떼어 둔다 (없으면 안전하게 전체 새로고침)
+                for (key in keepSels) {
+                    keptNodes[key] = root.querySelector(keepSels[key]);
+                    if (!keptNodes[key] || !nextRoot || !nextRoot.querySelector(keepSels[key])) {
+                        location.reload();
+                        return;
+                    }
+                }
+
+                // 새 HTML의 슬라이드·지도 자리에는 표시(placeholder)만 남긴다
+                for (key in keepSels) {
+                    var nextKeep = nextRoot.querySelector(keepSels[key]);
+                    var placeholder = doc.createElement('div');
+                    placeholder.setAttribute('data-keep', key);
+                    nextKeep.parentNode.replaceChild(placeholder, nextKeep);
+                }
+                // 스타일시트도 다시 받지 않는다: 이 페이지에 이미 붙어 있는 CSS이므로 응답의 link는 뺀다
+                var nextLinks = nextRoot.querySelectorAll('link[rel="stylesheet"]');
+                for (var l = nextLinks.length - 1; l >= 0; l--) {
+                    nextLinks[l].parentNode.removeChild(nextLinks[l]);
+                }
+                // 스크립트는 다시 실행하지 않는다 (슬라이더·지도·이벤트는 이미 붙어 있음)
+                var scripts = nextRoot.querySelectorAll('script');
+                for (var s = scripts.length - 1; s >= 0; s--) {
+                    scripts[s].parentNode.removeChild(scripts[s]);
+                }
+
+                // 본문 교체 후 기존 슬라이드·지도 노드를 같은 자리에 되돌려 끼운다
+                var newRoot = document.importNode(nextRoot, true);
+                root.parentNode.replaceChild(newRoot, root);
+                for (key in keepSels) {
+                    var ph = newRoot.querySelector('[data-keep="' + key + '"]');
+                    if (ph) ph.parentNode.replaceChild(keptNodes[key], ph);
+                }
+
+                // 설명 영역 터치·확대 기능은 새 노드에 다시 붙인다 (이전 바인딩은 사라짐)
+                if (typeof window.initJobPostDescFeatures === 'function') {
+                    window.initJobPostDescFeatures();
+                }
+
+                var nextBody = newRoot.querySelector('.jd-body');
+                if (nextBody) nextBody.scrollTop = prevBodyY;
+                window.scrollTo(0, prevWinY);
+
+                if (typeof done === 'function') done();
+            }).fail(function() {
+                location.reload();
+            });
+        };
+        <?php endif; ?>
+
         $('.view-visual-slider').magnificPopup({
             delegate: 'img',
             type: 'image',
+            showCloseBtn: false,
+            closeOnContentClick: true,
             gallery: {
-                enabled: true
+                enabled: true,
+                navigateByImgClick: false
             }
         });
 
@@ -1625,7 +1495,8 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
         // 모집 마감된 공고 여부 (마감 시 지원 버튼 즉시 차단)
         var isClosedRecruit = $("#is_closed").val() === "Y";
 
-        $(document).on('click', '#btnRecruit, #btnRequest', function(e) {
+        // 제자리 언어 갱신 시 스크립트가 다시 실행되므로 이전 핸들러를 먼저 떼고 붙인다 (중복 실행 방지)
+        $(document).off('click', '#btnRecruit, #btnRequest').on('click', '#btnRecruit, #btnRequest', function(e) {
             // 채용정보 지원하기 분석
             //  if (typeof my_analytics !== 'undefined') {
             //     my_analytics.goal('recruit_recruit');
@@ -1634,14 +1505,14 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
                 e.preventDefault();
             }
             if (isClosedRecruit) {
-                commonAlert("마감된 공고입니다", function() {});
+                commonAlert(t("마감된 공고입니다"), function() {});
                 return;
             }
             //로그인 여부 확인
             if ($("#is_login").val() != "Y") {
                 //commonLogin();
 
-                commonAlert("로그인후 이용해주세요!", function() {
+                commonAlert(t("로그인후 이용해주세요!"), function() {
                     location.href = '/member/login';
                 });
 
@@ -1649,15 +1520,15 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
             }
 
             if (user_type != "MEM") {
-                commonAlert("기업 회원은 지원 할 수 없습니다.", function() {});
+                commonAlert(t("기업 회원은 지원 할 수 없습니다."), function() {});
                 return;
             }
 
             //이력서 여부 확인
             if ($("[name=resume_yn]").val() == "N") {
                 openPopup('alert', {
-                    content: "이력서 작성및 공개이력서 설정후 지원해주세요.",
-                    firstButton: '이력서 등록',
+                    content: t("이력서 작성및 공개이력서 설정후 지원해주세요."),
+                    firstButton: t('이력서 등록'),
                     firstCallback: function() {
                         location.href = '/mypage/resume_write1';
                     }
@@ -1673,7 +1544,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
                 if (ret.code == "00") {
                     //$('.btn-close-popup').hide();
                     openPopup('confirm', {
-                        content: '<em>“' + $("[name=rc_name]").val() + '”</em>으로<br> 지원하시겠습니까?',
+                        content: '<em>“' + $("[name=rc_name]").val() + '”</em><br> ' + t('으로 지원하시겠습니까?'),
                         firstCallback: function() {
                             $('.btn-close-popup').show();
                         },
@@ -1696,7 +1567,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
                                     $.ajax({ type: "POST", url: "/recruit_proc/call_log", data: { rc_idx: rc_idx, cl_type: "APPLY" } });
 
                                     // 채팅 기능 중단: 채팅방 이동 없이 완료 안내만 표시, 현재 페이지 유지
-                                    commonAlert("지원이 완료되었습니다.", function() {});
+                                    commonAlert(t("지원이 완료되었습니다."), function() {});
                                 } else if (ret.code == "02") {
                                     // 이미 지원한 공고: 채팅방 이동 없이 안내만 표시
                                     commonAlert(ret.msg, function() {});
@@ -1726,7 +1597,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
 
             // 로그인 여부 확인
             if (user_type != "MEM") {
-                commonAlert("로그인 후 이용해주세요.", function() {
+                commonAlert(t("로그인 후 이용해주세요."), function() {
                     location.href = '/member/login';
                 });
                 return;
@@ -1734,7 +1605,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
 
             // 이력서 작성 확인 팝업
             openPopup('confirm', {
-                content: '이력서 작성 페이지로<br> 이동하시겠습니까?',
+                content: t('이력서 작성 페이지로<br> 이동하시겠습니까?'),
                 firstCallback: function() {
                     $('.btn-close-popup').show();
                 },
@@ -1747,7 +1618,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
         });
 
         // 기업회원이 자신의 채용공고를 볼 때: 수정 버튼 클릭 이벤트
-        $(document).on('click', '#btnEditRecruit', function() {
+        $(document).off('click', '#btnEditRecruit').on('click', '#btnEditRecruit', function() {
             var rcIdx = $("[name=rc_idx]").val();
             if (rcIdx) {
                 location.href = "/compage/recruit_view/" + rcIdx;
@@ -1757,7 +1628,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
        
 
         // 통화 로그 기록
-        $(document).on('click', '#callLog', function() {
+        $(document).off('click', '#callLog').on('click', '#callLog', function() {
              // 채용정보 전화하기 분석
             //  if (typeof my_analytics !== 'undefined') {
             //     my_analytics.goal('recruit_call');
@@ -1767,15 +1638,15 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
         });
 
         // 재등록/마감/삭제 바텀시트 트리거
-        $(document).on('click', '#btnReregisterRecruit', function(e) {
+        $(document).off('click', '#btnReregisterRecruit').on('click', '#btnReregisterRecruit', function(e) {
             e.preventDefault();
             openPanel(document.getElementById('reregisterSheet'));
         });
-        $(document).on('click', '#btnEndRecruit', function(e) {
+        $(document).off('click', '#btnEndRecruit').on('click', '#btnEndRecruit', function(e) {
             e.preventDefault();
             openPanel(document.getElementById('endRecruitSheet'));
         });
-        $(document).on('click', '#btnDeleteRecruit', function(e) {
+        $(document).off('click', '#btnDeleteRecruit').on('click', '#btnDeleteRecruit', function(e) {
             e.preventDefault();
             openPanel(document.getElementById('deleteRecruitSheet'));
         });
@@ -1824,6 +1695,8 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
 
     })();  // IIFE 종료 - 동적 로드 시 즉시 실행
 
+    if (typeof window.mDetailV2Init === 'function') window.mDetailV2Init();
+
 </script>
 
 <!-- 온보딩 튜토리얼 (DOMContentLoaded 밖, 최상위 레벨 - hr_post.php와 동일 패턴) -->
@@ -1835,6 +1708,8 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
     function jpPreventScroll(e) { e.preventDefault(); }
 
     window.openJobPostTutorial = function() {
+        // 스위치가 꺼져 있으면 호출 경로와 무관하게 팝업을 띄우지 않는다 (미정의 상태도 꺼진 것으로 취급)
+        if (typeof TUTORIAL_POPUP_ENABLED === 'undefined' || !TUTORIAL_POPUP_ENABLED) return;
         var popup = document.getElementById('tutorial-popup2');
         if (!popup) return;
         popup.style.display = 'flex';
@@ -1925,11 +1800,14 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
         return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
     }
 
+    // 온보딩 튜토리얼 노출 임시 중단 스위치 (false면 자동 노출 안 함, 다시 켜려면 true)
+    var TUTORIAL_POPUP_ENABLED = false;
+
     // 트리거: 목록에서 클릭 진입 + 최초 1회만 표시 (네이티브 앱에서만, 미리보기 제외, 공유 링크 제외)
     var isPreviewMode = <?= json_encode($isPreview) ?>;
     var isSharedLink = new URLSearchParams(location.search).get('shared') === 'true';
-   
-    if (!isPreviewMode && !isSharedLink && isNativeApp() && sessionStorage.getItem('recruit_came_from_job_post') === 'true') {
+
+    if (TUTORIAL_POPUP_ENABLED && !isPreviewMode && !isSharedLink && isNativeApp() && sessionStorage.getItem('recruit_came_from_job_post') === 'true') {
         if (!localStorage.getItem('job_post_tutorial_seen')) {
             localStorage.setItem('job_post_tutorial_seen', 'true');
             window.openJobPostTutorial();
@@ -1942,7 +1820,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
 renderBottomSheet(
   'loginGuidePanelJobPost',
   '로그인 안내',
-  '<p>로그인이 필요한 서비스입니다.</p><p>로그인 하시겠습니까?</p>',
+  '<p>' . t('로그인이 필요한 서비스입니다.') . '</p><p>' . t('로그인 하시겠습니까?') . '</p>',
   '로그인 및 회원가입',
   'btnLoginGuideJobPost',
   'location.href = "/member/login";',

@@ -374,9 +374,9 @@ function formatPhoneNumber($number) {
         <div class="view-footer">
             <button id="btnRecruit" type="button" aria-haspopup="dialog" class="btn btn-secondary">지원하기</button>
             <?php //print_r($info); ?>
-            <?php //echo $info[mm_phone]; ?>
-            <!-- <button type="button" aria-haspopup="dialog" class="btn btn-primary" onclick="location.href='tel:<?=$info[mm_phone]?>';">전화하기</button> -->
-            <a href="tel:<?=$info[mm_phone]?>" class="btn btn-primary">전화하기</a>
+            <?php //echo $info['mm_phone']; ?>
+            <!-- <button type="button" aria-haspopup="dialog" class="btn btn-primary" onclick="location.href='tel:<?=$info['mm_phone']?>';">전화하기</button> -->
+            <a href="tel:<?=$info['mm_phone']?>" class="btn btn-primary">전화하기</a>
         </div>
 
     </div><!-- //page-content -->

@@ -9,9 +9,11 @@ if (count($banner_list) > 0) {
 <?= getCachCss(RES_PATH . "/css/recruit_card.css") ?>
 <?= getCachCss(RES_PATH . "/css/search_v2.css") ?>
 <?= getCachCss(RES_PATH . "/css/nv_reco.css") ?>
+<?= getCachCss(RES_PATH . "/css/card_v2.css") ?>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
 <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 <?= getCashJs(RES_PATH . "/js/ad-banner.js") ?>
+<?= getCashJs(RES_PATH . "/js/card_v2.js") ?>
 <style>
   .search-result .content-area:first-child {
     margin-left: 0;
@@ -21,9 +23,6 @@ if (count($banner_list) > 0) {
     -webkit-box-flex: 0;
     -ms-flex: 0 0 1400px;
     flex: 0 0 1400px;
-  }
-  .result-header .total.today-new {
-    margin-left: 28px;
   }
   #page_cont {
     margin: 20px 0;
@@ -45,30 +44,6 @@ if (count($banner_list) > 0) {
 .recomm-slider .recruit-card .tag:not(:last-child) {
   margin-right: 13px;
 }
-
-.page-recruit .result-list .recomm-badge {
-  padding: 0 6px;
-  font-size: 13px;
-  font-weight: 500;
-}
-.page-recruit .result-list .content-info .content-body {
-  gap: 20px;
-}
-
-
-.page-recruit .result-list .content-info .desc .desc1 {
-  flex: 1 1 auto;
-  width: auto;
-  min-width: 0;
-}
-.page-recruit .result-list .content-info .desc .desc2 {
-  flex: 0 0 240px;
-  width: 240px;
-}
-.page-recruit .result-list .content-info .desc .desc3 {
-  flex: 0 0 290px;
-  width: 290px;
-}
 .arrow.arrow--left {
   left: -25px;
 }
@@ -76,14 +51,6 @@ if (count($banner_list) > 0) {
     left: auto;
     right:  -17px;
 }
-  /* 첫 진입 시 AJAX 응답 전/결과 없음/실패 안내 문구 (빈 화면 대신 상태를 보여준다) */
-  .page-recruit .result-list .list-state {
-    list-style: none;
-    padding: 80px 0;
-    text-align: center;
-    color: #999;
-    font-size: 15px;
-  }
   .recomm-slider.recruit .slider-state {
     min-height: 470px;
     display: flex;
@@ -131,22 +98,21 @@ if (count($banner_list) > 0) {
           include_once(get_base_url() . '/application/shop/views/web/_layout/search_recruit.php');
           ?>
           <div class="result-wrap">
-            <div class="result-header">
-              <p class="total"><?= t('채용정보') ?> <em id="total_count"><?= !empty($pc_ssr) ? (int) $initial_total_count : '…' ?></em><?= t('건') ?></p>
-              <p class="total today-new"><?= t('신규 채용공고') ?> <em><?= number_format(isset($today_recruit_count) ? $today_recruit_count : 0) ?></em><?= t('건') ?></p>
-              <div class="orderby">
-                <label class="option">
+            <div class="nc-head">
+              <p class="nc-cnt"><span><?= t('채용정보') ?> <em id="total_count"><?= !empty($pc_list_ssr) ? (int) $initial_total_count : '…' ?></em><?= t('건') ?></span><span><?= t('신규 채용공고') ?> <em><?= number_format(isset($today_recruit_count) ? $today_recruit_count : 0) ?></em><?= t('건') ?></span></p>
+              <div class="nc-sort">
+                <label>
                   <input type="radio" name="order_by" value="recent" checked>
-                  <span class="label"><?= t('최신순') ?></span>
+                  <span><?= t('최신순') ?></span>
                 </label>
-                <label class="option">
+                <label>
                   <input type="radio" name="order_by" value="fav">
-                  <span class="label"><?= t('인기순') ?></span>
+                  <span><?= t('인기순') ?></span>
                 </label>
               </div>
             </div>
-            <ol class="result-list" id="ajaxList" data-page="1" style="min-height:400px;">
-              <?php if (!empty($pc_ssr)) : ?>
+            <ol class="nc-list" id="ajaxList" data-page="1" style="min-height:400px;">
+              <?php if (!empty($pc_list_ssr)) : ?>
                 <?php $card_list = isset($initial_recruits['list']) ? $initial_recruits['list'] : array(); include APPPATH . 'views/web/_partial/recruit_list_card.php'; ?>
                 <?php if (empty($card_list)) : ?><li class="list-state"><?= t('검색 결과가 없습니다.') ?></li><?php endif; ?>
               <?php else : ?>
@@ -154,7 +120,7 @@ if (count($banner_list) > 0) {
               <?php endif; ?>
             </ol>
             <div id="page_cont">
-              <?php if (!empty($pc_ssr) && !empty($initial_recruits['pagenation'])) : ?>
+              <?php if (!empty($pc_list_ssr) && !empty($initial_recruits['pagenation'])) : ?>
                 <?= str_replace(array('<li>', 'page-next'), array('', 'page-next btn'), $initial_recruits['pagenation']) ?>
               <?php endif; ?>
             </div>
@@ -165,7 +131,7 @@ if (count($banner_list) > 0) {
               window.addEventListener('scroll', function() {
                 var minY = document.querySelector('.result-wrap').getBoundingClientRect().top - (window.innerHeight / 2);
                 var stickyElm = document.querySelector('.result-wrap .list-action');
-                if (document.querySelector('.result-list').children.length < 3) return;
+                if (document.querySelector('#ajaxList').children.length < 3) return;
                 if (minY <= document.body.scrollTop) {
                   stickyElm.style.position = 'sticky';
                 } else {
@@ -199,6 +165,8 @@ if (count($banner_list) > 0) {
   var list_loading = false;
   // 첫 화면을 서버가 그렸는지 (true면 첫 목록·추천 AJAX를 건너뜀)
   var INITIAL_SSR = <?= !empty($pc_ssr) ? 'true' : 'false' ?>;
+  // 목록을 서버가 그렸는지 (URL 검색조건 진입도 true → 목록 AJAX 건너뜀, 추천은 INITIAL_SSR 기준)
+  var INITIAL_LIST_SSR = <?= !empty($pc_list_ssr) ? 'true' : 'false' ?>;
   var search_addr = [];
   var searchAreaStr = "";
   var addrName = "";
@@ -276,7 +244,10 @@ if (count($banner_list) > 0) {
     getBoardListDelay(is_top);
   }
 
-  function getBoardListDelay(is_top) {
+  // 목록 요청 순서 표시: 늦게 도착한 이전 응답이 최신 목록을 덮지 않도록 한다
+  var board_req_seq = 0;
+  // keep_seed=true면 서버가 같은 정렬 순서를 유지한다 (언어 전환용)
+  function getBoardListDelay(is_top, onDone, keep_seed) {
     setBoardParams();
     updateSearchUrl();
 
@@ -301,8 +272,12 @@ if (count($banner_list) > 0) {
       sage: search_array.sage,
       eage: search_array.eage,
       order_by: search_array.order_by,
+      // 등록일 조건 (주소 reg 값, 화면에서 바꾸는 UI는 없음)
+      reg_days: search_reg_date,
+      keep_seed: keep_seed ? "Y" : "N",
       render: "html", // 카드 HTML을 서버 파셜로 받는다 (첫 화면과 같은 마크업)
     };
+    var board_seq = ++board_req_seq;
     $.ajax({
       url: "/recruit_proc/getRecruitList",
       type: "post",
@@ -311,6 +286,7 @@ if (count($banner_list) > 0) {
       dataType: "json",
       crossDomain: true,
       success: function(ret) {
+        if (board_seq !== board_req_seq) return; // 더 최신 요청이 있으면 이 응답은 버린다
         if (ret.code == "00") {
           console.log('✅ [PC job_list] API 응답 성공:', {
             total: ret.data.count,
@@ -333,6 +309,7 @@ if (count($banner_list) > 0) {
         }
       },
       error: function(xhr, status, error) {
+        if (board_seq !== board_req_seq) return;
         console.error('❌ [PC job_list] API 요청 오류:', {
           status: status,
           error: error,
@@ -341,6 +318,9 @@ if (count($banner_list) > 0) {
         // 실패 시 로딩 문구가 계속 남지 않도록 안내 문구로 바꾼다
         $("#total_count").text("-");
         $(list_id).html('<li class="list-state">' + t('목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.') + '</li>');
+      },
+      complete: function() {
+        if (typeof onDone === 'function') onDone(); // 언어 전환 등에서 끝났는지 알림
       }
     });
   }
@@ -357,6 +337,23 @@ if (count($banner_list) > 0) {
     }
   }
 
+  // 언어 스위치: 새로고침 없이 현재 페이지의 목록·추천공고만 새 언어로 다시 받는다 (_layout/basic.php 가 쿠키·주소를 바꾼 뒤 호출)
+  // 필터·페이지 번호·스크롤 위치는 그대로 둔다
+  window.onLangSwitch = function(newLang, done) {
+    var finished = false;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      if (typeof done === 'function') done();
+    }
+    setTimeout(finish, 5000); // 안전장치: 응답이 없어도 5초 뒤 완료 처리
+    getRecoList();
+    getBoardListDelay(false, finish, true);
+  };
+
+  // 추천 순서 seed: 페이지를 열 때 한 번 만들고, 언어 전환 때도 같은 값을 보내 추천 목록이 바뀌지 않게 한다
+  var reco_seed = Math.floor(Math.random() * 2147483646) + 1;
+
   // 추천공고는 서버가 그린 카드 파셜(rv-card)을 #rvJobs(그리드)에 그대로 넣는다
   function getRecoList() {
     var params = {};
@@ -365,6 +362,7 @@ if (count($banner_list) > 0) {
     params["addr3"] = $("[name='searchArea3']:checked").val();
     params["limit"] = "8";
     params["render"] = "html";
+    params["seed"] = reco_seed;
 
     comAjax("/recruit_proc/getRecruitRecoList", params, function(ret) {
       if (ret.code == "00") {
@@ -428,12 +426,5 @@ if (count($banner_list) > 0) {
         commonAlert(t("이력서 개수를 확인할 수 없습니다."), function() {});
       }
     });
-  });
-  $(document).on('click', '.desc', function() {
-    var rcIdx = $(this).closest('.list-item').data('rc_idx');
-    if (rcIdx) {
-      var url = lang_url('/recruit/job_post/' + rcIdx);
-      window.open(url, '_blank');
-    }
   });
 </script>

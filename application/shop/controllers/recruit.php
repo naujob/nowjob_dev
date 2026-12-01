@@ -368,6 +368,8 @@ class Recruit extends CI_Controller
     // (예전에는 목록만 조건 없이 그린 뒤 클라이언트가 sessionStorage 조건으로 다시 조회 → 이중 조회 + 깜빡임)
     $url_search_state = $this->_getUrlSearchState();
     $search_state = ($url_search_state != null) ? $url_search_state["state"] : $this->_getSavedSearchState();
+    // 등록일 조건(URL reg): PC에서만 쓰고, 모바일은 등록일 화면이 없어 적용하지 않는다
+    $search_state["reg_days"] = getUrlRegDate();
     $skip_search_state_load = false;
 
     // 급여 파라미터(price_type)가 있으면 급여 조건만 덮어씀
@@ -403,17 +405,9 @@ class Recruit extends CI_Controller
       "searchAreaStr" => $search_state["searchAreaStr"],
     ];
 
-    // URL의 page 파라미터 읽어서 정수 검증
-    // URL에 page가 없으면(하단 메뉴 등으로 재진입) 마지막으로 보던 페이지(쿠키 recruit_list_page)를 서버에서 바로 렌더링
-    // → 클라이언트가 1페이지를 버리고 다시 조회하던 이중 조회 제거
-    if (isset($_GET['page'])) {
-      $requested_page = (int) input_get('page', 1);
-    } else {
-      $requested_page = isset($_COOKIE['recruit_list_page']) ? (int) $_COOKIE['recruit_list_page'] : 1;
-    }
-    if ($requested_page < 1 || $requested_page > 500) {
-      $requested_page = 1;
-    }
+    // 첫 화면은 항상 1페이지(1~20번째)부터 그린다
+    // 모바일 목록은 스크롤 끝에서 다음 20건을 이어 붙이는 방식이라 주소의 page 값과 마지막 페이지 쿠키(recruit_list_page)를 쓰지 않는다
+    $requested_page = 1;
 
     $addr_info = $this->user->getAddrInfo();
 
@@ -436,11 +430,16 @@ class Recruit extends CI_Controller
       'search_addr' => array_map(function ($area) { return $area["addr"]; }, $search_area),
       'search_addr_step' => array_map(function ($area) { return $area["step"]; }, $search_area),
       'compidx' => '',
+      // 등록일 조건 (최근 N일, 빈 값이면 조건 없음)
+      'reg_days' => $search_state["reg_days"],
       // 유료 공고 정렬 seed (페이지 간 순서 유지, 진입마다 변경)
       'seed' => resolveRecruitListSeed($requested_page)
     ];
     // PC 첫 화면(검색조건 없는 진입)은 서버가 목록·추천을 그린다 (조건이 있으면 JS가 URL 조건으로 AJAX 조회)
     $pc_ssr = $is_web && isPcListSsrEntry();
+    // PC 검색조건 URL 진입(예: ?category=..): 목록을 URL 조건으로 서버가 그린다 (추천은 기존처럼 JS AJAX)
+    $pc_url_ssr = $is_web && !$pc_ssr && ($url_search_state != null);
+    $pc_list_ssr = $pc_ssr || $pc_url_ssr;
     $pc_reco_list = array();
     $initial_recruits = ['list' => [], 'count' => 0];
     if ($pc_ssr) {
@@ -452,23 +451,25 @@ class Recruit extends CI_Controller
         'search_addr' => array(), 'search_addr_step' => array(), 'compidx' => '',
         'seed' => resolveRecruitListSeed(1)
       ));
+    } elseif ($pc_url_ssr) {
+      // PC 목록 설정은 JS getBoardListDelay와 같게 30건씩 맞춘다. 페이지(page)·정렬(sort=fav)은 URL 값을 따른다
+      $pc_url_page = max(1, (int) input_get('page', 1));
+      $pc_url_params = $initial_params;
+      $pc_url_params['page'] = $pc_url_page;
+      $pc_url_params['pagesize'] = 30;
+      $pc_url_params['order_by'] = (input_get('sort', 'recent') === 'fav') ? 'fav' : 'recent';
+      $pc_url_params['seed'] = resolveRecruitListSeed($pc_url_page);
+      $initial_recruits = $this->recruit_model->getRecruitList($pc_url_params);
     } elseif (!$is_web) {
       $initial_recruits = $this->recruit_model->getRecruitList($initial_params);
-      // 쿠키로 복원한 페이지가 그사이 공고가 줄어 비었으면 1페이지로 다시 조회
-      if (!isset($_GET['page']) && $requested_page > 1 && empty($initial_recruits['list'])) {
-        $requested_page = 1;
-        $initial_params['page'] = 1;
-        $initial_params['seed'] = resolveRecruitListSeed(1);
-        $initial_recruits = $this->recruit_model->getRecruitList($initial_params);
-      }
     }
     $use_server_render = isset($initial_recruits['list']) && is_array($initial_recruits['list']) && count($initial_recruits['list']) > 0;
 
     // 초기 데이터 포맷팅 (AJAX getRecruitList()와 같은 함수 사용 → 첫 화면과 페이지 이동 후 카드가 같음)
     // PC 카드는 채팅 배지를 쓰지 않으므로 PC 첫 화면에서는 addChatBadgeInfo를 생략한다
-    if ($use_server_render || $pc_ssr) {
+    if ($use_server_render || $pc_list_ssr) {
       $initial_recruits['list'] = formatRecruitListRows($initial_recruits['list'], getTruncateLength());
-      if (!$pc_ssr) {
+      if (!$is_web) {
         $initial_recruits['list'] = $this->recruit_model->addChatBadgeInfo(
           $initial_recruits['list'],
           $this->user->getUserType(),
@@ -511,10 +512,18 @@ class Recruit extends CI_Controller
     // 지금 뜨는 업체 데이터 로드 및 포맷팅
     $up_list = $this->common_model->getHomeUpCompList($addr_info, 0);
     $data["up_list"] = $up_list; // PC 웹 호환성 유지
-    $data["hot_companies"] = $this->_formatHotCompanies($up_list);
+    // 추천기업 문구 기준 번호: 페이지를 열 때마다 새로 뽑고(무작위), 언어 전환 재요청은 desc_seed 로 받은 같은 번호를 써서 문구를 유지한다
+    $hot_desc_seed = (int) input_get('desc_seed', 0);
+    if ($hot_desc_seed <= 0) {
+      $hot_desc_seed = mt_rand(1, 1000000);
+    }
+    $data["hot_desc_seed"] = $hot_desc_seed;
+    $data["hot_companies"] = $this->_formatHotCompanies($up_list, $hot_desc_seed);
 
     $data["initial_recruits"] = $initial_recruits;
     $data["pc_ssr"] = $pc_ssr;
+    $data["pc_list_ssr"] = $pc_list_ssr;
+    $data["initial_reg_days"] = $search_state["reg_days"];
     $data["pc_reco_list"] = $pc_reco_list;
     $data["initial_total_count"] = $initial_total_count;
     $data["all_recruit_count"] = $all_recruit_count;
@@ -649,6 +658,8 @@ class Recruit extends CI_Controller
     foreach (array("area", "category", "work", "pay", "week", "sex", "nation", "age") as $name) {
       if (count($get_list($name)) > 0) $has_search = true;
     }
+    // 등록일만 걸린 URL(?reg=7)도 검색 조건으로 본다
+    if (getUrlRegDate() !== "") $has_search = true;
     if (!$has_search) return null;
 
     // 지역 번호 → 지역 (s접두사는 검색목록 주소, 모바일은 최대 2곳)
@@ -718,39 +729,25 @@ class Recruit extends CI_Controller
     );
   }
 
-  // 지금 뜨는 업체 데이터 포맷팅 (chunking + 포맷팅)
-  private function _formatHotCompanies($up_list)
+  // 추천기업 데이터 포맷팅 (최대 12곳, 한 장에 3곳)
+  private function _formatHotCompanies($up_list, $desc_seed = 0)
   {
     if (empty($up_list) || !is_array($up_list)) {
       return ['chunks' => []];
     }
 
-    // 4개씩 chunking
-    $chunked_list = array_chunk($up_list, 4);
-
-    // 마지막 슬라이드가 4개 미만인 경우 빈 슬롯 추가
-    if (!empty($chunked_list)) {
-      $last_idx = count($chunked_list) - 1;
-      while (count($chunked_list[$last_idx]) < 4) {
-        $chunked_list[$last_idx][] = null;
-      }
-    }
-
-    // 각 항목 포맷팅
     $formatted_chunks = [];
-    foreach ($chunked_list as $chunk) {
+    foreach (array_chunk(array_slice($up_list, 0, 12), 3) as $chunk) {
       $formatted_chunk = [];
       foreach ($chunk as $row) {
-        if ($row !== null) {
-          $formatted_chunk[] = [
-            'mm_idx' => isset($row['mm_idx']) ? $row['mm_idx'] : '',
-            'mm_comp_name' => isset($row['mm_comp_name']) ? $row['mm_comp_name'] : '',
-            'comp_img' => getCompImg($row),
-            'comp_desc' => getRandomCompDesc(isset($row['mm_comp_name']) ? $row['mm_comp_name'] : '')
-          ];
-        } else {
-          $formatted_chunk[] = null;
-        }
+        $formatted_chunk[] = [
+          'mm_idx' => isset($row['mm_idx']) ? $row['mm_idx'] : '',
+          'mm_comp_name' => isset($row['mm_comp_name']) ? $row['mm_comp_name'] : '',
+          'comp_img' => getCompImg($row),
+          // 페이지 기준 번호 + 회사 번호로 문구를 고른다 (같은 페이지·언어 전환에서는 같은 문구)
+          'comp_desc' => getRandomCompDescText($desc_seed + (isset($row['mm_idx']) ? (int) $row['mm_idx'] : 0)),
+          'cnt' => isset($row['cnt']) ? (int) $row['cnt'] : 0
+        ];
       }
       $formatted_chunks[] = $formatted_chunk;
     }
@@ -930,6 +927,10 @@ class Recruit extends CI_Controller
   {
     $preview = input_get('preview', 0); // 미리보기 모드 (draft 데이터 사용)
     $is_ajax = $this->input->is_ajax_request();
+    // 언어 전환 재요청 여부: 같은 공고를 다른 언어로 다시 그리는 것이므로 조회수·내가본 공고 기록을 남기지 않는다
+    // format=data(데이터만 요청)도 조회 기록을 남기지 않으므로 같은 묶음으로 본다
+    $is_data_request = (input_get('format', '') === 'data');
+    $is_lang_refresh = (input_get('lang_refresh', 0) == 1) || $is_data_request;
 
     if ($rc_idx == null) {
       redirect('https://nowjob.co.kr/recruit/job_list');
@@ -1042,14 +1043,21 @@ class Recruit extends CI_Controller
       go_location("/recruit/job_list", "채용공고를 조회 하지 못하였습니다.");
     }
 
-    $sqlcnt = "UPDATE st_recruit SET rc_hit = rc_hit + 1 WHERE rc_idx = '" . $rc_idx . "' ";
-    $querycnt = $this->db->query($sqlcnt);
+    // 언어 전환 재요청(lang_refresh=1)이 아닐 때만 조회수를 올린다
+    if (!$is_lang_refresh) {
+      $sqlcnt = "UPDATE st_recruit SET rc_hit = rc_hit + 1 WHERE rc_idx = '" . $rc_idx . "' ";
+      $querycnt = $this->db->query($sqlcnt);
+    }
 
     # 내가본 채용공고
     $view_list = [];
-    if ($this->user->isLogin() == true) {
+    // 표시값 JSON 요청(format=data)은 화면용 내가본 공고 목록이 필요 없으므로 조회·번역을 건너뛴다
+    if ($this->user->isLogin() == true && !$is_data_request) {
       if ($rc_idx != 0) {
-        $ddd = $this->site_model->insertMemberView(["mv_type" => "recruit", "mv_key" => $rc_idx, "mm_idx" => $this->mm_idx]);
+        // 언어 전환 재요청은 내가본 기록을 새로 쌓지 않고, 목록 조회만 한다
+        if (!$is_lang_refresh) {
+          $ddd = $this->site_model->insertMemberView(["mv_type" => "recruit", "mv_key" => $rc_idx, "mm_idx" => $this->mm_idx]);
+        }
         $view_list = $this->recruit_model->getMemberViewList($this->mm_idx);
       }
 
@@ -1073,7 +1081,10 @@ class Recruit extends CI_Controller
       $info["rc_img99"] = "";
     }
 
-    $info["rc_hit"] = $info["rc_hit"] + 1;
+    // 화면에 보이는 조회수: 방금 올린 값으로 맞춘다 (언어 전환 재요청은 DB 값 그대로)
+    if (!$is_lang_refresh) {
+      $info["rc_hit"] = $info["rc_hit"] + 1;
+    }
 
     # 현재 공고 급여정보 처리 (뷰에서 직접 헬퍼함수 호출 대신 컨트롤러에서 처리)
     if (strpos($info["rc_price_type"], "협의") === false) {
@@ -1085,7 +1096,8 @@ class Recruit extends CI_Controller
     $data["top_button"] = (strpos($_SERVER['HTTP_REFERER'], 'nowjob.co.kr') !== false ? "btn-back" : "btn-home");
     $data["os_type"] = $os_type;
     $data["view_list"] = $view_list;
-    $data["resume"] = $this->member_model->getResume(["mm_idx" => $this->mm_idx, "ru_show_yn" => "Y", "ru_status" => "Y"]);
+    // 이력서 목록은 화면 HTML에서만 쓰므로 표시값 JSON 요청에서는 조회하지 않는다
+    $data["resume"] = $is_data_request ? array() : $this->member_model->getResume(["mm_idx" => $this->mm_idx, "ru_show_yn" => "Y", "ru_status" => "Y"]);
     // echo '<pre>';
     // echo json_encode($data["resume"], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     // echo '</pre>';
@@ -1098,6 +1110,8 @@ class Recruit extends CI_Controller
     $info["rc_age_nm"] = formatAgeRange(isset($info["rc_sage"]) ? $info["rc_sage"] : "", isset($info["rc_eage"]) ? $info["rc_eage"] : "");
 
     // 웹 중국어 페이지: 공고명·해시태그·상세내용(HTML)을 자동번역문으로 (기업 본인 미리보기는 원문 유지)
+    // 중국어 페이지(언어 전환으로 zh)이면 뷰에서 "자동번역" 안내를 보여준다 (번역 적용 여부와 무관, 미리보기는 제외)
+    $data["auto_notice_text"] = ($preview != 1) ? auto_translate_notice_text() : '';
     if ($preview != 1) {
       $info = translate_row($info, array("rc_name" => "T", "rc_hash" => "T", "rc_desc" => "H"));
       $data["view_list"] = translate_rows($view_list, array("rc_name" => "T"));
@@ -1110,6 +1124,23 @@ class Recruit extends CI_Controller
     $data["mem_info"] = $this->member_model->getMember(["mm_idx" => $info["mm_idx"]]);
     $data["mm_type"] = $this->mm_type;
     $data["is_popup"] = $is_ajax;
+
+    // 1단계: 언어에 따라 바뀌는 값만 JSON으로 돌려준다 (format=data, 화면 HTML은 그리지 않음)
+    // 뷰가 쓰는 같은 키 이름을 그대로 쓴다. 뷰 쪽 계산 값은 2단계에서 옮긴다.
+    if ($is_data_request) {
+      // 2a: 뷰와 같은 함수로 만든 표시값 (글자·마크업 키). 뷰가 쓰는 값과 어긋나지 않는다
+      require_once(get_base_url() . '/application/shop/views/mobile/_partial/job_post_fields.php');
+      $text_data = jobPostFields($info, $data["mem_info"], $data["addr"], isset($data["auto_notice_text"]) ? $data["auto_notice_text"] : "");
+      // 1단계 키 (제목·본문 등 DB 값 그대로 번역된 것)
+      foreach (["rc_name", "rc_hash", "rc_desc", "rc_nation_nm", "rc_sex_nm", "rc_age_nm", "rt_price_type_html", "rt_price_html"] as $text_key) {
+        if (isset($info[$text_key])) {
+          $text_data[$text_key] = $info[$text_key];
+        }
+      }
+      // 2b: 고정 라벨 번역표 (현재 화면 언어로 바꿀 문구 → 바꿀 글자). 클라이언트가 라벨 글자를 이 표로 바꾼다
+      $text_data["labels"] = jobPostLabelMap();
+      json_return("00", "", $text_data);
+    }
 
     if ($is_ajax) {
       $this->load->view('mobile/recruit/job_post', $data);
@@ -1166,28 +1197,42 @@ class Recruit extends CI_Controller
       redirect('https://nowjob.co.kr/recruit/companies');
     }
     $addr_info = $this->user->getAddrInfo();
-    $kakao_key = $this->setting_model->getSettingInfo(["st_group" => "카카오", "st_key" => "인증키"]);
     $mm_idx = $this->user->getUserIdx();
 
-    $tag_info = $this->setting_model->getSettingInfo(["st_group" => "태그", "st_key" => "comp"]);
-    $tag_search = $this->setting_model->getSettingInfo(["st_group" => "태그", "st_key" => "search"]);
-
+    // 태그·카카오 키·급여/근무코드 조회는 company 화면에서 쓰지 않아 제거함
     $comp_info = $this->member_model->getMember(["mm_idx" => $comp_idx]);
     $data["comp_name"] = $comp_info['mm_comp_name'];
     $data["comp_thumb"] = $comp_info['mm_thumb'];
 
-    $data["tag_list"] = $tag_info["comp"] != "" ? explode(",", $tag_info["comp"]) : [];
-    $data["tag_search"] = $tag_search["search"] != "" ? explode(",", $tag_search["search"]) : [];
     $data["resume"] = $this->member_model->getResume(["mm_idx" => $this->mm_idx, "ru_show_yn" => "Y"]);
     $data["addr_info"] = $addr_info;
-    $data["kakao_key"] = $kakao_key;
     $data["work_list"]  = $this->site_model->getCodeList(["cd_grp" => "희망업무"]);
-    $data["price_type_list"]  = $this->site_model->getCodeList(["cd_grp" => "희망급여"]);
     $data["work_type_list"]  = $this->site_model->getCodeList(["cd_grp" => "근무형태"]);
     $data["week_list"]  = $this->site_model->getCodeList(["cd_grp" => "근무요일"]);
-    $data["work_code"]  = $this->common->getSessionDataList("WORK_TYPE");
     $data["comp_idx"] = $comp_idx;
     $data["mm_type"] = $this->mm_type;
+
+    // 첫 화면 공고 카드를 서버가 그린다 (job_list와 같은 방식, 검색 조건 없이 이 기업의 최신순 1페이지)
+    // 쿼리는 recruitmodel::getRecruitList의 compidx 조건을 파생 테이블 안쪽에서 적용한다
+    $comp_recruits = $this->recruit_model->getRecruitList(array(
+      'page' => 1, 'pagesize' => 20, 'mm_idx' => $this->mm_idx, 'text' => '',
+      'category' => '', 'work_type' => '', 'week' => '', 'price_type' => '', 'sex' => '',
+      'nationality' => '', 'sage' => '', 'eage' => '', 'order_by' => 'recent',
+      'search_addr' => array(), 'search_addr_step' => array(), 'compidx' => $comp_idx,
+      'seed' => resolveRecruitListSeed(1)
+    ));
+    $comp_list = (isset($comp_recruits['list']) && is_array($comp_recruits['list'])) ? $comp_recruits['list'] : array();
+    $comp_list = formatRecruitListRows($comp_list, getTruncateLength());
+    $comp_list = $this->recruit_model->addChatBadgeInfo(
+      $comp_list,
+      $this->user->getUserType(),
+      $this->mm_idx,
+      $this->user->getUserId(),
+      $this->user->getUserPhone()
+    );
+    $data["initial_recruits"] = array('list' => $comp_list);
+    $data["initial_total_count"] = isset($comp_recruits['count']) ? (int) $comp_recruits['count'] : 0;
+    $data["use_server_render"] = count($comp_list) > 0;
 
     $this->layout->shop('/recruit/company', $data);
   }
@@ -1579,10 +1624,6 @@ class Recruit extends CI_Controller
 
       //telegram send end
 
-      //node 재실행 시작
-      $nodeCommand = "node /website/nowapk/chatting/chat/chat_server.js &";
-      exec($nodeCommand);
-      //node 재실행 종료
     }
 
     // now check end

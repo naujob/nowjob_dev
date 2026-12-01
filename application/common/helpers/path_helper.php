@@ -7,9 +7,40 @@ function get_res($path = ""){
 	echo ASSETS_PATH . $path;
 }
 
+# 앱 OS 판별 공통 함수: 'android' | 'ios' | '' (앱이 아니거나 알 수 없음)
+# 1순위 os_type 헤더 → 2순위 os-type 헤더($_SERVER['HTTP_OS_TYPE']) → 3순위 user-agent 이름표(NowJobApp_Android / NowJobApp_iOS)
+# 새 서버(php-fpm)에서는 밑줄(_) 헤더가 사라져서 user-agent 확인을 추가함
+if (!function_exists('get_app_os_type')) {
+function get_app_os_type(){
+    $os = '';
+    if (function_exists('apache_request_headers')) {
+        $headers = apache_request_headers();
+        if (isset($headers["os_type"])) {
+            $os = strtolower(trim($headers["os_type"]));
+        }
+    }
+    if ($os === '' && isset($_SERVER['HTTP_OS_TYPE'])) {
+        $os = strtolower(trim($_SERVER['HTTP_OS_TYPE']));
+    }
+    if ($os !== 'android' && $os !== 'ios') {
+        $os = '';
+    }
+    // 헤더로 못 찾았으면 user-agent 이름표로 판별 (일반 모바일 브라우저의 Android 문자열과 구분하려고 앱 전용 이름만 본다)
+    if ($os === '') {
+        $user_agent = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
+        if (preg_match('/NowJobApp_Android/i', $user_agent)) {
+            $os = 'android';
+        } else if (preg_match('/NowJobApp_iOS/i', $user_agent)) {
+            $os = 'ios';
+        }
+    }
+    return $os;
+}
+}
+
 function getDeviceType(){
-    $headers = apache_request_headers();
-    if(isset($headers["os_type"]) && $headers["os_type"]!=""){
+    // 앱이면 모바일로 판단 (헤더 또는 user-agent 이름표 기준)
+    if(get_app_os_type() !== ''){
         return "mobile";
     }
 	$useragent=$_SERVER['HTTP_USER_AGENT'];

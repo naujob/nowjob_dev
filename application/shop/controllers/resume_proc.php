@@ -49,6 +49,7 @@ class Resume_proc extends CI_Controller
     $addrName = input_post("addrName", "");
     $searchAreaStr = input_post("searchAreaStr", "");
     $ru_work = input_post("ru_work", "");
+    $reg_days = input_post("reg_days", "");
 
     if (empty($search_addr)) {
       $search_addr = [];
@@ -91,6 +92,9 @@ class Resume_proc extends CI_Controller
       "addrName" => $addrName,
       "searchAreaStr" => $searchAreaStr,
       "ru_work" => $ru_work,
+      "reg_days" => $reg_days,
+      // 유료 이력서 정렬 seed (언어 전환 keep_seed=Y면 순서 유지)
+      "seed" => resolveResumeListSeed($page, input_post("keep_seed", "") === "Y"),
     ];
 
     // 검색 실행 시 조건 저장을 같은 요청에서 처리 (save_yn=Y, 별도 저장 요청 없이 다음 진입 때 서버가 이 조건을 씀)
@@ -205,6 +209,16 @@ class Resume_proc extends CI_Controller
 
     $result = $this->member_model->getResumeMapList($params);
 
+    // 모바일 지도 하단 카드: 인재목록과 같은 카드 파셜
+    if (input_post("render", "") === "html") {
+      $card_list = formatResumeListRows($result["list"], getTruncateLength());
+      $result["list_html"] = $this->load->view("mobile/_partial/resume_list_card", array("card_list" => $card_list, "mm_type" => $this->user->getUserType()), true);
+      $result["list_count"] = count($card_list);
+      unset($result["list"]);
+      json_return("00", "조회성공", $result);
+      return;
+    }
+
     // 웹 중국어 페이지: 이력서명을 자동번역문으로
     $temp_list = translate_rows($result["list"], array('ru_name' => 'T'));
     foreach ($temp_list as $key => $row) {
@@ -257,7 +271,18 @@ class Resume_proc extends CI_Controller
       "limit" => $limit,
     ];
 
+    $params["seed"] = (int) input_post("seed", 0); // 추천 seed (보내지 않은 호출처는 기존 rand() 순서)
     $result = $this->common_model->getFavResumeList2025($params);
+
+    // render=nv이면 추천인재 nv-people2 카드 파셜로 그린 HTML만 돌려준다 (PC 인재목록 추천, 최대 8장)
+    if (input_post("render", "") === "nv") {
+      $nv_cards = array_slice(formatResumeRecoRows(isset($result["list"]) ? $result["list"] : array()), 0, 8);
+      json_return("00", "조회성공", array(
+        "list_html" => $this->load->view("web/_partial/resume_nv_reco_card", array("card_list" => $nv_cards), true),
+        "list_count" => count($nv_cards)
+      ));
+      return;
+    }
 
     // render=html이면 추천인재 카드 파셜로 그린 HTML만 돌려준다 (PC 추천 슬라이더, JS 템플릿 없이 사용)
     if (input_post("render", "") === "html") {

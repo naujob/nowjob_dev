@@ -8,8 +8,7 @@ class Common_proc extends CI_Controller
 		$this->load->model('sitemodel', 'site_model');
 		$this->load->model('membermodel', 'member_model');
 		$this->load->model('settingmodel', 'setting_model');
-		$this->load->model('mongomodel', 'mongo_model');
-		$this->load->model('commonmodel', 'common_model');
+				$this->load->model('commonmodel', 'common_model');
 	}
 
 	function set_uuid()
@@ -52,11 +51,7 @@ class Common_proc extends CI_Controller
 				
 				if ($mem_info != null) {
 					
-					$mongo_info = [
-						'mm_id' => $mem_info["mm_id"],
-						'token' => $token  // 방금 업데이트한 토큰 사용
-					];
-					$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
+					// 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 갱신 없음
 					
 				} else {
 					
@@ -118,28 +113,7 @@ class Common_proc extends CI_Controller
 			];
 			$fcm_result = sendFcm($info, $token_list);
 			#####################################################
-
-			#####################################################
-			# 알림 등록
-			#####################################################
-
-			$tbl_alarm = get_mongodb("alarm");
-
-			//알림 추가
-			$alarm = [
-				"user_id" => $book_user_info["mm_id"],
-				"al_type" => "bookmark",
-				"al_key" => "" . $mm_idx,
-				"al_text" => "<strong><em>" . $mm_name . "</em>님이 <em>즐겨찾기 등록</em>했습니다.</strong>",
-				"al_etc" => "",
-				"al_url" => "",
-				"show_yn" => "N",
-				"reg_dt" => get_today(),
-			];
-
-			$tbl_alarm->insert($alarm);
-
-			#####################################################
+			// 종 모양 알림 등록은 제거됨(2026-11-23) — 소식은 위의 푸시로만 전달
 		}
 
 		json_return("00", "처리완료", ["yn" => $result, "user_name" => $mm_name]);
@@ -149,16 +123,7 @@ class Common_proc extends CI_Controller
 	{
 		$user_id = $this->user->getUserId();
 
-		# 미확인 업데이트
-		if ($user_id != "") {
-			$tbl_alarm = get_mongodb("alarm");
-			$tbl_alarm->update(
-				["user_id" => $user_id],
-				['$set' => ['show_yn' => "Y"]],
-				['upsert' => true, 'multiple' => true]
-			);
-		}
-
+		// 종 모양 알림 제거(2026-11-23): 저장소를 쓰지 않고 성공만 돌려준다
 		json_return("00", "조회성공");
 	}
 
@@ -646,8 +611,7 @@ class Common_proc extends CI_Controller
 				"user_img" => $mm_thumb,
 			];
 			$update["mm_id"] = $mem_info["mm_id"];
-			$this->mongo_model->updateUserInfo($update);
-
+			
 			json_return($result["code"], $result["msg"]);
 		} else {
 			json_return("90", "이미지가 업로드 되지 않았습니다.");
@@ -658,7 +622,7 @@ class Common_proc extends CI_Controller
 	{
 		exit;
 		$_api_url = 'https://message.ppurio.com/api/send_utf8_json.php';     // UTF-8 인코딩과 JSON 응답용 호출 페이지
-		$_param['userid'] = 'dongwonstec124';           // [필수] 뿌리오 아이디
+		$_param['userid'] = 'nau2025';           // [필수] 뿌리오 아이디 (dongwonstec124는 미사용 계정이라 폐기)
 		$_param['callback'] = '07077122610';    // [필수] 발신번호 - 숫자만
 		$_param['phone'] = '01091190227';       // [필수] 수신번호 - 여러명일 경우 |로 구분 '010********|010********|010********'
 		$_param['msg'] = '진우씨 테스트발송입니다.';   // [필수] 문자내용 - 이름(names)값이 있다면 [*이름*]가 치환되서 발송됨
@@ -695,11 +659,8 @@ class Common_proc extends CI_Controller
 			return 0;
 		}
 
-		$mm_id = $this->user->getUserId();
-
-		$tbl_alarm = get_mongodb("alarm");
-		$alarm_cnt = $tbl_alarm->find(["show_yn" => "N", "user_id" => $mm_id])->count();
-		json_return("00", "조회성공", ["count" => $alarm_cnt]);
+		// 종 모양 알림 제거(2026-11-23): 항상 0건
+		json_return("00", "조회성공", ["count" => 0]);
 	}
 
 	// Summernote 에디터용 이미지 업로드 처리

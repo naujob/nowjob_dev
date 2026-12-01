@@ -1,5 +1,7 @@
 <?php
 require_once(get_base_url() . '/application/shop/views/mobile/_partial/bottom_sheet_template.php');
+require_once(get_base_url() . '/application/shop/views/mobile/_partial/detail_v2_helpers.php');
+require_once(get_base_url() . '/application/shop/views/mobile/_partial/hr_post_fields.php');
 
 function fHashSet($txt)
 {
@@ -78,10 +80,10 @@ $restrict_manage_msg = null; // null = 정상 동작(개인회원 자신의 이�
 if (!$isLogin) {
     $restrict_manage_msg = '__LOGIN_GUIDE__';
 } elseif ($userType === 'COMP') {
-    $restrict_manage_msg = '개인회원만 가능한 기능입니다.';
+    $restrict_manage_msg = t('개인회원만 가능한 기능입니다.');
 } elseif ($userType === 'MEM' && !$isOwnResume) {
     // 개인회원이지만 자신의 이력서가 아닌 경우
-    $restrict_manage_msg = '본인의 이력서만 가능한 기능입니다.';
+    $restrict_manage_msg = t('본인의 이력서만 가능한 기능입니다.');
 }
 
 // 액션 아이콘(제안/채팅/전화) 차단 메시지
@@ -89,7 +91,7 @@ $restrict_action_msg = null; // null = 정상 동작(기업회원)
 if (!$isLogin) {
     $restrict_action_msg = '__LOGIN_GUIDE__';
 } elseif ($userType === 'MEM') {
-    $restrict_action_msg = '기업회원만 가능한 기능입니다.';
+    $restrict_action_msg = t('기업회원만 가능한 기능입니다.');
 }
 ?>
 <style>
@@ -185,36 +187,6 @@ if (!$isLogin) {
     /* main.css의 .post.page.page-view .info-table .value(flex, gap 8px)가 em 사이에 추가 간격을 만들어 끔 */
     .post.page.page-view .info-table .pricetype-row .pricetype {
         gap: 0;
-    }
-
-    /* 지역 목록: 쉼표 대신 구분선으로 구분 (급여형태와 같은 간격/구분선 규칙) */
-    #addr-display {
-        gap: 0;
-    }
-
-    #addr-display .addr-item {
-        position: relative;
-        display: inline-block;
-    }
-
-    #addr-display .addr-item:not(:last-child) {
-        padding-right: 8px;
-    }
-
-    #addr-display .addr-item:not(:first-child) {
-        padding-left: 2px;
-    }
-
-    #addr-display .addr-item:not(:last-child)::after {
-        content: "";
-        position: absolute;
-        top: 0;
-        right: 2px;
-        bottom: 0;
-        width: 1px;
-        height: 0.5em;
-        margin: auto;
-        border-right: 1px solid #777;
     }
 
     .view-footer[data-request-state="none"] #btnGoChat {
@@ -350,16 +322,18 @@ if (!$isLogin) {
 </style>
 
 <input type="hidden" name="ru_idx" value="<?= $info["ru_idx"] ?>" />
-<div class="post page page-view">
-    <div class="top-bar">
-        <a href="#" class="btn-back" onclick="<?= $isPopup ? 'closeHrPostPopup(event)' : 'goBackToEdit(event)' ?>"><span class="sr-text">이전으로</span></a>
-        <h1 class="title">인재상세정보</h1>
-        <span class="rt-group">
-            <!-- <a href="/compage/recruit_list" class="btn-action">채용공고작성</a> -->
-            <a href="#sharePanel" aria-haspopup="dialog" aria-controls="sharePanel" class="btn-share js-toggle-panel"><span class="sr-text">공유하기</span></a>
+<?= getCachCss("/resource/shop/mobile/css/m_detail_v2.css") ?>
+<?= getCachCss("/resource/shop/mobile/css/m_hr_post_v2.css") ?><?= getCashJs("/resource/shop/mobile/js/m_detail_v2.js") ?>
+<div class="post page page-view jd-page">
+    <div class="jd-top">
+        <a href="#" class="jd-top-btn" aria-label="<?= t('이전으로') ?>" onclick="<?= $isPopup ? 'closeHrPostPopup(event)' : 'goBackToEdit(event)' ?>"><?= jdIcon("back") ?></a>
+        <h1 class="jd-top-title"><?= t('인재정보') ?></h1>
+        <span class="jd-top-rt">
+            <a href="#sharePanel" aria-haspopup="dialog" aria-controls="sharePanel" class="jd-top-btn js-toggle-panel" aria-label="<?= t('공유하기') ?>"><?= jdIcon("share") ?></a>
         </span>
-    </div><!-- //top-bar -->
+    </div>
 
+    <div class="jd-body">
     <!-- 앱 딥링크 -->
     <?= getCashJs("/resource/shop/mobile/js/app-deeplink.js") ?>
 
@@ -369,6 +343,13 @@ if (!$isLogin) {
         var customShareUrl = location.origin + '/resume/hr_post/' + ruIdx + '?shared=true';
         sessionStorage.setItem('resume_highlight_ru_idx', ruIdx);
         sessionStorage.setItem('resume_came_from_hr_post', 'true');
+
+        // 지도(hr_map)에서 카드를 눌러 들어온 경우 표시를 한 번 읽고 지운다 (이후 다른 경로 진입에 남지 않도록)
+        var jdFromHrMap = false;
+        try {
+            jdFromHrMap = sessionStorage.getItem('resume_back_from') === 'hr_map';
+            sessionStorage.removeItem('resume_back_from');
+        } catch (jdStorageErr) {}
 
         // 뒤로가기 버튼 처리
         function goBackToEdit(e) {
@@ -381,8 +362,14 @@ if (!$isLogin) {
             } else {
                 // 알림(from=match)으로 들어온 경우 정해진 목적지로, 아니면 이력서 목록으로 (무한 루프 방지)
                 var matchBackUrl = typeof getMatchEntryBackUrl === 'function' ? getMatchEntryBackUrl() : null;
+                // 인재 목록(hr_list) 또는 지도(hr_map)에서 들어온 경우 브라우저 히스토리대로 뒤로 이동
                 if (matchBackUrl) {
                     location.replace(matchBackUrl);
+                } else if (jdFromHrMap && history.length > 1) {
+                    // 지도에서 카드를 눌러 들어온 경우: 출발 표시 기준으로 바로 뒤로 이동 (referrer 미사용)
+                    history.back();
+                } else if (history.length > 1 && (document.referrer.indexOf(location.host + '/resume/hr_list') !== -1 || document.referrer.indexOf(location.host + '/resume/hr_map') !== -1)) {
+                    history.back();
                 } else {
                     location.href = '/resume/hr_list';
                 }
@@ -390,184 +377,83 @@ if (!$isLogin) {
         }
     </script>
 
-    <div class="page-content">
-        <div class="section view-header">
-            <div class="profile">
-                <div class="container">
+    <div class="page-content jd hp">
+        <?php
+        // 화면 표시값 (2a/3단계): 뷰와 format=data 응답이 같은 함수(_partial/hr_post_fields.php)로 만든다
+        $hpf = hrPostFields($info, $mem_info, $addr, $career_list, $certi_list, $auto_notice_text, $isOwnResume, $userType);
+        $hp_blur = (!$isOwnResume && $userType !== 'COMP') ? ' style="filter: blur(3px);"' : '';
+        ?>
+        <div class="hp-prof">
+            <div class="hp-prof-top">
+                <div class="hp-avatar"><img src="<?= getResumeImg($info) ?>" onError="this.src='/resource/shop/mobile/img/common/noimage3.png'" alt=""></div>
+                <div class="hp-prof-txt">
                     <?php if ($isOwnResume) { ?>
-                        <div class="thumb-wrap">
-                            <div class="thumb">
-                                <img src="<?= getResumeImg($info) ?>" onError="this.src='/resource/shop/mobile/img/common/noimage3.png'" alt="">
-                            </div>
-                            <!-- 평점 -->
-                            <p class="star-rating v2">
-                                <!-- 평점 아이콘 : (width: 점수 / 5 * 100) -->
-                                <span class="star" style="width:80%;"></span>
-                                <span class="sr-text">평점</span>
-                                <span class="sr-text">5</span>
-                            </p>
-                        </div>
-                        <div class="profile-detail">
-                            <!-- 이름 -->
-                            <p class="name"><em><?= $mem_info["mm_name"] ?></em>님</p>
-                            <div class="meta">
-                                <!-- 연락처 -->
-                                <p class="phone"><?= $mem_info["mm_phone"] ?></p>
-                                <!-- 포인트 -->
-                                <p class="point"><?= number_format($mem_info["mm_point"]) ?>P</p>
-                            </div>
-                        </div>
+                        <h2 class="jd-title" data-field="profile_title_html"><?= $hpf["profile_title_html"] ?></h2>
+                        <p class="hp-meta" data-field="profile_meta_html"><?= $hpf["profile_meta_html"] ?></p>
                     <?php } else { ?>
-                        <div class="thumb-wrap">
-                            <div class="thumb">
-                                <!--
-                                    역할: 이 부분은 이력서의 프로필 사진(썸네일)을 출력하는 코드입니다.
-                                    getResumeImg($info) 함수를 사용해 해당 인물의 프로필 이미지를 불러오며,
-                                    만약 이미지가 없을 경우 onError 이벤트를 통해 기본 이미지를 대체하여 보여줍니다.
-                                -->
-                                <img src="<?= getResumeImg($info) ?>" onError="this.src='/resource/shop/mobile/img/common/noimage3.png'" alt="">
-                            </div>
-                            <!-- 평점 -->
-                            <!-- <p class="star-rating v2"> -->
-                            <!-- 평점 아이콘 : (width: 점수 / 5 * 100) -->
-                            <!-- <span class="star" style="width:<?= ($mem_info["eval_num"] * 20) ?>%;"></span>
-                                <span class="sr-text">평점</span>
-                                <span class="sr-text">5</span>
-                            </p> -->
-                        </div>
-                        <div class="profile-detail" style="margin: 19px 2.375rem 0px 7.75rem;">
-                            <!-- 이름 -->
-                            <p class="name"><em class="view-title"><?= isset($info["ru_name"]) && trim($info["ru_name"]) != "" ? htmlspecialchars($info["ru_name"]) : getAstrik($mem_info["mm_name"]) ?></em></p>
-                            <div class="meta">
-                                <!-- 연락처 -->
-                                <?php if (trim($mem_info["mm_nation"]) == "" && trim($mem_info["ma_age"]) == "" && trim($mem_info["ad_addr"]) == "") {
-                                    $gapbar1 = "display:none;";
-                                    $gapbar2 = "display:none;";
-                                } else if (trim($mem_info["mm_nation"]) == "" && trim($mem_info["ma_age"]) == "" && trim($mem_info["ad_addr"]) != "") {
-                                    $gapbar1 = "display:none;";
-                                    $gapbar2 = "display:none;";
-                                } else if (trim($mem_info["mm_nation"]) == "" && trim($mem_info["ma_age"]) != "" && trim($mem_info["ad_addr"]) == "") {
-                                    $gapbar1 = "display:none;";
-                                    $gapbar2 = "display:none;";
-                                } else if (trim($mem_info["mm_nation"]) == "" && trim($mem_info["ma_age"]) != "" && trim($mem_info["ad_addr"]) != "") {
-                                    $gapbar1 = "display:none;";
-                                    $gapbar2 = "";
-                                } else if (trim($mem_info["mm_nation"]) != "" && trim($mem_info["ma_age"]) == "" && trim($mem_info["ad_addr"]) == "") {
-                                    $gapbar1 = "display:none;";
-                                    $gapbar2 = "display:none;";
-                                } else if (trim($mem_info["mm_nation"]) != "" && trim($mem_info["ma_age"]) == "" && trim($mem_info["ad_addr"]) != "") {
-                                    $gapbar1 = "";
-                                    $gapbar2 = "display:none;";
-                                } else if (trim($mem_info["mm_nation"]) != "" && trim($mem_info["ma_age"]) != "" && trim($mem_info["ad_addr"]) == "") {
-                                    $gapbar1 = "";
-                                    $gapbar2 = "display:none;";
-                                } else if (trim($mem_info["mm_nation"]) != "" && trim($mem_info["ma_age"]) != "" && trim($mem_info["ad_addr"]) != "") {
-                                    $gapbar1 = "";
-                                    $gapbar2 = "";
-                                }
-                                ?>
-                                <p><span><?= $mem_info["mm_nation"] ?></span>
-                                    <span class="gapbar1" style="<?= $gapbar1 ?>">|</span>
-                                    <span><?= (getKoreanAge($mem_info["mm_birth"]) == "0" ? "" : getKoreanAge($mem_info["mm_birth"]) . "대") ?></span>
-                                </p>
-                                <!-- <p><span class="addr-display-profile" data-addr="<?= htmlspecialchars($mem_info["ad_addr"], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($mem_info["ad_addr"], ENT_QUOTES, 'UTF-8') ?></span></p> -->
-                            </div>
-                            <!-- 즐겨찾기 -->
-                            <button type="button" data-bk_type="RESUME" data-bk_key="<?= $info["ru_idx"] ?>" data-user_id="<?= $mem_info["mm_id"] ?>" class="btnBookMark btn-view-bookmark js-toggle-bookmark <?= $book_yn == "Y" ? "on" : "" ?>">
-                                <span class="sr-text">즐겨찾기 추가</span>
-                            </button>
-                        </div>
+                        <h2 class="jd-title view-title" data-field="profile_title_html"><?= $hpf["profile_title_html"] ?></h2>
+                        <p class="hp-meta" data-field="profile_meta_html"><?= $hpf["profile_meta_html"] ?></p>
                     <?php } ?>
-                    <ul class="profile-record">
-                        <li><span class="label">프로필 조회</span><em class="value"><?= $info["ru_hit"] ?></em></li>
-                        <li><span class="label">받은제안</span><em class="value"><?= $info["req_cnt"] ?></em></li>
-                        <li><span class="label">관심인재</span><em class="value"><?= $info["fav_cnt"] ?></em></li>
-                    </ul>
                 </div>
+                <?php if (!$isOwnResume) { ?>
+                    <button type="button" data-bk_type="RESUME" data-bk_key="<?= $info["ru_idx"] ?>" data-user_id="<?= $mem_info["mm_id"] ?>" class="hp-star btnBookMark js-toggle-bookmark <?= $book_yn == "Y" ? "on" : "" ?>"><span class="sr-text"><?= t('즐겨찾기 추가') ?></span><?= jdIcon("heart") ?></button>
+                <?php } ?>
             </div>
-            <!-- 20220929 수정 -->
-            <div class="summary">
-                <div class="container">
-                    <h3 class="secondary-title">희망근무조건</h3>
-                    <table class="info-table">
-                        <caption><span class="sr-text">희망근무조건</span></caption>
-                        <colgroup>
-                            <col>
-                            <col>
-                        </colgroup>
-                        <tbody>
-                            <tr>
-                                <td class="label">업무구분</td>
-                                <td class="value">
-                                    <?= getWorkingImg($info["ru_work"]) ?>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="label">지역</td>
-                                <td class="value" id="addr-display">
-                                    <?php foreach ($addr as $key => $ad) : ?>
-                                        <?php if ($ad["ad_addr"] != "") {
-                                            // JavaScript 함수로 주소 정리하여 출력
-                                            echo '<span class="addr-item" data-addr="' . htmlspecialchars($ad["ad_addr"], ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($ad["ad_addr"], ENT_QUOTES, 'UTF-8') . '</span>';
-                                        } ?>
-                                    <?php endforeach; ?>
-                                </td>
-                            </tr>
-                            <tr class="pricetype-row">
-                                <td class="label">급여형태</td>
-                                <td class="value pricetype"><?= getPriceType($info["ru_price_type"]) ?></td>
-                            </tr>
-                            <?php if (strpos($info["ru_price_type"], "월급") !== false && $info["ru_month_price"] != "0") : ?>
-                                <tr>
-                                    <td class="label">희망연봉</td>
-                                    <td class="value"><?= number_format($info["ru_month_price"]) ?>원</td>
-                                </tr>
-                            <?php endif; ?>
-                            <tr>
-                                <td class="label">근무형태</td>
+            <ul class="hp-stats">
+                <li><span><?= t('프로필 조회') ?></span><b><?= (int) $info["ru_hit"] ?></b></li>
+                <li><span><?= t('받은 제안') ?></span><b><?= isset($info["req_cnt"]) ? (int) $info["req_cnt"] : 0 ?></b></li>
+                <li><span><?= t('관심인재') ?></span><b><?= isset($info["fav_cnt"]) ? (int) $info["fav_cnt"] : 0 ?></b></li>
+            </ul>
+        </div>
 
-                                <td class="value"><?= getWorkTypeWithColor($info["ru_work_type"]) ?></td>
-                            </tr>
-                            <tr>
-                                <td class="label">근무요일</td>
-                                <td class="value">
-                                    <?php
-                                    // 요일무관 체크 여부 확인
-                                    $isWeekUnlimited = (isset($info["ru_week_yn"]) && $info["ru_week_yn"] === "Y");
-                                    // 저장된 요일 값 확인
-                                    $hasSavedWeek = isset($info["ru_week"]) && trim((string) $info["ru_week"]) !== "";
-                                    // 저장된 값이 없으면 간편등록 기본값(평일) 사용
-                                    $weekDisplaySource = $hasSavedWeek ? $info["ru_week"] : "월,화,수,목,금";
-                                    ?>
-                                    <?php if ($isWeekUnlimited) : ?>
-                                        무관
-                                    <?php else : ?>
-                                        <ul class="working-day">
-                                            <?= getWeekYoil($weekDisplaySource) ?>
-                                        </ul>
-                                    <?php endif; ?>
-                                </td>
-                            </tr>
-                            <!-- <tr>
-                                <td class="label">근무시작일</td>
-                                <td class="value"><?= (get_date($info["ru_work_dt"])) ?>(<?= get_yoil($info["ru_work_dt"]) ?>)</td>
-                            </tr> -->
-                        </tbody>
-                    </table>
-                    <!-- 신고하기 -->
-                    <!-- <button type="button" aria-haspopup="dialog" aria-controls="reportForm1" class="btn-report js-report"><span class="sr-text">신고하기</span></button> -->
+        <div class="jd-head hp-head">
+            <div class="jd-keys">
+                <div class="jd-key wide">
+                    <p class="k"><?= jdIcon("won", "jd-i k") ?><?= t('희망급여') ?></p>
+                    <p class="v" data-field="pay_html"><?= $hpf["pay_html"] ?></p>
+                </div>
+                <div class="jd-key">
+                    <p class="k"><?= jdIcon("clock", "jd-i k") ?><?= t('근무형태') ?></p>
+                    <p class="v" data-field="wt_txt_html"><?= $hpf["wt_txt_html"] ?></p>
+                </div>
+                <div class="jd-key">
+                    <p class="k"><?= jdIcon("cal", "jd-i k") ?><?= t('근무요일') ?></p>
+                    <p class="v" data-field="week_html"><?= $hpf["week_html"] ?></p>
+                </div>
+                <div class="jd-key wide">
+                    <p class="k"><?= jdIcon("pin", "jd-i k") ?><?= t('희망지역') ?></p>
+                    <p class="v is-list" data-field="areas_html"><?= $hpf["areas_html"] ?></p>
                 </div>
             </div>
         </div>
 
+        <nav class="jd-tabs hp-tabs" aria-label="<?= t('이력서 내용 바로가기') ?>">
+            <a onclick="return false" href="#hpCond" class="on"><?= t('근무조건') ?></a>
+            <a onclick="return false" href="#hpIntro"><?= t('자기소개') ?></a>
+            <a onclick="return false" href="#hpCareer"><?= t('경력·자격증') ?></a>
+        </nav>
+
+        <section class="jd-sec" id="hpCond">
+            <h3 class="jd-h"><?= t('근무조건') ?></h3>
+            <dl class="jd-rows">
+                <div class="jd-row"><dt><?= t('업무구분') ?></dt><dd class="is-list" data-field="cond_work_html"><?= $hpf["cond_work_html"] ?></dd></div>
+                <div class="jd-row"><dt><?= t('희망지역') ?></dt><dd class="is-list" id="addr-display" data-field="cond_areas_html"><?= $hpf["cond_areas_html"] ?></dd></div>
+                <div class="jd-row"><dt><?= t('급여형태') ?></dt><dd data-field="cond_pay_html"><?= $hpf["cond_pay_html"] ?></dd></div>
+                <div class="jd-row"><dt><?= t('근무형태') ?></dt><dd data-field="cond_wt_html"><?= $hpf["cond_wt_html"] ?></dd></div>
+                <div class="jd-row"><dt><?= t('국적') ?></dt><dd data-field="cond_nation_txt"><?= $hpf["cond_nation_txt"] ?></dd></div>
+                <div class="jd-row"><dt><?= t('나이') ?></dt><dd data-field="cond_age_txt"><?= $hpf["cond_age_txt"] ?></dd></div>
+                <div class="jd-row"><dt><?= t('근무요일') ?></dt><dd data-field="cond_week_html"><?= $hpf["cond_week_html"] ?></dd></div>
+            </dl>
+        </section>
+
         <!-- 신고하기 양식 -->
         <template id="ReportTemp">
             <div class="alert-msg">
-                <p>해당게시글을 신고하시겠습니까?<br> 신고사유를 작성해주세요</p>
+                <p><?= t('해당게시글을 신고하시겠습니까?') ?><br> <?= t('신고사유를 작성해주세요') ?></p>
                 <div class="report-form">
                     <label>
-                        <span class="sr-text">신고사유입력</span>
-                        <textarea name="br_desc" placeholder="신고사유를 작성해주세요" class="form-textarea js-autoheight"></textarea>
+                        <span class="sr-text"><?= t('신고사유입력') ?></span>
+                        <textarea name="br_desc" placeholder="<?= t('신고사유를 작성해주세요') ?>" class="form-textarea js-autoheight"></textarea>
                     </label>
                 </div>
             </div>
@@ -575,123 +461,68 @@ if (!$isLogin) {
         <!-- //신고하기 양식 -->
 
         <script>
-            /* 신고내용 작성 팝업 - 동적 로드 시에도 즉시 실행 */
-            (function() {
-                document.querySelector('.js-report').addEventListener('click', function() {
-                    var content = document.querySelector('#ReportTemp').innerHTML;
-                    $('#hrPostPopup').css('z-index', '200');
-                    var restoreZIndex = function() {
-                        $('#hrPostPopup').css('z-index', '1000');
-                    };
-                    setTimeout(function() {
-                        var $popup = $('.layer-popup.in').last();
-                        if ($popup.length) {
-                            $popup.find('.btn-close-popup').one('click', restoreZIndex);
-                            $popup.one('click.popupClose', function(e) {
-                                if (e.target === this) {
-                                    restoreZIndex();
-                                }
-                            });
-                        }
-                    }, 50);
-                    openPopup('modal', {
-                        id: 'reportForm',
-                        title: '신고하기',
-                        content: content,
-                        firstButton: '확인',
-                        firstCallback: function() {
-                            if ($("[name=br_desc]").val() == "") {
-                                commonAlert("내용을 입력해주세요.", function() {
-                                    $("[name=br_desc]").focus();
-                                });
-                                return false;
+            /* 신고내용 작성 팝업 */
+            $(document).off('click.hpReport').on('click.hpReport', '.jd-page .js-report', function() {
+                var content = document.querySelector('#ReportTemp').innerHTML;
+                $('#hrPostPopup').css('z-index', '200');
+                var restoreZIndex = function() {
+                    $('#hrPostPopup').css('z-index', '1000');
+                };
+                setTimeout(function() {
+                    var $popup = $('.layer-popup.in').last();
+                    if ($popup.length) {
+                        $popup.find('.btn-close-popup').one('click', restoreZIndex);
+                        $popup.one('click.popupClose', function(e) {
+                            if (e.target === this) {
+                                restoreZIndex();
                             }
-                            var params = {};
-                            params["bd_idx"] = $("[name=ru_idx]").val();
-                            params["br_type"] = "resume";
-                            params["br_desc"] = $("[name=br_desc]").val();
-                            comAjax("/setting_proc/board_report", params, function(ret) {
-                                if (ret.code == "00") {
-                                    removeElement("#ReportWriter1");
-                                    commonAlert("신고 처리 되었습니다.", function() {});
-                                } else {
-                                    commonAlert("신고 처리시 오류가 발생하였습니다.", function() {});
-                                }
+                        });
+                    }
+                }, 50);
+                openPopup('modal', {
+                    id: 'reportForm',
+                    title: t('신고하기'),
+                    content: content,
+                    firstButton: '확인',
+                    firstCallback: function() {
+                        if ($("[name=br_desc]").val() == "") {
+                            commonAlert(t("내용을 입력해주세요."), function() {
+                                $("[name=br_desc]").focus();
                             });
+                            return false;
                         }
-                    });
+                        var params = {};
+                        params["bd_idx"] = $("[name=ru_idx]").val();
+                        params["br_type"] = "resume";
+                        params["br_desc"] = $("[name=br_desc]").val();
+                        comAjax("/setting_proc/board_report", params, function(ret) {
+                            if (ret.code == "00") {
+                                removeElement("#ReportWriter1");
+                                commonAlert(t("신고 처리 되었습니다."), function() {});
+                            } else {
+                                commonAlert(t("신고 처리시 오류가 발생하였습니다."), function() {});
+                            }
+                        });
+                    }
                 });
-            })();  // IIFE 종료
+            });
         </script>
 
-        <div class="section view-career" <?php echo (!$isOwnResume && $userType !== 'COMP') ? 'style="filter: blur(3px);"' : ''; ?>>
-            <div class="container">
-                <h3 class="secondary-title">경력소개</h3>
-                <table class="info-table">
-                    <caption><span class="sr-text">경력</span></caption>
-                    <colgroup>
-                        <col>
-                        <col>
-                    </colgroup>
-                    <tbody>
-                        <!-- <tr>
-                            <td class="label">최종학력</td>
-                            <td class="value"><?= $info["ru_edu"] ?></td>
-                        </tr> -->
-                        <tr>
-                            <td class="label">경력사항</td>
-                            <td class="value">
-                                <ul class="period-list">
-                                    <?php foreach ($career_list as $row) : ?>
-                                        <li>
-                                            <span><?= $row["rc_type"] ?></span>
-                                            <span><?= $row["rc_name"] ?></span>
-                                            <?php
-                                            $is_date = false;
-                                            $sdate = "";
-                                            $edate = "";
-                                            $arr_date = explode("~", $row["rc_date"]);
-                                            if (count($arr_date) > 1) {
-                                                $is_date = true;
-                                                $sdate = str_replace(".", "-", trim($arr_date[0])) . "-01";
-                                                $edate = str_replace(".", "-", trim($arr_date[1])) . "-01";
-                                            }
-                                            ?>
-                                            <em><?= $row["rc_date"] ?><?= $is_date ? "(" . get_date_diff_txt($sdate, $edate) . ")" : "" ?></em>
-                                        </li>
-                                    <?php endforeach; ?>
-                                </ul>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="label">자격증</td>
-                            <td class="value">
-                                <ul class="period-list">
-                                    <?php foreach ($certi_list as $row) : ?>
-                                        <li>
-                                            <span>자격증</span>
-                                            <span><?= $row["rc_name"] ?></span>
-                                            <em><?= $row["rc_dt"] ?></em>
-                                        </li>
-                                    <?php endforeach; ?>
-                                </ul>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        <div class="section view-introduce" <?php echo (!$isOwnResume && $userType !== 'COMP') ? 'style="filter: blur(3px);"' : ''; ?>>
-            <div class="container">
-                <h3 class="secondary-title">자기소개</h3>
-                <div class="introduce-wrap">
-                    <?= str_replace("\n", "<br/>", $info["ru_desc"]) ?>
-                </div>
-                <div class="hashtag" style="justify-content: left;">
-                    <?= fHashSet($info["ru_my_type"]) ?>
-                </div>
-            </div>
-        </div>
+        <section class="jd-sec" id="hpIntro">
+            <h3 class="jd-h"><?= t('자기소개') ?></h3>
+            <div class="jd-desc hp-intro" data-field="intro_html"<?= $hp_blur ?>><?= $hpf["intro_html"] ?></div>
+            <?php // 자동번역 안내 (hp-intro 박스 밖, 아래). 문구가 없으면 숨김 상태로 두어 언어 전환 때 JS가 채울 수 있게 한다 ?>
+            <p class="auto-translate-notice" data-field="auto_notice_text"<?= $hpf["auto_notice_text"] === '' ? ' style="display:none"' : '' ?>><?= $hpf["auto_notice_text"] ?></p>
+        </section>
+
+        <section class="jd-sec" id="hpCareer">
+            <h3 class="jd-h"><?= t('경력·자격증') ?></h3>
+            <div class="hp-career" data-field="career_html"<?= $hp_blur ?>><?= $hpf["career_html"] ?></div>
+            <?php if (!$isPreview && !$isOwnResume) : ?>
+                <button type="button" class="jd-report js-report"><?= t('이 이력서 신고하기') ?></button>
+            <?php endif; ?>
+        </section>
+
         <!-- div class="section view-attachment">
             <div class="container">
                 <h3 class="secondary-title">첨부사진</h3>
@@ -733,8 +564,8 @@ if (!$isLogin) {
         <!-- 미리보기 모드 footer 버튼 -->
         <?php if ($isPreview) : ?>
         <div class="view-footer">
-            <button type="button" class="btn btn-secondary" onclick="location.href='/mypage/resume_write1/<?= $info["ru_idx"] ?>?from=preview'">수정하기</button>
-            <button type="button" class="btn btn-primary" id="btnPreviewRegister">등록하기</button>
+            <button type="button" class="btn btn-secondary" onclick="location.href='/mypage/resume_write1/<?= $info["ru_idx"] ?>?from=preview'"><?= t('수정하기') ?></button>
+            <button type="button" class="btn btn-primary" id="btnPreviewRegister"><?= t('등록하기') ?></button>
         </div>
         <?php endif; ?>
 
@@ -742,35 +573,30 @@ if (!$isLogin) {
         <?php if (!$isPreview) : ?>
         <div id="floating-actions" data-state="open">
 
-            <!-- 로그인 버튼 (비로그인 시에만 노출) -->
-           <?php if (!$isLogin) : ?>
-                <a href="/member/login" class="floating-action-item" data-action="login" title="로그인">
-                    <img src="/resource/shop/mobile/img/login-post.png" alt="로그인">
-                    <span class="action-label">로그인</span>
-                </a>
-            <?php endif; ?>
+            <!-- 언어 전환: 플로팅 그룹 맨 위 (floating-action-item 위쪽) -->
+            <?php $lang_switch_variant = 'stack'; include(APPPATH . 'views/mobile/_partial/lang_switch.php'); ?>
 
             <!-- 수정 - 본인이력서에서만 표시 -->
             <?php if ($isOwnResume) : ?>
                 <a href="/mypage/resume_write1/<?= $info["ru_idx"] ?>" class="floating-action-item" data-action="edit" title="수정">
-                    <img src="/resource/shop/mobile/img/modify.png" alt="수정">
-                    <span class="action-label">수정</span>
+                    <img src="/resource/shop/mobile/img/modify.png" alt="<?= t('수정') ?>">
+                    <span class="action-label"><?= t('수정') ?></span>
                 </a>
             <?php endif; ?>
 
             <!-- 삭제 - 본인이력서에서만 표시 -->
             <?php if ($isOwnResume) : ?>
                 <a href="#" class="floating-action-item" id="btnDeleteResume" data-action="delete" title="삭제">
-                    <img src="/resource/shop/mobile/img/del.png" alt="삭제">
-                    <span class="action-label">삭제</span>
+                    <img src="/resource/shop/mobile/img/del.png" alt="<?= t('삭제') ?>">
+                    <span class="action-label"><?= t('삭제') ?></span>
                 </a>
             <?php endif; ?>
 
             <!-- 광고 - 본인이력서에서만 표시 -->
             <?php if ($isOwnResume) : ?>
                 <a href="/mypage/point_promotion_buy/<?= $info["ru_idx"] ?>" class="floating-action-item" data-action="promote" title="광고신청">
-                    <img src="/resource/shop/mobile/img/ad-post.png" alt="광고">
-                    <span class="action-label">광고</span>
+                    <img src="/resource/shop/mobile/img/ad-post.png" alt="<?= t('광고') ?>">
+                    <span class="action-label"><?= t('광고') ?></span>
                 </a>
             <?php endif; ?>
 
@@ -780,20 +606,20 @@ if (!$isLogin) {
             <?php elseif ($restrict_action_msg === '__LOGIN_GUIDE__') : ?>
                 <!-- 로그인 안내 -->
                 <a href="#" class="floating-action-item" onclick="window.showLoginGuideFromPopup(); return false;" data-action="propose" title="제안">
-                    <img src="/resource/shop/mobile/img/propose.png" alt="제안">
-                    <span class="action-label">제안하기</span>
+                    <img src="/resource/shop/mobile/img/propose.png" alt="<?= t('제안') ?>">
+                    <span class="action-label"><?= t('제안하기') ?></span>
                 </a>
             <?php elseif ($restrict_action_msg !== null) : ?>
                 <!-- 차단 -->
                 <a href="#" class="floating-action-item" onclick="commonAlert('<?= $restrict_action_msg ?>', function(){}); return false;" data-action="propose" title="제안">
-                    <img src="/resource/shop/mobile/img/propose.png" alt="제안">
-                    <span class="action-label">제안하기</span>
+                    <img src="/resource/shop/mobile/img/propose.png" alt="<?= t('제안') ?>">
+                    <span class="action-label"><?= t('제안하기') ?></span>
                 </a>
             <?php else : ?>
                 <!-- 정상 동작: 기업회원 -->
                 <a href="#" id="btnPropose" class="floating-action-item btnRequest" data-action="propose" title="제안">
-                    <img src="/resource/shop/mobile/img/propose.png" alt="제안">
-                    <span class="action-label">제안하기</span>
+                    <img src="/resource/shop/mobile/img/propose.png" alt="<?= t('제안') ?>">
+                    <span class="action-label"><?= t('제안하기') ?></span>
                 </a>
             <?php endif; ?>
 
@@ -803,20 +629,20 @@ if (!$isLogin) {
             <?php elseif ($restrict_action_msg === '__LOGIN_GUIDE__') : ?>
                 <!-- 로그인 안내 -->
                 <a href="#" class="floating-action-item" onclick="window.showLoginGuideFromPopup(); return false;" data-action="call" title="전화">
-                    <img src="/resource/shop/mobile/img/call-post.png" alt="전화">
-                    <span class="action-label">전화하기</span>
+                    <img src="/resource/shop/mobile/img/call-post.png" alt="<?= t('전화') ?>">
+                    <span class="action-label"><?= t('전화하기') ?></span>
                 </a>
             <?php elseif ($restrict_action_msg !== null) : ?>
                 <!-- 차단 -->
                 <a href="#" class="floating-action-item" onclick="commonAlert('<?= $restrict_action_msg ?>', function(){}); return false;" data-action="call" title="전화">
-                    <img src="/resource/shop/mobile/img/call-post.png" alt="전화">
-                    <span class="action-label">전화하기</span>
+                    <img src="/resource/shop/mobile/img/call-post.png" alt="<?= t('전화') ?>">
+                    <span class="action-label"><?= t('전화하기') ?></span>
                 </a>
             <?php else : ?>
                 <!-- 정상 동작: 기업회원 (050 가상번호로 통화) -->
                 <a href="#" id="btnGoChat" class="floating-action-item btnGoChat" data-action="call" title="전화" data-rm_idx="<?= isset($chat_rm_idx) ? htmlspecialchars($chat_rm_idx, ENT_QUOTES, 'UTF-8') : '' ?>">
-                    <img src="/resource/shop/mobile/img/call-post.png" alt="전화">
-                    <span class="action-label">전화하기</span>
+                    <img src="/resource/shop/mobile/img/call-post.png" alt="<?= t('전화') ?>">
+                    <span class="action-label"><?= t('전화하기') ?></span>
                 </a>
             <?php endif; ?>
         </div><!-- //#floating-actions -->
@@ -848,14 +674,15 @@ if (!$isLogin) {
         <?php if (!$isPreview && $isOwnResume) : ?>
             <?php renderSelectBottomSheet(
                 'deleteResumeSheet',
-                '이력서 삭제',
-                '<p>삭제된 이력서는 복구할 수 없습니다.<br>완전 삭제하시겠습니까?</p>',
-                '취소', 'btnDeleteCancel', "closePanel(document.getElementById('deleteResumeSheet'));",
-                '삭제', 'btnDeleteConfirm', 'confirmDeleteResume();'
+                t('이력서 삭제'),
+                '<p>' . t('삭제된 이력서는 복구할 수 없습니다.') . '<br>' . t('완전 삭제하시겠습니까?') . '</p>',
+                t('취소'), 'btnDeleteCancel', "closePanel(document.getElementById('deleteResumeSheet'));",
+                t('삭제'), 'btnDeleteConfirm', 'confirmDeleteResume();'
             ); ?>
         <?php endif; ?>
 
     </div><!-- //page-content -->
+    </div>
 
 <?php if (!$isPopup) { ?>
 <?php include_once(get_base_url() . '/application/shop/views/mobile/_partial/app_intercept_layer.php'); ?>
@@ -969,9 +796,9 @@ if (!$isLogin) {
     <div class="bottom-sheet-container">
         <!-- 핸들바 + X 버튼: 다른 바텀시트와 같은 형태 -->
         <div class="bottom-sheet-handlebar"></div>
-        <button type="button" class="bottom-sheet-close-btn" aria-label="닫기" onclick="closePanel(document.getElementById('sharePanel'));"></button>
+        <button type="button" class="bottom-sheet-close-btn" aria-label="<?= t('닫기') ?>" onclick="closePanel(document.getElementById('sharePanel'));"></button>
         <div class="bottom-sheet-header">
-            <h2 class="bottom-sheet-title">공유하기</h2>
+            <h2 class="bottom-sheet-title"><?= t('공유하기') ?></h2>
         </div>
         <div class="panel-body">
             <div class="panel-content">
@@ -979,12 +806,12 @@ if (!$isLogin) {
                     <!-- 카카오톡: 카드로 공유 (앱이면 카카오톡 공유 화면, 브라우저면 카카오 웹 공유) -->
                     <a href="javascript:void(0);" onclick="shareKakaoFromPanel();return false;" class="share-link1">
                         <span class="ico"><img src="/resource/shop/mobile/img/share_vendor1.svg" alt=""></span>
-                        <span>카카오톡</span>
+                        <span><?= t('카카오톡') ?></span>
                     </a>
                     <!-- 다른 앱: 기기 공유창(메모장, 메시지 등) -->
                     <a href="javascript:void(0);" onclick="shareOtherAppsFromPanel();return false;" class="share-link2 share-other">
                         <span class="ico"><img src="/resource/shop/mobile/img/share_copy_url.svg" alt=""></span>
-                        <span>다른 앱으로 공유</span>
+                        <span><?= t('다른 앱으로 공유') ?></span>
                     </a>
                 </div>
 
@@ -1121,8 +948,8 @@ if (!$isLogin) {
     <div class="panel-container">
         <div class="panel-header" style="background: #57CCAF; color: #fff; padding-top: 1.25rem; margin-bottom: 20px;">
             <!-- 약관제목 -->
-            <h2 class="panel-title" style="color:#fff;">진행중인 채용공고</h2>
-            <button type="button" aria-controls="selectPanel_hrPost" class="btn-close-panel js-toggle-panel"><span class="sr-text">닫기</span></button>
+            <h2 class="panel-title" style="color:#fff;"><?= t('진행중인 채용공고') ?></h2>
+            <button type="button" aria-controls="selectPanel_hrPost" class="btn-close-panel js-toggle-panel"><span class="sr-text"><?= t('닫기') ?></span></button>
         </div>
         <div class="panel-body" style="padding: 2rem 1.375rem 1.5rem;">
             <div class="panel-content">
@@ -1157,7 +984,7 @@ if (!$isLogin) {
                                             <label class="form-checkbox">
                                                 <input type="radio" name="chk_request[]" value="<?= htmlspecialchars($row["rc_idx"], ENT_QUOTES, 'UTF-8') ?>" data-rc_name="<?= htmlspecialchars(isset($row["rc_name"]) ? $row["rc_name"] : '', ENT_QUOTES, 'UTF-8') ?>">
                                                 <span class="label"></span>
-                                                <span class="sr-text">선택</span>
+                                                <span class="sr-text"><?= t('선택') ?></span>
                                             </label>
                                             <a href="javascript:void(0);" class="angle-link" style="background:none;">
                                                 <strong><?= $row["rc_name"] ?></strong>
@@ -1168,7 +995,7 @@ if (!$isLogin) {
                                 <?php endforeach; ?>
                             <?php else : ?>
                                 <div class="is-empty_v2">
-                                    <p>등록된 채용공고가 없습니다.</p>
+                                    <p><?= t('등록된 채용공고가 없습니다.') ?></p>
                                 </div>
                             <?php endif; ?>
                         </ul>
@@ -1179,7 +1006,7 @@ if (!$isLogin) {
             </div>
             <div class="panel-footer" style="position: relative; margin-top: 60px; ">
                 <div class="sticky-bottom" style="width:100%;">
-                    <button type="button" style="width:100%;" aria-controls="selectPanel_hrPost" class="btnProcess btn btn-primary js-toggle-panel bottom-sheet-action">보내기</button>
+                    <button type="button" style="width:100%;" aria-controls="selectPanel_hrPost" class="btnProcess btn btn-primary js-toggle-panel bottom-sheet-action"><?= t('보내기') ?></button>
                 </div>
             </div>
         </div>
@@ -1217,6 +1044,8 @@ if (!$isLogin) {
         }
     })();  // IIFE 종료
 
+    if (typeof window.mDetailV2Init === 'function') window.mDetailV2Init();
+
     var check_user_type = "<?= $this->user->getUserType(); ?>";
     // 동적 로드 후에도 바로 이벤트가 등록되도록 document.on 사용
     $(document).off('click', '#btnPropose').on('click', '#btnPropose', function(e) {
@@ -1245,9 +1074,9 @@ if (!$isLogin) {
 
             openPopup('confirm', {
                 id: 'loginconfirm',
-                content: '<strong>로그인후 이용해주세요!</strong><small></small>',
-                firstButton: '로그인',
-                secondButton: '회원가입',
+                content: '<strong>' + t('로그인후 이용해주세요!') + '</strong><small></small>',
+                firstButton: t('로그인'),
+                secondButton: t('회원가입'),
                 firstCallback: function() {
                     restoreZIndex4();
                     location.href = "/member/login";
@@ -1264,7 +1093,7 @@ if (!$isLogin) {
         }
 
         if (check_user_type != "COMP") {
-            commonAlert("일반 회원은 제안 할 수 없습니다.", function() {});
+            commonAlert(t("일반 회원은 제안 할 수 없습니다."), function() {});
             return;
         }
 
@@ -1307,7 +1136,7 @@ if (!$isLogin) {
                     }
                 }, 50);
 
-                var confirmContent = '<em>' + ru_title + '</em> 로<br> 제안을 보내시겠습니까?';
+                var confirmContent = '<em>' + ru_title + '</em><br> ' + t('로 제안을 보내시겠습니까?');
 
                 openPopup('confirm', {
                     content: confirmContent,
@@ -1325,7 +1154,7 @@ if (!$isLogin) {
                             if (ret.code == "00") {
                                 // 채팅방으로 이동하지 않고 완료 안내만 표시, 현재 페이지 유지
                                 $("#selectPanel_hrPost").removeClass("on");
-                                commonAlert("제안이 완료되었습니다.", function() {});
+                                commonAlert(t("제안이 완료되었습니다."), function() {});
                             } else if (ret.code == "02") {
                                 // 이미 제안한 인재: 채팅방 이동 없이 안내만 표시
                                 $("#selectPanel_hrPost").removeClass("on");
@@ -1361,7 +1190,7 @@ if (!$isLogin) {
         // 체크박스 선택 상태 확인
         var $checkedBoxes = $("[name='chk_request[]']:checked");
         if ($checkedBoxes.length == 0) {
-            commonAlert("제안하실 공고를 선택해주세요.", function() {});
+            commonAlert(t("제안하실 공고를 선택해주세요."), function() {});
             return;
         }
 
@@ -1370,7 +1199,7 @@ if (!$isLogin) {
 
         // 체크박스 요소가 유효한지 확인
         if ($checkedRadio.length == 0) {
-            commonAlert("제안하실 공고를 선택해주세요.", function() {});
+            commonAlert(t("제안하실 공고를 선택해주세요."), function() {});
             return;
         }
 
@@ -1381,7 +1210,7 @@ if (!$isLogin) {
         // 빈 문자열, null, undefined, 0, "0" 모두 체크
         if (!rc_idx || rc_idx === "" || rc_idx === undefined || rc_idx === null || rc_idx === "0" || rc_idx === 0 || isNaN(parseInt(rc_idx))) {
             console.error("채용공고 선택 오류 - rc_idx:", rc_idx, "checkedBoxes:", $checkedBoxes.length);
-            commonAlert("제안하실 공고를 다시 선택해주세요.", function() {
+            commonAlert(t("제안하실 공고를 다시 선택해주세요."), function() {
                 // 패널 닫기
                 $("#selectPanel_hrPost").removeClass("on");
             });
@@ -1439,7 +1268,7 @@ if (!$isLogin) {
         if (ret.code == "00" && ret.data && ret.data.vn) {
                 location.href = "tel:" + ret.data.vn;
             } else {
-                commonAlert(ret.msg || "전화 연결에 실패했습니다.", function() {});
+                commonAlert(ret.msg || t("전화 연결에 실패했습니다."), function() {});
             }
         });
     });
@@ -1543,6 +1372,33 @@ if (!$isLogin) {
             });
         };
 
+<?php if (!$isPopup && !$isPreview) : ?>
+    // 독립 페이지(인재 상세) 언어 전환: 새로고침 대신 본문(.jd-page)의 표시값만 JSON으로 받아 새 언어로 바꾼다
+    // 팝업(hr_list에서 연 상세)은 이 블록을 타지 않는다 (hr_list의 onLangSwitch·refreshOpenPostPopup을 덮어쓰지 않도록)
+    // 실패하면 페이지를 새로고침한다
+    window.onLangSwitch = function (newLang, done) {
+        var root = document.querySelector('.jd-page');
+        if (!root || !window.HR_POST_JSON_REFRESH || typeof window.refreshDetailPopupText !== 'function') {
+            location.reload();
+            return;
+        }
+        window.refreshDetailPopupText('/resume/hr_post/' + ruIdx, function () { location.reload(); }, root, function () {
+            // 주소 표시는 페이지 로드 때 JS가 다시 정리하므로, 새로 그린 뒤에도 같은 정리를 한다
+            if (typeof fRemoveBigAdrJS === 'function') {
+                $('#addr-display .addr-item').each(function () {
+                    var addr = $(this).attr('data-addr');
+                    if (addr) $(this).text(fRemoveBigAdrJS(addr));
+                });
+                $('.addr-display-profile').each(function () {
+                    var addr = $(this).attr('data-addr');
+                    if (addr) $(this).text(fRemoveBigAdrJS(addr));
+                });
+            }
+            if (typeof done === 'function') done();
+        });
+    };
+<?php endif; ?>
+
     // 온보딩 튜토리얼 팝업2 로직
     var JP_CURRENT_PAGE = 0;
     var JP_TOTAL_PAGES = 2;
@@ -1551,6 +1407,8 @@ if (!$isLogin) {
     function jpPreventScroll(e) { e.preventDefault(); }
 
     window.openJobPostTutorial = function() {
+        // 스위치가 꺼져 있으면 호출 경로와 무관하게 팝업을 띄우지 않는다 (미정의 상태도 꺼진 것으로 취급)
+        if (typeof TUTORIAL_POPUP_ENABLED === 'undefined' || !TUTORIAL_POPUP_ENABLED) return;
         var popup = document.getElementById('tutorial-popup2');
         if (!popup) return;
         popup.style.display = 'flex';
@@ -1644,11 +1502,14 @@ if (!$isLogin) {
         return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
     }
 
+    // 온보딩 튜토리얼 노출 임시 중단 스위치 (false면 자동 노출 안 함, 다시 켜려면 true)
+    var TUTORIAL_POPUP_ENABLED = false;
+
     // 트리거: 최초 1회만 표시 (네이티브 앱에서만, 미리보기 제외, 공유 링크 제외)
     // 처음 설치 시에만 팝업 표시 (개발/운영 환경 상관없이)
     var isPreviewMode = <?= json_encode($isPreview) ?>;
     var isSharedLink = new URLSearchParams(location.search).get('shared') === 'true';
-    if (!isPreviewMode && !isSharedLink && isNativeApp() && sessionStorage.getItem('resume_came_from_hr_post') === 'true') {
+    if (TUTORIAL_POPUP_ENABLED && !isPreviewMode && !isSharedLink && isNativeApp() && sessionStorage.getItem('resume_came_from_hr_post') === 'true') {
         if (!localStorage.getItem('hr_post_tutorial_seen')) {
             localStorage.setItem('hr_post_tutorial_seen', 'true');
             window.openJobPostTutorial();
@@ -1661,7 +1522,7 @@ if (!$isLogin) {
 renderBottomSheet(
   'loginGuidePanelHrPost',
   '로그인 안내',
-  '<p>로그인이 필요한 서비스입니다.</p><p>로그인 하시겠습니까?</p>',
+  '<p>' . t('로그인이 필요한 서비스입니다.') . '</p><p>' . t('로그인 하시겠습니까?') . '</p>',
   '로그인 및 회원가입',
   'btnLoginGuideHrPost',
   'location.href = "/member/login";',

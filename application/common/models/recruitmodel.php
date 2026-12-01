@@ -71,7 +71,8 @@ class recruitModel extends MY_Model
           ,bb.*
           ,(SELECT count(*) as cnt FROM st_bookmark where bk_type = 'RECRUIT' AND bk_key = bb.rc_idx) as book_cnt
           ,ifnull(min(po.pm_sdate),'2000-01-01 00:00:00') as max_date
-          ,cc.ad_jibun AS ad_addr
+          ,cc.ad_addr,
+          cc.ad_jibun AS jibun_addr
         FROM st_member aa
         INNER JOIN st_recruit bb
           ON aa.mm_idx = bb.mm_idx
@@ -115,11 +116,17 @@ class recruitModel extends MY_Model
 		$where[] = 	" AND aa.mm_status = 'Y' AND aa.rc_show_yn = 'Y' AND aa.rc_status = 'Y' AND aa.rc_sdate <= now() AND aa.rc_edate >= now() ";
 
 		if ($search_addr != "") {
-			$where[] = 	" AND (aa.ad_addr like '%" . $search_addr . "%' or p.pm_addr LIKE '%" . $search_addr . "%')";
+			$where[] = 	" AND (aa.jibun_addr like '%" . $search_addr . "%' or p.pm_addr LIKE '%" . $search_addr . "%')";
 		}
 
 		$order_by = "rand() ";
 		$group_by = "group by aa.rc_idx ";
+
+		// 추천 순서: seed가 있으면 CRC32 해시로 섞어 같은 seed면 순서가 유지된다 (언어 전환), seed가 없으면 기존 rand()
+		$seed = isset($params["seed"]) ? (int) $params["seed"] : 0;
+		if ($seed > 0) {
+			$order_by = "CRC32(CONCAT(aa.rc_idx, ':', {$seed})) ";
+		}
 
 		return $this->db_paging_list($cols, $body, $where, $order_by, 1, $limit, $group_by);
 	}
@@ -203,7 +210,8 @@ class recruitModel extends MY_Model
 				END AS rc_nation,
 				b.rc_week,
 				b.rc_hash,
-				c.ad_jibun AS ad_addr,
+				c.ad_addr,
+				c.ad_jibun AS jibun_addr,
 				CONCAT(c.ad_doro, ' ', c.ad_jibun) AS s_addr,
 				c.ad_gps_x,
 				c.ad_gps_y,
@@ -248,7 +256,7 @@ class recruitModel extends MY_Model
 				aa.rc_hash LIKE '%{$text}%' OR
 				aa.mm_comp_name LIKE '%{$text}%' OR
 				aa.s_addr LIKE '%{$text}%' OR
-				aa.ad_addr LIKE '%{$text}%' OR
+				aa.jibun_addr LIKE '%{$text}%' OR
 				aa.expose_addr1 LIKE '%{$text}%' OR
 				aa.expose_s_addr1 LIKE '%{$text}%' OR
 				aa.expose_addr2 LIKE '%{$text}%' OR
@@ -272,7 +280,7 @@ class recruitModel extends MY_Model
 		// 시군구마다 LIKE를 만들 필요가 없다 (WHERE 15,000자 → 수백 자).
 		$all_addr_conditions = array_filter(array(
 			$this->make_addr_like_condition("aa.s_addr", $search_addr, $search_addr_step, true),
-			$this->make_addr_like_condition("aa.ad_addr", $search_addr, $search_addr_step, true),
+			$this->make_addr_like_condition("aa.jibun_addr", $search_addr, $search_addr_step, true),
 			$this->make_addr_like_condition("aa.expose_addr1", $search_addr, $search_addr_step, true),
 			$this->make_addr_like_condition("aa.expose_s_addr1", $search_addr, $search_addr_step, true),
 			$this->make_addr_like_condition("aa.expose_addr2", $search_addr, $search_addr_step, true),
@@ -291,6 +299,13 @@ class recruitModel extends MY_Model
 			$where[] = " AND (" . implode(" OR ", $all_addr_conditions) . ") ";
 		} else {
 
+		}
+
+		# 등록일: 지정한 하루(YYYY-MM-DD)에 등록된 공고만 (형식 검사를 통과한 값만 SQL에 넣는다)
+		$reg_range = isset($params["reg_days"]) ? parseRegRange((string) $params["reg_days"]) : "";
+		if ($reg_range !== "") {
+			$reg_parts = explode("~", $reg_range);
+			$where[] = " AND aa.reg_dt >= '{$reg_parts[0]} 00:00:00' AND aa.reg_dt < DATE_ADD('{$reg_parts[1]}', INTERVAL 1 DAY) ";
 		}
 
 		# 카테고리
@@ -362,8 +377,8 @@ class recruitModel extends MY_Model
 			// db_paging_list(core)는 페이지마다 COUNT를 다시 돌리므로, 2페이지부터 개수를 재사용하는 자체 함수로 조회한다
 			if ($fast_path) {
 					// 1단계: 필터 + 정렬 키로 이 페이지 rc_idx만 선별 (건수도 가벼운 임시 테이블로 셈)
-										$fast_count = $is_no_condition ? $this->getRecruitActiveTotalCnt() : $this->_countRecruitLight($where_str, $fast_page);
-															$fast_ids = $this->_getRecruitPageIdsFast($where_str, $fast_page, $fast_limit, $fast_seed);
+										$fast_count = $is_no_condition ? $this->getRecruitActiveTotalCnt() : $this->_countRecruitLight($where_str, $fast_page, isset($params["compidx"]) ? $params["compidx"] : "");
+															$fast_ids = $this->_getRecruitPageIdsFast($where_str, $fast_page, $fast_limit, $fast_seed, isset($params["compidx"]) ? $params["compidx"] : "");
 										if (empty($fast_ids)) {
 						return $this->_buildFastResult($fast_count, array(), $fast_page, $fast_limit);
 					}
@@ -391,7 +406,7 @@ class recruitModel extends MY_Model
 	// 조건이 하나라도 있으면 false → 기존 쿼리 사용
 	private function _isNoSearchCondition($params)
 	{
-		$keys = array("text", "category", "work_type", "week", "price_type", "sex", "nationality", "sage", "eage", "compidx");
+		$keys = array("text", "category", "work_type", "week", "price_type", "sex", "nationality", "sage", "eage", "compidx", "reg_days");
 		foreach ($keys as $key) {
 			if (!isset($params[$key])) {
 				continue;
@@ -415,7 +430,7 @@ class recruitModel extends MY_Model
 	// 빠른 경로 1단계: 정렬에 필요한 값(유료 여부, 끌어올림 시각)만 계산해 이 페이지의 rc_idx를 고른다
 	// 주소 3조인·북마크·노출주소 컬럼을 빼서 임시 테이블이 rc_idx 중심으로 가볍다
 	// 정렬식은 getRecruitList의 최신순 ORDER BY와 같아서, 선별 결과가 기존 순서와 같다
-	private function _getRecruitPageIdsFast($where_str, $page, $limit, $seed)
+	private function _getRecruitPageIdsFast($where_str, $page, $limit, $seed, $compidx = "")
 	{
 		$start = ($page - 1) * $limit;
 		$sql = "SELECT aa.rc_idx,
@@ -424,7 +439,7 @@ class recruitModel extends MY_Model
 					CASE WHEN aa.rc_up_dt = '0000-00-00 00:00:00' THEN aa.reg_dt ELSE aa.rc_up_dt END,
 					IFNULL(pm2.sort_up_dt, '2000-01-01 00:00:00')
 				) AS sort_up_dt
-			FROM " . $this->_recruitLightBody() . "
+			FROM " . $this->_recruitLightBody($compidx) . "
 			LEFT JOIN (
 				SELECT rc_idx, MIN(pm_idx) AS sort_pm_idx
 				FROM st_promotion
@@ -453,9 +468,25 @@ class recruitModel extends MY_Model
 	}
 
 	// 빠른 경로용 가벼운 공고 임시 테이블 (alias aa)
+	// $compidx(기업 지정)가 있으면 파생 테이블 안쪽 WHERE(GROUP BY 앞)에 mm_idx 조건을 넣는다
+	// 바깥 WHERE에만 걸면 MariaDB 5.5가 게재중인 전 업체 공고를 먼저 펼치므로 안쪽에서 거른다
+	private function _recruitLightBody($compidx = "")
+	{
+		$body = $this->_recruitLightBodyBase();
+		if ($compidx === "" || $compidx === null) {
+			return $body;
+		}
+		$pos = strrpos($body, "GROUP BY b.rc_idx");
+		if ($pos === false) {
+			return $body;
+		}
+		return substr($body, 0, $pos) . "AND a.mm_idx = " . $this->db->escape($compidx) . " " . substr($body, $pos);
+	}
+
+	// 빠른 경로용 가벼운 공고 임시 테이블 기본 본문 (alias aa)
 	// 검색 조건(필터)에 쓰는 컬럼만 담는다. 북마크 조인과 정렬용 서브쿼리는 넣지 않는다
 	// 정렬 서브쿼리는 필터를 통과한 행에만 실행되도록 바깥 쿼리에서 계산한다
-	private function _recruitLightBody()
+	private function _recruitLightBodyBase()
 	{
 		return "(
 			SELECT
@@ -486,7 +517,7 @@ class recruitModel extends MY_Model
 					WHEN b.rc_nation = '외국인' THEN '외국인'
 					ELSE '국적무관'
 				END AS rc_nation,
-				c.ad_jibun AS ad_addr,
+				c.ad_jibun AS jibun_addr,
 				CONCAT(c.ad_doro, ' ', c.ad_jibun) AS s_addr,
 				IFNULL(e1.ad_addr, '') AS expose_addr1,
 				IFNULL(CONCAT(e1.ad_doro, ' ', e1.ad_jibun), '') AS expose_s_addr1,
@@ -504,7 +535,7 @@ class recruitModel extends MY_Model
 	}
 
 	// 빠른 경로 건수: 검색 조건이 있을 때 가벼운 임시 테이블로 센다 (2페이지부터는 세션에 저장된 개수를 재사용)
-	private function _countRecruitLight($where_str, $page)
+	private function _countRecruitLight($where_str, $page, $compidx = "")
 	{
 		$query_where = " WHERE 1=1 " . $where_str;
 		$cache_key = md5($query_where);
@@ -518,7 +549,7 @@ class recruitModel extends MY_Model
 			}
 		}
 		if ($count === null) {
-			$row = $this->db->query("SELECT COUNT(*) AS cnt FROM " . $this->_recruitLightBody() . $query_where)->row_array();
+			$row = $this->db->query("SELECT COUNT(*) AS cnt FROM " . $this->_recruitLightBody($compidx) . $query_where)->row_array();
 			$count = ($row == null) ? 0 : (int) $row["cnt"];
 			$_SESSION["RECRUIT_LIST_COUNT"] = array("key" => $cache_key, "count" => $count, "time" => time());
 		}
@@ -998,6 +1029,7 @@ class recruitModel extends MY_Model
                     ,(select count(*) as cnt FROM st_bookmark where bk_type = 'RECRUIT' and bk_key = bb.rc_idx) as book_cnt
                     ,ifnull(min(po.pm_sdate),'2000-01-01 00:00:00') as max_date
                     ,cc.ad_addr
+                    ,cc.ad_jibun AS jibun_addr
                 FROM st_member aa
                 inner join st_recruit bb
                     on aa.mm_idx = bb.mm_idx
@@ -1042,7 +1074,7 @@ class recruitModel extends MY_Model
 		}
 
 		if ($search_addr != "") {
-			$where[] = 	" and (aa.ad_addr like '%" . $search_addr . "%' or p.pm_addr LIKE '%" . $search_addr . "%')";
+			$where[] = 	" and (aa.jibun_addr like '%" . $search_addr . "%' or p.pm_addr LIKE '%" . $search_addr . "%')";
 		}
 
 		$order_by = "rand() ";
@@ -1563,19 +1595,41 @@ class recruitModel extends MY_Model
 	}
 
 	# 공고 조회 : 기본 - 게재중인
-	function getRecruitActaiveList($mm_idx)
+	# 공고별 지원자 수(reqcnt), 열람 수(viewcnt) 집계 SQL
+# 기준: 지원자 목록(bookmark_person2, getBookMarkRequestResumeList)과 동일하게
+#       지원 취소(mq_status='cancel')를 빼고, 이력서·회원·회원정보가 모두 있는 건만 센다
+#       → 숫자를 눌렀을 때 실제로 보이는 인원과 맞춘다
+private function _sql_applicant_counts()
+{
+	$valid_join = "
+			INNER JOIN st_resume rv ON rv.ru_idx = req.ru_idx
+			INNER JOIN st_member rm ON rm.mm_idx = rv.mm_idx
+			INNER JOIN st_member_info rmi ON rmi.mm_idx = rm.mm_idx";
+	$valid_where = " AND (req.mq_status IS NULL OR req.mq_status != 'cancel') ";
+
+	$reqcnt = "(SELECT COUNT(*) FROM st_member_request req
+			{$valid_join}
+			WHERE req.mq_type = 'RECRUIT'
+			AND   req.rc_idx = aa.rc_idx
+			{$valid_where}) reqcnt";
+
+	$viewcnt = "(SELECT COUNT(vw.mv_idx) FROM st_member_view vw
+			INNER JOIN st_member_request req ON vw.mv_key = req.ru_idx
+			{$valid_join}
+			WHERE vw.mv_type='resume'
+			AND   req.mq_type = 'RECRUIT'
+			AND   req.rc_idx = aa.rc_idx
+			AND   vw.mm_idx = aa.mm_idx
+			{$valid_where}) viewcnt";
+
+	return $reqcnt . ",\n         " . $viewcnt;
+}
+
+function getRecruitActaiveList($mm_idx)
 	{
 		$sql = "
 			select aa.*,
-        (SELECT COUNT(*) FROM st_member_request
-				 WHERE mq_type = 'RECRUIT'
-         AND   rc_idx = aa.rc_idx) reqcnt,
-         (SELECT COUNT(vw.mv_idx) FROM st_member_view vw, st_member_request req
- 				 WHERE vw.mv_type='resume'
- 				 AND   req.mq_type = 'RECRUIT'
-				 AND   req.rc_idx = aa.rc_idx
- 				 AND   vw.mv_key = req.ru_idx
-         AND   vw.mm_idx = aa.mm_idx) viewcnt,
+        " . $this->_sql_applicant_counts() . ",
          (SELECT pm_name FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
          ) pm_name,
          (SELECT pm_sdate FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
@@ -1604,15 +1658,7 @@ class recruitModel extends MY_Model
 	{
 		$sql = "
 			select aa.*,
-        (SELECT COUNT(*) FROM st_member_request
-				 WHERE mq_type = 'RECRUIT'
-         AND   rc_idx = aa.rc_idx) reqcnt,
-         (SELECT COUNT(vw.mv_idx) FROM st_member_view vw, st_member_request req
- 				 WHERE vw.mv_type='resume'
- 				 AND   req.mq_type = 'RECRUIT'
-				 AND   req.rc_idx = aa.rc_idx
- 				 AND   vw.mv_key = req.ru_idx
-         AND   vw.mm_idx = aa.mm_idx) viewcnt,
+        " . $this->_sql_applicant_counts() . ",
          (SELECT pm_name FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
          ) pm_name,
          (SELECT pm_sdate FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
@@ -1635,15 +1681,7 @@ class recruitModel extends MY_Model
 	{
 		$sql = "
 			select aa.*,
-        (SELECT COUNT(*) FROM st_member_request
-				 WHERE mq_type = 'RECRUIT'
-         AND   rc_idx = aa.rc_idx) reqcnt,
-         (SELECT COUNT(vw.mv_idx) FROM st_member_view vw, st_member_request req
- 				 WHERE vw.mv_type='resume'
- 				 AND   req.mq_type = 'RECRUIT'
-				 AND   req.rc_idx = aa.rc_idx
- 				 AND   vw.mv_key = req.ru_idx
-         AND   vw.mm_idx = aa.mm_idx) viewcnt,
+        " . $this->_sql_applicant_counts() . ",
          (SELECT pm_name FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
          ) pm_name,
          (SELECT pm_sdate FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
@@ -1667,15 +1705,7 @@ class recruitModel extends MY_Model
 
 		$sql = "
 			select aa.*,
-        (SELECT COUNT(*) FROM st_member_request
-				 WHERE mq_type = 'RECRUIT'
-				 AND   rc_idx = aa.rc_idx) reqcnt,
-         (SELECT COUNT(vw.mv_idx) FROM st_member_view vw, st_member_request req
- 				 WHERE vw.mv_type='resume'
- 				 AND   req.mq_type = 'RECRUIT'
-				 AND   req.rc_idx = aa.rc_idx
- 				 AND   vw.mv_key = req.ru_idx
-         AND   vw.mm_idx = aa.mm_idx) viewcnt,
+        " . $this->_sql_applicant_counts() . ",
          (SELECT pm_name FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
          ) pm_name,
          (SELECT pm_sdate FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
@@ -1963,9 +1993,9 @@ class recruitModel extends MY_Model
 			WHERE p.pm_status = 'Y'
 			  AND p.pm_sdate <= NOW()
 			  AND p.pm_edate >= NOW()
-			  AND p.pm_name LIKE '%추천공고등록%'
-			  AND p.pm_origin_rc_idx = 0
+			  AND p.pm_code = 'C001'
 			  AND m.mm_status = 'Y'
+			  AND r.rc_show_yn = 'Y'
 		";
 		$query = $this->db->query($sql);
 		$result = $query->result_array();

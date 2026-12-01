@@ -4,6 +4,8 @@
 <!-- 카카오 지도 SDK/본체/타일 서버에 미리 연결 (DNS·TLS 연결 시간 단축) -->
 <link rel="preconnect" href="https://dapi.kakao.com">
 <link rel="preconnect" href="https://t1.kakaocdn.net">
+<?= getCachCss(RES_PATH . "/css/m_card_v2.css") ?>
+<?= getCachCss(RES_PATH . "/css/m_map_v2.css") ?>
 <style>
   .btn-bookmark {
     display: block;
@@ -113,6 +115,8 @@
   .page-map .card-slider .map-card-track {
     display: flex;
     gap: 10px;
+    margin: 0;
+    list-style: none;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
@@ -128,7 +132,7 @@
     display: none;
   }
 
-  .page-map .card-slider .map-card {
+  .page-map .card-slider .map-card-track > .list-item {
     flex: 0 0 var(--map-card-w);
     /* flex 항목은 기본 min-width:auto라 긴 제목(nowrap) 폭만큼 늘어남 → 폭 고정해야 말줄임(ellipsis) 동작
        (keen-slider는 슬라이드에 min/max-width를 인라인으로 고정했었음) */
@@ -157,6 +161,18 @@
     min-height: 0;
     visibility: hidden;
   }
+
+  /* 언어 전환 스위치: 상단 바 오른쪽에 고정 (제목 글자가 스위치 밑으로 들어가지 않게 오른쪽 여백 확보) */
+  .page-map .top-bar .current-area {
+    padding-right: 140px;
+  }
+  /* 크기·모양은 css/m_lang_switch.css 의 [top] 블록이 정한다 (상세 플로팅과 같은 디자인) */
+  .page-map .top-bar .lang-switch {
+    position: absolute;
+    top: 50%;
+    right: 1.4375rem;
+    transform: translateY(-50%);
+  }
 </style>
 <div class="backdrop-loader" hidden>
   <div class="loader show"></div>
@@ -168,13 +184,14 @@
     <h2 class="current-area">
       <span id="myLocation" class="myLocationBtn" data-loading="true"></span>
     </h2>
+    <?php $lang_switch_variant = 'top'; include(APPPATH . 'views/mobile/_partial/lang_switch.php'); ?>
   </div>
 
   <div class="page-content">
 
     <div class="card-slider">
-      <div class="slider-wrap map-card-track result-list-card">
-      </div>
+      <ol class="slider-wrap map-card-track result-list-card mlv2-rc" id="ajaxList">
+      </ol>
     </div>
 
     <div class="map">
@@ -182,8 +199,10 @@
     </div>
 
     <script>
+      // iOS 스와이프 뒤로가기 차단: 앱이 화면 어디서든 오른쪽 밀기를 뒤로가기로 인식해
+      // 지도를 오른쪽으로 밀 때 페이지를 벗어나는 문제 방지 (상단 뒤로 버튼으로만 나감, add.js customBack 참고)
+      window.blockSwipeBack = true;
       var data = [];
-      var recruitlist = [];
       var currentLatitude = <?= $ad_gps_y > 1 ? $ad_gps_y : 37.5665 ?>;
       var currentLongitude = <?= $ad_gps_x > 1 ? $ad_gps_x : 126.9780 ?>;
       var currentLevel = 8; // 진입 시 2km 수준으로 더 줌 (필요 시 조정)
@@ -639,50 +658,59 @@
             }
           });
 
-          // 카드 HTML을 문자열로 모아 한 번에 삽입 → 브라우저 기본 가로 스크롤(scroll-snap)로 넘김
-          window.insertList = function() {
-            var fragments = '';
-            var templateHtml = document.getElementById('tpl_list').innerHTML;
-
-            recruitlist.forEach(function(d, listNo) {
-              var $content = templateHtml;
-
-              // 국적
-              if (d.rc_nation_nm == '무관' || d.rc_nation_nm == '내국인,외국인') {
-                $content = $content.replaceAll('{{rc_nation_nm}}', '국적무관');
-              } else {
-                $content = $content.replaceAll('{{rc_nation_nm}}', d.rc_nation_nm);
-              }
-
-              // 나이
-              if (d.rc_age_nm == '무관') {
-                $content = $content.replaceAll('{{rc_age_nm}}', '나이무관');
-              } else {
-                $content = $content.replaceAll('{{rc_age_nm}}', d.rc_age_nm);
-              }
-
-              // 직접 삽입 (서버에서 이미 포맷됨)
-              $content = $content.replaceAll('{{rc_idx}}',        d.rc_idx);
-              $content = $content.replaceAll('{{book_yn}}',       d.book_yn == 'Y' ? 'on' : '');
-              $content = $content.replaceAll('{{ad_addr}}',       fRemoveBigAdrJS(d.ad_addr));
-              $content = $content.replaceAll('{{rc_name}}',       d.rc_name);
-              $content = $content.replaceAll('{{rt_recruit_img}}', d.rt_recruit_img);
-              $content = $content.replaceAll('{{rt_work_img}}',   d.rt_work_img);
-              $content = $content.replaceAll('{{rt_work_type}}',  d.rt_work_type  || '');
-              $content = $content.replaceAll('{{rc_price_type}}', d.rt_price_type || '');
-              $content = $content.replaceAll('{{rc_price_pay}}',  d.rt_price_pay  || '');
-              $content = $content.replaceAll('{{rt_recom_badge}}', d.rt_recom_badge || '');
-
-              // <li> 태그 제거 후 카드 슬라이드로 감싸기
-              var innerHtml = $content.replace(/<li[^>]*>/g, '').replace(/<\/li>/g, '');
-              fragments += '<div class="map-card" id="content-li-' + listNo + '">' + innerHtml + '</div>';
-            });
-
-            var track = document.querySelector('.card-slider .slider-wrap');
-            track.innerHTML = fragments;
+          // 하단 카드: 서버가 그린 채용목록 카드 HTML을 그대로 넣고 가로 스크롤(scroll-snap)로 넘김
+          window.insertList = function(html) {
+            var track = document.getElementById('ajaxList');
+            track.innerHTML = html;
             track.scrollLeft = 0; // 새 클러스터는 첫 카드부터 보이게
             // .card-slider는 initialized 클래스가 붙어야 보임 (main.css)
             document.querySelector('.card-slider').classList.add('initialized');
+          };
+
+          // 언어 스위치: 새로고침 없이 하단 카드 목록만 새 언어로 다시 받아 끼운다 (m_lang_switch.js 가 쿠키를 바꾼 뒤 호출)
+          // 지도·마커·선택된 클러스터는 그대로 둔다 (언어와 무관)
+          window.onLangSwitch = function(newLang, done) {
+            var finished = false;
+            function finish() {
+              if (finished) return;
+              finished = true;
+              if (typeof done === 'function') done(); // 버튼 moving 플래그 해제
+            }
+            // 안전장치: 응답이 늦거나 없어도 5초 뒤에는 버튼을 다시 쓸 수 있게
+            setTimeout(finish, 5000);
+
+            // 고른 클러스터가 없으면 다시 받을 목록도 없다
+            if (!pins || pins.length === 0) {
+              finish();
+              return;
+            }
+
+            var track = document.getElementById('ajaxList');
+            var scrollX = track.scrollLeft; // 보던 카드 위치 유지
+
+            if (listXhr) { listXhr.abort(); listXhr = null; }
+            listXhr = $.ajax({
+              url: "/recruit_proc/getPinsMapList",
+              type: "post",
+              data: { "pins[]": pins, "render": "html" },
+              traditional: true,
+              dataType: "json",
+              crossDomain: true,
+              success: function(json) {
+                if (json.code === "00" && json.data && typeof json.data.list_html === "string") {
+                  track.innerHTML = json.data.list_html;
+                  track.scrollLeft = scrollX;
+                }
+              },
+              error: function(xhr, status) {
+                if (status === 'abort') return;
+                console.error("언어 전환 목록 오류:", status);
+              },
+              complete: function(xhr) {
+                if (listXhr === xhr) listXhr = null;
+                finish();
+              }
+            });
           };
 
 
@@ -775,7 +803,8 @@
     lastPinsKey = pinsKey;
 
     var params = {
-      "pins[]": pins
+      "pins[]": pins,
+      "render": "html"
     };
     listXhr = $.ajax({
       url: "/recruit_proc/getPinsMapList",
@@ -785,12 +814,8 @@
       dataType: "json",
       crossDomain: true,
       success: function(json) {
-        if (json.code === "00" && json.data && Array.isArray(json.data.list)) {
-          recruitlist.length = 0;
-          json.data.list.forEach(function(item) {
-            recruitlist.push(item);
-          });
-          insertList();  // ← 하단 카드로 표시
+        if (json.code === "00" && json.data && typeof json.data.list_html === "string") {
+          insertList(json.data.list_html);  // ← 하단 카드로 표시
         }
       },
       error: function(xhr, status, error) {
@@ -837,11 +862,13 @@
   $(document).on('click', '.desc', function() {
     var rcIdx = $(this).closest('.content-li, .content-li2').data('rc_idx');
     if (rcIdx) {
+      // 상세 뒤로가기가 지도로 돌아갈 수 있도록 출발 표시를 남김 (referrer는 앱 웹뷰에서 믿을 수 없음)
+      try {
+        sessionStorage.setItem('job_back_from', 'job_map');
+      } catch (err) {}
       var url = '/recruit/job_post/' + rcIdx;
       window.location.href = url;
     }
   });
 </script>
-
-<?php $tpl_id = 'tpl_list'; $tpl_recomm_class = false; $tpl_show_toggle = false; // 지도 페이지에서는 토글 버튼 숨김 ?>
-<?php include(APPPATH . 'views/mobile/_partial/recruit_card_template.php'); ?>
+<?= getCashJs(RES_PATH . "/js/m_map_v2.js") ?>

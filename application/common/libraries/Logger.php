@@ -24,8 +24,9 @@ class Logger
         $this->current_date = date('Y-m-d');
         $this->request_id = $this->generate_request_id();
 
-        // 로그 디렉토리 생성
-        $this->ensure_log_directory();
+        // 디렉토리는 생성자에서 만들지 않는다.
+        // autoload 라이브러리라 로그를 쓰지 않는 요청에서도 빈 날짜 폴더가 쌓이기 때문이며,
+        // 실제 기록 직전(write_log)에 만든다.
     }
 
     /**
@@ -73,11 +74,12 @@ class Logger
     private function write_log($level, $message, $data = array())
     {
         // 날짜 변경 확인
+        // 날짜가 바뀌면 current_date를 갱신하고, 기록할 날짜 폴더가 있는지 확인한다
         $today = date('Y-m-d');
         if ($today !== $this->current_date) {
             $this->current_date = $today;
-            $this->ensure_log_directory();
         }
+        $this->ensure_log_directory();
 
         $log_entry = array(
             'timestamp' => date('Y-m-d H:i:s.') . substr((string)(microtime(true) * 1000), -3),

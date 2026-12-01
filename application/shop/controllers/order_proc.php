@@ -45,16 +45,16 @@
 
 			# 데이터 정리
 			$point_info = $this->setting_model->getCodeInfo(["cd_grp"=>"구매포인트","cd_key"=>$post["point_key"]]);
-			
-			
+
+
 			#가입 당일 구입시 30% 할인추가.
 			$mem_info = $this->member_model->getMember(["mm_idx"=>$this->mm_idx]);
 			$reg_dt = substr($mem_info["reg_dt"],0,10);
-			
+
 			if($reg_dt==Date('Y-m-d')){
 				$point_info["cd_val"] = $point_info["cd_val"] - round($point_info["cd_val"]*0.3);
 			}
-			
+
 			$coupon_info = $this->order_model->checkCoupon($post["coupon_idx"]);
 			$mem_info = $this->member_model->getMember(["mm_idx"=>$this->mm_idx]);
 
@@ -71,42 +71,36 @@
 				json_return("91","결제 정보가 정상적이지 않습니다.결제를 다시 진행해주세요.","");
 			}
 
-			# 쿠폰검증
-			if(isset($post["coupon_idx"]) && $post["coupon_idx"]!=""){
-				if($post["coupon_price"]!=$coupon_info["coupon_price"]){
-					json_return("91","쿠폰금액이 정상적이지 않습니다. 다시 주문을 진행해주세요.","");
+			# 쿠폰 할인액은 서버에서만 계산한다 (화면에서 보낸 금액은 신뢰하지 않음)
+				$coupon_price = 0;
+				if($coupon_info!=null){
+					if($coupon_info["cl_dan"]=="won"){
+						$coupon_price = $coupon_info["cl_price"];
+					}else{
+						$coupon_price = round($point_info["cd_val"] * ($coupon_info["cl_price"]/100));
+					}
 				}
-			}
+
+				# 할인 후 결제 금액 (0원 미만은 0원)
+				$total_price = $point_info["cd_val"] - $coupon_price;
+				if($total_price < 0){
+					$total_price = 0;
+				}
 
 			if($point_info["cd_val"] <= 0){
 					json_return("91","결제 금액은 0원 이상이어야 합니다. 다시 주문을 진행해주세요.","");
 				}
 
 			#결제 금액 검증
-			if($post["pay_method"]=="COPUPON"){
-				if($point_info["cd_val"] > $post["coupon_price"]){
+			if($post["pay_method"]=="COUPON"){
+				if($total_price > 0){
 					json_return("91","쿠폰 금액이 부족하여 쿠폰결제 진행이 불가능합니다. 다시 주문을 진행해주세요.","");
 				}
 			}else{
-				if($point_info["cd_val"] - $post["coupon_price"] <=0){
+				if($total_price <= 0){
 					json_return("91","결제 금액은 0원 이상이어야 합니다. 다시 주문을 진행해주세요.","");
 				}
 			}
-
-			if($coupon_info!=null){
-				if($coupon_info["cl_dan"]=="won"){
-					$coupon_price = $coupon_info["cl_price"];
-				}else{
-					$coupon_price = round($point_info["cd_val"] * ($coupon_info["cl_price"]/100));
-				}
-			}
-
-			$total_price = $point_info["cd_val"] - $coupon_price;
-
-			if($total_price < 0){
-				$total_price = 0;
-			}
-
 
 			# 주문마스터 정보
 			$array = [
@@ -151,7 +145,13 @@
 			$post = input_post_all();
 			$location = $this->common->getLocation();
 			$order = $this->order_model->getOrderMaster($post["o_num"]);
-			$order_goods_name = $order["o_goods_name"];
+			// 본인 주문인지 확인 (다른 회원 주문번호로 결제 정보를 받지 못하게 함)
+				if($order==null || $order["mm_idx"]!=$this->mm_idx){
+					json_return("91","주문 정보가 올바르지 않습니다. 다시 주문을 진행해주세요.","");
+					return;
+				}
+
+				$order_goods_name = $order["o_goods_name"];
 
 			//PG초기화
 			$data["pg_info"] = $this->order_model->getPgInfo();
@@ -192,14 +192,152 @@
 					}
 				}
 
-				json_return("00","조회성공",$inicis_info);
+								json_return("00","조회성공",$inicis_info);
 			}
+		}
+
+		//결제 실패 안내 문구 만들기: PG 사유를 알림창에 안전하게 넣도록 특수문자를 걸러내고 길이를 제한한다
+		function inicis_fail_message($reason)
+		{
+			$base = "결제오류 가 발생하였습니다.\\n다시 결제 진행부탁드립니다.";
+			$reason = trim(preg_replace('/[^\p{L}\p{N}\s\.\,\(\)\-\[\]:]/u', '', (string) $reason));
+			if ($reason === "") {
+				return $base;
+			}
+			return $base . "\\n[" . mb_substr($reason, 0, 100) . "]";
+		}
+
+		//이니시스 IDC 센터코드 검증 (웹): 승인 주소는 센터 주소와 정확히 같아야 하고, 망취소 주소는 같은 센터 호스트여야 한다
+		//리다이렉트 피싱으로 승인 주소가 바뀌면 승인 요청을 보내지 않는다
+		function is_inicis_web_idc_ok($idc_name, $auth_url, $net_cancel_url)
+		{
+			if (!in_array($idc_name, ["fc", "ks", "stg"], true)) {
+				return false;
+			}
+
+			$expected_host = $idc_name . "stdpay.inicis.com";
+			$expected_auth = "https://" . $expected_host . "/api/payAuth";
+
+			return $auth_url === $expected_auth
+				&& parse_url($net_cancel_url, PHP_URL_SCHEME) === "https"
+				&& parse_url($net_cancel_url, PHP_URL_HOST) === $expected_host;
+		}
+
+		//이니시스 IDC 센터코드 검증 (모바일): 승인 요청 주소(P_REQ_URL)가 센터 주소와 정확히 같아야 한다
+		function is_inicis_mobile_idc_ok($idc_name, $req_url)
+		{
+			if (!in_array($idc_name, ["fc", "ks", "stg"], true)) {
+				return false;
+			}
+
+			return $req_url === "https://" . $idc_name . "mobile.inicis.com/smart/payReq.ini";
+		}
+
+		//웹 망취소 (매뉴얼: netCancelUrl에 POST, 응답 resultCode "0000"이면 성공). 승인 후 금액이 다를 때만 쓴다
+		//요청값: mid, authToken, timestamp, signature(authToken+timestamp), verification(authToken+signKey+timestamp)
+		function inicis_web_net_cancel($net_cancel_url, $mid, $auth_token, $oid)
+		{
+			$util = new INIStdPayUtil();
+			$pg = $this->order_model->getPgInfo();
+			$sign_key = ($pg["sp_test_yn"] == "N" ? $pg["sp_test_key"] : $pg["sp_shop_key"]);
+			$timestamp = $util->getTimestamp();
+
+			$params = [
+				"mid" => $mid,
+				"authToken" => $auth_token,
+				"timestamp" => $timestamp,
+				"signature" => $util->makeSignature(["authToken" => $auth_token, "timestamp" => $timestamp]),
+				"verification" => $util->makeSignature(["authToken" => $auth_token, "signKey" => $sign_key, "timestamp" => $timestamp]),
+				"charset" => "UTF-8",
+				"format" => "JSON",
+			];
+
+			$http = new HttpClient();
+			if (!$http->processHTTP($net_cancel_url, $params)) {
+				error_log("INICIS_WEB_NETCANCEL_FAIL o_num=" . $oid . " http=" . $http->errormsg);
+				return false;
+			}
+
+			$res = json_decode($http->body, true);
+			if (!is_array($res)) {
+				error_log("INICIS_WEB_NETCANCEL_FAIL o_num=" . $oid . " 응답 형식 오류");
+				return false;
+			}
+
+			$code = getData($res, "resultCode", "");
+			$msg = getData($res, "resultMsg", "");
+			if ($code === "0000") {
+				error_log("INICIS_WEB_NETCANCEL_OK o_num=" . $oid . " msg=" . $msg);
+				return true;
+			}
+
+			error_log("INICIS_WEB_NETCANCEL_FAIL o_num=" . $oid . " code=" . $code . " msg=" . $msg);
+			return false;
+		}
+
+		//모바일 망취소: 승인 후 금액이 다를 때만 쓴다 (매뉴얼: {P_REQ_URL 호스트}/smart/payNetCancel.ini, 인증 TID 기준 10분 이내)
+		//일반 환불은 order_refund()를 쓴다. 망취소는 일반 결제 취소 용도로 쓰면 안 된다
+		function inicis_mobile_net_cancel($req_url, $auth_tid, $order)
+		{
+			$pg = $this->order_model->getPgInfo();
+			$mid = ($pg["sp_test_yn"] == "N" ? $pg["sp_test_id"] : $pg["sp_shop_id"]);
+			$hash_key = ($pg["sp_test_yn"] == "N" ? $pg["sp_test_key"] : $pg["sp_shop_key"]);
+
+			// 망취소 주소는 승인 응답의 호스트를 쓴다 (고정 주소 금지). 호스트는 이미 IDC 검사를 통과한 값이다
+			$req_host = parse_url($req_url, PHP_URL_HOST);
+			$net_url = "https://" . $req_host . "/smart/payNetCancel.ini";
+
+			// 결제 요청 때와 같은 금액·주문번호를 쓴다
+			$amt = (string) (int) $order["o_total_price"];
+			$oid = $order["o_num"];
+			$timestamp = (string) round(microtime(true) * 1000);
+			// P_CHKFAKE = base64(SHA512(P_AMT + P_OID + P_TIMESTAMP + 모바일 Hash Key)), 공백 없이 연결
+			$chkfake = base64_encode(hash("sha512", $amt . $oid . $timestamp . $hash_key, true));
+
+			$params = [
+				"P_TID" => $auth_tid,
+				"P_MID" => $mid,
+				"P_AMT" => $amt,
+				"P_OID" => $oid,
+				"P_TIMESTAMP" => $timestamp,
+				"P_CHKFAKE" => $chkfake,
+			];
+
+			$ch = curl_init();
+			curl_setopt($ch, CURLOPT_URL, $net_url);
+			curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+			curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+			curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+			curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 1);
+			curl_setopt($ch, CURLOPT_POST, 1);
+			curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($params));
+			$response = curl_exec($ch);
+			$curl_error = curl_error($ch);
+			curl_close($ch);
+
+			if ($response === false) {
+				error_log("INICIS_MOBILE_NETCANCEL_FAIL o_num=" . $oid . " curl=" . $curl_error);
+				return false;
+			}
+
+			$res = [];
+			parse_str($response, $res);
+			$status = getData($res, "P_STATUS", "");
+			$msg = getData($res, "P_RMESG1", "");
+
+			if ($status === "00") {
+				error_log("INICIS_MOBILE_NETCANCEL_OK o_num=" . $oid . " msg=" . $msg);
+				return true;
+			}
+
+			error_log("INICIS_MOBILE_NETCANCEL_FAIL o_num=" . $oid . " status=" . $status . " msg=" . $msg);
+			return false;
 		}
 
 		//웹용처리
 		function inicis_order_cancel()
         {
-        	echo "<script>alert('결제가 취소 되었습니다.')</script>";
+        				echo "<script>alert('결제가 취소 되었습니다.')</script>";
 			echo "<script>parent.INIStdPay.viewOff();</script>";
 		}
 
@@ -223,15 +361,21 @@
 	            if (strcmp("0000", $_REQUEST["resultCode"]) == 0) {
 	                //1.전문 필드 값 설정(***가맹점 개발수정***)
 	                $mid 			= $_REQUEST["mid"];     					// 가맹점 ID 수신 받은 데이터로 설정
-	                $signKey 		= "SU5JTElURV9UUklQTEVERVNfS0VZU1RS"; 		// 가맹점에 제공된 키(이니라이트키) (가맹점 수정후 고정) !!!절대!! 전문 데이터로 설정금지
 	                $timestamp 		= $util->getTimestamp();   					// util에 의해서 자동생성
 	                $charset 		= "UTF-8";        							// 리턴형식[UTF-8,EUC-KR](가맹점 수정후 고정)
 	                $format 		= "JSON";        							// 리턴형식[XML,JSON,NVP](가맹점 수정후 고정)
 	                $authToken 		= $_REQUEST["authToken"];   				// 취소 요청 tid에 따라서 유동적(가맹점 수정후 고정)
 	                $authUrl 		= $_REQUEST["authUrl"];    					// 승인요청 API url(수신 받은 값으로 설정, 임의 세팅 금지)
 	                $netCancel 		= $_REQUEST["netCancelUrl"];   				// 망취소 API url(수신 받은f값으로 설정, 임의 세팅 금지)
-	                $mKey 			= hash("sha256", $signKey);					// 가맹점 확인을 위한 signKey를 해시값으로 변경 (SHA-256방식 사용)
 	                $merchantData 	= $_REQUEST["merchantData"];     			// 가맹점 관리데이터 수신
+
+	                //1-1.IDC 센터코드 검증 (리다이렉트 피싱 방지): 주소가 바뀌었으면 승인 요청을 보내지 않는다
+	                $idc_name = isset($_REQUEST["idc_name"]) ? $_REQUEST["idc_name"] : "";
+	                if (!$this->is_inicis_web_idc_ok($idc_name, $authUrl, $netCancel)) {
+	                    error_log("INICIS_WEB_IDC_MISMATCH idc=" . $idc_name);
+	                    $this->common->scriptReplace($this->fail_url,"결제 승인 정보가 올바르지 않아 결제를 중단했습니다.\\n다시 결제 진행부탁드립니다.");
+	                    return;
+	                }
 
 	                //2.signature 생성
 	                $signParam["authToken"] 	= $authToken;  	// 필수
@@ -258,6 +402,7 @@
 	                        $authResultString = $httpUtil->body;
 	                    } else {
 							//echo "<script>alert('결제오류 가 발생하였습니다.\\n다시 결제 진행부탁드립니다.\\n[".$httpUtil->errormsg."]');location.replace('".$this->fail_url."');</script>";
+							error_log("INICIS_WEB_AUTH_HTTP_FAIL errormsg=" . $httpUtil->errormsg);
 							$this->common->scriptReplace($this->fail_url,"결제오류 가 발생하였습니다.\\n다시 결제 진행부탁드립니다.\\n[".$httpUtil->errormsg."]");
 	                    }
 
@@ -273,6 +418,22 @@
 
 						if ((strcmp("0000", $resultMap["resultCode"]) == 0) && (strcmp($secureSignature, $resultMap["authSignature"]) == 0) ){	//결제보안 추가 2016-05-18
 							$info = $resultMap;
+
+								//금액 위변조 검증: 승인 금액이 주문 금액과 다르면 망취소 후 실패 처리 (포인트 미지급)
+								$order_check = $this->order_model->getOrderMaster(getData($info,"MOID",""));
+								if($order_check==null || (int)getData($info,"TotPrice",0) !== (int)$order_check["o_total_price"]){
+									error_log("INICIS_WEB_AMOUNT_MISMATCH o_num=" . getData($info,"MOID","") . " paid=" . getData($info,"TotPrice","") . " order=" . ($order_check==null ? "none" : $order_check["o_total_price"]));
+									$cancel_ok = $this->inicis_web_net_cancel($netCancel, $mid, $authToken, getData($info,"MOID",""));
+									if(!$cancel_ok){
+										// 망취소 실패 시 환불 API를 자동 호출하지 않는다 (환불은 고객 요청 때만). 관리자가 직접 확인하도록 기록한다
+										$this->order_model->setOrderLog($order_check["o_num"],"망취소실패","싸이트","망취소 실패 - 관리자 수동 확인 필요");
+										// (환불 API 자동 호출 없음)
+										error_log("INICIS_WEB_NETCANCEL_MANUAL o_num=" . getData($info,"MOID","") . " 망취소 실패 - 수동 확인 필요");
+									}
+																		$this->order_model->setOrderLog(getData($info,"MOID",""),"금액불일치취소","싸이트","승인금액과 주문금액이 달라 자동 취소");
+									$this->common->scriptReplace($this->fail_url,"승인 금액이 주문 금액과 달라 결제가 자동 취소되었습니다.\\n다시 결제 진행부탁드립니다.");
+									return;
+								}
 
 						   	//결제완료 : 결제 성공
 						   	$update_info = [
@@ -291,18 +452,25 @@
 							];
 
 							$result = $this->order_model->updateOrderResult("order",$update_info,$resultMap);
+							if($result!=true){
+								error_log("INICIS_WEB_DB_FAIL o_num=" . getData($info,"MOID","") . " (승인은 됐지만 주문 갱신 실패 - 망취소 시도)");
+								// 승인은 됐는데 주문 저장이 실패했으므로 망취소로 승인을 취소한다 (환불 API 아님)
+								$db_cancel_ok = $this->inicis_web_net_cancel($netCancel, $mid, $authToken, getData($info,"MOID",""));
+								$this->order_model->setOrderLog(getData($info,"MOID",""),"DB저장실패","싸이트", $db_cancel_ok ? "망취소 성공" : "망취소 실패 - 수동 확인 필요");
+							}
 
 							if($result==true){
 								//$this->common->goLocation($this->finish_url . "/" . getData($info,"MOID",""));
-								$this->common->scriptReplace($this->finish_url . "/" . getData($info,"MOID",""));
+																$this->common->scriptReplace($this->finish_url . "/" . getData($info,"MOID",""));
 							}else{
 								$this->common->scriptReplace($this->fail_url,"결제오류 가 발생하였습니다.\\n다시 결제 진행부탁드립니다.");
 								//echo "<script>alert('결제오류 가 발생하였습니다.\\n다시 결제 진행부탁드립니다.');location.replace('".$this->fail_url."');</script>";
 							}
 						} else {
-	                        //결제오류 : 오류 처리
+	                        //결제오류 : 승인 단계에서 거절된 경우 PG가 준 사유를 함께 안내한다
 	                        //echo "<script>alert('결제오류 가 발생하였습니다.\\n다시 결제 진행부탁드립니다.\\n[".$resultMap["resultMsg"]."]');location.replace('".$this->fail_url."');</script>";
-							$this->common->scriptReplace($this->fail_url,"결제오류 가 발생하였습니다.\\n다시 결제 진행부탁드립니다.\\n[".$resultMap["resultMsg"]."]");
+							error_log("INICIS_WEB_APPROVE_FAIL resultCode=" . getData($resultMap,"resultCode","") . " msg=" . getData($resultMap,"resultMsg",""));
+							$this->common->scriptReplace($this->fail_url,$this->inicis_fail_message(getData($resultMap,"resultMsg","")));
 	                    }
 
 	                } catch (Exception $e) {
@@ -318,7 +486,9 @@
 
 	                }
 	            } else {
-
+	                //인증 단계 실패(사용자 취소 제외): PG 사유를 알리고 결제 화면으로 돌아간다
+	                	                error_log("INICIS_WEB_AUTH_FAIL resultCode=" . getData($_REQUEST,"resultCode","") . " msg=" . getData($_REQUEST,"resultMsg",""));
+	                $this->common->scriptReplace($this->fail_url, $this->inicis_fail_message(getData($_REQUEST,"resultMsg","")));
 	            }
 	        } catch (Exception $e) {
 	            $error_msg = $e->getMessage() . ' (오류코드:' . $e->getCode() . ')';
@@ -397,9 +567,12 @@
 		//데이터 처리 : 주문처리
         function inicis_order_next()
         {
-        	$session_check = $this->common->getSession("ORDER_PROC");
+        	        	$session_check = $this->common->getSession("ORDER_PROC");
 			if($session_check!="NOWJOB_STEP1"){
-				$this->common->scriptReplace("/mypage");
+								}
+			if($session_check!="NOWJOB_STEP1"){
+				// 세션이 없으면 회원 유형에 맞는 충전 1단계로 보낸다 (기업회원을 /mypage로 보내면 "개인회원 전용" 팝업이 뜸)
+				$this->common->scriptReplace($this->mm_type=="COMP" ? "/compage/point_charge_step1" : "/mypage/point_charge_step1");
 				exit;
 			}
 
@@ -418,15 +591,26 @@
 					);
 
 					// curl 통신 시작
+					//IDC 센터코드 검증 (리다이렉트 피싱 방지): 승인 요청 주소가 센터 주소와 다르면 승인 요청을 보내지 않는다
+					$idc_name = isset($_REQUEST["idc_name"]) ? $_REQUEST["idc_name"] : "";
+					if (!$this->is_inicis_mobile_idc_ok($idc_name, $_REQUEST["P_REQ_URL"])) {
+						error_log("INICIS_MOBILE_IDC_MISMATCH idc=" . $idc_name);
+						$this->common->scriptReplace($this->fail_url,"결제 승인 정보가 올바르지 않아 결제를 중단했습니다.\\n다시 결제 진행부탁드립니다.");
+						exit;
+					}
+
 					$ch = curl_init(); //curl 초기화
 					curl_setopt($ch, CURLOPT_URL, $_REQUEST["P_REQ_URL"]);      //URL 지정하기
 					curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);    //요청 결과를 문자열로 반환
 					curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);     //connection timeout 10초
-					curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0);           //원격 서버의 인증서가 유효한지 검사 안함
+					curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 1);           //원격 서버의 인증서가 유효한지 검사 안함
 					curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));    //POST 로 $data 를 보냄
 					curl_setopt($ch, CURLOPT_POST, 1);                                         //true시 post 전송
 
 					$response = curl_exec($ch);
+					if ($response === false) {
+						error_log("INICIS_MOBILE_CURL_FAIL " . curl_error($ch));
+					}
 					curl_close($ch);
 
 					$info = [];
@@ -449,24 +633,53 @@
 							"o_bank_res_dt"=> date("Y-m-d H:i:s", strtotime(getData($info,"P_VACT_DATE","") . getData($info,"P_VACT_TIME",""))) ,
 						];
 
-						$result = $this->order_model->updateOrderResult("order",$update_info,$info);
+						//금액 위변조 검증: 승인 금액이 주문 금액과 다르면 이니시스 취소 API로 자동 취소 (포인트 미지급)
+							$order_check = $this->order_model->getOrderMaster(getData($info,"P_OID",""));
+							if($order_check==null || (int)getData($info,"P_AMT",0) !== (int)$order_check["o_total_price"]){
+								error_log("INICIS_MOBILE_AMOUNT_MISMATCH o_num=" . getData($info,"P_OID","") . " paid=" . getData($info,"P_AMT","") . " order=" . ($order_check==null ? "none" : $order_check["o_total_price"]));
+								if($order_check!=null){
+									$cancel_ok = $this->inicis_mobile_net_cancel($_REQUEST["P_REQ_URL"], $_REQUEST["P_TID"], $order_check);
+									if(!$cancel_ok){
+										// 망취소 실패 시 환불 API를 자동 호출하지 않는다 (환불은 고객 요청 때만). 관리자가 직접 확인하도록 기록한다
+										$this->order_model->setOrderLog($order_check["o_num"],"망취소실패","싸이트","망취소 실패 - 관리자 수동 확인 필요");
+										// (환불 API 자동 호출 없음)
+										error_log("INICIS_MOBILE_NETCANCEL_MANUAL o_num=" . $order_check["o_num"] . " 망취소 실패 - 수동 확인 필요");
+									}
+									$this->order_model->setOrderLog($order_check["o_num"],"금액불일치취소","싸이트","자동 취소 결과 : " . ($cancel_ok ? "성공" : "실패 - 수동 확인 필요"));
+								}
+								$this->common->scriptReplace($this->fail_url,"승인 금액이 주문 금액과 달라 결제가 자동 취소되었습니다.\\n다시 결제 진행부탁드립니다.");
+								exit;
+							}
+
+							$result = $this->order_model->updateOrderResult("order",$update_info,$info);
+						if($result!=true){
+							error_log("INICIS_MOBILE_DB_FAIL o_num=" . getData($info,"P_OID","") . " (승인은 됐지만 주문 갱신 실패 - 망취소 시도)");
+							// 승인은 됐는데 주문 저장이 실패했으므로 망취소로 승인을 취소한다 (환불 API 아님)
+							$db_order = $this->order_model->getOrderMaster(getData($info,"P_OID",""));
+							$db_cancel_ok = ($db_order!=null && $this->inicis_mobile_net_cancel($_REQUEST["P_REQ_URL"], $_REQUEST["P_TID"], $db_order));
+							$this->order_model->setOrderLog(getData($info,"P_OID",""),"DB저장실패","싸이트", $db_cancel_ok ? "망취소 성공" : "망취소 실패 - 수동 확인 필요");
+						}
 
 						if($result==true){
-							$this->common->goLocation($this->finish_url . "/" . getData($info,"P_OID",""));
+														$this->common->goLocation($this->finish_url . "/" . getData($info,"P_OID",""));
 							//$this->common->scriptReplace($this->finish_url . "/" . getData($info,"P_OID",""));
 						}else{
 							//echo "<script>alert('결제오류 가 발생하였습니다.\\n다시 결제 진행부탁드립니다.');location.replace('".$this->fail_url."');</script>";
 							$this->common->scriptReplace($this->fail_url,"결제오류 가 발생하였습니다.\\n다시 결제 진행부탁드립니다.");
 						}
 					}else{
+						//승인 단계 거절: 승인 응답의 P_RMESG1(사유)을 함께 안내한다
 						//echo "<script>alert('결제오류 가 발생하였습니다.\\n다시 결제 진행부탁드립니다.\\n[".$resultMap["resultMsg"]."]');location.replace('".$this->fail_url."');</script>";
-						$this->common->scriptReplace($this->fail_url,"결제오류 가 발생하였습니다.\\n다시 결제 진행부탁드립니다.\\n[".$resultMap["resultMsg"]."]");
+						error_log("INICIS_MOBILE_APPROVE_FAIL status=" . getData($info,"P_STATUS","") . " msg=" . getData($info,"P_RMESG1",""));
+						$this->common->scriptReplace($this->fail_url,$this->inicis_fail_message(getData($info,"P_RMESG1","")));
 					}
 	            } else {
 	            	if($_REQUEST["P_STATUS"] === "01"){
-	            		$this->common->scriptReplace("/mypage","결제를 취소하였습니다.다시 진행해주세요.");
+	            			            		$this->common->scriptReplace($this->fail_url,$this->inicis_fail_message(getData($_REQUEST,"P_RMESG1","")));
 	            	}else{
-	            		$this->common->scriptReplace($this->fail_url,"결제오류 가 발생하였습니다.\\n다시 결제 진행부탁드립니다.\\n[".$resultMap["resultMsg"]."]");
+	            		//인증 단계 실패: 인증 응답의 P_RMESG1(사유)을 함께 안내한다
+	            		error_log("INICIS_MOBILE_AUTH_FAIL status=" . getData($_REQUEST,"P_STATUS","") . " msg=" . getData($_REQUEST,"P_RMESG1",""));
+	            		$this->common->scriptReplace($this->fail_url,$this->inicis_fail_message(getData($_REQUEST,"P_RMESG1","")));
 					}
 	            }
 	        } catch (Exception $e) {
@@ -492,7 +705,10 @@
 
 			//포인트 확인
 			$point_info = $this->setting_model->getCodeInfo(["cd_grp"=>"구매포인트","cd_key"=>$order_info["o_goods_code"]]);
-			$last_point = $mem_info["mm_point"] - $point_info["cd_val2"];
+			// 이벤트로 받은 포인트도 함께 회수한다 (결제분 차감 후 잔액 / 이벤트분까지 차감 후 잔액)
+			$event_point = $this->order_model->getChargeEventPoint($order_info["o_num"]);
+			$base_last_point = $mem_info["mm_point"] - $point_info["cd_val2"];
+			$last_point = $base_last_point - $event_point;
 
 			if($last_point < 0){
 				json_return("91","보유 포인트가 부족하여 환불이 불가능합니다.");
@@ -544,7 +760,7 @@
 				"pt_type" => "ORDER",
 				"pl_type" => "minus",
 				"pl_point" => $point_info["cd_val2"],
-				"pl_last_point" => $last_point,
+				"pl_last_point" => $base_last_point,
 				"pl_desc" => $order_info["o_num"] . " 결제취소",
 				"reg_id" => "system",
 			];
@@ -552,6 +768,22 @@
 
 			//회원 정보 갱신한다.
 			if($result_point["code"]=="00"){
+				// 이벤트 포인트 회수 이력 (결제분 minus 행과 따로 기록)
+				if($event_point > 0){
+					$event_insert = [
+						"mm_idx" => $mem_info["mm_idx"],
+						"o_num" => $order_info["o_num"],
+						"pt_type" => "EVENT",
+						"pl_sub_type" => "결제이벤트",
+						"pl_type" => "minus",
+						"pl_point" => $event_point,
+						"pl_last_point" => $last_point,
+						"pl_desc" => $order_info["o_num"] . " 결제취소 이벤트회수",
+						"reg_id" => "system",
+					];
+					$this->site_model->insertPointList($event_insert);
+				}
+
 				$this->member_model->updateMember(["mm_point"=>$last_point],["mm_idx"=>$order_info["mm_idx"]]);
 			}
 

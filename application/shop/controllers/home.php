@@ -6,7 +6,6 @@ class Home extends CI_Controller
 		parent::__construct();
 
 		$this->load->model('membermodel', 'member_model');
-		$this->load->model('mongomodel', 'mongo_model');
 		$this->load->model('settingmodel', 'setting_model');
 		$this->load->model('sitemodel', 'site_model');
 		$this->load->model('commonmodel', 'common_model');
@@ -43,21 +42,6 @@ class Home extends CI_Controller
 			}
 
 			$this->member_model->setMemberDevice($info, ["uuid" => $uuid]);
-		}
-
-		# 몽고디비 동기화
-		# 로그인중이면서 채팅정보 없다면 등록한다.
-		if ($this->user->isLogin() == true) {
-			$mm_id = $this->user->getUserId();
-			$chk_id = $this->mongo_model->isUserData($mm_id);
-
-			if ($chk_id == null) {
-				$mem_info = $this->member_model->getMember(["mm_id" => $mm_id]);
-				if ($mem_info != null) {
-					$mem_device = $this->member_model->getMemberDevice(["uuid" => $uuid]);
-					$this->mongo_model->insertUserInfo($mem_info, $mem_device["token"]);
-				}
-			}
 		}
 
 		# 로그인 전 가려던 페이지가 있으면 그곳으로 이동 (알림톡 링크 등)
@@ -294,7 +278,7 @@ class Home extends CI_Controller
 		// uuid 헤더는 네이티브 앱만 보낸다. 브라우저 접근 시 미정의이므로 빈 문자열로 막는다
 		// (null이 뷰로 내려가면 JS에서 null != "" 가 참이 되어 엉뚱한 분기를 탄다)
 		$uuid = isset($headers["uuid"]) ? $headers["uuid"] : "";
-		$os_type = isset($headers["os_type"]) ? $headers["os_type"] : "";
+		$os_type = get_app_os_type();
 
 		# 첫접속이면 승인한것 모두 제거한다.
 		if ($is_first == "Y") {
@@ -326,15 +310,6 @@ class Home extends CI_Controller
 				$this->member_model->setMemberDevice(["mm_idx" => $this->user->getUserIdx()], ["uuid" => $uuid]);
 			}
 
-			# 로그인중이면서 채팅정보 없다면 등록한다.
-			if ($this->user->isLogin() == true) {
-				$mm_id = $this->user->getUserId();
-
-				$mem_info = $this->member_model->getMember(["mm_id" => $mm_id]);
-				if ($mem_info != null) {
-					$this->mongo_model->insertUserInfo($mem_info, $mem_device["token"]);
-				}
-			}
 		}
 
 		$data["uuid"] = $uuid;
@@ -495,19 +470,10 @@ class Home extends CI_Controller
 		$this->layout->shop('/home/search_resume', $data);
 	}
 
+	// 중고거래 기능 제거(2026-11-23): 중고거래 검색 주소로 들어오면 메인으로 넘긴다
 	function search_trade()
 	{
-		$data = [];
-		$text = input_get("text");
-		$data["text"] = $text;
-
-		if ($text == "") {
-			go_location("/", "잘못된 접근입니다.");
-		}
-
-		$tag_info = $this->setting_model->getSettingInfo(["st_group" => "태그", "st_key" => "search"]);
-		$data["tag_list"] = $tag_info["search"] != "" ? explode(",", $tag_info["search"]) : [];
-		$this->layout->shop('/home/search_trade', $data);
+		redirect("/");
 	}
 
 	// 개인정보처리방침 파일 보여주기 2025.07.18

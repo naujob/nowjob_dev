@@ -75,24 +75,24 @@ function fWorkImg($str)
 <div class="page page-mypage-view">
     <div class="top-bar">
         <a href="#" class="btn-back"><span class="sr-text">이전으로</span></a>
-        <h1 class="title">지원자관리<? php = $_GET[gbn]; ?></h1>
+        <h1 class="title">지원자관리</h1>
     </div><!-- //top-bar -->
     <main class="page-content">
         <?php $tab_on = "tab1"; ?>
         <div class="tab-container">
             <ul class="tab-list">
-                <li <?php if ($_GET[gbn] != 'yet' && $_GET[mq_status] != 'pass' && $_GET[mq_status] != 'fail') {
+                <li <?php if ($_GET['gbn'] != 'yet' && $_GET['mq_status'] != 'pass' && $_GET['mq_status'] != 'fail') {
                         echo "class=\"on\"";
-                    } ?>><a href="javascript:_replace('/compage/applicant_list?gbn=all&rcidx=<?= $_GET[rcidx] ?>');" class="tab">전체 <?= $applicant_allcnt ?></a></li>
-                <li <?php if ($_GET[gbn] == 'yet') {
+                    } ?>><a href="javascript:_replace('/compage/applicant_list?gbn=all&rcidx=<?= $_GET['rcidx'] ?>');" class="tab">전체 <?= $applicant_allcnt ?></a></li>
+                <li <?php if ($_GET['gbn'] == 'yet') {
                         echo "class=\"on\"";
-                    } ?>><a href="javascript:_replace('/compage/applicant_list?gbn=yet&rcidx=<?= $_GET[rcidx] ?>');" class="tab">미열람 <?= $applicant_yetcnt ?></a></li>
-                <li <?php if ($_GET[mq_status] == 'pass') {
+                    } ?>><a href="javascript:_replace('/compage/applicant_list?gbn=yet&rcidx=<?= $_GET['rcidx'] ?>');" class="tab">미열람 <?= $applicant_yetcnt ?></a></li>
+                <li <?php if ($_GET['mq_status'] == 'pass') {
                         echo "class=\"on\"";
-                    } ?>><a href="javascript:_replace('/compage/applicant_list?mq_status=pass&rcidx=<?= $_GET[rcidx] ?>');" class="tab">합격 <?= $applicant_passcnt ?></a></li>
-                <li <?php if ($_GET[mq_status] == 'fail') {
+                    } ?>><a href="javascript:_replace('/compage/applicant_list?mq_status=pass&rcidx=<?= $_GET['rcidx'] ?>');" class="tab">합격 <?= $applicant_passcnt ?></a></li>
+                <li <?php if ($_GET['mq_status'] == 'fail') {
                         echo "class=\"on\"";
-                    } ?>><a href="javascript:_replace('/compage/applicant_list?mq_status=fail&rcidx=<?= $_GET[rcidx] ?>');" class="tab">불합격 <?= $applicant_failcnt ?></a></li>
+                    } ?>><a href="javascript:_replace('/compage/applicant_list?mq_status=fail&rcidx=<?= $_GET['rcidx'] ?>');" class="tab">불합격 <?= $applicant_failcnt ?></a></li>
             </ul>
         </div>
         <div class="container" style="margin-bottom: 110px;">
@@ -156,7 +156,7 @@ function fWorkImg($str)
                                                 <li class="list-item item-hover" style="list-style:none; font-size: 16px; ">
 
                                                     <label class="form-checkbox" style="top: 29%; right: 0px; z-index: 1; width: 20px; left: auto;">
-                                                        <input type="checkbox" name="chk[]" data-mq-idx="<?= $row[mq_idx] ?>" value="<?= $row[mq_idx] ?>" class="sr-text">
+                                                        <input type="checkbox" name="chk[]" data-mq-idx="<?= $row['mq_idx'] ?>" value="<?= $row['mq_idx'] ?>" class="sr-text">
                                                         <span class=label-red></span>
                                                         <span class="sr-text">지원하기 선택</span>
                                                     </label>
@@ -225,15 +225,15 @@ function fWorkImg($str)
                                         </td>
                                         -->
                                             <div style="display:none;">
-                                                <select id="mqidx<?= $row[mq_idx] ?>" data-mq-idx="<?= $row[mq_idx] ?>" onchange="fPassFail(this);" style="padding: 7px 10px; border: 1px solid #ccc; border-radius: 5px; width: 100px;">
+                                                <select id="mqidx<?= $row['mq_idx'] ?>" data-mq-idx="<?= $row['mq_idx'] ?>" onchange="fPassFail(this);" style="padding: 7px 10px; border: 1px solid #ccc; border-radius: 5px; width: 100px;">
                                                     <option value="">접수</option>
-                                                    <option value="underrev" <?= ($row[mq_status_val] == 'underrev' ? "selected" : "") ?>>심사중</option>
-                                                    <option value="reserved" <?= ($row[mq_status_val] == 'reserved' ? "selected" : "") ?>>예비합격</option>
-                                                    <option value="pass" <?= ($row[mq_status_val] == 'pass'    ? "selected" : "") ?>>합격</option>
-                                                    <option value="fail" <?= ($row[mq_status_val] == 'fail'    ? "selected" : "") ?>>불합격</option>
+                                                    <option value="underrev" <?= ($row['mq_status_val'] == 'underrev' ? "selected" : "") ?>>심사중</option>
+                                                    <option value="reserved" <?= ($row['mq_status_val'] == 'reserved' ? "selected" : "") ?>>예비합격</option>
+                                                    <option value="pass" <?= ($row['mq_status_val'] == 'pass'    ? "selected" : "") ?>>합격</option>
+                                                    <option value="fail" <?= ($row['mq_status_val'] == 'fail'    ? "selected" : "") ?>>불합격</option>
                                                 </select>
-                                                <textarea style=" width: 100px; height: 100px; overflow: auto; border: 1px solid #ccc; border-radius: 5px; padding: 10px; resize: none; <?= ($row[mq_status_val] == 'underrev' || $row[mq_status_val] == 'pass' || $row[mq_status_val] == 'fail' ? ($row[mq_memo] == '' ? '' : 'background-color:#ccc;') : '') ?>" placeholder="메모를 입력해주세요."><?= $row[mq_memo] ?></textarea>
-                                                <a href="javascript:fPassFail($('#mqidx<?= $row[mq_idx] ?>'));" style="position: absolute; right: 15px; top: 140px; font-size: 12px; background-color: #57CCAF; width: 30px; height: 22px; padding: 0; line-height: 22px; color: #fff; border-radius: 5px;">저장</a>
+                                                <textarea style=" width: 100px; height: 100px; overflow: auto; border: 1px solid #ccc; border-radius: 5px; padding: 10px; resize: none; <?= ($row['mq_status_val'] == 'underrev' || $row['mq_status_val'] == 'pass' || $row['mq_status_val'] == 'fail' ? ($row['mq_memo'] == '' ? '' : 'background-color:#ccc;') : '') ?>" placeholder="메모를 입력해주세요."><?= $row['mq_memo'] ?></textarea>
+                                                <a href="javascript:fPassFail($('#mqidx<?= $row['mq_idx'] ?>'));" style="position: absolute; right: 15px; top: 140px; font-size: 12px; background-color: #57CCAF; width: 30px; height: 22px; padding: 0; line-height: 22px; color: #fff; border-radius: 5px;">저장</a>
                                             </div>
                                         </tr>
                                     <?php endforeach; ?>

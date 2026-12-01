@@ -164,7 +164,7 @@
   .content-li2 .content-info {
     width: 100%;
     height: 100%;
-    padding: 10px;
+    padding: 10px 10px 0px 10px;
   }
 
   .content-info .wicon img {
@@ -679,13 +679,17 @@
     });
   }
 
+  // 추천 순서 seed: 페이지를 열 때 한 번 만들고, 언어 전환 때도 같은 값을 보내 추천 목록이 바뀌지 않게 한다
+  var reco_seed = Math.floor(Math.random() * 2147483646) + 1;
+
   function getRecoList() {
 
     var params = {
       "addr1": "",
       "addr2": "",
       "addr3": "",
-      "limit": "2"
+      "limit": "2",
+      "seed": reco_seed
     };
     $.ajax({
       url: "/resume_proc/search_reco_list2025",
@@ -756,6 +760,48 @@
   $(document).ready(function() {
     fetchResumePin();
   });
+
+  // 언어 스위치: 새로고침 없이 하단 인재 목록·추천인재만 새 언어로 다시 받는다 (_layout/basic.php 가 쿠키·주소·사전을 바꾼 뒤 호출)
+  // 지도·마커·선택된 클러스터는 그대로 둔다
+  window.onLangSwitch = function(newLang, done) {
+    var finished = false;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      if (typeof done === 'function') done();
+    }
+    setTimeout(finish, 5000); // 안전장치: 응답이 없어도 5초 뒤 완료 처리
+    getRecoList();
+    if (!pins || pins.length === 0) {
+      finish();
+      return;
+    }
+    $.ajax({
+      url: "/resume_proc/search_map_list2025",
+      type: "post",
+      data: {
+        "currentLatitude": currentLatitude,
+        "currentLongitude": currentLongitude,
+        "pins[]": pins
+      },
+      traditional: true,
+      dataType: "json",
+      crossDomain: true,
+      success: function(json) {
+        if (json.code === "00" && json.data && Array.isArray(json.data.list)) {
+          resumelist.length = 0;
+          json.data.list.forEach(function(item) {
+            resumelist.push(item);
+          });
+          insertList(); // 카드 문구는 t()로 그리므로 사전이 바뀐 뒤 다시 그린다
+        }
+      },
+      error: function(xhr, status, error) {
+        console.error("언어 전환 목록 오류:", error);
+      },
+      complete: finish
+    });
+  };
 
   window.fetchResumePin = function() {
     $.ajax({
@@ -846,14 +892,14 @@
         '		</div>' +
         '		<p class="star-rating"><span class="star" style="width:100%;"></span><span class="sr-text">' + t('평점') + '</span><span class="sr-text">5</span></p>' +
         '		<div class="desc">' +
-        '		  <div class="wicon">' + (d.ru_work_badge || d.ru_work_img) + '</div>' +
+        '		  <div class="wicon">' + (d.ru_work_badge || '') + '</div>' +
         '		  <div class="title ellipsis">' + d.ru_name + '</div>' +
         '		  <div class="summary">' +
         '			<ul class="working-day">' + d.ru_week + '</ul>' +
         '		  </div>' +
         '		  <div class="summary">' +
-        '			<p>' + (d.mm_nation == '' ? '-' : d.mm_nation) + '</p>' +
-        '			<p>' + d.mm_age + '대</p>' +
+        '			<p>' + (d.mm_nation == '' ? '-' : t(d.mm_nation)) + '</p>' +
+        '			<p>' + d.mm_age + t('대') + '</p>' +
         '			<p>' + fRemoveBigAdrJS(d.ad_addr) + '</p>' +
         '		  </div>' +
         '		  <div class="summary2">' +

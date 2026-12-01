@@ -14,6 +14,7 @@ $all_recruit_count = isset($all_recruit_count) ? $all_recruit_count : $initial_t
 $today_recruit_count = isset($today_recruit_count) ? $today_recruit_count : 0;
 $hot_companies = isset($hot_companies) ? $hot_companies : ['chunks' => []];
 $initial_page = isset($initial_page) ? $initial_page : 1;
+$list_v2 = true;
 
 ?>
 <?php if (!empty($has_saved_search_condition) && !empty($initial_search_state)) { ?>
@@ -57,7 +58,41 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
   })();
 </script>
 <?php } ?>
+<script>
+  // 언어 전환 새로고침 직후: 전환 직전에 기억해 둔 자리(mlv2_lang_restore)가 있으면 그 자리에 맞춰질 때까지 화면을 가린다
+  // 값은 읽는 즉시 지운다(1회용) → 다른 화면에 갔다 오면 항상 처음부터 보인다
+  (function() {
+    if (window.__searchResetPending) {
+      return;
+    }
+    try {
+      var raw = sessionStorage.getItem('mlv2_lang_restore');
+      if (!raw) {
+        return;
+      }
+      sessionStorage.removeItem('mlv2_lang_restore');
+      var ticket = JSON.parse(raw);
+      if (!ticket || ticket.screen !== 'recruit' || (Date.now() - ticket.time) > 15000) {
+        return;
+      }
+      window.__mlv2LangRestore = ticket;
+      document.documentElement.classList.add('mlv2-restoring');
+      // 복원이 끝나지 않아도 화면이 가려진 채 남지 않게 하는 안전장치
+      setTimeout(function() {
+        if (typeof window.__mlv2FinishLangRestore === 'function') {
+          window.__mlv2FinishLangRestore();
+        } else {
+          document.documentElement.classList.remove('mlv2-restoring');
+        }
+      }, 4000);
+    } catch (e) {}
+  })();
+</script>
+<?= getCachCss(RES_PATH . "/css/m_list_v2.css") ?>
+<?= getCachCss(RES_PATH . "/css/m_card_v2.css") ?>
 <?= getCachCss(RES_PATH . "/css/job_list.css") ?>
+<?= getCachCss(RES_PATH . "/css/m_detail_v2.css") ?>
+<?= getCachCss(RES_PATH . "/css/m_job_post_v2.css") ?>
 <style>
   /* 페이지 스타일은 job_list.css로 분리됨. 추가/오버라이드가 필요할 때만 여기에 작성 */
 
@@ -92,64 +127,73 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
 <div class="page-content">
   <?php include(APPPATH . 'views/mobile/_partial/main_visual.php'); ?>
 
-  <!-- 오늘 채용 현황 마퀴 배너 (1페이지에서만 노출) -->
+  <!-- 오늘 채용 현황 마퀴 배너 -->
   <?php
+    $status_week = array('일', '월', '화', '수', '목', '금', '토');
+    // 날짜 표시: 사전의 '월'·'일'은 요일 뜻(월요일·일요일)으로 등록된 글자라, 날짜의 月·日은 사전에 기대지 않고 여기서 직접 적는다
+    // 요일은 사전의 한자식 표기(月·火·水·木·金·土·日)를 그대로 쓴다
+    // 한국어: 11월 17일(월) / 중국어: 11月17日(月)
+    if (site_lang() === 'zh') {
+      $status_tag = date('n') . '月' . date('j') . '日(' . t($status_week[date('w')]) . ')';
+    } else {
+      $status_tag = date('n') . '월 ' . date('j') . '일(' . $status_week[date('w')] . ')';
+    }
+    // 단위 글자는 t()로 번역 (중국어: 个 / 条)
     $status_items = [
-      ['label' => '', 'value' => date('Y-m-d')],
-      ['label' => '전체채용공고', 'value' => number_format($all_recruit_count) . '개'],
-      ['label' => '오늘등록공고', 'value' => number_format($today_recruit_count) . '건'],
+      ['label' => t('채용공고'), 'value' => number_format($all_recruit_count) . t('개')],
+      ['label' => t('신규공고'), 'value' => number_format($today_recruit_count) . t('건')],
     ];
     $status_items_html = '';
     foreach ($status_items as $item) {
-      $status_items_html .= '<span class="marquee-item"><span class="label">' . $item['label'] . '</span>&nbsp;&nbsp;<span class="value">' . $item['value'] . '</span></span>';
+      $status_items_html .= '<span class="marquee-item"><span class="label">' . $item['label'] . '</span><span class="value">' . $item['value'] . '</span></span>';
     }
   ?>
-  <div class="section recruit-status-banner" id="recruitStatusBanner"<?= ($initial_page > 1) ? ' style="display:none;"' : '' ?>>
+  <div class="section recruit-status-banner" id="recruitStatusBanner">
     <div class="marquee-wrap">
-      <div class="marquee-track">
-        <?= $status_items_html ?>
-        
+      <span class="mq-tag"><?= $status_tag ?></span>
+      <div class="mq-view">
+        <div class="marquee-track"><span class="mq-set"><?= $status_items_html ?></span></div>
       </div>
     </div>
   </div>
 
-  <!-- 지금 뜨는 업체 -->
-  <div class="section" id="hotListSection"<?= ($initial_page > 1) ? ' style="display:none;"' : '' ?>>
+  <!-- 추천기업 -->
+  <?php if (!empty($hot_companies['chunks'])) : ?>
+  <div class="section" id="hotListSection" data-desc-seed="<?= isset($hot_desc_seed) ? (int) $hot_desc_seed : 0 ?>">
     <div class="container">
-      <h2 class="secondary-title index" style="margin: 0 0px 1.1rem;">지금 뜨는 업체</h2>
+      <h2 class="secondary-title index" style="margin: 0 0px 1.1rem;"><?= t('추천기업') ?></h2>
       <div class="hot-list" style="display: flex; flex-direction: column;">
         <div class="slider-wrap keen-slider">
-          <?php foreach ($hot_companies['chunks'] as $slideIndex => $chunk) : ?>
+          <?php foreach ($hot_companies['chunks'] as $chunk) : ?>
             <div class="keen-slider__slide">
               <div class="hot-grid">
                 <?php foreach ($chunk as $row) : ?>
-                  <?php if ($row !== null) : ?>
-                    <a href="/recruit/company/<?= $row["mm_idx"] ?>" class="hot-item">
-                      <div class="thumb">
-                        <img src="<?= $row['comp_img'] ?>" alt="">
-                        <p class="name" style="width: 104%;"><?= $row['comp_desc'] ?></p>
-                      </div>
-                    </a>
-                  <?php else : ?>
-                    <div class="hot-item hot-item--empty">
-                      <div class="thumb"></div>
+                  <a href="/recruit/company/<?= (int) $row["mm_idx"] ?>" class="hot-item nvm-comp">
+                    <div class="nvm-logo"><img src="<?= htmlspecialchars($row['comp_img'], ENT_QUOTES, 'UTF-8') ?>" alt=""></div>
+                    <div class="nvm-txt">
+                      <strong class="nvm-name"><?= htmlspecialchars($row['mm_comp_name'], ENT_QUOTES, 'UTF-8') ?></strong>
+                      <p class="nvm-desc"><?= htmlspecialchars($row['comp_desc'], ENT_QUOTES, 'UTF-8') ?></p>
+                      <span class="nvm-live"><?= t('공고') ?> <?= number_format((int) $row['cnt']) ?><?= t('건') ?></span>
                     </div>
-                  <?php endif; ?>
+                    <span class="nvm-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                  </a>
                 <?php endforeach; ?>
               </div>
             </div>
           <?php endforeach; ?>
         </div>
-        <!-- 슬라이더 dot 인디케이터 -->
-        <div class="slider-dots" id="hotSliderDots"></div>
+        <?php if (count($hot_companies['chunks']) > 1) : ?>
+          <div class="slider-dots" id="hotSliderDots"><?php foreach ($hot_companies['chunks'] as $dot_idx => $chunk) : ?><div class="dot<?= ($dot_idx === 0) ? ' active' : '' ?>"></div><?php endforeach; ?></div>
+        <?php endif; ?>
       </div>
     </div>
   </div>
+  <?php endif; ?>
 
   <div class="section is-last">
     <div class="container">
-       <h2 class="secondary-title" style="margin: 0.3rem 0px 1.1rem;">채용공고</h2>
-      <ol class="result-list result-list-card" id="ajaxList" data-page="<?= $initial_page ?>">
+       <h2 class="secondary-title" style="margin: 0.3rem 0px 1.1rem;"><?= t('채용공고') ?></h2>
+      <ol class="result-list result-list-card mlv2-rc" id="ajaxList">
       <?php
         // 초기 공고 카드 (AJAX 페이지 이동/검색과 같은 파셜로 그림 — recruit_proc::getRecruitList(render=html))
         $card_list = ($use_server_render && isset($initial_recruits['list']) && is_array($initial_recruits['list'])) ? $initial_recruits['list'] : array();
@@ -157,10 +201,14 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
       ?>
       </ol>
       <div id="ajaxEmpty" class="is-empty_v2" style="display:none;background:#F4F4F4;">
-        <p>등록된 정보가 없습니다.</p>
+        <p><?= t('등록된 정보가 없습니다.') ?></p>
       </div>
-      <!-- 페이지네이션 버튼 -->
-      <div id="paginationWrapper" class="pagination-wrapper" data-pagination="ready"></div>
+      <!-- 목록 끝 표지판: 화면에 들어오면 다음 20건을 이어 불러온다 (동작: list-infinite-scroll.js, 모양: m_list_v2.css)
+           data-state = idle(평소) | loading(받는 중) | error(실패) | end(마지막까지 봄) -->
+      <div id="listMore" class="mlv2-more" data-state="idle">
+        <span class="mlv2-more-spinner" aria-hidden="true"></span>
+        <button type="button" class="mlv2-more-retry"><?= t('다시 시도') ?></button>
+      </div>
     </div>
   </div>
   <!-- <div class="list-action">
@@ -169,6 +217,7 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
 
 </div><!-- //page-content -->
 <?php include_once(get_base_url() . '/application/shop/views/mobile/_layout/main_menu.php'); ?>
+<?php include_once(get_base_url() . '/application/shop/views/mobile/_partial/scroll_top_button.php'); ?>
 </div>
 
 <?php include_once(get_base_url() . '/application/shop/views/mobile/_layout/popup_alarm.php'); ?>
@@ -220,7 +269,8 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
 
 <input type="hidden" name="mm_type" value="<?= $this->user->getUserType() ?>" />
 
-
+<!-- 목록 이어 불러오기 공통 스크립트 (아래 화면 스크립트가 바로 쓰므로 먼저 불러온다) -->
+<?= getCashJs(RES_PATH . "/js/list-infinite-scroll.js") ?>
 
 <script>
   // ========================================
@@ -229,18 +279,23 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
 
   // PHP에서 미리 변환된 주소 데이터 (서버사이드 렌더링)
   var ad_addr = <?= json_encode(removeBigAddr(isset($addr_info["ad_addr"]) ? $addr_info["ad_addr"] : ""), JSON_UNESCAPED_UNICODE) ?>;
-  var INITIAL_PAGE = <?= json_encode($initial_page) ?>;
   var list_id = "#ajaxList";
   var list_empty_id = "#ajaxEmpty";
-  var list_page = parseInt(new URLSearchParams(window.location.search).get("page"), 10) || 1;
-  var list_loading = false;
+  var list_page = 1; // 화면 밖 코드(지역 팝업·상세검색·조건 칩)가 1로 되돌리는 값. 실제 판단은 list_loaded_page로 한다
+  var list_loaded_page = 1; // 마지막으로 받은 묶음(서버 페이지) 번호
+  var list_loading = false; // 목록 교체 조회 중 여부 (조회 동안 목록을 흐리게)
+  var list_has_more = false; // 다음 묶음이 남아 있는지
+  var list_more_failed = false; // 다음 묶음 요청이 실패한 상태인지 ("다시 시도" 버튼으로만 재요청)
+  var list_xhr = null; // 진행 중인 목록 요청 (한 번에 하나만)
+  var list_request_seq = 0; // 요청 번호 (늦게 도착한 이전 응답을 버리는 데 사용)
+  var list_restoring = false; // 언어 전환 후 자리 복원 중 여부
+  var initial_item_count = 0; // 서버가 첫 화면에 그린 카드 수
   var search_addr = [];
   var searchAreaStr = "";
   var addrName = "";
   var loadDataInitialized = false;// 데이터 로드 초기화 여부
   var ITEMS_PER_PAGE = 20;
   var total_count = 0;
-  var total_pages = 1;
   var search_array = {
     category: "",
     work_type: "",
@@ -249,6 +304,8 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
     sex: "",
     sage: "",
     eage: "",
+    // 등록일 기간 (URL reg 값, 화면 UI는 없고 AJAX 조회에만 쓴다)
+    reg_days: <?= json_encode(isset($initial_reg_days) ? (string) $initial_reg_days : "") ?>,
   };
 
   var tab_list = [];
@@ -264,29 +321,21 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
   // 2️⃣  URL/페이지 유틸리티 함수들
   // ========================================
 
-  function getPageFromUrl() {
-    var params = new URLSearchParams(window.location.search);
-    return parseInt(params.get("page")) || 1;
+  // 상세 팝업을 열 때 히스토리 항목을 하나 늘린다 (주소는 그대로)
+  // 닫기 버튼·뒤로가기가 이 항목을 소비하면서 팝업을 닫는다 (closeJobPostPopup / popstate 참고)
+  function pushPopupHistory() {
+    history.pushState({ popup: true }, "", location.href);
   }
 
-  // 현재 주소에서 page만 교체한 주소 문자열을 만든다
-  function buildPageUrl(page) {
+  // 예전 주소에 남아 있는 page 값을 떼어 낸다 (이어 불러오기 방식에서는 쓰지 않음, 히스토리는 늘리지 않음)
+  function removePageFromUrl() {
     var params = $.grep(window.location.search.replace(/^\?/, "").split("&"), function(p) {
       return p && p.indexOf("page=") !== 0;
     });
-    params.push("page=" + page);
-    return "?" + params.join("&");
-  }
-
-  // 페이지 이동/상세 진입처럼 "뒤로가기로 되돌아갈 지점"이 필요할 때만 히스토리를 늘린다
-  function pushPageToUrl(page) {
-    history.pushState({ page: page }, "", buildPageUrl(page));
-  }
-
-  // 화면 진입 시에는 히스토리를 늘리지 않고 현재 항목만 갱신한다.
-  // 늘리면 handleAndroidBack()의 history.back()이 같은 화면으로 떨어져 뒤로가기를 두 번 눌러야 나가게 된다.
-  function replacePageInUrl(page) {
-    history.replaceState({ page: page }, "", buildPageUrl(page));
+    var url = location.pathname + (params.length ? "?" + params.join("&") : "");
+    if (url !== location.pathname + location.search) {
+      history.replaceState(history.state, "", url);
+    }
   }
 
   // 검색 조건 주소 연결 (PC와 같은 형식, 뒤로가기 기록은 남기지 않음)
@@ -316,7 +365,9 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
       for (var age = sage; age <= eage; age += 10) ages.push(age);
       qs.push("age=" + ages.join(","));
     }
-    if (list_page > 1) qs.push("page=" + list_page);
+    // 등록일 조건(reg)은 필터 화면에 없으므로 현재 주소의 값을 그대로 이어 붙인다
+    var curReg = new URLSearchParams(location.search).get("reg");
+    if (curReg) qs.push("reg=" + encodeURIComponent(curReg));
 
     var url = location.pathname + (qs.length ? "?" + qs.join("&") : "");
     if (url !== location.pathname + location.search) {
@@ -333,40 +384,78 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
     } catch (e) {}
   }
 
-  // 마지막으로 본 페이지 저장 — 쿠키는 서버(recruit.php::job_list)가 재진입 시 그 페이지를 바로 렌더링하는 데 사용
-  function rememberListPage(page) {
-    sessionStorage.setItem('recruit_list_page', page);
-    document.cookie = 'recruit_list_page=' + parseInt(page, 10) + '; path=/; SameSite=Lax';
-  }
-
-  function saveCurrentPage() {
-    rememberListPage(list_page);
-    pushPageToUrl(list_page);
-  }
-
-  function initCashingData() {
-    list_page = getPageFromUrl();
-    getBoardList("");
-  }
-
   // ========================================
   // 3️⃣  데이터 조회 함수들 (AJAX)
   // ========================================
-  
+
+  // 목록 이어 불러오기 관리 객체 (끝 감지, 화면 근처 카드만 남기기, 중복 제거 — list-infinite-scroll.js)
+  var listScroller = ListInfiniteScroll.create({
+    listSelector: list_id,
+    moreSelector: "#listMore",
+    keyAttr: "data-rc_idx",
+    onNeedMore: function() {
+      loadNextPage();
+    },
+    onNeedChunk: function(page) {
+      requestList("fill", "N", page);
+    }
+  });
+
   // 목록 로딩 상태 표시 (data-loading="true"인 동안 기존 목록을 흐리게 유지, CSS에서 처리)
   function setListLoading(isLoading) {
     list_loading = isLoading;
     $(list_id).attr("data-loading", isLoading ? "true" : "false");
   }
 
-  // 공고 리스트 조회 (save_yn === "Y"이면 같은 요청에서 검색조건도 저장 — 다음 진입 때 서버가 이 조건으로 목록을 그림)
+  // 다음 묶음이 남았는지 정하고 목록 끝 표지판 상태를 맞춘다
+  // listLen: 방금 받은(또는 서버가 그린) 묶음의 카드 수
+  function updateHasMore(listLen) {
+    var isLast = (listLen < ITEMS_PER_PAGE) || (total_count > 0 && list_loaded_page * ITEMS_PER_PAGE >= total_count);
+    list_has_more = !isLast;
+    list_more_failed = false;
+    listScroller.setState(list_has_more ? "idle" : "end");
+    if (list_has_more) {
+      listScroller.check(); // 표지판이 아직 화면 안이면(카드가 적거나 전부 중복) 바로 다음 묶음 요청
+    }
+  }
+
+  // 조건이 바뀌었을 때: 처음 20건을 새로 받아 목록을 교체한다
+  // 화면 밖 코드(지역 팝업·상세검색·조건 칩)가 이 이름으로 부른다. list_page를 1로 돌려놓지 않고 불러도 항상 처음부터 받는다.
+  // save_yn === "Y"이면 같은 요청에서 검색조건도 저장 — 다음 진입 때 서버가 이 조건으로 목록을 그림
   function getBoardList(save_yn) {
-    if (list_loading) {
+    requestList("replace", save_yn);
+  }
+
+  // 스크롤이 목록 끝에 닿았을 때: 다음 20건을 받아 뒤에 덧붙인다
+  function loadNextPage() {
+    if (list_xhr || !list_has_more || list_more_failed || list_restoring) {
       return;
     }
+    requestList("append", "N");
+  }
 
+  // 서버에 목록을 요청하고 응답을 처리한다
+  // mode: "replace"(처음 20건으로 교체) | "append"(다음 20건을 뒤에 덧붙임) | "fill"(언어 전환 직후 아직 받지 않은 묶음 채우기)
+  // fill_page: mode가 "fill"일 때 받을 묶음(페이지) 번호
+  function requestList(mode, save_yn, fill_page) {
+    var page = (mode === "replace") ? 1 : ((mode === "fill") ? fill_page : list_loaded_page + 1);
+
+    if (list_xhr) {
+      if (mode !== "replace") {
+        // 받는 중에는 새 요청을 내지 않는다 (채우기는 다음에 다시 시도되도록 표시만 푼다)
+        if (mode === "fill") {
+          listScroller.failChunk(page);
+        }
+        return;
+      }
+      // 조건이 바뀐 요청이 우선: 진행 중이던 요청을 끊는다
+      list_xhr.abort();
+      list_xhr = null;
+    }
+
+    var seq = ++list_request_seq;
     var params = {
-      page: list_page,
+      page: page,
       limit: ITEMS_PER_PAGE,
       "search_addr[]": search_addr,
       addrName: addrName,
@@ -379,12 +468,19 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
       nationality: search_array.nationality,
       sage: search_array.sage,
       eage: search_array.eage,
+      reg_days: search_array.reg_days,
       save_yn: save_yn === "Y" ? "Y" : "N",
       render: "html", // 첫 화면과 같은 카드 파셜로 서버가 그린 HTML을 받음
     };
-        // 공고 리스트 데이터 조회 및 렌더링
-    setListLoading(true);
-    $.ajax({
+
+    // 기다리는 동안의 표시: 교체는 기존 목록을 흐리게, 덧붙이기는 목록은 그대로 두고 표지판에 스피너
+    if (mode === "replace") {
+      setListLoading(true);
+    } else if (mode === "append") {
+      listScroller.setState("loading");
+    }
+
+    list_xhr = $.ajax({
       url: "/recruit_proc/getRecruitList",
       type: "post",
       data: params,
@@ -392,65 +488,98 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
       dataType: "json",
       crossDomain: true,
       success: function(ret) {
-        setListLoading(false);
+        if (seq !== list_request_seq) {
+          return; // 더 새로운 요청이 나간 뒤 도착한 이전 응답은 버린다
+        }
+        list_xhr = null;
 
-                if (ret.code === "00" && ret.data && typeof ret.data.list_html === "string") {
-          var listLen = parseInt(ret.data.list_count, 10) || 0;
-          var serverTotal = parseInt(ret.data.total, 10);
-          if (isNaN(serverTotal) || serverTotal < 0) {
-            serverTotal = 0;
-          }
+        if (!(ret.code === "00" && ret.data && typeof ret.data.list_html === "string")) {
+          handleListFail(mode, page);
+          return;
+        }
+
+        var listLen = parseInt(ret.data.list_count, 10) || 0;
+        var serverTotal = parseInt(ret.data.total, 10);
+        if (isNaN(serverTotal) || serverTotal < 0) {
+          serverTotal = 0;
+        }
+        // 서버가 카드 파셜(recruit_list_card.php)로 그린 HTML + 묶음 끝 광고 자리
+        var listHtml = ret.data.list_html + (listLen > 0 ? getAdHtml() : "");
+
+        if (mode === "replace") {
+          setListLoading(false);
+          total_count = serverTotal;
+          list_loaded_page = 1;
+          list_page = 1;
+          listScroller.replaceAll(listHtml);
+          listScroller.scrollToTop(); // 목록이 20건으로 줄었으므로 맨 위에서 다시 시작
+          showEmpty();
+          applyLastClickedHighlight();
+          updateHasMore(listLen);
+        } else if (mode === "append") {
           if (serverTotal > 0) {
             total_count = serverTotal;
-          } else {
-            total_count = (listLen === ITEMS_PER_PAGE) ? (list_page * ITEMS_PER_PAGE + 1) : ((list_page - 1) * ITEMS_PER_PAGE + listLen);
           }
-          total_pages = Math.max(1, Math.ceil(total_count / ITEMS_PER_PAGE));
-
-          showBoardList(ret.data.list_html, listLen);
-          rememberListPage(list_page); // 검색조건 변경으로 1페이지가 된 경우도 재진입 페이지에 반영
-          replacePageInUrl(list_page); // 주소의 page도 화면과 맞춤 (검색 후 1페이지인데 주소만 이전 페이지로 남는 문제 방지)
-
-          renderPagination("#paginationWrapper", list_page, total_pages, list_id);
-
-          updateTopSectionsVisibility();
+          list_loaded_page = page;
+          list_page = page;
+          listScroller.append(listHtml);
+          updateHasMore(listLen);
         } else {
-          // 조회 실패: 기존 목록 유지 (목록이 비어 있으면 빈 상태 표시), 다시 시도할 수 있게 페이지네이션 복원
-          showEmpty();
-          renderPagination("#paginationWrapper", list_page, total_pages, list_id);
+          // 채우기: 가장 뒤 묶음을 채운 경우(언어 전환 후 보던 묶음)에만 "다음 묶음 위치"를 옮긴다
+          var isNewLast = (page > list_loaded_page);
+          if (isNewLast) {
+            if (serverTotal > 0) {
+              total_count = serverTotal;
+            }
+            list_loaded_page = page;
+            list_page = page;
+          }
+          listScroller.fillChunk(page, listHtml);
+          if (isNewLast) {
+            updateHasMore(listLen);
+          }
         }
       },
       error: function(xhr, status, error) {
-                setListLoading(false);
-        showEmpty();
-        renderPagination("#paginationWrapper", list_page, total_pages, list_id);
+        if (seq !== list_request_seq) {
+          return;
+        }
+        list_xhr = null;
+        if (status === "abort") {
+          return; // 조건 변경으로 일부러 끊은 요청은 실패로 치지 않는다
+        }
+        handleListFail(mode, page);
       }
     });
+  }
+
+  // 목록 요청 실패 처리
+  function handleListFail(mode, page) {
+    if (mode === "replace") {
+      // 기존 목록 유지 (목록이 비어 있으면 빈 상태 표시)
+      setListLoading(false);
+      showEmpty();
+      listScroller.setState(list_has_more ? "idle" : "end");
+    } else if (mode === "append") {
+      // "다시 시도" 버튼을 보여 주고, 누를 때까지 자동으로 다시 요청하지 않는다
+      list_more_failed = true;
+      listScroller.setState("error");
+    } else {
+      listScroller.failChunk(page);
+    }
   }
 
   // ========================================
   // 4️⃣  UI 렌더링 함수들
   // ========================================
 
-  // 서버가 카드 파셜(recruit_list_card.php)로 그린 HTML을 한 번에 넣음 (예전: 행마다 템플릿 치환 + append 20회)
-  function showBoardList(listHtml, listCount) {
-    $(list_id).html(listHtml);
+  // 묶음(20건) 끝에 붙일 광고 자리 HTML — 광고를 쓰지 않으므로 항상 빈 문자열 (아래는 다시 쓸 때를 위한 보관용 주석)
+  function getAdHtml() {
+    // var isDevEnv = window.location.hostname.includes('dev') || window.location.pathname.includes('/dev_nowapk');
 
-    if (listCount > 0) {
-      insertAdsenseAd();
-    }
-
-    showEmpty();
-    applyLastClickedHighlight();
-  }
-
-  function insertAdsenseAd() {
-    var isDevEnv = window.location.hostname.includes('dev') || window.location.pathname.includes('/dev_nowapk');
-
-    if (isDevEnv) {
-      var adHtml = '<li class="list-item ad-item-adsense" style="position: relative; background: #f0f0f0; border: 2px dashed #ccc; padding: 20px; text-align: center; color: #999; font-size: 12px;">광고 자리 (개발 환경)</li>';
-      $(list_id).append(adHtml);
-    } else {
+    // if (isDevEnv) {
+    //   return '<li class="list-item ad-item-adsense" style="position: relative; background: #f0f0f0; border: 2px dashed #ccc; padding: 20px; text-align: center; color: #999; font-size: 12px;">광고 자리 (개발 환경)</li>';
+    // } else {
       // 운영 환경에서 실제 광고 로드 (비활성화됨)
       // var adHtml = '<li class="list-item ad-item-adsense" style="position: relative;">' +
       //   '<div class="adsense-wrapper" style="position: relative;">' +
@@ -471,7 +600,8 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
       //   } catch (e) {
       //   }
       // }, 0);
-    }
+    // }
+    return "";
   }
 
   // 빈 상태 표시 토글
@@ -509,35 +639,6 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
   }
 
 
-  // 페이지네이션 버튼 클릭 이벤트 (이벤트 위임)
-  function goPage(page) {
-    // 조회 중이면 무시 (getBoardList가 무시하는 동안 페이지 번호/URL만 바뀌는 어긋남 방지)
-    if (list_loading || page < 1 || page > total_pages) {
-      return;
-    }
-
-    list_page = page;// 페이지 번호 업데이트
-
-    saveCurrentPage(); // 세션 스토리지 및 URL 업데이트
-    // 기존 목록은 지우지 않고 로딩 표시만 함 → 응답이 오면 교체 (빈 화면 깜빡임 방지)
-
-    $("html, body").animate({scrollTop: 0}, 200); // 스크롤 상단 이동
-
-    // 페이지네이션 미리 숨김
-    $("#paginationWrapper").removeClass('visible');
-
-    getBoardList(""); // 데이터 조회
-    updateTopSectionsVisibility(); // 상단 섹션 표시 업데이트
-  }
-
-  // 현재 페이지가 1페이지인지 여부에 따라 상단 영역들을 보이거나 숨기는 역할
-  function updateTopSectionsVisibility() {
-    var isFirstPage = (list_page <= 1); //true이면 1페이지, false이면 2페이지 이상
-    $('.main-visual').toggle(isFirstPage);
-    $('#hotListSection').toggle(isFirstPage);
-    $('#recruitStatusBanner').toggle(isFirstPage);
-  }
-
   // ========================================
   // 5️⃣  초기화 함수들
   // ========================================
@@ -548,109 +649,159 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
     }
     loadDataInitialized = true;
 
+    // 서버가 검색조건(URL 조건 → 없으면 저장된 조건)을 적용해 처음 20건을 이미 그렸으므로
+    // 그 결과를 그대로 묶음 1로 등록한다 (진입 시 AJAX 재조회 없음, 결과가 0건이어도 동일)
+    list_page = 1;
+    list_loaded_page = 1;
+    initial_item_count = $(list_id).find("li").not(".ad-item-adsense").length;
+    total_count = <?= json_encode((int) $initial_total_count) ?>;
 
-    // 서버가 페이지(URL page → 없으면 쿠키의 마지막 페이지)와 검색조건(URL 조건 → 없으면 저장된 조건)을
-    // 이미 적용해서 렌더링했으므로 그 결과를 그대로 사용 (진입 시 AJAX 재조회 없음, 결과가 0건이어도 동일)
-    list_page = INITIAL_PAGE;
-
-    var actualItemCount = $(list_id).find("li").not(".ad-item-adsense").length;
-    var serverTotal = <?= json_encode((int) $initial_total_count) ?>;
-    if (serverTotal > 0) {
-      total_count = serverTotal;
-    } else {
-      total_count = (actualItemCount > 0) ? Math.max(actualItemCount, ITEMS_PER_PAGE) : 0;
+    if (initial_item_count > 0) {
+      $(list_id).append(getAdHtml());
     }
-    total_pages = Math.ceil(total_count / ITEMS_PER_PAGE);
+    listScroller.startFromPage();
 
-    if (actualItemCount > 0) {
-      insertAdsenseAd();
-    }
-
-    renderPagination("#paginationWrapper", list_page, total_pages, list_id);
     showEmpty();
-    updateTopSectionsVisibility();
     applyLastClickedHighlight();
+    removePageFromUrl();
 
-    // 진입은 "되돌아갈 지점"이 아니므로 히스토리를 늘리지 않는다 (pushState 대신 replaceState)
-    rememberListPage(list_page);
-    replacePageInUrl(list_page);
+    // 언어 전환 직후라면 자리 복원이 끝난 뒤에 다음 묶음 여부를 정한다 (복원 도중 다음 묶음이 끼어들지 않게)
+    if (window.__mlv2LangRestore) {
+      list_restoring = true;
+      return;
+    }
+    updateHasMore(initial_item_count);
   }
 
-  function initHotSlider() {
-    var hotSlider = document.querySelector('.hot-list .slider-wrap');
-    if (hotSlider && typeof KeenSlider !== 'undefined') {
-      if (!hotSlider.__keenslider__) {
-        var slides = hotSlider.querySelectorAll('.keen-slider__slide');
-        var actualSlideCount = slides.length;
-        if (slides.length > 0 && slides.length < 4) {
-          var cloneCount = Math.ceil(4 / slides.length) * slides.length;
-          var added = slides.length;
-          var imageSrcMap = {};
-          slides.forEach(function(slide, idx) {
-            slide.querySelectorAll('img').forEach(function(img, imgIdx) {
-              imageSrcMap[idx + '-' + imgIdx] = img.src;
-            });
-          });
-          while (added < cloneCount) {
-            slides.forEach(function(slide, slideIdx) {
-              if (added < cloneCount) {
-                var cloned = slide.cloneNode(true);
-                cloned.querySelectorAll('img').forEach(function(img, imgIdx) {
-                  var srcKey = slideIdx + '-' + imgIdx;
-                  if (imageSrcMap[srcKey]) img.src = imageSrcMap[srcKey];
-                  if (img.classList.contains('lozad')) {
-                    if (img.getAttribute('data-src') && !img.src) img.src = img.getAttribute('data-src');
-                    img.setAttribute('data-loaded', 'true');
-                  }
-                });
-                hotSlider.appendChild(cloned);
-                added++;
-              }
-            });
-          }
+  // ---------- 언어 전환 시 보던 자리 유지 ----------
+
+  // 언어 스위치: 새로고침 없이 카드 목록만 새 언어로 교체한다 (js/m_lang_switch.js 가 쿠키를 바꾼 뒤 호출)
+  window.onLangSwitch = function(newLang, done) {
+    var anchor = listScroller.getAnchor();
+    list_restoring = true;
+    setListLoading(true); // 목록만 흐리게 (전체 화면 가리기 없음)
+    // 목록 밖의 조각(마퀴·추천기업·배너·하단 메뉴)을 새 언어로 맞춘다 (m_lang_switch.js)
+    // 추천기업 문구는 페이지 기준 번호(desc_seed)를 같이 보내 처음 열었을 때와 같은 문구를 받는다
+    var hotSeedEl = document.getElementById("hotListSection");
+    var hotSeedQuery = (hotSeedEl && hotSeedEl.getAttribute("data-desc-seed")) ? "desc_seed=" + hotSeedEl.getAttribute("data-desc-seed") : "";
+    // 검색 바(.search-option)와 상세검색 패널(#advancedSearch)도 새 언어로 맞춘다 (지역 칩·카운터 등 동적 영역은 data-lang-skip 으로 제외됨)
+    var fragmentsDone = (typeof window.refreshTextFragments === "function")
+      ? window.refreshTextFragments(["#recruitStatusBanner", "#hotListSection", ".main-visual", ".bottom-nav", ".search-option", "#advancedSearch"], null, hotSeedQuery)
+      : null;
+    // 자리 복원은 위 글자가 모두 바뀐 뒤에 한다 (나중에 바뀌면 그만큼 아래로 밀린다)
+    // 맨 위에 있던 경우는 카드 기준이 아니라 맨 위(0)로 고정한다
+    var restoreAfterFragments = function (savedAnchor) {
+      var ticket = (savedAnchor.scrollTop <= 0) ? { chunk: 1, key: "", offset: 0, scrollTop: 0, heights: [] } : savedAnchor;
+      var go = function () { listScroller.restoreAt(ticket, finishLangSwitch); };
+      if (fragmentsDone && typeof fragmentsDone.then === "function") fragmentsDone.then(go);
+      else go();
+    };
+
+    if (list_xhr) { list_xhr.abort(); list_xhr = null; }
+    var seq = ++list_request_seq;
+
+    list_xhr = $.ajax({
+      url: "/recruit_proc/getRecruitList",
+      type: "post",
+      dataType: "json",
+      traditional: false,
+      crossDomain: true,
+      data: {
+        page: 1,
+        limit: ITEMS_PER_PAGE,
+        "search_addr[]": search_addr,
+        addrName: addrName,
+        searchAreaStr: searchAreaStr,
+        category: search_array.category,
+        work_type: search_array.work_type,
+        week: search_array.week,
+        price_type: search_array.price_type,
+        sex: search_array.sex,
+        nationality: search_array.nationality,
+        sage: search_array.sage,
+        eage: search_array.eage,
+        reg_days: search_array.reg_days,
+        save_yn: "N",
+        keep_seed: "Y", // 언어만 바뀌므로 목록 순서(seed)를 유지해 같은 공고를 번역해서 받는다
+        render: "html"
+      },
+      success: function(ret) {
+        if (seq !== list_request_seq) { finishLangSwitch(); return; }
+        list_xhr = null;
+        if (ret.code === "00" && ret.data && typeof ret.data.list_html === "string") {
+          var listLen = parseInt(ret.data.list_count, 10) || 0;
+          var serverTotal = parseInt(ret.data.total, 10);
+          if (isNaN(serverTotal) || serverTotal < 0) serverTotal = 0;
+          var listHtml = ret.data.list_html + (listLen > 0 ? getAdHtml() : "");
+          total_count = serverTotal;
+          list_loaded_page = 1;
+          list_page = 1;
+          listScroller.setState("idle");
+          listScroller.replaceAll(listHtml);
+          $("#total_count").html(serverTotal);
+          showEmpty();
+          applyLastClickedHighlight();
+          updateHasMore(listLen);
+          restoreAfterFragments(anchor);
+        } else {
+          finishLangSwitch();
         }
-
-        var keenSlider = new KeenSlider(hotSlider, {
-          loop: true,
-          slides: {
-            perView: 1.1,
-            spacing: 12
-          },
-          drag: true,
-          dragMinDist: 0,
-          rubberband: true,
-          renderMode: 'precision'
-        });
-
-        var dotsContainer = document.getElementById('hotSliderDots');
-        if (dotsContainer && actualSlideCount > 1) {
-          for (var i = 0; i < actualSlideCount; i++) {
-            var dot = document.createElement('div');
-            dot.className = 'dot' + (i === 0 ? ' active' : '');
-            dot.setAttribute('data-index', i);
-            (function(index) {
-              dot.addEventListener('click', function(e) {
-                e.stopPropagation();
-                keenSlider.moveToSlide(index);
-              });
-            })(i);
-            dotsContainer.appendChild(dot);
-          }
-
-          keenSlider.on('slideChanged', function() {
-            var currentIdx = ((keenSlider.track.details.abs % actualSlideCount) + actualSlideCount) % actualSlideCount;
-            var dots = dotsContainer.querySelectorAll('.dot');
-            dots.forEach(function(d) {
-              d.classList.remove('active');
-            });
-            if (dots[currentIdx]) {
-              dots[currentIdx].classList.add('active');
-            }
-          });
-        }
+      },
+      error: function(xhr) {
+        if (xhr.statusText === "abort") return;
+        list_xhr = null;
+        finishLangSwitch();
       }
+    });
+
+    // 안전장치: 5초 후 강제 해제 (restoreAt이 무한 대기하는 경우 대비)
+    setTimeout(function() { if (list_restoring) { finishLangSwitch(); } }, 5000);
+
+    function finishLangSwitch() {
+      list_restoring = false;
+      setListLoading(false);
+      if (typeof done === 'function') done(); // 버튼 moving 플래그 해제
+    }
+  };
+
+  // 언어 스위치를 누른 순간(새로고침 직전) m_list_v2.js가 부른다: 화면 맨 위에 걸친 카드의 위치를 기억해 둔다
+  // 저장하는 값은 카드 번호와 위치 숫자뿐이며, 새 화면에서 한 번 읽고 바로 지운다
+  window.onBeforeLangSwitch = function() {
+    try {
+      var anchor = listScroller.getAnchor();
+      anchor.screen = "recruit";
+      anchor.time = Date.now();
+      sessionStorage.setItem("mlv2_lang_restore", JSON.stringify(anchor));
+    } catch (e) {}
+  };
+
+  // 새 화면에서 기억해 둔 자리로 맞춘다 (보던 묶음 하나만 새 언어로 받아 그 카드를 같은 높이에 놓는다)
+  function startLangRestore() {
+    var ticket = window.__mlv2LangRestore;
+    if (!ticket) {
+      return;
+    }
+    window.__mlv2LangRestore = null;
+    if (!list_restoring) {
+      finishLangRestore(); // 첫 묶음 등록 전에 목록이 교체된 경우: 복원 없이 화면만 다시 보이게
+      return;
+    }
+    listScroller.restoreAt(ticket, finishLangRestore);
+  }
+
+  // 복원 종료(성공·실패·시간 초과 공통): 가려 둔 화면을 다시 보이게 한다
+  function finishLangRestore() {
+    var wasRestoring = list_restoring;
+    list_restoring = false;
+    window.__mlv2LangRestore = null;
+    document.documentElement.classList.remove("mlv2-restoring");
+    // 묶음 1에서 끝난 경우(1번째 묶음을 보던 중이었거나 복원 실패)에는 여기서 다음 묶음 여부를 정한다
+    if (wasRestoring && list_loaded_page === 1) {
+      updateHasMore(initial_item_count);
     }
   }
+  window.__mlv2FinishLangRestore = finishLangRestore;
+
   // attemptRestoreScroll: 모바일 웹뷰에서 스크롤이 안되는 문제를 해결하기 위해 body와 html의 overflow 속성을 강제로 복원하는 함수
   function attemptRestoreScroll() {
     if (typeof forceRestoreBodyScroll === 'function') {
@@ -738,7 +889,7 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
         });
         // 브라우저가 팝업용 히스토리 항목을 이미 소비했으므로, 팝업이 남아 있는 동안 다시 채워 둔다
         if (window.jobPostHistoryPushed) {
-          pushPageToUrl(list_page);
+          pushPopupHistory();
         }
         // 뒤로가기는 여기서 처리하고 리스트 로드하지 않음
         return;
@@ -748,18 +899,14 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
       window.__closeJobPostPopupNow();
       return;
     }
-
-    list_page = (e.state && e.state.page) ? e.state.page : getPageFromUrl();
-    getBoardList(""); // 기존 목록은 응답이 오면 교체 (로딩 표시만)
+    // 팝업이 없을 때는 할 일이 없다 (페이지 단위 히스토리를 만들지 않으므로 목록을 다시 조회하지 않는다)
   });
 
-  // 페이지네이션 버튼 클릭 (이벤트 위임)
-  $(document).on("click", "#paginationWrapper button", function(e) {
+  // 다음 묶음 요청이 실패했을 때 나오는 "다시 시도" 버튼
+  $(document).on("click", "#listMore .mlv2-more-retry", function(e) {
     e.preventDefault();
-    var page = $(this).data('page');
-    if (page) {
-      goPage(page);
-    }
+    list_more_failed = false;
+    loadNextPage();
   });
 
   // 폼 체크박스 클릭 이벤트
@@ -767,7 +914,7 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
     e.stopPropagation();
   });
 
-  // 공고 카드 클릭 이벤트 (saveCurrentPage + 팝업 열기 통합)
+  // 공고 카드 클릭 이벤트 (팝업용 히스토리 항목 추가 + 팝업 열기)
   $(document).on('click', '.content-li', function(e) {
     if ($(e.target).closest('button, a, input').length) {
       return;
@@ -779,26 +926,16 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
     if ($(e.target).closest('.chat_mark').length) {
       return;
     }
-    saveCurrentPage();
-    window.jobPostHistoryPushed = true; // 이 시점에 히스토리 항목이 추가됨 (닫을 때 소비해야 함)
     var rcIdx = $(this).data('rc_idx');
     if (rcIdx) {
+      // 히스토리 항목은 팝업 내용이 실제로 열리기 직전에 추가한다 (openJobPostPopup 내부, 실패·무시 시 기록이 남지 않도록)
       window.openJobPostPopup(rcIdx);
     }
   });
 
-  // 채팅 마크 클릭 시 채팅방으로 이동
+  // 지원·제안 표시(마크) 클릭: 채팅 기능 제거(2026-11-23)로 이동하지 않는다 (카드 클릭으로 번지지 않게만 막음)
   $(document).on('click', '.chat_mark', function(e) {
     e.stopPropagation();
-    var $mark = $(this);
-    var rmIdx = $mark.data('rm_idx');
-    var chatType = $mark.data('chat_type');
-    var visible = $mark.data('visible');
-
-    if (rmIdx) {
-      var targetUrl = '/chat/chat_view?rm_idx=' + rmIdx + '&from=job_list';
-      location.href = targetUrl;
-    }
   });
 
   // 이력서 작성 버튼 클릭 이벤트
@@ -807,7 +944,7 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
     if (typeof window.openResumeNavigationPopup === 'function') {
       openResumeNavigationPopup();
     } else {
-      commonAlert("이력서 이동 팝업을 불러올 수 없습니다. 잠시 후 다시 시도해주세요.", function() {});
+      commonAlert(t("이력서 이동 팝업을 불러올 수 없습니다. 잠시 후 다시 시도해주세요."), function() {});
     }
   });
 
@@ -897,11 +1034,12 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
 
     // 온보딩 튜토리얼 최초 노출 체크 (Android/iOS 브릿지)
     window.onShowTutorialResult = function(isFirst) {
+      if (!TUTORIAL_POPUP_ENABLED) return;
       if (isFirst === 'Y') openTutorialPopup();
     };
 
     // 처음 설치 시에만 팝업 표시 (개발/운영 환경 상관없이)
-    if (isNativeApp()) {
+    if (TUTORIAL_POPUP_ENABLED && isNativeApp()) {
       if (typeof APP_NOWAPK !== 'undefined' && APP_NOWAPK.showTutorial) {
         var result = APP_NOWAPK.showTutorial();
         if (result === 'Y') {
@@ -924,8 +1062,8 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
     attemptRestoreScroll();
     setTimeout(attemptRestoreScroll, 50);
     setTimeout(attemptRestoreScroll, 200);
-
-    initHotSlider();
+    // 언어 전환 직후의 자리 복원은 위 스크롤 설정 복원(0·50·200ms)이 모두 끝난 뒤에 한다 (그 전에 맞추면 위치가 다시 풀릴 수 있음)
+    setTimeout(startLangRestore, 260);
   });
 
   // ========================================
@@ -938,7 +1076,10 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
     return popup && popup.style.display !== 'none';
   };
 
-  var TUTORIAL_TEXT = "나우잡에서<br><span class='highlight-text'>인재목록,인재지도,공고등록</span> 등 다양한 콘텐츠를<br>이용해보세요!";
+  // 온보딩 튜토리얼 노출 임시 중단 스위치 (false면 어떤 경로로도 팝업을 띄우지 않음, 다시 켜려면 true)
+  var TUTORIAL_POPUP_ENABLED = false;
+
+  var TUTORIAL_TEXT ="나우잡에서<br><span class='highlight-text'>인재목록,인재지도,공고등록</span> 등 다양한 콘텐츠를<br>이용해보세요!";
   var CURRENT_TUTORIAL_PAGE = 0;
 
   function preventScroll(e) {
@@ -946,6 +1087,8 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
   }
 
   function openTutorialPopup() {
+    // 스위치가 꺼져 있으면 호출 경로와 무관하게 팝업을 띄우지 않는다
+    if (!TUTORIAL_POPUP_ENABLED) return;
     var popup = document.getElementById('tutorial-popup');
     popup.style.display = 'flex';
     CURRENT_TUTORIAL_PAGE = 0;
@@ -1170,21 +1313,92 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
     }
   };
 
+  // 상세 본문(.jd-body)의 스크롤 위치를 y에 맞춘다 (언어 전환 직후 레이아웃이 늦게 잡히는 동안 위치 유지용)
+  // 사용자가 손으로 스크롤을 시작하면 즉시 멈추고, 최대 1.5초 동안만 다시 맞춘다. 이미지 로드 시점에도 한 번 더 맞춘다
+  function keepBodyScrollAt(body, y) {
+    var userTouched = false;
+    var stopAt = Date.now() + 1500;
+    var stop = function() { userTouched = true; };
+    body.addEventListener('touchstart', stop, { passive: true, once: true });
+    body.addEventListener('wheel', stop, { passive: true, once: true });
+
+    function tick() {
+      if (userTouched || Date.now() > stopAt) return;
+      if (Math.abs(body.scrollTop - y) > 1) body.scrollTop = y;
+      window.requestAnimationFrame(tick);
+    }
+    tick();
+
+    // 아직 안 받은 이미지가 로드되면 그때 다시 맞춘다
+    var imgs = body.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) {
+      if (!imgs[i].complete) {
+        imgs[i].addEventListener('load', function() {
+          if (!userTouched) body.scrollTop = y;
+        }, { once: true });
+      }
+    }
+  }
+
   // 채용공고 팝업 함수들
-  window.openJobPostPopup = function(rcIdx) {
+  // inPlace=true: 이미 열린 팝업의 내용만 새 언어로 다시 받아 바꾼다 (언어 전환용: 닫기·열기 애니메이션 없이, 스크롤 위치 유지)
+  // 반환값: 열기를 실제로 시작했으면 true, 무시했거나 대기열에 넣었으면 false (호출부가 히스토리 추가 여부를 정한다)
+  window.openJobPostPopup = function(rcIdx, inPlace) {
     var popup = document.getElementById('jobPostPopup');
-    // 이미 로드 중이거나 열려 있으면 무시 (중복 클릭 방지)
-    if (!popup || popup.getAttribute('data-loading') === 'true' || popup.getAttribute('data-state') === 'open') {
-      return;
+    if (!popup) {
+      return false;
+    }
+    // 닫는 중에 누른 카드는 버리지 않고 대기열에 넣는다 (닫기 완료 후 __closeJobPostPopupNow가 연다)
+    if (!inPlace && popup.getAttribute('data-state') === 'closing') {
+      window.__pendingJobPostRcIdx = rcIdx;
+      return false;
+    }
+    if (popup.getAttribute('data-loading') === 'true') {
+      if (window.BrowserLogger) BrowserLogger.info('[openJobPostPopup] 로딩 중이라 무시: ' + rcIdx);
+      return false; // 로드 중이면 무시 (중복 클릭 방지)
+    }
+    // 일반 열기는 이미 열려 있으면 무시. 제자리 갱신은 열린 상태에서 들어오므로 예외
+    if (!inPlace && popup.getAttribute('data-state') === 'open') {
+      if (window.BrowserLogger) BrowserLogger.info('[openJobPostPopup] 이미 열려 있어 무시: ' + rcIdx);
+      return false;
     }
     popup.setAttribute('data-loading', 'true');
 
     $.ajax({
-      url: '/recruit/job_post/' + rcIdx,
-      headers: { 'X-Requested-With': 'XMLHttpRequest' }
-    }).done(function(html) {
+      // 언어 전환 재요청(inPlace)은 조회수를 올리지 않도록 lang_refresh=1을 붙인다
+      url: '/recruit/job_post/' + rcIdx + (inPlace ? '?lang_refresh=1' : ''),
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      timeout: 10000 // 네트워크가 끊겨도 로딩 상태가 영원히 남지 않도록 제한 시간을 둔다
+    }).done(function(rawHtml) {
+      // 스타일시트가 준비된 뒤에 HTML을 넣는다 (CSS 없이 보이는 깜빡임 방지, m_lang_switch.js)
+      window.hoistPopupStylesheets(rawHtml, function(html) {
+      try {
+      // 바꾸기 전에 상세 본문의 스크롤 위치를 기억해 둔다 (제자리 갱신 후 복원)
+      var prevBody = popup.querySelector('.jd-body');
+      var prevScrollY = prevBody ? prevBody.scrollTop : 0;
+      // 제자리 갱신이면 슬라이드 영역(이미 받은 이미지·초기화된 슬라이더)을 따로 떼어 둔다
+      // 슬라이드는 언어와 무관하므로 새 HTML로 다시 그리면 이미지를 처음부터 다시 받게 된다
+      var prevPhoto = inPlace ? popup.querySelector('.jd-photo') : null;
+      // 지도도 언어와 무관하므로 같은 방식으로 떼어 둔다 (다시 그리면 지도 타일을 새로 받음)
+      var prevMap = inPlace ? popup.querySelector('.jd-map') : null;
       popup.innerHTML = html;
       popup.setAttribute('data-loading', 'false');
+
+      // 떼어 둔 슬라이드·지도 영역을 새 HTML의 같은 자리에 되돌려 끼운다 (노드를 그대로 옮기므로 슬라이더·확대·지도 기능도 유지됨)
+      var sliderKept = false;
+      if (prevPhoto) {
+        var nextPhoto = popup.querySelector('.jd-photo');
+        if (nextPhoto && nextPhoto.parentNode) {
+          nextPhoto.parentNode.replaceChild(prevPhoto, nextPhoto);
+          sliderKept = true;
+        }
+      }
+      if (prevMap) {
+        var nextMap = popup.querySelector('.jd-map');
+        if (nextMap && nextMap.parentNode) {
+          nextMap.parentNode.replaceChild(prevMap, nextMap);
+        }
+      }
 
       // 로드된 HTML 내 script 태그 실행
       var scripts = popup.querySelectorAll('script');
@@ -1231,25 +1445,32 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
         }
       });
 
-      document.body.style.overflow = 'hidden';
-      sessionStorage.setItem('recruit_came_from_job_post', 'true');
-      sessionStorage.setItem('recruit_highlight_rc_idx', rcIdx);
+      // 일반 열기일 때만: body 잠금, 열림 기록, 슬라이드 열기 애니메이션 (제자리 갱신은 건너뜀)
+      if (!inPlace) {
+        document.body.style.overflow = 'hidden';
+        sessionStorage.setItem('recruit_came_from_job_post', 'true');
+        sessionStorage.setItem('recruit_highlight_rc_idx', rcIdx);
 
-      // GSAP으로 팝업 열기 애니메이션
-      gsap.fromTo('#jobPostPopup',
-        {
-          x: '100%'
-        },
-        {
-          duration: 0.5,
-          x: '0%',
-          ease: "power1.out",
-          clearProps: "transform",
-          onComplete: function() {
-            document.getElementById('jobPostPopup').setAttribute('data-state', 'open');
+        // 팝업이 실제로 열리는 시점에 히스토리 항목을 추가한다 (닫을 때 이 항목을 history.back()으로 소비)
+        pushPopupHistory();
+        window.jobPostHistoryPushed = true;
+
+        // GSAP으로 팝업 열기 애니메이션
+        gsap.fromTo('#jobPostPopup',
+          {
+            x: '100%'
+          },
+          {
+            duration: 0.5,
+            x: '0%',
+            ease: "power1.out",
+            clearProps: "transform",
+            onComplete: function() {
+              document.getElementById('jobPostPopup').setAttribute('data-state', 'open');
+            }
           }
-        }
-      );
+        );
+      }
 
       // 팝업 로드 후 이미지 lazy load 초기화
       if (typeof initLazyLoad === 'function') {
@@ -1257,7 +1478,8 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
       }
 
       // 팝업 로드 후 keen-slider 초기화
-      if (typeof KeenSlider !== 'undefined') {
+      // 슬라이드 영역을 그대로 남겼다면 기존 슬라이더를 쓰므로 다시 만들지 않는다 (중복 초기화 방지)
+      if (!sliderKept && typeof KeenSlider !== 'undefined') {
         new KeenSlider(".view-visual-slider .slider-wrap", {
           loop: true,
         }, [
@@ -1267,12 +1489,15 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
       }
 
       // 팝업 로드 후 이미지 확대 기능 초기화 (magnificPopup)
-      if (typeof jQuery !== 'undefined') {
+      if (!sliderKept && typeof jQuery !== 'undefined') {
         $('#jobPostPopup .view-visual-slider').magnificPopup({
           delegate: 'img',
           type: 'image',
+          showCloseBtn: false,
+          closeOnContentClick: true,
           gallery: {
-            enabled: true
+            enabled: true,
+            navigateByImgClick: false
           }
         });
       }
@@ -1281,9 +1506,30 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
       if (typeof window.initJobPostDescFeatures === 'function') {
         window.initJobPostDescFeatures();
       }
-    }).fail(function() {
+
+      // 제자리 갱신이면 보던 스크롤 위치를 유지한다
+      // 이미지·지연 로딩으로 위쪽 높이가 나중에 바뀌어도 위치가 밀리지 않도록, 사용자가 직접 스크롤하기 전까지 잠시 다시 맞춘다
+      if (inPlace) {
+        var nextBody = popup.querySelector('.jd-body');
+        if (nextBody) keepBodyScrollAt(nextBody, prevScrollY);
+      }
+      } catch (err) {
+        // 중간에 예외가 나도 로딩 상태를 풀어 다음 클릭이 막히지 않게 한다
+        popup.setAttribute('data-loading', 'false');
+        console.error('[openJobPostPopup] 팝업 처리 중 오류', err);
+        if (window.BrowserLogger) BrowserLogger.error('[openJobPostPopup] 팝업 처리 중 오류: ' + err);
+      }
+      });
+    }).fail(function(jqXHR, textStatus) {
       popup.setAttribute('data-loading', 'false');
+      if (window.BrowserLogger) BrowserLogger.info('[openJobPostPopup] 요청 실패: ' + rcIdx + ' / ' + textStatus);
+      // 사용자 입장에서 조용히 실패하지 않도록 안내한다 (언어 전환 재요청은 이미 열린 팝업이라 안내하지 않음)
+      if (!inPlace) {
+        commonAlert(t("공고 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요."), function() {});
+      }
     });
+
+    return true; // 열기 요청을 시작함 (실제 표시는 응답 후 애니메이션으로 진행)
   };
 
   // 닫기 요청 진입점 (닫기 버튼, 앱/iOS 뒤로가기 모두 여기로 온다)
@@ -1314,6 +1560,11 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
       });
     }
 
+    // 닫는 중에는 'closing'으로 표시해 두어야 열림 판정(data-state==='open')과 구분된다 (닫는 0.5초 동안의 카드 탭을 무시하지 않기 위함)
+    if (popup) {
+      popup.setAttribute('data-state', 'closing');
+    }
+
     // GSAP으로 팝업 닫기 애니메이션
     gsap.to('#jobPostPopup', {
       duration: 0.5,
@@ -1322,6 +1573,13 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
       onComplete: function() {
         document.getElementById('jobPostPopup').setAttribute('data-state', 'closed');
         $('#jobPostPopup').html('');
+
+        // 닫는 중에 눌린 카드가 있으면 이제 연다 (히스토리 추가는 openJobPostPopup 내부에서 처리)
+        var pendingRcIdx = window.__pendingJobPostRcIdx;
+        window.__pendingJobPostRcIdx = null;
+        if (pendingRcIdx) {
+          window.openJobPostPopup(pendingRcIdx);
+        }
       }
     });
 
@@ -1337,6 +1595,13 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
     }
 
     applyLastClickedHighlight();
+
+    // 팝업이 열려 있는 동안 미뤄 둔 목록 언어 전환을 이제 한 번 수행한다 (m_lang_switch.js 가 __listLangPending 설정)
+    var pendingLang = window.__listLangPending;
+    window.__listLangPending = null;
+    if (pendingLang && typeof window.onLangSwitch === 'function') {
+      window.onLangSwitch(pendingLang, function() {});
+    }
   };
 
   // 채용공고 팝업 열림 여부: data-state="open"이면 열린 상태
@@ -1356,8 +1621,6 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
   window.__addrPopupKeepListOnApply = true;
 </script>
 
-<!-- 페이지네이션 헬퍼 스크립트 -->
-<?= getCashJs(RES_PATH . "/js/pagination-helper.js") ?>
-
 <!-- app 인터셉트 레이어 스크립트 -->
 <?= getCashJs(RES_PATH . "/js/recruit/job_list.js") ?>
+<?= getCashJs(RES_PATH . "/js/m_list_v2.js") ?>

@@ -47,6 +47,9 @@ class Compage_proc extends CI_Controller
     $point_key = input_post("point_key", "");
     $point_price = input_post("point_price", "");
 
+    # 시작세션 생성 (결제 결과 처리 order_proc/inicis_order_next가 이 세션을 확인한다. 개인회원 mypage_proc와 동일)
+    $this->common->setSession("ORDER_PROC", "NOWJOB_STEP1");
+
     #로그 생성
     $sl_txt = [
       "point_key" => $point_key,
@@ -1566,37 +1569,7 @@ class Compage_proc extends CI_Controller
       #####################################################
       //error_log("\n:::::insertRecruit10: ", "3", "/testlog/php_log");
 
-      $tbl_alarm = get_mongodb("alarm");
-      foreach ($temp_list as $temp) {
-
-        //추가정보 설정
-        $price_time = "";
-        if ($arr_recruit["rc_am_stime"] != "") {
-          $price_time = $arr_recruit["rc_am_stime"] . "~" . $arr_recruit["rc_am_etime"];
-        }
-
-        if ($arr_recruit["rc_pm_stime"] != "") {
-          if ($price_time == "") {
-            $price_time = $arr_recruit["rc_pm_stime"] . "~" . $arr_recruit["rc_pm_etime"];
-          } else {
-            $price_time .= " ," . $arr_recruit["rc_pm_stime"] . "~" . $arr_recruit["rc_pm_etime"];
-          }
-        }
-
-        //알림 추가
-        $alarm = [
-          "user_id" => $temp["mm_id"],
-          "al_type" => "recruit",
-          "al_key" => "" . $result_recruit["key"],
-          "al_text" => "<strong>즐겨찾기한 <em>" . $mem_info["mm_comp_name"] . "</em>에서 <em>일자리를 등록</em>했습니다.</strong>",
-          "al_etc" => "<p class='time'>" . $price_time . "</p><p class='pay'><span>" . $arr_recruit["rc_price_rep"] . "</span><span>" . $arr_recruit["rc_price_pay"] . "</span></p>",
-          "al_url" => "",
-          "show_yn" => "N",
-          "reg_dt" => get_today(),
-        ];
-
-        $tbl_alarm->insert($alarm);
-      }
+      // 종 모양 알림 등록은 제거됨(2026-11-23) — 소식은 위의 푸시로만 전달
       //error_log("\n:::::insertRecruit12: ", "3", "/testlog/php_log");
 
       #####################################################
@@ -3541,37 +3514,7 @@ class Compage_proc extends CI_Controller
       #####################################################
       //error_log("\n:::::insertRecruit10: ", "3", "/testlog/php_log");
 
-      $tbl_alarm = get_mongodb("alarm");
-      foreach ($temp_list as $temp) {
-
-        //추가정보 설정
-        $price_time = "";
-        if ($arr_recruit["rc_am_stime"] != "") {
-          $price_time = $arr_recruit["rc_am_stime"] . "~" . $arr_recruit["rc_am_etime"];
-        }
-
-        if ($arr_recruit["rc_pm_stime"] != "") {
-          if ($price_time == "") {
-            $price_time = $arr_recruit["rc_pm_stime"] . "~" . $arr_recruit["rc_pm_etime"];
-          } else {
-            $price_time .= " ," . $arr_recruit["rc_pm_stime"] . "~" . $arr_recruit["rc_pm_etime"];
-          }
-        }
-
-        //알림 추가
-        $alarm = [
-          "user_id" => $temp["mm_id"],
-          "al_type" => "recruit",
-          "al_key" => "" . $result_recruit["key"],
-          "al_text" => "<strong>즐겨찾기한 <em>" . $mem_info["mm_comp_name"] . "</em>에서 <em>일자리를 등록</em>했습니다.</strong>",
-          "al_etc" => "<p class='time'>" . $price_time . "</p><p class='pay'><span>" . $arr_recruit["rc_price_rep"] . "</span><span>" . $arr_recruit["rc_price_pay"] . "</span></p>",
-          "al_url" => "",
-          "show_yn" => "N",
-          "reg_dt" => get_today(),
-        ];
-
-        $tbl_alarm->insert($alarm);
-      }
+      // 종 모양 알림 등록은 제거됨(2026-11-23) — 소식은 위의 푸시로만 전달
       //error_log("\n:::::insertRecruit12: ", "3", "/testlog/php_log");
 
       #####################################################
@@ -4262,34 +4205,8 @@ class Compage_proc extends CI_Controller
       # 트랙젝션 완료
       $this->db->trans_commit();
       
-      // MongoDB에서 채팅방 삭제 처리
-      if (!empty($ru_idx) && !empty($rc_idx)) {
-        try {
-          $uri = get_mongo_uri();
+      // 채팅 저장소의 방을 닫던 처리는 제거됨(2026-11-23)
 
-          $dbName = get_mongo_db_name();
-          @$mongo = new Mongo($uri);
-          $database = $mongo->$dbName;
-          $collection = $database->room;
-          
-          // ru_idx와 rc_idx로 채팅방 찾기
-          $query = [
-            'ru_idx' => (int)$ru_idx,
-            'rc_idx' => (int)$rc_idx
-          ];
-          
-          $room = $collection->findOne($query);
-          
-          if ($room) {
-            // 채팅방 상태를 CLOSED로 변경 (삭제 대신 상태 변경)
-            $update_data = ['$set' => ['rm_status' => 'CLOSED']];
-            $collection->update($query, $update_data);
-          }
-        } catch (Exception $e) {
-          // MongoDB 오류는 무시하고 계속 진행 (제안 취소는 성공으로 처리)
-        }
-      }
-      
       json_return("00", "처리완료");
     } else {
 

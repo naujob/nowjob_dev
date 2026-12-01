@@ -14,38 +14,6 @@ function get_mongo_db_name()
 	return isset($CI->config->config['mongo_db']) ? $CI->config->config['mongo_db'] : 'chat';
 }
 
-// 채팅 MongoDB 컬렉션 조회 - 접속 주소/DB명은 config(mongo_uri, mongo_db) 기준 (개발: dev_chat, 운영: chat)
-function get_mongodb($name)
-{
-	$m = new MongoClient(get_mongo_uri());
-	$db = $m->selectDB(get_mongo_db_name());
-	$collection = null;
-	if ($name == "user") {
-		$collection = $db->user;
-	} else if ($name == "alarm") {
-		$collection = $db->alarm;
-	} else if ($name == "noti") {
-		$collection = $db->notification;
-	} else if ($name == "room") {
-		$collection = $db->room;
-	} else if ($name == "table_key") {
-		$collection = $db->table_key;
-	}
-
-	return $collection;
-}
-
-function key_mongodb($tbl_name)
-{
-	$collection = get_mongodb("table_key");
-	$info = $collection->findOne(['_id' => $tbl_name]);
-	$collection->update(
-		['_id' => $tbl_name],
-		['$set' => ['seq' => $info['seq'] + 1]]
-	);
-	return $info["seq"];
-}
-
 # 배열 확인 리턴
 function in_array_return($taraget, $arr, $format = "bool")
 {
@@ -378,9 +346,16 @@ function remove_param($param, $data)
 }
 
 //SQL 인젠션 처리
+// mysql_real_escape_string은 PHP 7에서 삭제되어 사이트 DB 연결(mysqli)의 이스케이프로 대체
 function inject($str)
 {
-	return mysql_real_escape_string($str);
+	// 이스케이프에 쓸 DB 연결 (요청당 한 번만 준비)
+	static $db = null;
+	if ($db === null) {
+		$CI = &get_instance();
+		$db = (isset($CI->db) && is_object($CI->db)) ? $CI->db : DB('default', true);
+	}
+	return $db->escape_str(is_array($str) ? $str : (string) $str);
 }
 
 function get_pagenation($configure = false)
@@ -544,8 +519,8 @@ function get_pagenation_mobile($configure = false)
 
 function device_type()
 {
-	$headers = apache_request_headers();
-	if (isset($headers["os_type"]) && $headers["os_type"] != "") {
+	// 앱이면 모바일(M)로 판단 (헤더 또는 user-agent 이름표 기준)
+	if (get_app_os_type() !== '') {
 		return "M";
 	}
 
@@ -942,6 +917,56 @@ function getFileVersion($filepath)
 	}
 }
 
+/**
+ * Firebase 서비스 계정 JSON 파일 경로 결정 (키 경로를 읽는 곳은 이 함수 하나)
+ * 우선순위: 1) 환경별 환경변수(_DEV/_PROD) 2) 공통 환경변수
+ * 웹 폴더 안의 파일은 찾지 않는다 (키는 /etc/nowjob/ 같은 웹 밖 경로를 환경변수로 지정)
+ * @return string 존재하는 키 파일 경로, 없으면 빈 문자열
+ */
+function get_firebase_service_account_path()
+{
+	$environment = defined('ENVIRONMENT') ? strtolower(ENVIRONMENT) : '';
+	$is_dev_env = in_array($environment, ['development', 'dev', 'local', 'test', 'testing', 'stage', 'staging'], true);
+
+	$candidate_paths = [];
+
+	// 1) 환경별 전용 환경변수 우선
+	if ($is_dev_env) {
+		$env_service_account_file = getenv('FIREBASE_SERVICE_ACCOUNT_PATH_DEV');
+		if (!$env_service_account_file) {
+			$env_service_account_file = getenv('CHAT_FIREBASE_SERVICE_ACCOUNT_PATH_DEV');
+		}
+	} else {
+		$env_service_account_file = getenv('FIREBASE_SERVICE_ACCOUNT_PATH_PROD');
+		if (!$env_service_account_file) {
+			$env_service_account_file = getenv('CHAT_FIREBASE_SERVICE_ACCOUNT_PATH_PROD');
+		}
+	}
+	if (!empty($env_service_account_file)) {
+		$candidate_paths[] = $env_service_account_file;
+	}
+
+	// 2) 공통 환경변수
+	$env_service_account_file = getenv('FIREBASE_SERVICE_ACCOUNT_PATH');
+	if (!$env_service_account_file) {
+		$env_service_account_file = getenv('CHAT_FIREBASE_SERVICE_ACCOUNT_PATH');
+	}
+	if (!empty($env_service_account_file)) {
+		$candidate_paths[] = $env_service_account_file;
+	}
+
+	// 웹 폴더 안의 파일명 규칙 fallback은 쓰지 않는다 (키는 웹 밖 환경변수 경로에만 둔다)
+
+	// 존재하는 첫 번째 파일을 채택
+	foreach ($candidate_paths as $candidate_path) {
+		if (!empty($candidate_path) && file_exists($candidate_path)) {
+			return $candidate_path;
+		}
+	}
+
+	return '';
+}
+
 # FCM 발송 (HTTP v1 API 버전)
 # Firebase Admin SDK를 사용한 새로운 API
 function sendFcm($info, $token_list)
@@ -983,63 +1008,12 @@ function sendFcm($info, $token_list)
 		//error_log("FCM 토큰[" . $index . "]: " . (strlen($token) > 20 ? substr($token, 0, 20) . '...' : $token));
 	}
 
-	// Firebase 서비스 계정 파일 경로 결정 (환경별 우선순위 적용)
-	// project_root:/website/dev_nowapk/
-	$project_root = realpath(__DIR__ . '/../../../');
+	// 환경 판별 (아래 프로젝트 ID 선택에도 사용)
 	$environment = defined('ENVIRONMENT') ? strtolower(ENVIRONMENT) : '';
 	$is_dev_env = in_array($environment, ['development', 'dev', 'local', 'test', 'testing', 'stage', 'staging'], true);
 
-	$candidate_paths = [];
-
-	// 1) 환경별 전용 환경변수 우선
-	if ($is_dev_env) {
-		$env_service_account_file = getenv('FIREBASE_SERVICE_ACCOUNT_PATH_DEV');
-		if (!$env_service_account_file) {
-			$env_service_account_file = getenv('CHAT_FIREBASE_SERVICE_ACCOUNT_PATH_DEV');
-		}
-	} else {
-		$env_service_account_file = getenv('FIREBASE_SERVICE_ACCOUNT_PATH_PROD');
-		if (!$env_service_account_file) {
-			$env_service_account_file = getenv('CHAT_FIREBASE_SERVICE_ACCOUNT_PATH_PROD');
-		}
-	}
-	if (!empty($env_service_account_file)) {
-		$candidate_paths[] = $env_service_account_file;
-	}
-
-	// 2) 공통 환경변수
-	$env_service_account_file = getenv('FIREBASE_SERVICE_ACCOUNT_PATH');
-	if (!$env_service_account_file) {
-		$env_service_account_file = getenv('CHAT_FIREBASE_SERVICE_ACCOUNT_PATH');
-	}
-	if (!empty($env_service_account_file)) {
-		$candidate_paths[] = $env_service_account_file;
-	}
-
-	// 3) 파일명 규칙 기반 fallback (개발/운영 우선순위 분리)
-	if (!empty($project_root)) {
-		if ($is_dev_env) {
-			$candidate_paths[] = $project_root . '/firebase-service-account-dev.json';
-			$candidate_paths[] = $project_root . '/chatting/chat/config/firebase-service-account-dev.json';
-			$candidate_paths[] = $project_root . '/firebase-service-account.json';
-			$candidate_paths[] = $project_root . '/chatting/chat/config/firebase-service-account.json';
-		} else {
-			$candidate_paths[] = $project_root . '/firebase-service-account-prod.json';
-			$candidate_paths[] = $project_root . '/chatting/chat/config/firebase-service-account-prod.json';
-			$candidate_paths[] = $project_root . '/firebase-service-account.json';
-			$candidate_paths[] = $project_root . '/chatting/chat/config/firebase-service-account.json';
-			$candidate_paths[] = $project_root . '/firebase-service-account-dev.json';
-			$candidate_paths[] = $project_root . '/chatting/chat/config/firebase-service-account-dev.json';
-		}
-	}
-
-	$service_account_file = '';
-	foreach ($candidate_paths as $candidate_path) {
-		if (!empty($candidate_path) && file_exists($candidate_path)) {
-			$service_account_file = $candidate_path;
-			break;
-		}
-	}
+	// 서비스 계정 키 경로는 get_firebase_service_account_path()에서만 결정한다
+	$service_account_file = get_firebase_service_account_path();
 
 	// 서비스 계정 키 파일 존재 확인
 	if (empty($service_account_file) || !file_exists($service_account_file)) {
@@ -1069,7 +1043,7 @@ function sendFcm($info, $token_list)
 	}
 	$fcmUrl = "https://fcm.googleapis.com/v1/projects/{$project_id}/messages:send";
 
-	// Access Token 생성
+	// jwt 토큰 생성 및 액세스 토큰 획득
 	$access_token = getFirebaseAccessToken($service_account_file);
 	if (!$access_token) {
 	
@@ -1080,21 +1054,8 @@ function sendFcm($info, $token_list)
 		];
 	}
 
-	// iOS 배지 숫자: 실제 미확인 알림 개수 조회
-	$badge_count = 0; // 기본값: 조회 실패 시 배지 숨김
-	if (isset($info['user_id']) && !empty($info['user_id'])) {
-		try {
-			$tbl_alarm = get_mongodb("alarm");
-			if ($tbl_alarm) {
-				$alarm_cnt = $tbl_alarm->find(["show_yn" => "N", "user_id" => $info['user_id']])->count();
-				$badge_count = $alarm_cnt; // 실제 알림 개수 (0이면 배지 숨김)
-			}
-		} catch (Exception $e) {
-			// MongoDB 조회 실패 시 배지 숨김 (0)
-	
-			$badge_count = 0;
-		}
-	}
+	// iOS 배지 숫자: 종 모양 알림 제거(2026-11-23)로 항상 0 (배지 숨김)
+	$badge_count = 0;
 
 	// FCM HTTP v1 API 메시지 구성
 	$messages = [];
@@ -1354,8 +1315,9 @@ function sendFcm($info, $token_list)
  * @param string $type 수신자 타입 ('COMP' or 'MEM')
  * @param string $target_name 대상 이름 (이력서명 또는 공고명)
  * @param int $target_idx 대상 idx (ru_idx 또는 rc_idx)
+ * @param int $item_count 이번에 함께 알리는 매칭 건수 (2건 이상이면 매칭 목록 화면으로 연결)
  */
-function sendMatchPush($receiver_mm_idx, $type, $target_name, $target_idx)
+function sendMatchPush($receiver_mm_idx, $type, $target_name, $target_idx, $item_count = 1)
 {
 	try {
 		// 토큰 조회 - 정상 회원(mm_status='Y')만 (탈퇴 후 앱 실행으로 push_yn이 다시 Y가 되어도 발송 안 되게)
@@ -1395,6 +1357,11 @@ function sendMatchPush($receiver_mm_idx, $type, $target_name, $target_idx)
 			);
 		}
 
+		// 여러 건을 한 번에 알릴 때는 상세 화면 대신 매칭 목록 화면으로 연결 (SMS 링크 규칙과 동일)
+		if ((int)$item_count > 1) {
+			$info['url'] = ($type === 'COMP' ? '/compage/match_list' : '/mypage/match_list') . '?from=match';
+		}
+
 		// PUSH 발송
 		$token_list = array($token_info['token']);
 		$result = sendFcm($info, $token_list);
@@ -1429,6 +1396,15 @@ function getFirebaseAccessToken($service_account_file)
 	if (!$service_account) {
 		
 		return false;
+	}
+
+	// 액세스 토큰 캐시: Google 발급 토큰은 1시간 유효하므로 만료 5분 전까지 재사용 (요청마다 새로 받지 않음)
+	$cache_file = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'nowjob_fcm_token_' . md5($service_account['client_email']) . '.json';
+	if (is_file($cache_file)) {
+		$cached = json_decode((string) @file_get_contents($cache_file), true);
+		if (is_array($cached) && !empty($cached['access_token']) && isset($cached['expires_at']) && $cached['expires_at'] > time() + 300) {
+			return $cached['access_token'];
+		}
 	}
 
 	// JWT 헤더
@@ -1481,11 +1457,13 @@ function getFirebaseAccessToken($service_account_file)
 	curl_close($ch);
 
 	if ($error) {
+		error_log("[FCM_TOKEN] 토큰 요청 curl 오류: " . $error);
 		
 		return false;
 	}
 
 	if ($http_code !== 200) {
+		error_log("[FCM_TOKEN] 토큰 발급 실패 HTTP " . $http_code);
 		
 		return false;
 	}
@@ -1496,6 +1474,12 @@ function getFirebaseAccessToken($service_account_file)
 		return false;
 	}
 
+
+	// 발급받은 토큰을 캐시에 저장 (다른 사용자가 읽지 못하도록 권한 600을 먼저 적용)
+	$expires_in = isset($token_data['expires_in']) ? (int) $token_data['expires_in'] : 3600;
+	@touch($cache_file);
+	@chmod($cache_file, 0600);
+	@file_put_contents($cache_file, json_encode(['access_token' => $token_data['access_token'], 'expires_at' => time() + $expires_in]), LOCK_EX);
 
 	return $token_data['access_token'];
 }
@@ -1882,37 +1866,8 @@ function removeBigAddr($addr) {
  */
 function isUserInChatRoom($user_id, $rm_idx)
 {
-	// 환경 판별: dev/prod 구분
-	$is_dev_env = defined('ENVIRONMENT') && ENVIRONMENT === 'development';
-	$base_url = $is_dev_env ? "http://127.0.0.1:3031" : "https://127.0.0.1:3030";
-
-	$url = $base_url . "/chat/is_user_in_room?" . http_build_query([
-		'user_id' => $user_id,
-		'rm_idx' => $rm_idx
-	]);
-
-	try {
-		$ch = curl_init($url);
-		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-		curl_setopt($ch, CURLOPT_TIMEOUT, 3);
-		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-
-		$result = curl_exec($ch);
-		$http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-		curl_close($ch);
-
-		if ($result === false || $http_code !== 200) {
-			// 호출 실패 시 false 반환 (안전하게 푸시 발송)
-			return false;
-		}
-
-		$data = json_decode($result, true);
-		return isset($data['in_room']) && $data['in_room'] === true;
-	} catch (Exception $e) {
-		// 예외 발생 시 false 반환
-		return false;
-	}
+	// 채팅 기능 제거(2026-11-23): 채팅 서버에 묻지 않는다. 항상 "채팅방에 없음"이라 지원·제안 푸시는 언제나 발송된다
+	return false;
 }
 
 /**

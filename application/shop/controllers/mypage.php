@@ -133,6 +133,8 @@
 				}
 			}
 
+			// 이벤트 대상 상품 코드 (기간 밖이면 빈 배열이라 뱃지가 안 나옴)
+			$data["event_codes"] = $this->order_model->getChargeEventCodes();
 			$this->layout->shop('/mypage/point_charge_step1',$data);
 		}
 
@@ -237,6 +239,8 @@
 			$data = [];
 			$data["mem_info"] = $this->member_model->getMember(["mm_idx"=>$this->mm_idx]);
 			$data["order_list"] = $this->order_model->getChargePointList($this->mm_idx);
+			// 주문별 이벤트 포인트 합계 (환불 시 결제분과 함께 회수되는 금액 표시용)
+			$data["event_map"] = $this->order_model->getChargeEventPointMap($this->mm_idx);
 			$this->layout->shop('/mypage/point_charge_list',$data);
 		}
 
@@ -281,7 +285,9 @@
 			$data["mem_info"] = $this->member_model->getMember(["mm_idx"=>$this->mm_idx]);
 			$data["promotion_info"] = $promotion_info;
 
-      $data["resume_list"] = $this->member_model->getResumeList(["mm_idx"=>$this->mm_idx,"ru_status"=>"Y","ru_show_yn"=>"Y"]);
+      // 중국어 화면: 이력서 제목을 자동번역문으로 (광고 대상 이력서 표시용, 광고 구매 화면 point_promotion_buy 와 같은 방식)
+      // 번역은 st_translation 의 원문 해시로 찾으며, 아직 번역이 없으면 원문 그대로 나온다. ru_idx 등 다른 값은 바뀌지 않는다
+      $data["resume_list"] = translate_rows($this->member_model->getResumeList(["mm_idx"=>$this->mm_idx,"ru_status"=>"Y","ru_show_yn"=>"Y"]), array('ru_name' => 'T'));
 
 			$this->layout->shop('/mypage/point_promotion_payment',$data);
 		}
@@ -297,7 +303,8 @@
 		function resume_list(){
 			$data = [];
 
-			$data["resume_list"] = $this->member_model->getResumeList(["mm_idx"=>$this->mm_idx,"ru_status"=>"Y","ru_auto_yn !="=>"Y"]);
+			// 중국어 페이지: 이력서 이름(ru_name)을 번역문으로 (한국어 페이지면 원문 그대로, 처음 보는 이름은 바로 번역)
+				$data["resume_list"] = translate_rows_now($this->member_model->getResumeList(["mm_idx"=>$this->mm_idx,"ru_status"=>"Y","ru_auto_yn !="=>"Y"]), array('ru_name' => 'T'));
 			$this->layout->shop('/mypage/resume_list',$data);
 		}
 
@@ -340,6 +347,8 @@
 			$data["mem_info"] = $this->member_model->getMemberInfo($this->mm_idx);
 			$data["career_list"] = $this->member_model->getResumeCareerList(["ru_idx"=>$info["ru_idx"]]);
 			$data["certi_list"] = $this->member_model->getResumeCertiList(["ru_idx"=>$info["ru_idx"]]);
+			// 웹 중국어 페이지: 이력서 제목(ru_name)·자기소개(ru_desc)를 자동번역문으로 (한국어 페이지면 원문 그대로)
+			$data["info"] = translate_row($data["info"], array("ru_name" => "T", "ru_desc" => "T"));
 			$this->layout->shop('/mypage/resume_view',$data);
 		}
 
@@ -997,7 +1006,10 @@
 			$this->layout->shop('/mypage/coupon_list',$data);
 		}
 
+		// 중고거래 기능 제거(2026-11-23): 옛 주소로 들어오면 마이페이지로 넘긴다 (아래 옛 처리는 실행되지 않음)
 		function trade_list(){
+			redirect("/mypage/index");
+			return;
 			$data = [];
 
 			//데이터 설정
@@ -1013,7 +1025,10 @@
 			$this->layout->shop('/mypage/trade_list',$data);
 		}
 
+		// 중고거래 기능 제거(2026-11-23): 옛 주소로 들어오면 마이페이지로 넘긴다 (아래 옛 처리는 실행되지 않음)
 		function trade_edit($td_idx = 0){
+			redirect("/mypage/index");
+			return;
 			$data = [];
 
 			# 로그인확인후 이동처리

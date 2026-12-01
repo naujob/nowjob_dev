@@ -9,8 +9,7 @@ class Member extends CI_Controller
 		$this->load->model('sitemodel', 'site_model');
 		$this->load->model('membermodel', 'member_model');
 		$this->load->model('settingmodel', 'setting_model');
-		$this->load->model('mongomodel', 'mongo_model');
-	}
+			}
 
 	/**
 	 * HTTP URL을 HTTPS로 강제 변환
@@ -1055,7 +1054,7 @@ class Member extends CI_Controller
 
 			# 몽고 회원정보 DB업데이트
 			$mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-			$this->mongo_model->insertUserInfo($mem_info, $mem_device != null ? $mem_device["token"] : "");
+			// 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 등록 없음
 
 			return ["code" => "00", "msg" => "로그인 성공"];
 		} //로그인 성공
@@ -1127,7 +1126,7 @@ class Member extends CI_Controller
 
 			// 몽고 회원정보 DB업데이트
 			$mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-			$this->mongo_model->insertUserInfo($mem_info, $mem_device != null ? $mem_device["token"] : "");
+			// 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 등록 없음
 
 			return ["code" => "00", "msg" => "로그인 성공"];
 		}
@@ -1400,7 +1399,7 @@ class Member extends CI_Controller
 
 		$headers = apache_request_headers();
 		$data["uuid"] = $headers["uuid"];
-		$data["os_type"] = isset($headers["os_type"]) ? $headers["os_type"] : "";
+		$data["os_type"] = get_app_os_type(); // 밑줄 헤더 대신 공통 함수로 판별
 
 		$join_type = input_get("join_type", "");
 

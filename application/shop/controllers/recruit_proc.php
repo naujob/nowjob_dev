@@ -374,6 +374,15 @@ class Recruit_proc extends CI_Controller
 
 		$result = $this->member_model->getRecruitSearchList2025($params);
 
+		// render=html: PC 통합검색은 채용목록과 같은 카드 파셜로 그린 HTML을 받는다
+		if (input_post("render", "") === "html") {
+			$card_list = formatRecruitListRows($result["list"], getTruncateLength());
+			$result["list_html"] = $this->load->view("web/_partial/recruit_list_card", array("card_list" => $card_list, "mm_type" => $this->user->getUserType()), true);
+			$result["list_count"] = count($card_list);
+			unset($result["list"]);
+			json_return("00", "조회성공", $result);
+		}
+
 		$temp_list = $result["list"];
 		foreach ($temp_list as $key => $row) {
 			$temp_list[$key]["rt_recruit_img"] = getRecruitImg($row);
@@ -407,6 +416,7 @@ class Recruit_proc extends CI_Controller
 			"limit" => $limit,
 		];
 
+		$params["seed"] = (int) input_post("seed", 0); // 페이지마다 만든 추천 seed (언어 전환 때 같은 값을 보내 순서 유지)
 		$result = $this->recruit_model->getRecruitRecoList($params);
 
 		// render=html이면 추천 카드 파셜로 그린 HTML만 돌려준다 (PC 추천 슬라이더, JS 템플릿 없이 사용)
@@ -472,6 +482,7 @@ class Recruit_proc extends CI_Controller
 		$search_addr = input_post('search_addr');
 		$addrName = input_post("addrName", "");
 		$searchAreaStr = input_post("searchAreaStr", "");
+		$reg_days = input_post("reg_days", "");
 
 		// 검색 실행(save_yn=Y)이면 조건 저장도 같은 요청에서 처리 (예전에는 search_save_params2025를 따로 호출해 요청 2건)
 		if (input_post("save_yn", "") === "Y") {
@@ -519,7 +530,8 @@ class Recruit_proc extends CI_Controller
 			"search_addr_step" => $search_addr_step,
 			"compidx"    => $compidx,
 			// 유료 공고 정렬 seed (1페이지에서 만든 값을 세션에서 재사용)
-			"seed"       => resolveRecruitListSeed($page),
+			"reg_days"   => $reg_days,
+			"seed"       => resolveRecruitListSeed($page, input_post("keep_seed", "") === "Y"),
 		];
 
 		try {
@@ -604,7 +616,6 @@ class Recruit_proc extends CI_Controller
 		}
 
 		// 웹 중국어 페이지: 공고명·해시태그를 자동번역문으로
-		$temp_list = translate_rows($result["list"], array('rc_name' => 'T'));
 		$temp_list = $result["list"];
 		foreach ($temp_list as $key => $row) {
 			$temp_list[$key]["rt_recruit_img"] = getRecruitImg($row);
@@ -699,6 +710,20 @@ class Recruit_proc extends CI_Controller
 			"pins" => $pins,
 		];
 		$result = $this->recruit_model->getPinsMapList($params);
+		// 웹 중국어 페이지: 공고명을 자동번역문으로 (getRecruitRecoList()와 동일 규칙, 한국어 페이지면 원문 그대로)
+		if (isset($result["list"])) {
+			$result["list"] = translate_rows($result["list"], array('rc_name' => 'T'));
+		}
+
+		// 모바일 지도 하단 카드: 채용목록과 같은 카드 파셜
+		if (input_post("render", "") === "html") {
+			$card_list = formatRecruitListRows($result["list"], getTruncateLength());
+			$result["list_html"] = $this->load->view("mobile/_partial/recruit_list_card", array("card_list" => $card_list, "mm_type" => $this->user->getUserType()), true);
+			$result["list_count"] = count($card_list);
+			unset($result["list"]);
+			json_return("00", "조회성공", $result);
+			return;
+		}
 
 		$temp_list = $result["list"];
 		foreach ($temp_list as $key => $row) {

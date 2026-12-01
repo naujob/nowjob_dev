@@ -1,11 +1,6 @@
 <?php
 // app_base_url: 최상위 도메인 정보를 담고 있음. ex) https://nowjob.co.kr
 $app_base_url = rtrim($this->config->item('app_base_url') ?: base_url(), '/');
-$socket_base_url = rtrim($this->config->item('socket_base_url') ?: $app_base_url, '/');
-$socket_io_script_url = $this->config->item('socket_io_script_url');
-if (!$socket_io_script_url) {
-    $socket_io_script_url = rtrim($socket_base_url, '/') . '/socket.io/socket.io.js?v=0001';
-}
 $og_image_url = $app_base_url . '/resource/shop/web/img/nowjob_info_logo.png';
 $favicon_url = $app_base_url . '/resource/favicon.ico';
 $is_prod_env = defined('ENVIRONMENT') && ENVIRONMENT === 'production';
@@ -139,182 +134,8 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
     <?= getCashJs(RES_PATH . "/js/lib/proj4.js") ?>
     <?= getCashJs(RES_PATH . "/js/lib/preview/jquery.magnific-popup.min.js") ?>
     <?= getCashJs(RES_PATH . "/js/add.js") ?>
-    <script>
-        window.__CHAT_BASE_URL = "<?= $socket_base_url ?>";
-    </script>
-    <script>
-        // 전역 socket 참조를 항상 보장(초기 로드 시점 undefined 방지)
-        // + 실제 소켓 연결 전 등록된 on/off/emit을 대기 후 연결 시점에 반영
-        window.socket = window.socket || (function() {
-            var real = null;
-            var onQueue = []; // 이벤트 핸들러 큐
-            var onceQueue = []; // 한 번만 실행되는 이벤트 핸들러 큐
-            var offQueue = []; // 이벤트 핸들러 제거 큐
-            var emitQueue = []; // 이벤트 발생 큐
-
-            function flush() { // 실제 소켓 연결 후 큐에 등록된 이벤트 핸들러를 실행
-                if (!real) return;
-                offQueue.forEach(function(item) {
-                    real.off(item[0], item[1]);
-                });
-                onQueue.forEach(function(item) {
-                    real.on(item[0], item[1]);
-                });
-                onceQueue.forEach(function(item) {
-                    real.once(item[0], item[1]);
-                });
-                emitQueue.forEach(function(item) {
-                    real.emit.apply(real, item);
-                });
-                onQueue = [];
-                onceQueue = [];
-                offQueue = [];
-                emitQueue = [];
-            }
-
-            return {
-                get connected() {
-                    return real ? !!real.connected : false;
-                },
-                get id() {
-                    return real ? (real.id || null) : null;
-                },
-                on: function(evt, handler) {
-                    if (real) return real.on(evt, handler);
-                    onQueue.push([evt, handler]);
-                },
-                once: function(evt, handler) {
-                    if (real) return real.once(evt, handler);
-                    onceQueue.push([evt, handler]);
-                },
-                off: function(evt, handler) {
-                    if (real) return real.off(evt, handler);
-                    offQueue.push([evt, handler]);
-                },
-                emit: function() {
-                    var args = Array.prototype.slice.call(arguments);
-                    if (real) return real.emit.apply(real, args);
-                    emitQueue.push(args);
-                },
-                __bindRealSocket: function(sock) {
-                    real = sock;
-                    flush();
-                }
-            };
-        })();
-        var socket = window.socket;
-
-        // Socket.IO 즉시 초기화 (CDN 우선, 실패 시 내부 경로 fallback)
-        (function() {
-            function loadScript(src, onload, onerror) {
-                var script = document.createElement('script');
-                script.src = src;
-                script.onload = onload;
-                script.onerror = onerror;
-                document.head.appendChild(script);
-            }
-
-            if (typeof io !== 'undefined') {
-                createSocket();
-                return;
-            }
-
-            loadScript(
-                'https://cdn.socket.io/4.5.4/socket.io.min.js',
-                function() {
-
-                    createSocket();
-                },
-                function() {
-
-                    loadScript(
-                        '<?= $socket_io_script_url ?>',
-                        function() {
-
-                            createSocket();
-                        },
-                        function() {
-
-                        }
-                    );
-                }
-            );
-        })();
-
-        function createSocket() {
-            // Socket 연결 초기화
-            // base_url 변수는 최상위 도메인 정보를 담고 있음. ex) https://nowjob.co.kr
-            const base_url = "<?= $socket_base_url ?>";
-            const realSocket = io(base_url, {
-                secure: true, // HTTPS 환경에서 secure 옵션 활성화
-                rejectUnauthorized: false, // 자체 서명된 인증서 허용 (개발 환경에서 필요)
-                transports: ['websocket', 'polling'], // WebSocket 우선, 폴링은 대체 수단
-            });
-
-            // 전역 proxy에 실제 소켓 바인딩
-            if (window.socket && typeof window.socket.__bindRealSocket === 'function') {
-                window.socket.__bindRealSocket(realSocket);
-                socket = window.socket;
-            } else {
-                window.socket = realSocket;
-                socket = realSocket;
-            }
-
-            // 연결 상태 모니터링
-            socket.on('connect', function() {
-                console.log('Socket.IO 연결 성공:', socket.id);
-            });
-
-            socket.on('disconnect', function() {
-                console.log('Socket.IO 연결 끊김');
-            });
-
-            socket.on('connect_error', function(error) {
-                console.error('Socket.IO 연결 오류:', error);
-            });
-
-            // 연결 성공 후 사용자 상태 업데이트
-            socket.on('connection_return', function(ret) {
-                console.log('서버 연결 확인:', ret);
-                var user_id = getUserId();
-                var location = getLocation();
-                if (user_id != "") {
-                    socket.emit("update_status", {
-                        user_id: user_id,
-                        last_location: location
-                    });
-                    console.log('update_status emitted with user_id:', user_id, 'location:', location);
-                    // Socket 연결 확인 후 미확인 메시지 카운트 조회
-                    fSearchNoReadCountMainBottom();
-                    console.log('미확인 메시지 카운트 조회 요청 emitted');
-                } else {
-                    socket.emit("buyguest_status", {});
-                }
-            });
-        }
-
-        // 전역 함수들
-        function getUserId() {
-            if ($("#is_login").val() == "Y") {
-                return $("#user_id").val();
-            } else {
-                return "";
-            }
-        }
-
-        function getLocation() {
-            var href = window.location.href;
-            if (href.indexOf("/chat/chat_list") > -1 || href.indexOf("/chat/trade_list") > -1) {
-                return "chat_list";
-            } else if (href.indexOf("/chat/chat_view") > -1 || href.indexOf("/chat/trade_view") > -1) {
-                return "chat_room";
-            } else {
-                return "site";
-            }
-        }
-    </script>
-    <script src="/chatting/js/common.js?vs=<?= getFileVersion('/chatting/js/common.js') ?>"></script>
-    <script src="/chatting/js/chatting.js?vs=<?= getFileVersion('/chatting/js/chatting.js') ?>"></script>
+    <!-- 채팅 기능 제거(2026-11-23): 소켓 코드 제거. 공통 함수만 남김 -->
+    <script src="/resource/shop/common/js/common.js?vs=<?= getFileVersion('/resource/shop/common/js/common.js') ?>"></script>
 
 
     <!-- Style -->
@@ -396,75 +217,115 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                     <!-- 검색창 include -->
                     <?php include_once(get_base_url() . '/application/shop/views/web/_layout/search_cont.php'); ?>
 
-                    <?php
-                    // 언어 전환 스위치 현재 언어 (주소 /zh 기준 — i18n_helper::site_lang())
-                    $site_lang_now = site_lang();
-                    ?>
-                    <!-- 언어 전환 버튼 임시 숨김 (복구 시 style 속성 제거) -->
-                    <div class="lang-switch" data-lang="<?= $site_lang_now ?>" role="group" aria-label="<?= t('언어 선택') ?>">
-                        <button type="button" class="lang-switch-btn" data-lang-value="ko" aria-pressed="<?= $site_lang_now === 'ko' ? 'true' : 'false' ?>">
-                            <svg class="lang-flag" viewBox="0 0 30 20" aria-hidden="true" focusable="false">
-                                <rect width="30" height="20" fill="#FFFFFF"/>
-                                <path d="M10.5,10 A4.5,4.5 0 0 1 19.5,10 Z" fill="#CD2E3A"/>
-                                <path d="M10.5,10 A4.5,4.5 0 0 0 19.5,10 Z" fill="#0047A0"/>
-                                <circle cx="15" cy="7.75" r="2.25" fill="#0047A0"/>
-                                <circle cx="15" cy="12.25" r="2.25" fill="#CD2E3A"/>
-                                <g fill="#000000">
-                                    <rect x="3" y="2.5" width="5" height="0.8"/>
-                                    <rect x="3" y="3.7" width="5" height="0.8"/>
-                                    <rect x="3" y="4.9" width="5" height="0.8"/>
-                                    <rect x="22" y="2.5" width="1.8" height="0.8"/>
-                                    <rect x="25.2" y="2.5" width="1.8" height="0.8"/>
-                                    <rect x="22" y="3.7" width="5" height="0.8"/>
-                                    <rect x="22" y="4.9" width="1.8" height="0.8"/>
-                                    <rect x="25.2" y="4.9" width="1.8" height="0.8"/>
-                                    <rect x="3" y="13.5" width="1.8" height="0.8"/>
-                                    <rect x="6.2" y="13.5" width="1.8" height="0.8"/>
-                                    <rect x="3" y="14.7" width="5" height="0.8"/>
-                                    <rect x="3" y="15.9" width="1.8" height="0.8"/>
-                                    <rect x="6.2" y="15.9" width="1.8" height="0.8"/>
-                                    <rect x="22" y="13.5" width="1.8" height="0.8"/>
-                                    <rect x="25.2" y="13.5" width="1.8" height="0.8"/>
-                                    <rect x="22" y="14.7" width="1.8" height="0.8"/>
-                                    <rect x="25.2" y="14.7" width="1.8" height="0.8"/>
-                                    <rect x="22" y="15.9" width="1.8" height="0.8"/>
-                                    <rect x="25.2" y="15.9" width="1.8" height="0.8"/>
-                                </g>
-                            </svg>
-                            <span>KO</span>
-                        </button>
-                        <button type="button" class="lang-switch-btn" data-lang-value="zh" aria-pressed="<?= $site_lang_now === 'zh' ? 'true' : 'false' ?>">
-                            <svg class="lang-flag" viewBox="0 0 30 20" aria-hidden="true" focusable="false">
-                                <rect width="30" height="20" fill="#DE2910"/>
-                                <defs>
-                                    <polygon id="flag-cn-star" points="0,-1 0.235,-0.324 0.951,-0.309 0.38,0.124 0.588,0.809 0,0.4 -0.588,0.809 -0.38,0.124 -0.951,-0.309 -0.235,-0.324"/>
-                                </defs>
-                                <use href="#flag-cn-star" transform="translate(5 5) scale(2.4)" fill="#FFDE00"/>
-                                <use href="#flag-cn-star" transform="translate(10 2) scale(0.8)" fill="#FFDE00"/>
-                                <use href="#flag-cn-star" transform="translate(11.5 4) scale(0.8)" fill="#FFDE00"/>
-                                <use href="#flag-cn-star" transform="translate(11.5 6.5) scale(0.8)" fill="#FFDE00"/>
-                                <use href="#flag-cn-star" transform="translate(10 8.5) scale(0.8)" fill="#FFDE00"/>
-                            </svg>
-                            <span>中文</span>
-                        </button>
-                    </div>
+                    <?php include(APPPATH . 'views/web/_partial/lang_switch.php'); ?>
                     <script>
+                    // 고정 문구 전환: 화면의 글자(텍스트 노드)와 alt·title·placeholder 를 번역 사전으로 바꾼다
+                    // fromDict: 지금 화면 언어의 사전 (한국어 화면이면 null), toDict: 바꿀 언어의 사전 (한국어면 null)
+                    // 두 단계로 처리: 지금 언어 → 한국어(사전을 뒤집어 사용) → 바꿀 언어
+                    // 사전에 없는 문구, 입력창(textarea/input 값), 편집기(contenteditable) 안의 글은 건드리지 않는다
+                    function swapPageText(fromDict, toDict) {
+                        if (!document.body || (!fromDict && !toDict)) { return; }
+                        var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+                        var toKo = {};
+                        var map = {};
+                        var k;
+                        if (fromDict) {
+                            for (k in fromDict) { if (has(fromDict, k)) { toKo[fromDict[k]] = k; } } // 지금 언어 → 한국어
+                            for (k in toKo) {
+                                if (!toDict) { map[k] = toKo[k]; }                       // 한국어로 돌아가기
+                                else if (has(toDict, toKo[k])) { map[k] = toDict[toKo[k]]; } // 다른 언어로
+                            }
+                        } else {
+                            for (k in toDict) { if (has(toDict, k)) { map[k] = toDict[k]; } } // 한국어 → 바꿀 언어
+                        }
+
+                        // 바꾸면 안 되는 영역: 스크립트·스타일·입력창·편집기
+                        function skipNode(el) {
+                            return !el || /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|INPUT|SELECT|OPTION)$/.test(el.nodeName) ||
+                                (el.closest && el.closest('[contenteditable="true"], .note-editor, .se2_input_wysiwyg'));
+                        }
+
+                        // 글자 노드: 앞뒤 공백은 그대로 두고 가운데 글만 바꾼다
+                        var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+                        var textNodes = [];
+                        while (walker.nextNode()) { textNodes.push(walker.currentNode); }
+                        for (var i = 0; i < textNodes.length; i++) {
+                            var node = textNodes[i];
+                            if (skipNode(node.parentNode)) { continue; }
+                            var raw = node.nodeValue;
+                            var key = raw.trim();
+                            if (!key || !Object.prototype.hasOwnProperty.call(map, key)) { continue; }
+                            node.nodeValue = raw.replace(key, map[key]);
+                        }
+
+                        // 속성 글: 이미지 대체문구, 툴팁, 입력 안내문
+                        var attrs = ['alt', 'title', 'placeholder'];
+                        var els = document.body.querySelectorAll('[alt], [title], [placeholder]');
+                        for (var j = 0; j < els.length; j++) {
+                            for (var a = 0; a < attrs.length; a++) {
+                                var v = els[j].getAttribute(attrs[a]);
+                                if (v && Object.prototype.hasOwnProperty.call(map, v.trim())) {
+                                    els[j].setAttribute(attrs[a], map[v.trim()]);
+                                }
+                            }
+                        }
+                    }
+
                     // 언어 전환: 쿠키에 선택 언어 저장 후 언어 주소로 이동 (中文 → /zh/현재경로, KO → /zh 제거)
+                    // 버튼 정보(주소 접두어·<html lang>·사전 파일)는 _partial/lang_switch.php 가 data-* 로 넣는다 (목록: i18n_helper.php :: site_lang_registry)
                     $('.lang-switch-btn').on('click', function () {
+                        var $btn = $(this);
                         var $switch = $('.lang-switch');
-                        var nextLang = $(this).data('lang-value');
-                        if (nextLang === $switch.attr('data-lang')) { return; }
+                        var nextLang = $btn.attr('data-lang-value');
+                        var prevLang = $switch.attr('data-lang');
+                        if (nextLang === prevLang) { return; }
+
+                        var nextPrefix = $btn.attr('data-lang-prefix') || '';   // 예: /zh (한국어는 빈 값)
+                        var nextHtmlLang = $btn.attr('data-lang-html') || 'ko';
+                        var nextDictUrl = $btn.attr('data-lang-dict') || '';     // 사전 파일 (없으면 빈 값)
+                        // 지금 화면의 사전 (한국어 화면이면 null): 전환 전에 잡아 둔다 (사전 파일을 새로 불러오면 window.I18N_ZH 가 바뀌므로)
+                        var fromDict = window.I18N_ZH || null;
 
                         $switch.attr('data-lang', nextLang);
                         $('.lang-switch-btn').attr('aria-pressed', 'false');
-                        $(this).attr('aria-pressed', 'true');
+                        $btn.attr('aria-pressed', 'true');
                         document.cookie = 'site_lang=' + nextLang + '; path=/; max-age=31536000';
 
-                        // 현재 주소에서 /zh 접두어를 뺀 경로
-                        var basePath = location.pathname.replace(/^\/zh(?=\/|$)/, '') || '/';
-                        var nextUrl = (nextLang === 'zh' ? '/zh' + (basePath === '/' ? '' : basePath) : basePath)
-                            + location.search + location.hash;
-                        // 슬라이드 애니메이션이 보이도록 잠시 후 이동
+                        // 현재 주소에서 언어 접두어(/zh 등)를 뗀 경로 → 바꿀 언어 접두어를 붙인다
+                        var basePath = location.pathname;
+                        var prefixes = ($switch.attr('data-prefixes') || '').split(',');
+                        for (var p = 0; p < prefixes.length; p++) {
+                            if (!prefixes[p]) { continue; }
+                            basePath = basePath.replace(new RegExp('^' + prefixes[p] + '(?=\\/|$)'), '');
+                        }
+                        basePath = basePath || '/';
+                        var nextUrl = nextPrefix + (basePath === '/' && nextPrefix ? '' : basePath) + location.search + location.hash;
+
+                        // 목록만 바꾸는 화면(job_list 등)은 새로고침 없이 목록과 고정 문구를 새 언어로 바꾼다
+                        // 주소도 맞춰 두면 새로고침하거나 공유해도 고른 언어가 유지된다
+                        // 중국어 화면에서 한국어로 바꿀 때는 새로 불러온다. 새로고침 없이 바꾸면 SSR로 그려진 헤더·카드의 /zh 링크가 남아서
+                        // 그 링크를 누르는 순간 쿠키가 다시 zh로 바뀐다 (index.php 의 zh 쿠키 저장 구간)
+                        if (typeof window.onLangSwitch === 'function' && !(prevLang === 'zh' && nextLang === 'ko')) {
+                            var applyLangSwitch = function () {
+                                try {
+                                    var toDict = nextDictUrl ? window.I18N_ZH : null; // 방금 불러온 사전 (없으면 null)
+                                    document.documentElement.lang = nextHtmlLang;
+                                    history.replaceState(null, '', nextUrl);
+                                    swapPageText(fromDict, toDict); // 고정 문구(제목·버튼 등)를 사전으로 바꾼다
+                                    window.I18N_ZH = toDict;        // 화면 번역 함수(t())가 쓰는 사전을 맞춘다
+                                    window.I18N_DICT_URL = nextDictUrl;
+                                    window.onLangSwitch(nextLang, function () {});
+                                } catch (err) {}
+                            };
+                            if (nextDictUrl && window.I18N_DICT_URL !== nextDictUrl) {
+                                $.getScript(nextDictUrl).always(applyLangSwitch);
+                            } else {
+                                applyLangSwitch();
+                            }
+                            return;
+                        }
+
+                        // 그 밖의 화면: 슬라이드 애니메이션이 보이도록 잠시 후 이동
                         setTimeout(function () { location.href = nextUrl; }, 300);
                     });
                     </script>
@@ -663,117 +524,6 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                             }
 
 
-                            // 안읽은 메시지 카운트 배지 업데이트 공통 함수
-                            function updateNoreadcountallBadge(results, roomIdxList1, roomIdxList2) {
-                                var countAll = 0;
-                                // roomIdxList1, roomIdxList2가 모두 null이면 탭 필터 없이 전체 카운트 (헤더 배지용)
-                                var skipListCheck = (roomIdxList1 === null && roomIdxList2 === null);
-                                for (const key in results) {
-                                    if (results.hasOwnProperty(key)) {
-                                        const result = results[key];
-                                        const { rm_idx, rm_messages } = result;
-
-                                        // 탭1 또는 탭2 목록에 속한 방만 카운트 (탭 목록 정보가 없으면 전체 허용)
-                                        var inList = skipListCheck;
-                                        if (!inList && roomIdxList1 && roomIdxList1.indexOf(rm_idx) !== -1) {
-                                            inList = true;
-                                        } else if (!inList && roomIdxList2 && roomIdxList2.indexOf(rm_idx) !== -1) {
-                                            inList = true;
-                                        } else if (!inList && document.querySelector('#chat_list1 .room_idx_' + rm_idx) !== null) {
-                                            inList = true;
-                                        } else if (!inList && document.querySelector('#chat_list2 .room_idx_' + rm_idx) !== null) {
-                                            inList = true;
-                                        }
-
-                                        if (!inList) continue;
-
-                                        if (rm_messages) {
-                                            rm_messages.forEach(message => {
-                                                if (message.mg_reads) {
-                                                    message.mg_reads.forEach(read => {
-                                                        const isActiveUser = !read.mm_status || read.mm_status === 'Y';
-                                                        if (isActiveUser && read.read_yn === 'N' && read.user_id === $("#user_id").val()) {
-                                                            countAll++;
-                                                        }
-                                                    });
-                                                }
-                                            });
-                                        }
-                                    }
-                                }
-
-                                // 배지 표시/숨김
-                                var $noreadcountall = $('#noreadcountall');
-                                if ($noreadcountall.length > 0) {
-                                    if (countAll > 0) {
-                                        if (countAll > 99) {
-                                            $noreadcountall.html('99+').css('width', '40px');
-                                        } else {
-                                            $noreadcountall.html(countAll).css('width', '30px');
-                                        }
-                                        $noreadcountall.show();
-                                    } else {
-                                        $noreadcountall.hide();
-                                    }
-                                }
-                            }
-
-                            $(document).ready(function() {
-                                //console.log('ready');
-                                //미확인 메시지 카운트
-                                //socket.emit("message_user_read_count",{user_id : $("#user_id").val()});
-                                //console.log('message_user_read_count['+$("#user_id").val()+']');
-
-                                // DOM이 완전히 로드된 후 실행 (chatting_cont.php include 후)
-                                setTimeout(function() {
-                                    fSearchNoReadCountMainBottom();
-                                }, 100);
-                            });
-
-
-                            function fSearchNoReadCountMainBottom() {
-                                // 로그인 체크
-                                if ($("#is_login").val() != "Y") {
-                                    return;
-                                }
-
-                                $.ajax({
-                                    url: '/chat_proc/fSearchNoReadCount',
-                                    type: 'GET',
-                                    dataType: 'json',
-                                    success: function(ret) {
-                                        if (ret.code != "00" || !ret.data || !ret.data.result) {
-                                            return;
-                                        }
-
-                                        // 공통 함수로 배지 업데이트 (탭 목록 정보 없음 → null 전달)
-                                        updateNoreadcountallBadge(ret.data.result, null, null);
-                                    },
-                                    error: function(xhr, status, error) {
-
-                                    }
-                                });
-                            }
-
-
-                            //미확인 메시지 카운트 리턴
-                            socket.on("realtime_message", function(ret) {
-                                /*
-                                  console.log(ret);
-                                  console.log(ret.not_read);
-                                  if(ret.not_read > 0){
-                                      if(ret.not_read > 99){
-                                          $('#noreadcountall').html('99+');
-                                          $('#noreadcountall').css('width','40px');
-                                      }else{
-                                          $('#noreadcountall').html(ret.not_read);
-                                      }
-                                      $('#noreadcountall').show();
-                                  }else{
-                                      $('#noreadcountall').hide();
-                                  }
-                                */
-                            });
                         </script>
 
 

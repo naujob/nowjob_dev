@@ -43,6 +43,8 @@ class CI_PpurioClient
         // 설정 검증
         $tokenUrl = $this->getConfigValue('token_url');
         $account = $this->getConfigValue('account');
+        // 액세스 키는 설정 파일이 아니라 DB(st_setting)에서 읽는다
+        $this->loadAccessKeyFromDb();
         $accessKey = $this->getConfigValue('access_key');
 
         //error_log('[PPURIO][STEP1] 설정 확인 - token_url=' . $tokenUrl . ', account=' . $account . ', access_key=' . (empty($accessKey) ? 'EMPTY' : substr($accessKey, 0, 6) . '...' . substr($accessKey, -4)));
@@ -164,6 +166,30 @@ class CI_PpurioClient
             'error' => null,
         );
     }
+    /**
+     * 액세스 키를 st_setting 테이블(st_group='뿌리오', st_key='액세스키')에서 읽어 $this->config에 넣는다.
+     * 이미 값이 있으면 다시 읽지 않는다. 값이 없으면 config에 access_key를 채우지 않는다.
+     */
+    private function loadAccessKeyFromDb()
+    {
+        if (is_array($this->config) && !empty($this->config['access_key'])) {
+            return;
+        }
+
+        $CI =& get_instance();
+        $query = $CI->db->query(
+            "SELECT st_value FROM st_setting WHERE st_group = ? AND st_key = ? LIMIT 1",
+            array('뿌리오', '액세스키')
+        );
+        $row = $query->row_array();
+        if (!empty($row['st_value'])) {
+            if (!is_array($this->config)) {
+                $this->config = array();
+            }
+            $this->config['access_key'] = $row['st_value'];
+        }
+    }
+
     // 설정값을 안전하게 가져오는 헬퍼 메서드
     private function getConfigValue($key)
     {

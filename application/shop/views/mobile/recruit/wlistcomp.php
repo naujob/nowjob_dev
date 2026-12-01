@@ -563,21 +563,21 @@
 															<?php $cnt = 0; ?>
 															<?php foreach($recruit_list as $row) : ?>
 																<?php //print_r($row); ?>
-																<li class="list-item item-hover click-item" data-link="/recruit/job_post/<?=$row[rc_idx]?>">
+																<li class="list-item item-hover click-item" data-link="/recruit/job_post/<?=$row['rc_idx']?>">
 																			<div class="item-info colgroup">
 																					<div class="thumb-wrap">
 																							<!-- 추천라벨 -->
 																							<!-- <p class="recomm-badge"><span>추천</span></p> -->
-																							<button type="button" data-bk_type="RECRUIT" data-bk_key="<?=$row[rc_idx]?>" data-user_id="<?=$row[mm_id]?>" class="btnBookMark btn-bookmark js-toggle-bookmark <?=($row[book_yn]=="Y" ? "on":"")?>"><span class="sr-text">즐겨찾기 추가</span></button>
+																							<button type="button" data-bk_type="RECRUIT" data-bk_key="<?=$row['rc_idx']?>" data-user_id="<?=$row['mm_id']?>" class="btnBookMark btn-bookmark js-toggle-bookmark <?=($row['book_yn']=="Y" ? "on":"")?>"><span class="sr-text">즐겨찾기 추가</span></button>
 																							<!-- 썸네일 -->
-																							<div class="thumb big " data-link="/recruit/job_post/<?=$row[rc_idx]?>">
-																									<a data-href="/recruit/job_post/<?=$row[rc_idx]?>" target="_blank"><img src="<?=$row[rt_recruit_img]?>" alt=""></a>
+																							<div class="thumb big " data-link="/recruit/job_post/<?=$row['rc_idx']?>">
+																									<a data-href="/recruit/job_post/<?=$row['rc_idx']?>" target="_blank"><img src="<?=$row['rt_recruit_img']?>" alt=""></a>
 																							</div>
 																					</div>
 																					<div class="content-wrap" style="display:block;">
-																							<div class="timestamp" style="display:none;">등록일 : <?=$row[timestamp]?></div>
+																							<div class="timestamp" style="display:none;">등록일 : <?=$row['timestamp']?></div>
 																							<label class="form-checkbox recruit-checkbox lg" style="float:right; display:none; ">
-																									<input type="checkbox" name="chk[]" value="<?=$row[rc_idx]?>" onchange="selectRecruitList(5,this)" class="sr-text">
+																									<input type="checkbox" name="chk[]" value="<?=$row['rc_idx']?>" onchange="selectRecruitList(5,this)" class="sr-text">
 																									<span class=label-red></span>
 																									<span class="sr-text">지원하기 선택</span>
 																							</label>
@@ -611,7 +611,7 @@
 																									?>
 																									<p class="category"><?=$rt_work_img?></p>
 																									<?php
-																									$rt_work_type = $row[rt_work_type];
+																									$rt_work_type = $row['rt_work_type'];
 																									$rt_work_type = str_replace("주간","<font style='color:#3a70db;'>주간</font>",$rt_work_type);
 																									$rt_work_type = str_replace("야간", "<font style='color:#F86048;'>야간</font>",$rt_work_type); //빨강
 																									$rt_work_type = str_replace("2교대", "<font style='color:#1B9D7D;'>2교대</font>",$rt_work_type); //민트
@@ -622,15 +622,15 @@
 																							</div>
 																							<!-- 제목 -->
 																							<?php
-																							if($row[mm_comp_num] == ''){
+																							if($row['mm_comp_num'] == ''){
 																								$compAuth = "";
 																							}else{
-																								$compAuth = "<img src='/resource/shop/web/img/certimg2.png' style='height:24px;'> ".$row[mm_comp_name];
+																								$compAuth = "<img src='/resource/shop/web/img/certimg2.png' style='height:24px;'> ".$row['mm_comp_name'];
 																							}
 																							?>
 																							<p class="title" style="display:none;"><?=$compAuth?></p>
 																							<?php
-																							$addr = $row[ad_addr];
+																							$addr = $row['ad_addr'];
 																							$addr = str_replace("서울특별시 ", "서울시 ", $addr);
 																							$addr = str_replace("인천광역시 ", "인천시 ", $addr);
 																							$addr = str_replace("경기도 ", "", $addr);
@@ -655,26 +655,26 @@
 																							$ad_addr = $addr;
 																							?>
 																							<!-- <p class="area"><?=$ad_addr?></p> -->
-																							<p class="area" style="color: #777;font-weight: 600;font-size: 0.7rem; margin-top: 2px;"><?=$ad_addr?> <!-- <span class="km">&nbsp;<?=$row[distance]?>km</span> --></p>
-																							<p class="title"><strong><a data-href="/recruit/job_post/<?=$row[rc_idx]?>" target="_blank"><?=$row[rc_name]?></a></strong></p>
+																							<p class="area" style="color: #777;font-weight: 600;font-size: 0.7rem; margin-top: 2px;"><?=$ad_addr?> <!-- <span class="km">&nbsp;<?=$row['distance']?>km</span> --></p>
+																							<p class="title"><strong><a data-href="/recruit/job_post/<?=$row['rc_idx']?>" target="_blank"><?=$row['rc_name']?></a></strong></p>
 
 																							<!-- 추가조건 -->
 																							<div class="meta">
 																									<!-- 근무시간 -->
 																									<?php
-																									if($row[rc_nation_nm]=="무관"){
+																									if($row['rc_nation_nm']=="무관"){
 																										$rc_nation_nm = "국적무관";
 																									}else{
-																										$rc_nation_nm = $row[rc_nation_nm];
+																										$rc_nation_nm = $row['rc_nation_nm'];
 																									}
 																									?>
 																									<p><?=$rc_nation_nm?></p>
 																									<span> / </span>
 																									<?php
-																									if($row[rc_age_nm]=="무관"){
+																									if($row['rc_age_nm']=="무관"){
 																										$rc_age_nm = "나이무관";
 																									}else{
-																										$rc_age_nm = $row[rc_age_nm];
+																										$rc_age_nm = $row['rc_age_nm'];
 																										$rc_age_nm = str_replace(" 이상", "", $rc_age_nm);
 																										$rc_age_nm = str_replace(" 이하", "", $rc_age_nm);
 																									}
@@ -682,14 +682,14 @@
 																									<p><?=$rc_age_nm?></p>
 																							</div>
 																							<?php
-																							if(strpos($row[rt_price],">0<") > 0 || strpos($row[rt_price],"급여협의") > -1){
+																							if(strpos($row['rt_price'],">0<") > 0 || strpos($row['rt_price'],"급여협의") > -1){
 																								$rt_price = "";
 																							}else{
-																								$rt_price = $row[rt_price];
+																								$rt_price = $row['rt_price'];
 																							}
 																							$rt_price = str_replace(" 원", "원", $rt_price);
 																							?>
-																							<p class="period" style="float:right;"><?=$row[rt_price_type]?></p>
+																							<p class="period" style="float:right;"><?=$row['rt_price_type']?></p>
 																							<p class="amount" style="float: right; display: block; width: 100%; text-align: right;"><em class="num"><?=$rt_price?></em></p>
 																					</div>
 																			</div>

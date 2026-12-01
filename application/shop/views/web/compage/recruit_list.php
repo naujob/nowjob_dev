@@ -530,7 +530,7 @@
                                                         <!-- <div class="timestamp" style="font-size: 0.8em;">등록일 : <?= $row["reg_dt"] ?></div> -->
                                                         <div class="inline-group">
                                                             <!-- 직종라벨 -->
-                                                            <p class="category"><?= getWorkingImg($row["rc_work"], 2) ?></p>
+                                                            <p class="category"><?= getWorkingBadge($row["rc_work"], 2) ?></p>
                                                         </div>
                                                         <!-- <p class="title"><?= $row["compAuth"] ?></p> -->
                                                         <p class="title"><strong><?= $row["rc_name"] ?></strong></p>
@@ -652,7 +652,7 @@
                             </table>
                         </div>
 
-                        <p class="help-msg"><?= t('채용공고 등록은 최대 30개까지만 가능합니다.') ?><br> <?= t('채용공고기간이 2개월지날시 자동삭제됩니다.') ?></p>
+                        <p class="help-msg"><?= t('채용공고 등록은 최대 30개까지만 가능합니다.') ?><br> <?= t('채용공고기간이 3개월지날시 자동삭제됩니다.') ?></p>
 
                         <div class="form-action-wrap align-right">
                             <!-- <button id="btnDefault" type="button" class="btn-round btn-tertiary">공개 채용공고로 설정</button> -->

@@ -61,11 +61,6 @@
                     </a>
                 </li>
                 <li>
-                    <a href="/mypage/trade_list" class="angle-link menu3">
-                        <strong><?= t('중고거래 관리') ?></strong>
-                    </a>
-                </li>
-                <li>
                     <a href="/mypage/bookmark_list" class="angle-link menu4">
                         <strong><?= t('즐겨찾기 관리') ?></strong>
                     </a>

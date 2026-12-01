@@ -53,17 +53,9 @@ class Resume extends CI_Controller
       exit;
     }
 
-    // URL의 page 파라미터 읽어서 정수 검증
-    // URL에 page가 없으면(하단 메뉴 등으로 재진입) 마지막으로 보던 페이지(쿠키 resume_list_page)를 서버에서 바로 렌더링
-    // → 클라이언트가 1페이지를 버리고 다시 조회하던 이중 조회 제거 (recruit.php::job_list()와 동일 패턴)
-    if (isset($_GET['page'])) {
-      $requested_page = (int) input_get('page', 1);
-    } else {
-      $requested_page = isset($_COOKIE['resume_list_page']) ? (int) $_COOKIE['resume_list_page'] : 1;
-    }
-    if ($requested_page < 1 || $requested_page > 500) {
-      $requested_page = 1;
-    }
+    // 첫 화면은 항상 1페이지(1~20번째)부터 그린다 (recruit.php::job_list()와 동일 패턴)
+    // 모바일 목록은 스크롤 끝에서 다음 20건을 이어 붙이는 방식이라 주소의 page 값과 마지막 페이지 쿠키(resume_list_page)를 쓰지 않는다
+    $requested_page = 1;
 
     $addr_info = $this->user->getAddrInfo();
     $mm_idx = $this->user->getUserIdx();
@@ -83,14 +75,20 @@ class Resume extends CI_Controller
       "searchAreaStr" => "",
     ];
 
-    $search_params = $this->_getSavedSearchParams();
-    $has_saved_condition = $this->_hasResumeSearchCondition($search_params);
-    $search_params_arg = $has_saved_condition ? $search_params : null;
-
     // PC 목록은 클라이언트 AJAX(search_list2025)로 다시 그리므로 서버에서 목록을 만들지 않는다
     $is_web = (getDeviceType() == "web");
+
+    $url_search_params = $is_web ? null : $this->_getUrlSearchParams();
+    $search_params = ($url_search_params != null) ? $url_search_params : $this->_getSavedSearchParams();
+    $has_saved_condition = $this->_hasResumeSearchCondition($search_params);
+    $search_params_arg = $has_saved_condition ? $search_params : null;
     // PC 첫 화면(검색조건 없는 진입)은 서버가 목록·추천을 그린다 (조건이 있으면 JS가 AJAX로 조회)
     $pc_ssr = $is_web && isPcListSsrEntry();
+    // PC 주소 등록일 조건(?reg=YYMMDD 등): 목록을 같은 조건으로 서버가 그린다 (추천은 기존처럼 JS AJAX)
+    $reg_date = getUrlRegDate();
+    $pc_reg_date = $is_web ? $reg_date : "";
+    $pc_url_ssr = $is_web && !$pc_ssr && $pc_reg_date !== "";
+    $pc_list_ssr = $pc_ssr || $pc_url_ssr;
     $initial_resumes = array();
     $loaded_count = 0;
     $initial_pagenation = '';
@@ -100,19 +98,28 @@ class Resume extends CI_Controller
         'pagesize' => 30, 'page' => 1, 'text' => '', 'mm_idx' => $this->mm_idx,
         'category' => '', 'work_type' => '', 'week' => '', 'price_type' => '', 'sex' => '',
         'sage' => '', 'eage' => '', 'order_by' => 'recent', 'search_addr' => array(),
-        'search_addr_step' => array(), 'addrName' => '', 'searchAreaStr' => '', 'ru_work' => ''
+        'search_addr_step' => array(), 'addrName' => '', 'searchAreaStr' => '', 'ru_work' => '',
+        'seed' => resolveResumeListSeed(1) // 첫 화면 순서를 세션에 남겨 언어 전환 시 같은 순서를 쓴다
+      ));
+      $initial_resumes = isset($pc_loaded['list']) ? $pc_loaded['list'] : array();
+      $loaded_count = isset($pc_loaded['count']) ? (int) $pc_loaded['count'] : 0;
+      $initial_pagenation = isset($pc_loaded['pagenation']) ? $pc_loaded['pagenation'] : '';
+    } elseif ($pc_url_ssr) {
+      // PC 목록은 JS와 같게 30명씩, 페이지(page)는 주소 값을 따른다
+      $pc_url_page = max(1, (int) input_get('page', 1));
+      $pc_loaded = $this->member_model->getResumeSearchList2025(array(
+        'pagesize' => 30, 'page' => $pc_url_page, 'text' => '', 'mm_idx' => $this->mm_idx,
+        'category' => '', 'work_type' => '', 'week' => '', 'price_type' => '', 'sex' => '',
+        'sage' => '', 'eage' => '', 'order_by' => 'recent', 'search_addr' => array(),
+        'search_addr_step' => array(), 'addrName' => '', 'searchAreaStr' => '', 'ru_work' => '',
+        'reg_days' => $pc_reg_date,
+        'seed' => resolveResumeListSeed($pc_url_page)
       ));
       $initial_resumes = isset($pc_loaded['list']) ? $pc_loaded['list'] : array();
       $loaded_count = isset($pc_loaded['count']) ? (int) $pc_loaded['count'] : 0;
       $initial_pagenation = isset($pc_loaded['pagenation']) ? $pc_loaded['pagenation'] : '';
     } elseif (!$is_web) {
-      $loaded = $this->_loadInitialResumes($requested_page, $search_params_arg);
-
-      // 쿠키로 복원한 페이지가 그사이 이력서가 줄어 비었으면 1페이지로 다시 조회
-      if (!isset($_GET['page']) && $requested_page > 1 && empty($loaded["list"])) {
-        $requested_page = 1;
-        $loaded = $this->_loadInitialResumes($requested_page, $search_params_arg);
-      }
+      $loaded = $this->_loadInitialResumes($requested_page, $search_params_arg, getUrlRegDate());
       $initial_resumes = $loaded["list"];
       $loaded_count = $loaded["count"];
     }
@@ -121,11 +128,11 @@ class Resume extends CI_Controller
 
     // 초기 데이터 포맷팅
     // PC 첫 화면은 빈 목록이어도 포맷해서 파셜이 "결과 없음"을 그리게 한다
-    if ($use_server_render || $pc_ssr) {
+    if ($use_server_render || $pc_list_ssr) {
       $initial_resumes = formatResumeListRows($initial_resumes, getTruncateLength());
 
       // 기업회원인 경우 채팅방 정보 추가 (PC 카드는 채팅 정보를 쓰지 않으므로 모바일만)
-      if (!$pc_ssr && $this->user->getUserType() == "COMP") {
+      if (!$is_web && $this->user->getUserType() == "COMP") {
         $initial_resumes = $this->member_model->addResumeChatBadgeInfo($initial_resumes, $this->mm_idx, $this->user->getUserId(), $this->user->getUserPhone());
       }
     }
@@ -133,7 +140,8 @@ class Resume extends CI_Controller
     // 조건이 없을 때의 전체 개수 (마퀴 배너 "전체이력서"용, 필터와 무관한 값)
     $all_resume_count = $is_web ? 0 : $this->_countAllResumes();
     // 페이지네이션용 개수: 조건이 있으면 필터된 개수, 없으면 전체 개수
-    $initial_total_count = ($has_saved_condition || $pc_ssr) ? $loaded_count : $all_resume_count;
+    // 등록일 조건(reg)만 걸린 모바일 진입도 필터된 개수를 써야 한다
+    $initial_total_count = ($has_saved_condition || $pc_list_ssr || $reg_date !== "") ? $loaded_count : $all_resume_count;
 
     // 화면에 표시되지 않는 "오늘 등록된 이력서 개수"(today_recruit_count) 조회는 제거함 — hr_list.php는 today_resume_active_count만 사용
     $today_recruit_count = 0;
@@ -154,6 +162,13 @@ class Resume extends CI_Controller
     $today_active_result = $query_today_active_count->row_array();
     $today_resume_active_count = isset($today_active_result['total']) ? $today_active_result['total'] : 0;
 
+    // 추천인재 순서 기준 번호: 페이지를 열 때마다 새로 뽑고, 언어 전환 재요청은 reco_seed 로 받은 같은 번호를 써서 같은 사람·같은 순서를 유지한다
+    $reco_seed = (int) input_get('reco_seed', 0);
+    if ($reco_seed <= 0) {
+      $reco_seed = mt_rand(1, 2147483646);
+    }
+    $data["reco_seed"] = $reco_seed;
+
     // 추천인재 데이터 로드 (서버사이드 렌더링)
     $reco_params = [
       "addr1" => isset($addr_info['ad_addr1']) ? $addr_info['ad_addr1'] : '',
@@ -166,6 +181,7 @@ class Resume extends CI_Controller
     if ($pc_ssr) {
       $reco_params = array("addr1" => "", "addr2" => "", "addr3" => "", "mm_idx" => $this->mm_idx, "limit" => 10);
     }
+    $reco_params["seed"] = $reco_seed; // seed 가 있으면 CRC32 순서라 언어 전환에도 같은 인재가 같은 순서로 나온다
     $initial_reco = ($is_web && !$pc_ssr) ? array("list" => array()) : $this->common_model->getFavResumeList2025($reco_params);
     $has_initial_reco = isset($initial_reco['list']) && count($initial_reco['list']) > 0;
 
@@ -196,7 +212,7 @@ class Resume extends CI_Controller
     $data["all_resume_count"] = $all_resume_count;
     $data["initial_search_state"] = $is_web ? null : $this->_getInitialSearchState($search_params);
     // 저장된 조건이 목록에 적용됐는지 (앱 재실행 시 조건 초기화 판단에 사용)
-    $data["has_saved_search_condition"] = (!$is_web && $has_saved_condition);
+    $data["has_saved_search_condition"] = (!$is_web && $url_search_params == null && $has_saved_condition);
     $data["today_recruit_count"] = $today_recruit_count;
     $data["today_resume_active_count"] = $today_resume_active_count;
     $data["use_server_render"] = $use_server_render;
@@ -204,6 +220,7 @@ class Resume extends CI_Controller
     $data["has_initial_reco"] = $has_initial_reco;
     $data["initial_page"] = $requested_page;
     $data["pc_ssr"] = $pc_ssr;
+    $data["pc_list_ssr"] = $pc_list_ssr;
     $data["initial_pagenation"] = $initial_pagenation;
 
     $this->layout->shop('/resume/hr_list', $data);
@@ -274,10 +291,85 @@ class Resume extends CI_Controller
     );
   }
 
+  // 주소의 검색 조건(area, category 등)을 저장 조건과 같은 목록 조회 형식으로 변환
+  private function _getUrlSearchParams()
+  {
+    $get_list = function ($name) {
+      $val = input_get($name, "");
+      if (!is_string($val)) return array();
+      return array_values(array_filter(array_map("trim", explode(",", $val)), "strlen"));
+    };
+
+    $has_search = false;
+    foreach (array("area", "category", "work", "pay", "week", "sex", "age") as $name) {
+      if (count($get_list($name)) > 0) $has_search = true;
+    }
+    if (!$has_search) return null;
+
+    $short_names = array(
+      "서울특별시" => "서울", "부산광역시" => "부산", "대구광역시" => "대구", "인천광역시" => "인천",
+      "대전광역시" => "대전", "울산광역시" => "울산", "세종특별자치시" => "세종", "경기도" => "경기",
+      "강원특별자치도" => "강원", "충청북도" => "충북", "충청남도" => "충남", "전북특별자치도" => "전북",
+      "전라남도" => "전남광주통합특별시", "경상북도" => "경북", "경상남도" => "경남", "제주특별자치도" => "제주"
+    );
+    $search_area = array();
+    $regions = array();
+    foreach (array_slice($get_list("area"), 0, 2) as $token) {
+      if (!preg_match('/^(s?)([0-9]+)$/', $token, $m)) continue;
+      $row = $this->db->query("
+        SELECT step, sido_name, gugun_name, b_dong_name, search_b_dong,
+          TRIM(CONCAT_WS(' ', sido_name, NULLIF(gugun_name, ''), NULLIF(b_dong_name, ''))) AS full_addr
+        FROM location_data WHERE no = ?", array((int) $m[2]))->row_array();
+      if (empty($row)) continue;
+
+      $step = (int) $row["step"];
+      if ($m[1] === "s") {
+        $addr = $row["search_b_dong"];
+        $parts = explode(" ", $addr);
+        $text = $step < 3 ? $addr . " 전체" : end($parts);
+      } else {
+        $addr = $row["full_addr"];
+        if ($step == 1) {
+          $text = strtr($row["sido_name"], $short_names) . " 전체";
+        } else if ($step == 2) {
+          $text = $row["gugun_name"] . " 전체";
+        } else {
+          $text = $row["b_dong_name"];
+        }
+      }
+      $search_area[] = array("addr" => $addr, "step" => $step, "no" => $token);
+      $regions[] = $text;
+    }
+
+    $ages = array_filter(array_map("intval", $get_list("age")));
+
+    return array(
+      "search_addr" => array_map(function ($area) { return $area["addr"]; }, $search_area),
+      "search_addr_step" => array_map(function ($area) { return $area["step"]; }, $search_area),
+      "searchAreaStr" => json_encode($search_area, JSON_UNESCAPED_UNICODE),
+      "addrName" => implode(", ", $regions),
+      "category" => implode("^", $get_list("category")),
+      "work_type" => implode("^", $get_list("work")),
+      "week" => implode("^", $get_list("week")),
+      "price_type" => implode("^", $get_list("pay")),
+      "sex" => implode("^", $get_list("sex")),
+      "sage" => $ages ? (string) min($ages) : "",
+      "eage" => $ages ? (string) (max($ages) + 9) : "",
+    );
+  }
+
   // 첫 화면 인재 목록. 저장 조건이 있으면 목록 AJAX와 같은 모델 함수로, 없으면 조건 없는 직접 쿼리로 가져온다
   // 반환: list(원본 행), count(모델을 쓸 때만 필터된 전체 개수, 직접 쿼리는 null)
-  private function _loadInitialResumes($page, $search_params)
+  private function _loadInitialResumes($page, $search_params, $reg_days = "")
   {
+    // 등록일(reg)만 걸린 경우에도 모델 함수로 조회하도록, 조건 배열이 없으면 빈 조건을 쓴다
+    if ($search_params === null && $reg_days !== "") {
+      $search_params = array(
+        "category" => "", "work_type" => "", "week" => "", "price_type" => "", "sex" => "",
+        "sage" => "", "eage" => "", "search_addr" => array(), "search_addr_step" => array(),
+        "addrName" => "", "searchAreaStr" => ""
+      );
+    }
     if ($search_params !== null) {
       $result = $this->member_model->getResumeSearchList2025(array(
         "pagesize" => 20,
@@ -294,9 +386,11 @@ class Resume extends CI_Controller
         "order_by" => "recent",
         "search_addr" => $search_params["search_addr"],
         "search_addr_step" => $search_params["search_addr_step"],
+        "seed" => resolveResumeListSeed($page), // 첫 화면 순서를 세션에 남겨 언어 전환 시 같은 순서를 쓴다
         "addrName" => $search_params["addrName"],
         "searchAreaStr" => $search_params["searchAreaStr"],
         "ru_work" => "",
+        "reg_days" => $reg_days,
       ));
       return array("list" => $result["list"], "count" => (int) $result["count"]);
     }
@@ -322,7 +416,7 @@ class Resume extends CI_Controller
       LEFT JOIN st_promotion p ON p.rc_idx = bb.ru_idx AND p.pm_code IN ('M002','M003') AND NOW() BETWEEN p.pm_sdate AND p.pm_edate
       WHERE aa.mm_status = 'Y'
       GROUP BY bb.ru_idx
-      ORDER BY p0.pm_idx DESC, GREATEST(CASE WHEN bb.up_dt = '0000-00-00 00:00:00' THEN bb.reg_dt ELSE bb.up_dt END, IFNULL(p.up_dt, '2000-01-01 00:00:00')) DESC
+      ORDER BY p0.pm_idx DESC, GREATEST(CASE WHEN bb.up_dt = '0000-00-00 00:00:00' THEN bb.reg_dt ELSE bb.up_dt END, IFNULL(p.up_dt, '2000-01-01 00:00:00')) DESC, bb.ru_idx DESC
       LIMIT $offset, 20
     ";
     return array("list" => $this->db->query($sql)->result_array(), "count" => null);
@@ -436,6 +530,9 @@ class Resume extends CI_Controller
 
     $is_ajax = $this->input->is_ajax_request();
     $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
+    // 언어 전환 재요청(lang_refresh=1)과 표시값 JSON 요청(format=data)은 조회수·내가본 인재 기록을 남기지 않는다
+    $is_data_request = (input_get('format', '') === 'data');
+    $is_lang_refresh = (input_get('lang_refresh', 0) == 1) || $is_data_request;
 
     if ($ru_idx == 0 && !$isPreview) {
       // error_log("푸시알림 디버깅 - ru_idx가 0이므로 리다이렉트");
@@ -553,16 +650,19 @@ class Resume extends CI_Controller
       go_location("/resume/hr_list", "인재 정보를 조회 하지 못하였습니다.");
     }
 
-    if (!$isPreview) {
+    if (!$isPreview && !$is_lang_refresh) {
       $sqlcnt = "UPDATE st_resume SET ru_hit = ru_hit + 1 WHERE ru_idx = '" . $ru_idx . "' ";
       $querycnt = $this->db->query($sqlcnt);
     }
 
     # 내가본 인재
     $view_list = [];
-    if (!$isPreview && $this->user->isLogin() == true) {
+    // 표시값 JSON 요청(format=data)은 화면용 내가본 인재 목록이 필요 없으므로 조회·번역을 건너뛴다
+    if (!$isPreview && !$is_data_request && $this->user->isLogin() == true) {
       if ($ru_idx != 0) {
-        $ddd = $this->site_model->insertMemberView(["mv_type" => "resume", "mv_key" => $ru_idx, "mm_idx" => $this->mm_idx]);
+        if (!$is_lang_refresh) {
+          $ddd = $this->site_model->insertMemberView(["mv_type" => "resume", "mv_key" => $ru_idx, "mm_idx" => $this->mm_idx]);
+        }
         $view_list = $this->site_model->getMemberViewList("resume", $this->mm_idx);
 
         foreach ($view_list as $key => $row) {
@@ -583,9 +683,12 @@ class Resume extends CI_Controller
       "gps_y" => $addr_info["ad_gps_y"],
       "mm_idx" => $this->mm_idx
     ];
-    $reco_list = $this->common_model->getFavResumeList($addr_info, $params);
+    // 추천 인재(최대 100건)는 화면 HTML에서만 쓰므로 표시값 JSON 요청에서는 조회하지 않는다
+    $reco_list = $is_data_request ? array("list" => array()) : $this->common_model->getFavResumeList($addr_info, $params);
 
     // 웹 중국어 페이지: 이력서 제목·자기소개·경력/자격증명을 자동번역문으로 (본인 미리보기는 원문 유지)
+    // 중국어 페이지(언어 전환으로 zh)이면 뷰에서 "자동번역" 안내를 보여준다 (번역 적용 여부와 무관, 본인 미리보기는 제외)
+    $data["auto_notice_text"] = (!$isPreview) ? auto_translate_notice_text() : '';
     if (!$isPreview) {
       $info = translate_row($info, array("ru_name" => "T", "ru_desc" => "T"));
       $career_list = translate_rows($career_list, array("rc_name" => "T"));
@@ -602,7 +705,7 @@ class Resume extends CI_Controller
     $data["view_list"] = $view_list;
     $data["reco_list"] = $reco_list["list"];
     // hr_post.php에서는 모든 게재 중인 공고를 조회 (제안 조건 없음)
-    $data["recruit_list"] = $this->member_model->getRecruitActaiveListAll($this->mm_idx);
+    $data["recruit_list"] = $is_data_request ? array() : $this->member_model->getRecruitActaiveListAll($this->mm_idx);
     $data["info"] = $info;
     $data["addr"] = $addr;
     $data["kakao_key"] = $kakao_key;
@@ -611,6 +714,16 @@ class Resume extends CI_Controller
     $data["career_list"] = $career_list;
     $data["certi_list"] = $certi_list;
     $data["is_popup"] = $is_ajax;
+
+    // 언어 전환: 화면 표시값만 JSON으로 돌려준다 (format=data). 뷰와 같은 함수(_partial/hr_post_fields.php)로 값을 만든다
+    if ($is_data_request) {
+      require_once(get_base_url() . '/application/shop/views/mobile/_partial/hr_post_fields.php');
+      $login_type = $this->user->isLogin() ? $this->user->getUserType() : null;
+      $is_own = ($login_type === "MEM" && isset($info["mm_idx"]) && (int) $info["mm_idx"] === (int) $this->user->getUserIdx());
+      $text_data = hrPostFields($info, $data["mem_info"], $addr, $career_list, $certi_list, isset($data["auto_notice_text"]) ? $data["auto_notice_text"] : "", $is_own, $login_type);
+      $text_data["labels"] = hrPostLabelMap();
+      json_return("00", "", $text_data);
+    }
 
     // 기업회원과 인재 사이의 지원/제안 이력 확인 (양방향)
     // 다이렉트 채팅(더미 ru_idx)도 포함하도록 수정

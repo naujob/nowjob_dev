@@ -2028,8 +2028,10 @@
                         color: #fff;
                       }
 
+                      /* chip2의 입력은 숨김(아이콘은 ::before로 표시). 라디오도 동일하게 숨겨야 아이콘이 겹치지 않음 */
                       .chip input[type="radio"],
-                      .chip2 input[type="checkbox"] {
+                      .chip2 input[type="checkbox"],
+                      .chip2 input[type="radio"] {
                         display: none;
                       }
 
@@ -2141,14 +2143,24 @@
                         </span>
                       </div>
 
+                      <?php
+                        // 추가 급여형태는 1개만 선택 가능 — 저장값에 여러 개가 있으면 첫 번째만 체크
+                        $_extra_on = false;
+                      ?>
                       <div class="salary-extra-wrap" id="extraChecks">
                         <?php foreach ($rc_price_type_list as $row) : ?>
                           <?php if ($row !== $info['rc_price_rep'] && $row !== "급여협의") : ?>
-                            <label class="chip2 <?= (strpos($info['rc_price_type'], $row) !== false ? 'on' : '') ?>">
-                              <input type="checkbox"
+                            <?php
+                              $_is_extra_on = (strpos($info['rc_price_type'], $row) !== false) && !$_extra_on;
+                              if ($_is_extra_on) {
+                                $_extra_on = true;
+                              }
+                            ?>
+                            <label class="chip2 <?= ($_is_extra_on ? 'on' : '') ?>">
+                              <input type="radio"
                                 name="rc_price_extra"
                                 value="<?= $row ?>"
-                                <?= (strpos($info['rc_price_type'], $row) !== false ? 'checked' : '') ?> />
+                                <?= ($_is_extra_on ? 'checked' : '') ?> />
                               <span><?= t($row) ?><?= t('가능') ?></span>
                             </label>
                           <?php endif; ?>
@@ -2196,7 +2208,7 @@
                           $extraChecks.empty();
                           const extras = PAY_TYPES.filter(pt => pt !== rep && pt !== "급여협의");
                           extras.forEach((pt, i) => {
-                            $extraChecks.append(`<label class="chip2"><input type="checkbox" name="rc_price_extra" value="${pt}" /> <span>${pt}${t('가능')}</span></label>`);
+                            $extraChecks.append(`<label class="chip2"><input type="radio" name="rc_price_extra" value="${pt}" /> <span>${pt}${t('가능')}</span></label>`);
                           });
                         }
 
@@ -2232,9 +2244,10 @@
                           pricePayUpdate();
                         });
 
-                        // 추가옵션 토글 처리 (여러 개 선택 가능, 클릭할 때마다 on/off)
+                        // 추가옵션 단일 선택 처리 (라디오: 하나만 선택, 나머지는 자동 해제 + on 클래스 정리)
                         $(document).on("change", 'input[name="rc_price_extra"]', function() {
-                          $(this).closest('label').toggleClass('on', this.checked);
+                          $extraChecks.find('label').removeClass('on');
+                          $(this).closest('label').addClass('on');
                           pricePayUpdate();
                         });
 
@@ -2353,15 +2366,15 @@
                       </label>
                       <label class="form-toggle-btn2">
                         <input type="checkbox" name="rc_life_type[]" value="장기근속수당" <?= in_array_return("장기근속수당", $info["rc_life_type"], "check") ?>>
-                        <span class="btn benefit-label benefit3-3"><?= t('장기근속수당') ?></span>
+                        <span class="btn benefit-label benefit3-3"><?= t('근속수당') ?></span>
                       </label>
                       <label class="form-toggle-btn2">
                         <input type="checkbox" name="rc_life_type[]" value="연장근로수당" <?= in_array_return("연장근로수당", $info["rc_life_type"], "check") ?>>
-                        <span class="btn benefit-label benefit3-4"><?= t('연장수당') ?></span>
+                        <span class="btn benefit-label benefit3-4"><?= t('잔업수당') ?></span>
                       </label>
                       <label class="form-toggle-btn2">
                         <input type="checkbox" name="rc_life_type[]" value="인센티브제" <?= in_array_return("인센티브제", $info["rc_life_type"], "check") ?>>
-                        <span class="btn benefit-label benefit3-5"><?= t('인센티브제') ?></span>
+                        <span class="btn benefit-label benefit3-5"><?= t('인센티브') ?></span>
                       </label>
                       <label class="form-toggle-btn2">
                         <input type="checkbox" name="rc_life_type[]" value="퇴직금" <?= in_array_return("퇴직금", $info["rc_life_type"], "check") ?>>
@@ -2384,19 +2397,19 @@
                       </label>
                       <label class="form-toggle-btn2">
                         <input type="checkbox" name="rc_life_type[]" value="근무복지급" <?= in_array_return("근무복지급", $info["rc_life_type"], "check") ?>>
-                        <span class="btn benefit-label benefit4-4"><?= t('근무복지급') ?></span>
+                        <span class="btn benefit-label benefit4-4"><?= t('근무복') ?></span>
                       </label>
                       <label class="form-toggle-btn2">
                         <input type="checkbox" name="rc_life_type[]" value="통근버스운행" <?= in_array_return("통근버스운행", $info["rc_life_type"], "check") ?>>
-                        <span class="btn benefit-label benefit4-5"><?= t('통근버스운행') ?></span>
+                        <span class="btn benefit-label benefit4-5"><?= t('통근버스') ?></span>
                       </label>
                       <label class="form-toggle-btn2">
                         <input type="checkbox" name="rc_life_type[]" value="차량유류비지원" <?= in_array_return("차량유류비지원", $info["rc_life_type"], "check") ?>>
-                        <span class="btn benefit-label benefit4-6"><?= t('차량유류비지원') ?></span>
+                        <span class="btn benefit-label benefit4-6"><?= t('교통비') ?></span>
                       </label>
                       <label class="form-toggle-btn2">
                         <input type="checkbox" name="rc_life_type[]" value="기숙사운영" <?= in_array_return("기숙사운영", $info["rc_life_type"], "check") ?>>
-                        <span class="btn benefit-label benefit4-7"><?= t('기숙사운영') ?></span>
+                        <span class="btn benefit-label benefit4-7"><?= t('기숙사') ?></span>
                       </label>
                     </div>
                   </div>

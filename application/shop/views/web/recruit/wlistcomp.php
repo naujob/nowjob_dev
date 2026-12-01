@@ -552,14 +552,14 @@
 															            <div class="thumb-wrap">
 															                <!-- 추천라벨 -->
 															                <p class="recomm-badge"><span><?= t('추천') ?></span></p>
-															                <button type="button" data-bk_type="RECRUIT" data-bk_key="<?=$row[rc_idx]?>" data-user_id="<?=$row[mm_id]?>" class="btnBookMark btn-bookmark js-toggle-bookmark <?=($row[book_yn]=="Y" ? "on":"")?>"><span class="sr-text"><?= t('즐겨찾기 추가') ?></span></button>
+															                <button type="button" data-bk_type="RECRUIT" data-bk_key="<?=$row['rc_idx']?>" data-user_id="<?=$row['mm_id']?>" class="btnBookMark btn-bookmark js-toggle-bookmark <?=($row['book_yn']=="Y" ? "on":"")?>"><span class="sr-text"><?= t('즐겨찾기 추가') ?></span></button>
 															                <!-- 썸네일 -->
-															                <div class="thumb big click-item-new" data-link="/recruit/job_post/<?=$row[rc_idx]?>">
-															                    <a data-href="/recruit/job_post/<?=$row[rc_idx]?>" ><img src="<?=$row[rt_recruit_img]?>" alt=""></a>
+															                <div class="thumb big click-item-new" data-link="/recruit/job_post/<?=$row['rc_idx']?>">
+															                    <a data-href="/recruit/job_post/<?=$row['rc_idx']?>" ><img src="<?=$row['rt_recruit_img']?>" alt=""></a>
 															                </div>
 															            </div>
-															            <div class="content-wrap click-item-new" data-link="/recruit/job_post/<?=$row[rc_idx]?>">
-															            	<div class="timestamp"><?= t('등록일 :') ?> <?=$row[timestamp]?></div>
+															            <div class="content-wrap click-item-new" data-link="/recruit/job_post/<?=$row['rc_idx']?>">
+															            	<div class="timestamp"><?= t('등록일 :') ?> <?=$row['timestamp']?></div>
 															                <div class="inline-group">
 															                    <!-- 직종라벨 -->
 																									<?php
@@ -631,7 +631,7 @@
 															            <!-- 지역 -->
 																					<div style="width:130px; text-align: center;">
 																						<?php
-																						$rt_work_type = $row[rt_work_type];
+																						$rt_work_type = $row['rt_work_type'];
 																						$rt_work_type = str_replace("주간","<font style='color:#3a70db;'>주간</font>",$rt_work_type);
 																						$rt_work_type = str_replace("야간", "<font style='color:#F86048;'>야간</font>",$rt_work_type); //빨강
 																						$rt_work_type = str_replace("2교대", "<font style='color:#1B9D7D;'>2교대</font>",$rt_work_type); //민트
@@ -640,7 +640,7 @@
 																						?>
 																						<p class="type"><?=$rt_work_type?></p>
 																						<?php
-																						$addr = $row[ad_addr];
+																						$addr = $row['ad_addr'];
 																						$addr = str_replace("경기 ", "", $addr);
 																						$addr = str_replace("강원 ", "", $addr);
 																						$addr = str_replace("충남 ", "", $addr);
@@ -661,19 +661,19 @@
 															            <!-- 지불방식 -->
 															            <div class="pay">
 																						<?php
-																						if(strpos($row[rt_price],">0<") > 0 || strpos($row[rt_price],"급여협의") > -1){
+																						if(strpos($row['rt_price'],">0<") > 0 || strpos($row['rt_price'],"급여협의") > -1){
 																							$rt_price = "";
 																						}else{
-																							$rt_price = $row[rt_price];
+																							$rt_price = $row['rt_price'];
 																						}
 																						?>
-															                <p class="period"><?=$row[rt_price_type]?></p>
+															                <p class="period"><?=$row['rt_price_type']?></p>
 															                <p class="amount"><em class="num"><?=$rt_price?></em></p>
 															            </div>
 															            <!-- 목록선택 (제한20개) -->
 															            <div class="selection">
 															                <label class="form-checkbox recruit-checkbox lg">
-															                    <input type="checkbox" name="chk[]" value="<?=$row[rc_idx]?>" onchange="selectRecruitList(5,this)" class="sr-text">
+															                    <input type="checkbox" name="chk[]" value="<?=$row['rc_idx']?>" onchange="selectRecruitList(5,this)" class="sr-text">
 															                    <span class=label-red></span>
 															                    <span class="sr-text"><?= t('지원하기 선택') ?></span>
 															                </label>
