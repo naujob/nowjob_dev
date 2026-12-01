@@ -1,0 +1,43 @@
+/* 약관 화면 */
+.nv-policy{background:#fff;font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;letter-spacing:normal;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.nv-policy *{box-sizing:border-box}
+.nv-policy .po-docs{flex:none;position:sticky;top:56px;z-index:99;display:flex;gap:22px;padding:0 20px;overflow-x:auto;border-bottom:1px solid #E6E9E8;background:#fff;scrollbar-width:none}
+.nv-policy .po-docs::-webkit-scrollbar{display:none}
+.nv-policy .po-docs a{position:relative;flex:none;height:46px;font-size:15px;line-height:46px;color:#8A9591;text-decoration:none;white-space:nowrap}
+.nv-policy .po-docs a.on{font-weight:700;color:#222}
+.nv-policy .po-docs a.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:#222}
+.nv-policy .page-content{padding:0}
+.nv-policy .po-wrap{padding:28px 20px 40px}
+.nv-policy .po-title{font-size:21px;font-weight:700;line-height:1.4;letter-spacing:-.4px;color:#222}
+.nv-policy .po-ver{display:flex;height:46px;align-items:center;margin-top:14px;padding:0 16px;border-radius:10px;background:#F4F6F5;font-size:15px;font-weight:600;color:#333}
+.nv-policy .po-ver[hidden]{display:none}
+.nv-policy .po-intro{margin-top:16px;font-size:15px;line-height:1.75;color:#555}
+.nv-policy .po-tabs{position:sticky;top:102px;z-index:98;display:flex;gap:22px;margin:36px -20px 0;padding:0 20px;overflow-x:auto;border-bottom:1px solid #E6E9E8;background:#fff;scrollbar-width:none}
+.nv-policy .po-tabs[hidden]{display:none}
+.nv-policy .po-tabs::-webkit-scrollbar{display:none}
+.nv-policy .po-tabs a{position:relative;flex:none;height:48px;font-size:15px;font-weight:600;line-height:48px;color:#A0AAA6;text-decoration:none;white-space:nowrap}
+.nv-policy .po-tabs a b{margin-right:4px;font-weight:600}
+.nv-policy .po-tabs a.on{font-weight:700;color:#222}
+.nv-policy .po-tabs a.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:#222}
+
+/* 본문 (관리자 입력 HTML) */
+.nv-policy .po-body{padding-top:4px;font-size:17px;line-height:1.75;color:#444;word-break:keep-all}
+.nv-policy .po-body p,
+.nv-policy .po-body div{margin:0}
+.nv-policy .po-body .po-e{display:none}
+.nv-policy .po-body .po-h{padding-top:36px;margin-bottom:12px;font-size:19px;font-weight:700;line-height:1.45;letter-spacing:-.3px;color:#222;scroll-margin-top:160px}
+.nv-policy .po-body b,
+.nv-policy .po-body strong{font-weight:700;color:#222}
+.nv-policy .po-body img{max-width:100%;height:auto}
+.nv-policy .po-body .po-tw{margin:8px 0 18px;overflow-x:auto}
+.nv-policy .po-body table{min-width:100%;border-collapse:collapse;border-top:1px solid #222;font-size:15px;line-height:1.65;color:#444}
+.nv-policy .po-body th{padding:12px 10px;border-bottom:1px solid #E1E6E4;font-weight:700;color:#222;text-align:left;white-space:nowrap}
+.nv-policy .po-body td{padding:12px 10px;border-bottom:1px solid #EEF1F0;vertical-align:top}
+
+.nv-policy .po-top-btn{position:fixed;right:20px;bottom:24px;z-index:99;display:flex;width:48px;height:48px;align-items:center;justify-content:center;border:1px solid #DCE3E0;border-radius:50%;background:#fff;color:#222;box-shadow:0 4px 12px rgba(0,0,0,.1);opacity:0;pointer-events:none;transition:opacity 160ms}
+.nv-policy .po-top-btn.on{opacity:1;pointer-events:auto}
+.nv-policy .po-top-btn svg{width:20px;height:20px}
+/* 상단 바 (모바일 공통: 제목 왼쪽) */
+.nv-policy .top-bar{position:relative;display:flex;align-items:center;justify-content:flex-start;height:56px;padding:0 20px 0 8px;border-bottom:1px solid #EEF1F0;background:#fff;color:#222}
+.nv-policy .top-bar .btn-back,.nv-policy .top-bar .btn-replace{position:static;flex:none;float:none;display:flex;align-items:center;width:44px;height:44px;margin:0;padding:0 0 0 9px;color:#222;background:url("../img/ic_back_dark.svg") no-repeat 12px 50%;background-size:auto 18px}
+.nv-policy .top-bar .title{position:static;top:auto;left:auto;flex:1;min-width:0;max-width:none;margin:0 0 0 4px;font-size:19px;font-weight:700;line-height:1.3;color:#222;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

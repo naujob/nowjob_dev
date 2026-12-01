@@ -1085,7 +1085,7 @@
 			$data = [
 				"sort"=>$sort,
 				"start" => ($result["count"] - (($page - 1) * $params["pagesize"])),
-				"setting" => $setting,
+				"setting" => null,
 				"result_list" => $result["list"],
 				"result_count" => $result["count"],
                 "pagging"=> $result["pagenation"]
@@ -1104,6 +1104,10 @@
 			}
 
 			$data["info"] = $this->board_model->getBoard($bd_idx);
+			// 본인 문의만
+			if (empty($data["info"]) || ($data["info"]["tb_id"] ?? "") != "report" || ($data["info"]["mm_id"] ?? "") != $this->user->getUserId()) {
+				$this->common->goBack("잘못된 접근입니다.");
+			}
 			$this->board_model->updateBoard(["bd_hit"=>$data["info"]["bd_hit"] + 1],["bd_idx"=>$bd_idx]);
 			$this->layout->shop('/mypage/qna_view',$data);
 		}
@@ -1113,6 +1117,10 @@
 			$data = [];
 
 			$data["info"] = $this->board_model->getBoard($bd_idx);
+			// 수정은 본인 문의·답변 전만
+			if (!empty($data["info"]) && (($data["info"]["mm_id"] ?? "") != $this->user->getUserId() || ($data["info"]["bd_aws_yn"] ?? "") == "Y")) {
+				$this->common->goBack("잘못된 접근입니다.");
+			}
 			$this->layout->shop('/mypage/qna_write',$data);
 		}
 

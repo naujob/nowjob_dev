@@ -5,10 +5,31 @@
 .page-map .card-slider.is-single .map-card-track{padding-left:12px;padding-right:12px}
 .page-map .card-slider.card-slider .map-card-track > .list-item{scroll-snap-align:center;padding-top:40px;padding-bottom:10px}
 
-/* 몇 번째 카드인지 표시 (1 / 5 ›) */
-.page-map .card-slider .map-cnt{position:absolute;top:8px;right:14px;z-index:2;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 8px 0 11px;border-radius:999px;background:rgba(17,40,33,.78);box-shadow:0 2px 8px rgba(0,0,0,.18);color:rgba(255,255,255,.75);font-size:13px;font-weight:600;letter-spacing:-0.2px;pointer-events:none;transition:opacity 200ms ease}
+/* 몇 번째 카드인지 표시 (1 / 5 ›), 왼쪽 */
+.page-map .card-slider .map-cnt{position:absolute;top:3px;left:14px;z-index:2;display:inline-flex;align-items:center;gap:3px;height:30px;padding:0 8px 0 11px;border-radius:999px;background:rgba(17,40,33,.78);box-shadow:0 2px 8px rgba(0,0,0,.18);color:rgba(255,255,255,.75);font-size:13px;font-weight:600;letter-spacing:-0.2px;pointer-events:none;transition:opacity 200ms ease}
 .page-map .card-slider .map-cnt b{color:#fff;font-weight:800}
 .page-map .card-slider .map-cnt svg{width:13px;height:13px;color:#fff;animation:map-cnt-nudge 1.6s ease-in-out 3}
 .page-map .card-slider.is-single .map-cnt{opacity:0}
 @keyframes map-cnt-nudge{0%,100%{transform:none}50%{transform:translateX(3px)}}
 @media (prefers-reduced-motion:reduce){.page-map .card-slider .map-cnt svg{animation:none}}
+/* 지도 끄는 동안 카드는 내려가고 장 수·목록 보기 줄만 보임 */
+.page-map .card-slider{transition:transform .25s ease}
+.page-map .card-slider.is-down{transform:translateY(calc(100% - 44px))}
+
+/* 목록으로 보기 버튼 (오른쪽, 장 수와 같은 높이) */
+.page-map .map-list-btn{position:absolute;top:3px;right:14px;z-index:3;display:inline-flex;align-items:center;gap:3px;height:30px;padding:0 10px 0 8px;border:0;border-radius:999px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);color:#11654E;font-size:13px;font-weight:700;letter-spacing:-0.2px;cursor:pointer}
+.page-map .map-list-btn svg{width:14px;height:14px}
+
+/* 목록 팝업: 아래에서 올라옴 */
+.page-map .map-list-dim{position:fixed;inset:0;z-index:49;background:rgba(0,0,0,.4);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.page-map .map-list-sheet{position:fixed;left:0;right:0;top:150px;bottom:0;z-index:50;display:flex;flex-direction:column;overflow:hidden;border-radius:20px 20px 0 0;background:#fff;box-shadow:0 -8px 24px rgba(0,0,0,.15);transform:translateY(100%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility .35s}
+.page-map.is-list-open .map-list-dim{opacity:1;visibility:visible}
+.page-map.is-list-open .map-list-sheet{transform:none;visibility:visible}
+.page-map .map-list-head{display:flex;flex:none;align-items:center;justify-content:space-between;padding:16px 14px 14px 20px;border-bottom:1px solid #EEF1F0}
+.page-map .map-list-head p{margin:0;font-size:17px;font-weight:700;color:#222}
+.page-map .map-list-head p b{color:#1B9D7D}
+.page-map .map-list-head .map-list-btn{position:static;border:1px solid #DCE3E0;box-shadow:none}
+.page-map .map-list-sheet .result-list{flex:1;min-height:0;overflow-y:auto;margin:0;padding:12px 10px 24px;background:#F5F7F6;list-style:none;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.page-map .map-list-sheet .result-list::-webkit-scrollbar{display:none}
+.page-map .map-list-sheet .result-list > .list-item{display:block;margin:0;padding:0}
+.page-map .map-list-sheet .result-list > .list-item + .list-item{margin-top:10px}

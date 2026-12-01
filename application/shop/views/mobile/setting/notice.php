@@ -1,19 +1,27 @@
-<div class="page page-settings">
+<?= getCachCss(RES_PATH . "/css/nv_cs.css") ?>
+<?php $cs_login = isset($is_login) ? (bool)$is_login : (bool)$this->user->isLogin(); ?>
+<div class="page page-settings nv-cs">
     <div class="top-bar">
         <?php // 화면 문구는 t()로 번역 (PC web/setting/notice.php 와 같은 문구). 공지 제목(bd_subject)은 DB 값이라 그대로 둔다 ?>
         <a href="#" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
-        <h1 class="title"><?= t('공지사항') ?></h1>
+        <h1 class="title"><?= t('고객센터') ?></h1>
     </div><!-- //top-bar -->
 
-    <div class="page-content">
-        <div class="board-list">
-            <ol class="list" id="ajaxList" data-page="1">
+    <!-- 고객센터 탭 -->
+    <nav class="cs-tabs<?= $cs_login ? "" : " two" ?>">
+        <a href="/setting/notice" class="on"><?= t('공지사항') ?></a>
+        <a href="/setting/faq"><?= t('자주 묻는 질문') ?></a>
+        <?php if ($cs_login) : ?><a href="/setting/report"><?= t('1:1 문의') ?></a><?php endif; ?>
+    </nav>
 
-            </ol>
-            <!-- 빈목록 -->
-            <div id="ajaxEmpty" class="is-empty" style="display:none;">
-                <p><?= t('등록된 공지사항 정보가 없습니다.') ?></p>
-            </div>
+    <div class="page-content">
+        <div class="cs-hd"><p class="cs-cnt"><?= t('전체') ?> <b id="listCnt"></b><?= t('건') ?></p></div>
+        <ul class="nt-list" id="ajaxList" data-page="1">
+
+        </ul>
+        <!-- 빈목록 -->
+        <div id="ajaxEmpty" class="cs-empty" style="display:none;">
+            <p><?= t('등록된 공지사항 정보가 없습니다.') ?></p>
         </div>
     </div><!-- //page-content -->
 </div>
@@ -22,10 +30,8 @@
 <template id="tpl_list">
 	<li>
         <a href="#" class="angle-link">
-            <span class="title"><em>[<?= t('공지사항') ?>]</em><?= t('서비스 이용약관 신설 안내') ?></span>
-            <span class="meta">
-                <span class="date">2022.05.30</span>
-            </span>
+            <span class="nt-t"><em class="pin"><?= t('공지') ?></em><span class="title"></span></span>
+            <span class="nt-m"><span class="date"></span><i></i><?= t('조회') ?> <span class="hit"></span></span>
         </a>
     </li>
 </template>
@@ -42,6 +48,7 @@
 		var params = {
 			cashing_id: "notice_cashing",	//캐싱키값
 			list_id: list_id,
+			total_cnt_id: "#listCnt",
 			scroll_obj : $(".page-settings"),
 			fn_cashing: initCashingData,
 			fn_load: initLoadData,
@@ -71,6 +78,7 @@
 			if(ret.code=="00"){
 				list_page++;
 				$(list_id).attr("data-page",list_page);
+				$("#listCnt").text(Number(ret.data.result_count || 0).toLocaleString());
 				showBoardList(ret.data.result_list);
 			}else{
 
@@ -83,8 +91,12 @@
 		list.forEach(function(row){
 			var $clone  = $("#tpl_list").clone();
     		var $content = $($clone.html());
-    		$content.find(".title").html('<em>[' + t("공지사항") + ']</em>'+ row.bd_subject);
-    		$content.find(".date").html(row.reg_dt.substring(0,10));
+    		$content.find(".title").html(row.bd_subject);
+    		if(row.bd_notice_yn!="Y"){
+    			$content.find(".pin").remove();
+    		}
+    		$content.find(".date").html(row.reg_dt.substring(0,10).replace(/-/g,"."));
+    		$content.find(".hit").html(Number(row.bd_hit || 0).toLocaleString());
     		$content.find(".angle-link").attr("href","/setting/notice_view/" + row.bd_idx);
 
     		//복사한 내용 다시 넣기
@@ -95,7 +107,7 @@
 
         showEmpty();
 	}
-	
+
 	function showEmpty(){
 		//리스트 없으면 숨김처리
         if($(list_id).find("li").length == 0){

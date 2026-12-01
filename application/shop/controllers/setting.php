@@ -89,8 +89,8 @@
 			}
 
 			$data["info"] = $this->board_model->getBoard($bd_idx);
-			$data["fav_cnt"] = $this->board_model->getBoardCmtFavCnt($bd_idx);
-			$data["cmt_list"] = $this->board_model->getBoardCommentList($bd_idx);
+			$data["prev"] = $this->board_model->getBoardNextPrev($bd_idx,"notice","prev");
+			$data["next"] = $this->board_model->getBoardNextPrev($bd_idx,"notice","next");
 			$this->board_model->updateBoard(["bd_hit"=>$data["info"]["bd_hit"] + 1],["bd_idx"=>$bd_idx]);
 
 			$this->layout->shop('/setting/notice_view',$data);
@@ -161,15 +161,17 @@
 		function faq(){
 			$data = [];
 
-			$bd_cate = input_get("bd_cate","회원가입/로그인");
+			// 고객센터 FAQ: 전체를 한 번에 받아 칩·검색은 화면에서
+			$bd_cate = input_get("bd_cate","전체");
 
 			$params = [
-		        "pagesize" => 100,
+		        "pagesize" => 500,
 		        "page" => 1,
 		        "search_type" => "",
 		        "search_value" => "",
 		        "bd_aws_yn" => "",
-		        "bd_cate" => $bd_cate,
+		        "bd_cate" => ($bd_cate=="전체" ? "" : $bd_cate),
+		        "bd_show_type" => ($this->user->isLogin() ? $this->user->getUserType() : ""),
 		        "date_status" => "",
 		        "tb_id" => "faq"
 		    ];
@@ -181,7 +183,7 @@
 			$data = [
                 "category_list"=> explode(";",$setting["tb_category"]),
 				"bd_cate"=>$bd_cate,
-				"start" => ($result["count"] - (($page - 1) * $params["pagesize"])),
+				"faq_all"=>true,
 				"setting" => $setting,
 				"result_list" => $result["list"],
 				"result_count" => $result["count"],
@@ -193,12 +195,22 @@
 		# 문의하기
 		function report(){
 			$data = [];
+			// 1:1 문의는 로그인 회원만
+			if($this->user->isLogin()==false){
+				set_login_return_url($_SERVER['REQUEST_URI']);
+				redirect("/member/login");
+			}
 			$this->layout->shop('/setting/report',$data);
 		}
 
 		# 문의하기 상세
-		function report_view($bd_idx){
+		function report_view($bd_idx = 0){
 			$data = [];
+			// 1:1 문의는 로그인 회원만
+			if($this->user->isLogin()==false){
+				set_login_return_url($_SERVER['REQUEST_URI']);
+				redirect("/member/login");
+			}
 			$date_status = input_get("date_status","ing");
 
 			if($bd_idx==null){
@@ -206,15 +218,36 @@
 			}
 
 			$data["info"] = $this->board_model->getBoard($bd_idx);
+			// 본인 문의만
+			if(empty($data["info"]) || ($data["info"]["tb_id"] ?? "") != "report" || ($data["info"]["mm_id"] ?? "") != $this->user->getUserId()){
+				$this->common->goBack("잘못된 접근입니다.");
+			}
 			$this->board_model->updateBoard(["bd_hit"=>$data["info"]["bd_hit"] + 1],["bd_idx"=>$bd_idx]);
 			$this->layout->shop('/setting/report_view',$data);
 		}
 
 		# 문의하기 등록
-		function report_write($bd_idx){
+		function report_write($bd_idx = 0){
 			$data = [];
+			// 1:1 문의는 로그인 회원만
+			if($this->user->isLogin()==false){
+				set_login_return_url($_SERVER['REQUEST_URI']);
+				redirect("/member/login");
+			}
 
 			$data["info"] = $this->board_model->getBoard($bd_idx);
+			// 수정은 본인 문의·답변 전만
+			if(!empty($data["info"]) && (($data["info"]["mm_id"] ?? "") != $this->user->getUserId() || ($data["info"]["bd_aws_yn"] ?? "") == "Y")){
+				$this->common->goBack("잘못된 접근입니다.");
+			}
+			// 세금계산서 칸 미리 채우기 (기업회원)
+			if($this->user->getUserType()=="COMP"){
+				$mem = $this->member_model->getMember(["mm_idx"=>$this->user->getUserIdx()]) ?: [];
+				$data["tax_info"] = [
+					"bizTitle" => $mem["mm_comp_name"] ?? "", "bizCode" => $mem["mm_comp_num"] ?? "", "bizName" => "",
+					"bizPhone" => $mem["mm_phone"] ?? "", "bizEmail" => $mem["mm_email"] ?? "", "bizAddr" => $mem["mm_addr"] ?? "",
+				];
+			}
 			$this->layout->shop('/setting/report_write',$data);
 		}
 
@@ -292,11 +325,8 @@
 
 		# 광고 수신동의
 		function site_terms5(){
-			$data = [];
-			$info = $this->setting_model->getSettingInfo(["st_group"=>"이용약관","st_key"=>"adv_m"]);
-
-			$data["info"] = $info;
-			$this->layout->shop('/setting/site_terms5',$data);
+			// 광고성 정보 수신 동의는 개인정보 수집 및 이용 동의 문서로 합침
+			redirect("/setting/site_terms2");
 		}
 
         # 중고거래 이용약관
