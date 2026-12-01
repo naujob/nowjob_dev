@@ -1,3 +1,4 @@
+<?= getCachCss(RES_PATH . "/css/nv_head.css") ?>
 <?= getCachCss(RES_PATH . "/css/nv_point.css") ?>
 <?php
 $o = is_array($order_info ?? null) ? $order_info : [];
@@ -16,7 +17,7 @@ $bank_due = (string)($o["o_bank_res_dt"] ?? "");
 $week = ['일', '월', '화', '수', '목', '금', '토'];
 $bank_due_txt = ($bank_due != "" && strtotime($bank_due)) ? date("Y.m.d", strtotime($bank_due)) . "(" . $week[date("w", strtotime($bank_due))] . ") " . date("H:i", strtotime($bank_due)) : "";
 ?>
-<div class="page page-mypage-view nv-point np-done">
+<div class="page page-mypage-view nv-point np-done nv-head">
     <div class="top-bar">
         <a href="javascript:void(0);" class="btn-back"><span class="sr-text">이전으로</span></a>
         <h1 class="title">포인트 충전</h1>

@@ -1,9 +1,10 @@
+<?= getCachCss(RES_PATH . "/css/nv_head.css") ?>
 <?php
 // 기업회원만 접근 가능 (개인회원 접근 제한)
 $show_corp_only_alert = isset($user_type) && $user_type !== "COMP";
 ?>
 <?= getCachCss(RES_PATH . "/css/m_card_v2.css") ?>
-<div class="page page-mypage-view">
+<div class="page page-mypage-view nv-head">
   <div class="top-bar">
     <a href="#" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
     <h1 class="title"><?= t('A.I 매칭 리스트') ?></h1>

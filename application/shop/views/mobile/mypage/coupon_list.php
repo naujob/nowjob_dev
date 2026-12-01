@@ -1,3 +1,4 @@
+<?= getCachCss(RES_PATH . "/css/nv_head.css") ?>
 <?= getCachCss(RES_PATH . "/css/nv_coupon.css") ?>
 <?php
 // 쿠폰 상태 나누기
@@ -29,7 +30,7 @@ foreach ((is_array($coupon_list ?? null) ? $coupon_list : []) as $row) {
 }
 $cp_off_cnt = count($cp_rows) - $cp_ok_cnt;
 ?>
-<div class="page page-mypage-view page-coupon-list nv-coupon">
+<div class="page page-mypage-view page-coupon-list nv-coupon nv-head nv-head-tabs">
     <div class="top-bar">
         <a href="/mypage/index" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
         <h1 class="title"><?= t('쿠폰 관리') ?></h1>

@@ -1,5 +1,6 @@
+<?= getCachCss(RES_PATH . "/css/nv_head.css") ?>
 <?= getCachCss(RES_PATH . "/css/m_card_v2.css") ?>
-<div class="page page-mypage-view">
+<div class="page page-mypage-view nv-head nv-head-tabs">
   <div class="top-bar">
     <a href="/compage/index" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
     <h1 class="title"><?= t('관심인재 관리') ?></h1>
