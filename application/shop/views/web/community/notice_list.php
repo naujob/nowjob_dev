@@ -1,47 +1,38 @@
- <div id="content" class="page page-notice">
+<?= getCachCss(RES_PATH . "/css/nv_cs.css") ?>
+<?php
+$result_list = is_array($result_list ?? null) ? $result_list : [];
+$sort = $sort ?? "reg_dt";
+$cs_tab = "notice";
+?>
+<div id="content" class="page page-notice">
     <main class="page-content">
+        <div class="nv-cs">
+            <?php include(get_base_url() . '/application/shop/views/web/_partial/cs_head.php'); ?>
 
-        <div class="container">
-            <h2 class="primary-title"><?= t('공지사항') ?></h2>
-
-            <div class="board-wrap">
-                <div class="board-list-top">
-                    <p class="total"><?= t('전체') ?><em><?=$result_count?></em><?= t('건') ?></p>
-                    <div class="list-filter">
-                        <!-- 활성화 항목 : on 클래스 추가 -->
-                        <a role="button" href="/community/notice_list?sort=reg_dt" class="btn <?=$sort=="reg_dt" ? "on":""?>"><?= t('최신순') ?></a>
-                            <a role="button" href="/community/notice_list?sort=hit" class="btn <?=$sort=="hit" ? "on":""?>"><?= t('조회순') ?></a>
-                    </div>
+            <div class="cs-hd">
+                <p class="cs-cnt"><?= t('전체') ?> <b><?= number_format((int)($result_count ?? 0)) ?></b><?= t('건') ?></p>
+                <div class="cs-sort">
+                    <a href="/community/notice_list?sort=reg_dt" class="<?= $sort == "reg_dt" ? "on" : "" ?>"><?= t('최신순') ?></a>
+                    <a href="/community/notice_list?sort=hit" class="<?= $sort == "hit" ? "on" : "" ?>"><?= t('조회순') ?></a>
                 </div>
-
-                <!-- 게시판 목록 -->
-                <table class="board-list">
-                    <colgroup><col> <col style="width:72%;"> <col style="width:9%"> <col style="width:10%"></colgroup>
-                    <tbody>
-                        <?php foreach($result_list as $key=> $row) : ?>
-                        <tr>
-                            <td class="no"><?=$start - $key?></td>
-                            <td class="title">
-                            	<?php if($row["bd_notice_yn"]=="Y") : ?>
-                                <em class="board-category"><?= t('공지') ?></em>
-                                <?php else :?>
-                                	
-                                <?php endif; ?>
-                                <a href="/community/notice_view/<?=$row["bd_idx"]?>"><?=$row["bd_subject"]?></a>
-                            </td>
-                            <td class="regdate"><?=substr($row["reg_dt"],0,10)?></td>
-                            <td class="viewing"><?=$row["bd_hit"]?></td>
-                        </tr>
-                        <?php endforeach; ?>
-                       
-                    </tbody>
-                </table>
-                <!-- //게시판 목록 -->
             </div>
 
-            <?=$pagging?>
+            <?php if (count($result_list) > 0) : ?>
+            <ul class="nt-list">
+                <?php foreach ($result_list as $row) : ?>
+                <li>
+                    <a href="/community/notice_view/<?= $row["bd_idx"] ?>">
+                        <span class="nt-t"><?php if (($row["bd_notice_yn"] ?? "") == "Y") : ?><em class="pin"><?= t('공지') ?></em><?php endif; ?><?= $row["bd_subject"] ?? "" ?></span>
+                        <span class="nt-m"><?= get_yyyymmdd($row["reg_dt"] ?? "") ?><i></i><?= t('조회') ?> <?= number_format((int)($row["bd_hit"] ?? 0)) ?></span>
+                    </a>
+                </li>
+                <?php endforeach; ?>
+            </ul>
+            <?php else : ?>
+            <p class="cs-empty nt-list"><?= t('등록된 공지사항이 없어요.') ?></p>
+            <?php endif; ?>
 
+            <?= $pagging ?? "" ?>
         </div>
-
     </main><!-- //page-content -->
 </div><!-- //page -->

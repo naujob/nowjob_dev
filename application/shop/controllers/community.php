@@ -171,7 +171,7 @@
 			$data = [
 				"sort"=> $sort,
 				"start" => ($result["count"] - (($page - 1) * $params["pagesize"])),
-				"setting" => $setting,
+				"setting" => null,
 				"result_list" => $result["list"],
 				"result_count" => $result["count"],
                 "pagging"=> $result["pagenation"]
@@ -193,8 +193,8 @@
 			$data["fav_cnt"] = $this->board_model->getBoardCmtFavCnt($bd_idx);
 			$data["cmt_list"] = $this->board_model->getBoardCommentList($bd_idx);
 
-			$data["prev"] = $this->board_model->getBoardNextPrev($bd_idx,$data["info"]["tb_id"],"next");
-			$data["next"] = $this->board_model->getBoardNextPrev($bd_idx,$data["info"]["tb_id"],"prev");
+			$data["prev"] = $this->board_model->getBoardNextPrev($bd_idx,$data["info"]["tb_id"],"prev");
+			$data["next"] = $this->board_model->getBoardNextPrev($bd_idx,$data["info"]["tb_id"],"next");
 			$this->board_model->updateBoard(["bd_hit"=>$data["info"]["bd_hit"] + 1],["bd_idx"=>$bd_idx]);
 			$this->layout->shop('/community/notice_view',$data);
         }
@@ -234,8 +234,13 @@
 			$category_list = translate_rows($category_list, array('label' => 'T'));
 			$faq_list = translate_rows($result["list"], array('bd_subject' => 'T', 'bd_content' => 'H'));
 
+			// 고객센터 FAQ: 분류 상관없이 전체 (칩·검색을 화면에서)
+			$all_params = array_merge($params, ["bd_cate" => "", "page" => 1, "pagesize" => 300]);
+			$faq_all = translate_rows($this->board_model->getBoardList($all_params)["list"], array('bd_subject' => 'T', 'bd_content' => 'H'));
+
 			//리턴 설정
 			$data = [
+                "faq_all" => $faq_all,
                 "category_list"=> $category_list,
 				"bd_cate"=> $bd_cate,
 				"start" => ($result["count"] - (($page - 1) * $params["pagesize"])),

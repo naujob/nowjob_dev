@@ -1,47 +1,44 @@
- <div id="content" class="page page-mypage">
+<?= getCachCss(RES_PATH . "/css/nv_cs.css") ?>
+<?php
+$result_list = is_array($result_list ?? null) ? $result_list : [];
+$cs_tab = "qna";
+$cs_login = true;
+$cs_type = "MEM";
+?>
+<div id="content" class="page page-mypage">
     <main class="page-content">
-        <div class="container">
-            <?php $tab_on = "tab6";?>
-            <?php $tab_on2 = "menu3";?>
-            <?php include_once (get_base_url() . '/application/shop/views/web/mypage/top_line.php'); ?>
-            <div class="tab-panel on">
-                <h3 class="sr-text"><?= t('문의하기') ?></h3>
-                <div class="board-wrap">
-                    <div class="board-list-top">
-                        <p class="total"><?= t('전체') ?><em><?=$result_count?></em><?= t('건') ?></p>
-                        <div class="list-filter">
-                            <!-- 활성화 항목 : on 클래스 추가 -->
-                            <a role="button" href="/mypage/qna_list?sort=reg_dt" class="btn <?=$sort=="reg_dt" ? "on":""?>"><?= t('최신순') ?></a>
-                            <a role="button" href="/mypage/qna_list?sort=hit" class="btn <?=$sort=="hit" ? "on":""?>"><?= t('조회순') ?></a>
-                        </div>
-                    </div>
-                    
-                    <!-- 게시판 목록 -->
-                    <table class="board-list">
-                        <colgroup><col> <col style="width:72%;"> <col style="width:9%"> <col style="width:10%"></colgroup>
-                        <tbody>
-                        	<?php foreach($result_list as $key=> $row) : ?>
-                            <tr>
-                                <td class="no"><?=$row["bd_idx"]?></td>
-                                <td class="title">
-                                    <em class="board-category <?=getLabel($row["bd_cate"])?>"><?=$row["bd_cate"]?></em>
-                                    <a href="/mypage/qna_view/<?=$row["bd_idx"]?>"><?=$row["bd_subject"]?></a>
-                                </td>
-                                <td class="status">
-                                    <em class="board-category <?=$row["bd_aws_yn"]=="N" ? "dimmed":""?>"><?=$row["bd_aws_yn"]=="N" ? t('미답변'):t('답변완료')?></em>
-                                </td>
-                                <td class="regdate"><?=get_yyyymmdd($row["reg_dt"])?></td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                    <!-- //게시판 목록 -->
-                </div>
-               	<?=$pagging?>
-                <div class="form-action-wrap align-right">
-                    <a href="/mypage/qna_write" class="btn-round btn-tertiary"><?= t('작성하기') ?></a>
-                </div>
+        <div class="nv-cs">
+            <?php include(get_base_url() . '/application/shop/views/web/_partial/cs_head.php'); ?>
+
+            <div class="cs-hd">
+                <p class="cs-cnt"><?= t('내 문의') ?> <b><?= number_format((int)($result_count ?? 0)) ?></b><?= t('건') ?></p>
+                <a href="/mypage/qna_write" class="cs-b fill sm"><?= t('문의하기') ?></a>
             </div>
+
+            <?php if (count($result_list) > 0) : ?>
+            <ul class="q-list">
+                <?php foreach ($result_list as $row) :
+                    $is_done = ($row["bd_aws_yn"] ?? "N") == "Y";
+                ?>
+                <li>
+                    <a href="/mypage/qna_view/<?= $row["bd_idx"] ?>">
+                        <span class="q-top"><em class="cat"><?= t($row["bd_cate"] ?? "") ?></em><em class="st<?= $is_done ? " ok" : "" ?>"><?= $is_done ? t('답변 완료') : t('답변 대기') ?></em></span>
+                        <span class="q-t"><?= $row["bd_subject"] ?? "" ?></span>
+                        <span class="nt-m"><?= get_yyyymmdd($row["reg_dt"] ?? "") ?></span>
+                    </a>
+                </li>
+                <?php endforeach; ?>
+            </ul>
+            <?php else : ?>
+            <p class="cs-empty q-list"><?= t('아직 남긴 문의가 없어요.') ?></p>
+            <?php endif; ?>
+
+            <?= $pagging ?? "" ?>
+
+            <ul class="cs-help">
+                <li><?= t('답변이 달리면 알림으로 알려 드려요.') ?></li>
+                <li><?= t('답변이 달린 문의는 고치거나 지울 수 없어요.') ?></li>
+            </ul>
         </div>
     </main><!-- //page-content -->
 </div><!-- //page -->

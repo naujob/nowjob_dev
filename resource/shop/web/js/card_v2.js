@@ -1,4 +1,4 @@
-/* PC 목록 카드: 카드 누르면 상세 새 창, 고르는 화면은 사진 체크로 선택 + 아래 선택 바 */
+/* PC 목록 카드: 카드 누르면 상세 새 창, 고르는 화면은 체크 동그라미를 눌러야 선택 + 아래 선택 바 */
 (function ($) {
   function cards($list) {
     return $list.find('.nc-card');
@@ -40,7 +40,7 @@
     var $card = $(this);
     var $list = $card.closest('.nc-list');
     var mode = $list.data('select');
-    if (mode) {
+    if (mode && $(e.target).closest('.nc-chk').length) {
       e.preventDefault();
       var on = !$card.hasClass('is-on');
       if (mode === 'single') cards($list).each(function () { setOn($(this), false); });

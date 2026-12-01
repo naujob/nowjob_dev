@@ -428,18 +428,25 @@
             content.style.background = 'rgba(255, 70, 70, 0.9)';
             content.style.boxShadow = '0 0 0 5px rgba(255, 70, 70, 0.4)';
           }
+          var cardUpTimer = null;
           kakao.maps.event.addListener(map, 'idle', function() {
             currentLevel = map.getLevel();
+            var downSlider = document.querySelector('.card-slider.is-down');
+            if (downSlider) {
+              clearTimeout(cardUpTimer);
+              cardUpTimer = setTimeout(function() { downSlider.classList.remove('is-down'); }, 350);
+            }
             // 지도를 옮기거나 축소해 새로 보이는 영역의 핀을 마커로 추가
             if (pinPoints.length > 0) {
               addMarkersInView();
             }
           });
-          // 지도 드래그 시작 시 card-slider 숨김 처리
+          // 지도 끄는 동안 카드는 아래로 내림 (멈추면 다시 올림)
           kakao.maps.event.addListener(map, 'dragstart', function() {
             var cardSlider = document.querySelector('.card-slider');
             if (cardSlider) {
-              cardSlider.style.display = 'none';
+              clearTimeout(cardUpTimer);
+              cardSlider.classList.add('is-down');
             }
           });
           // 클러스터 클릭 시 해당 클러스터의 핀 목록을 가져와 카드 슬라이드 표시
@@ -463,6 +470,8 @@
             var cardSlider = document.querySelector('.card-slider');
             if (cardSlider) {
               cardSlider.style.display = '';
+              clearTimeout(cardUpTimer);
+              cardSlider.classList.remove('is-down');
             }
           });
           // 지도 중심 좌표로 주소를 검색

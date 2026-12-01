@@ -25,9 +25,6 @@
               ?>
             </ol>
           </div>
-          <div class="sticky-bottom view-footer">
-            <button type="button" aria-haspopup="dialog" id="btnRequest" class="btn btn-primary "><?= t('지원하기') ?></button>
-          </div>
         </div>
       </div>
     </div>
@@ -37,62 +34,11 @@
 
 <input type="hidden" name="resume_yn" value="<?=$resume ==null ? "N":"Y"?>" />
 <script>
+  // 카드를 누르면 공고 상세로 (지원은 상세의 지원하기에서)
   window.addEventListener('DOMContentLoaded', function() {
-    $("#btnRequest").click(function(){
-      //로그인 여부 확인
-      if($("#is_login").val()!="Y"){
-        commonLogin();
-        return;
-      }
-
-      //이력서 여부 확인
-      if($("[name=resume_yn]").val()=="N"){
-        commonAlert(t("이력서 작성및 공개이력서 설정후 지원해주세요."),function(){});
-        return;
-      }
-
-      var mq_idxs = [];
-
-      $(".content-li.on").each(function () {
-        var rc_idx = $(this).data("rc_idx");
-        mq_idxs.push(rc_idx);
-      });
-
-      if(mq_idxs.length==0){
-        commonAlert(t("지원하실 공고를 선택해주세요."),function(){});
-        return;
-      }
-
-      openPopup('confirm', {
-        content: '<em>' + t('선택한') + '</em> ' + t('공고에') + '<br> ' + t('지원하시겠습니까?'),
-        secondCallback: function () {
-          var params = {};
-          params["mq_idxs"] = mq_idxs;
-          params["mq_type"] = "RECRUIT";
-          comAjax("/common_proc/member_request",params,function(ret){
-            if(ret.code=="00"){
-              commonAlert(t("지원 신청 되었습니다."),function(){
-                $("[name='chk[]']").prop("checked",false);
-              });
-            }else{
-              commonAlert(ret.msg,function(){});
-              return;
-            }
-          });
-        }
-      });
-    });
-
-    $(document).on('click', '.desc', function () {
-      $(this).closest('.content-li').toggleClass('on');
-    });
-
-    $(document).on('click', '.img', function () {
-      var rcIdx = $(this).closest('.content-li').data('rc_idx');
-      if (rcIdx) {
-        var url = '/recruit/job_post/' + rcIdx;
-        location.href = url;
-      }
+    $(document).on('click', '#ajaxList .content-li', function() {
+      var rcIdx = $(this).data('rc_idx');
+      if (rcIdx) location.href = '/recruit/job_post/' + rcIdx;
     });
   });
 </script>

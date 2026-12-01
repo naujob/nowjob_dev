@@ -511,4 +511,4 @@
         });
     })();
 </script>
-<?php include_once(get_base_url() . '/application/shop/views/web/_layout/addr_search_api.php'); ?>
+<?php include_once(get_base_url() . '/application/shop/views/web/_layout/addr_search_api.php'); ?>
