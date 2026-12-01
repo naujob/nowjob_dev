@@ -140,8 +140,8 @@ $list_v2 = true;
     }
     // 단위 글자는 t()로 번역 (중국어: 个 / 条)
     $status_items = [
-      ['label' => t('채용공고'), 'value' => number_format($all_recruit_count) . t('개')],
-      ['label' => t('신규공고'), 'value' => number_format($today_recruit_count) . t('건')],
+      ['label' => t('채용정보'),'value' => number_format($all_recruit_count) . t('개')],
+      ['label' => t('신규 채용공고'),'value' => number_format($today_recruit_count) . t('건')],
     ];
     $status_items_html = '';
     foreach ($status_items as $item) {
