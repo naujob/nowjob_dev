@@ -1053,7 +1053,12 @@ class memberModel extends MY_Model
 		//조건 어떤 사람만 볼지 정하기 
 		$where = [];
 
-		$where[] = 	" and mm_status in ('Y','N','S','SY','SN','SH')  ";
+		// 기본 조건: 비노출(H)은 제외. include_hidden=true일 때만 포함 (기업회원 목록 등)
+		$status_list = "'Y','N','S','SY','SN','SH'";
+		if (!empty($params["include_hidden"])) {
+			$status_list .= ",'H'";
+		}
+		$where[] = 	" and mm_status in (" . $status_list . ")  ";
 
 		if ($params["search_value"] != "") {
 			if ($params["search_type"] == "") {
