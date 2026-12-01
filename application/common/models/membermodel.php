@@ -29,6 +29,10 @@ class memberModel extends MY_Model
 		$_SESSION["REQ_SEQ"] = $reqseq;
 
 		$reqseq = `$cb_encode_path SEQ $sitecode`;
+		// SEQ 결과가 비면 바이너리 실행 실패(권한/경로)일 가능성이 높아 원인을 로그로 남긴다
+		if (empty(trim((string)$reqseq))) {
+			$this->log_nice_binary_error("SEQ", $cb_encode_path);
+		}
 		$returnurl = $nice_setting["success"];;	// 성공시 이동될 URL
 		$errorurl = $nice_setting["fail"];;		// 실패시 이동될 URL
 
@@ -56,7 +60,32 @@ class memberModel extends MY_Model
 			$enc_data = "";
 		}
 
+		// 빈 값이면 팝업("본인인증 모듈생성에 문제가 있습니다")으로 이어지므로 원인을 로그로 남긴다
+		if (trim((string)$enc_data) === "") {
+			$this->log_nice_binary_error("ENC", $cb_encode_path);
+		}
+
 		return $enc_data;
+	}
+
+	/**
+	 * NICE 암호화 바이너리 실행 실패 원인을 error_log에 남긴다.
+	 * 사이트코드/비밀번호 등 민감값은 기록하지 않고 경로와 권한 상태만 기록한다.
+	 *
+	 * @param string $mode 호출 종류 (SEQ, ENC, DEC, CTS)
+	 * @param string $bin_path 설정에 저장된 바이너리 경로
+	 */
+	function log_nice_binary_error($mode, $bin_path)
+	{
+		$exists = is_file($bin_path) ? "Y" : "N";
+		$executable = is_executable($bin_path) ? "Y" : "N";
+		$current_user = get_current_user();
+		if (function_exists("posix_geteuid") && function_exists("posix_getpwuid")) {
+			$pw = posix_getpwuid(posix_geteuid());
+			$current_user = isset($pw["name"]) ? $pw["name"] : $current_user;
+		}
+
+		error_log("[NICE_BIN_ERROR] mode={$mode} path={$bin_path} exists={$exists} executable={$executable} user={$current_user}");
 	}
 
 	function getNiceReturnData($type = "success")
