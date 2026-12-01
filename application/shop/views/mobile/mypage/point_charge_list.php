@@ -1,5 +1,6 @@
+<?= getCachCss(RES_PATH . "/css/nv_head.css") ?>
 <?= getCachCss(RES_PATH . "/css/nv_point.css") ?>
-<div class="page page-mypage-view nv-point">
+<div class="page page-mypage-view nv-point nv-head nv-head-tabs">
     <div class="top-bar">
         <a href="/mypage/index" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
         <h1 class="title"><?= t('포인트 충전 · 광고 구매 / 관리') ?></h1>

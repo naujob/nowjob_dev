@@ -1,3 +1,4 @@
+<?= getCachCss(RES_PATH . "/css/nv_head.css") ?>
 <?= getCachCss(RES_PATH . "/css/nv_point.css") ?>
 <?php
 $np_resume = (is_array($resume_list ?? null) && isset($resume_list[0]) && is_array($resume_list[0])) ? $resume_list[0] : [];
@@ -9,7 +10,7 @@ $np_types = [
 $np_type = $np_types[$type] ?? null;
 $mm_point = (int)($mem_info["mm_point"] ?? 0);
 ?>
-<div class="page page-mypage-view nv-point">
+<div class="page page-mypage-view nv-point nv-head nv-head-tabs">
     <div class="top-bar">
         <a href="#" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
         <h1 class="title"><?= t('포인트 충전 · 광고 구매 / 관리') ?></h1>

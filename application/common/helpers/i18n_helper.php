@@ -137,9 +137,9 @@ if (!function_exists('t')) {
 
 if (!function_exists('t_point_desc')) {
     /**
-     * 포인트 사용내역 설명(pl_desc) 번역
-     * "고정문구(내용)" 형식에서 고정문구와 "차감"만 번역하고, 숫자(300P)와 상품명은 원문 유지
-     * @param string $desc pl_desc 원문 (예: "채용공고등록(300P차감)", "광고구매(상품명)", "123 결제취소")
+     * 포인트 내역 설명(pl_desc·pm_name) 화면 표시용: 괄호를 풀어 " · "로 잇고 고정문구만 번역
+     * 예) "광고구매(점프업(4시간))" → "광고구매 · 점프업 4시간", "점프업(4시간)(30일)" → "점프업 4시간 · 30일"
+     * @param string $desc 원문
      * @return string 화면 표시용 문구
      */
     function t_point_desc($desc)
@@ -147,19 +147,72 @@ if (!function_exists('t_point_desc')) {
         if (preg_match('/^(.+) 결제취소$/u', $desc, $m)) {
             return $m[1] . ' ' . t('결제취소');
         }
-        if (preg_match('/^([^(]+)\((.*)\)$/u', $desc, $m) && t_point_balanced($m[2])) {
-            $inner = (strpos($m[2], '(') !== false) ? t_point_desc($m[2]) : t_point_desc_inner($m[2]);
-            return t($m[1]) . '(' . $inner . ')';
+        $parts = t_point_desc_parts((string)$desc);
+        return $parts === null ? t($desc) : $parts;
+    }
+}
+
+if (!function_exists('t_point_desc_parts')) {
+    /**
+     * "이름(안)(안)" 형식을 풀어 표시 문구로 만든다. 괄호 짝이 안 맞으면 null
+     * @param string $desc
+     * @return string|null
+     */
+    function t_point_desc_parts($desc)
+    {
+        $p = mb_strpos($desc, '(');
+        if ($p === false) {
+            return t(trim($desc));
         }
-        if (preg_match('/^([^(]+)((?:\([^)]*\))+)$/u', $desc, $m)) {
-            $out = t($m[1]);
-            preg_match_all('/\(([^)]*)\)/u', $m[2], $groups);
-            foreach ($groups[1] as $inner) {
-                $out .= '(' . t_point_desc_inner($inner) . ')';
+        $out = t(trim(mb_substr($desc, 0, $p)));
+        $rest = mb_substr($desc, $p);
+        while ($rest !== '') {
+            if (mb_substr($rest, 0, 1) !== '(') return null;
+            $depth = 0;
+            $len = mb_strlen($rest);
+            $end = -1;
+            for ($i = 0; $i < $len; $i++) {
+                $ch = mb_substr($rest, $i, 1);
+                if ($ch === '(') $depth++;
+                if ($ch === ')' && --$depth === 0) { $end = $i; break; }
             }
-            return $out;
+            if ($end < 0) return null;
+            $inner = mb_substr($rest, 1, $end - 1);
+            $rest = trim(mb_substr($rest, $end + 1));
+            if (preg_match('/^(\d+)시간$/u', $inner, $n)) {
+                // 상품명 뒤 시간은 이름에 붙임 (점프업 4시간)
+                $out .= ' ' . $n[1] . t('시간');
+                continue;
+            }
+            $piece = (mb_strpos($inner, '(') !== false) ? t_point_desc_parts($inner) : t_point_desc_inner($inner);
+            if ($piece === null) return null;
+            $out .= ' · ' . $piece;
         }
-        return t($desc);
+        return $out;
+    }
+}
+
+if (!function_exists('t_point_desc_inner')) {
+    /**
+     * t_point_desc() 괄호 안 조각 번역 (예: "3,000P차감" → "3,000P 차감", "30일" → "30일")
+     * @param string $inner 괄호 안 원문
+     * @return string
+     */
+    function t_point_desc_inner($inner)
+    {
+        if (preg_match('/^([\d,]+P)차감$/u', $inner, $n)) {
+            return $n[1] . ' ' . t('차감');
+        }
+        if (preg_match('/^[\d,]+P$/u', $inner)) {
+            return $inner;
+        }
+        if (preg_match('/^(\d+)(일|시간)$/u', $inner, $n)) {
+            if ($n[2] === '시간') return $n[1] . t('시간');
+            // 번역이 있으면(중국어) "天", 없으면 "일"
+            $day = t('기간(일)');
+            return $n[1] . ($day === '기간(일)' ? '일' : $day);
+        }
+        return t($inner);
     }
 }
 
@@ -184,27 +237,6 @@ if (!function_exists('t_point_balanced')) {
             }
         }
         return $depth === 0;
-    }
-}
-
-if (!function_exists('t_point_desc_inner')) {
-    /**
-     * t_point_desc()의 괄호 안 조각 번역 (예: "3,000P차감" → "3,000P扣除", "4시간" → "4小时")
-     * @param string $inner 괄호 안 원문
-     * @return string
-     */
-    function t_point_desc_inner($inner)
-    {
-        if (preg_match('/^([\d,]+P)차감$/u', $inner, $n)) {
-            return $n[1] . t('차감');
-        }
-        if (preg_match('/^[\d,]+P$/u', $inner)) {
-            return $inner;
-        }
-        if (preg_match('/^(\d+)(일|시간)$/u', $inner, $n)) {
-            return $n[1] . t($n[2] === '일' ? '기간(일)' : '시간');
-        }
-        return t($inner);
     }
 }
 
