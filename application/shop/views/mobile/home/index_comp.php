@@ -726,37 +726,6 @@ if ($g_ios_publish == true) {
     overflow: hidden;
   }
 
-  /* Google AdSense 인피드 광고 스타일 */
-  .ad-item-adsense {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    position: relative;
-  }
-
-  .ad-item-adsense::before {
-    content: "AD";
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    font-size: 10px;
-    font-weight: 700;
-    color: #999;
-    z-index: 1;
-  }
-
-  .ad-item-adsense .adsense-wrapper {
-    border-top: 1px solid #e0e0e0;
-    border-bottom: 1px solid #e0e0e0;
-    padding: 0;
-    background-color: #fafafa;
-  }
-
-  .ad-item-adsense ins.adsbygoogle {
-    display: block;
-    background-color: transparent;
-  }
-
   .pagination-wrapper {
     display: flex;
     justify-content: center;
@@ -821,9 +790,6 @@ if ($g_ios_publish == true) {
     letter-spacing: -2px;
   }
 </style>
-<!-- Google AdSense 인피드 광고 스크립트 -->
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3622369584322145"
-  crossorigin="anonymous"></script>
 <div class="page page-home">
 
   <!-- <a href="#alarmPanel" aria-haspopup="dialog" aria-controls="alarmPanel" class="btn-alarm js-toggle-panel">
@@ -1366,32 +1332,10 @@ if ($g_ios_publish == true) {
       $(list_id).append($clone.html());
     });
 
-    if (list.length > 0) {
-      insertAdsenseAd();
-    }
     showEmpty();
     updateTopSectionsVisibility();
   }
 
-  // Google AdSense 광고 삽입
-  function insertAdsenseAd() {
-    var adHtml = '<li class="list-item ad-item-adsense" style="position: relative;">' +
-      '<div class="adsense-wrapper" style="position: relative;">' +
-      '<ins class="adsbygoogle" style="display:block"' +
-      ' data-ad-format="fluid"' +
-      ' data-ad-layout-key="-hd+j-2v-68+mb"' +
-      ' data-ad-client="ca-pub-3622369584322145"' +
-      ' data-ad-slot="5890695133"></ins>' +
-      '</div>' +
-      '</li>';
-    $(list_id).append(adHtml);
-
-    setTimeout(function() {
-      try {
-        (adsbygoogle = window.adsbygoogle || []).push({});
-      } catch (e) {}
-    }, 100);
-  }
 
   function showEmpty() {
     if ($(list_id).find("li").length == 0) {

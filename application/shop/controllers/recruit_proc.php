@@ -567,7 +567,8 @@ class Recruit_proc extends CI_Controller
 			if (input_post("render", "") === "html") {
 				// PC/모바일이 같은 기기 판별로 각자 파셜을 고른다 (PC 첫 화면과 AJAX 응답이 같은 카드)
 			$card_partial = (getDeviceType() == "web") ? "web/_partial/recruit_list_card" : "mobile/_partial/recruit_list_card";
-			$result["list_html"] = $this->load->view($card_partial, array("card_list" => $result["list"], "mm_type" => $this->user->getUserType()), true);
+			// 목록(job_list) AJAX: 카드 10개마다 광고 칸 (광고 허용 조건이 아니면 0 → 광고 없음)
+				$result["list_html"] = $this->load->view($card_partial, array("card_list" => $result["list"], "mm_type" => $this->user->getUserType(), "card_ad_every" => (is_app_ad_enabled() ? 10 : 0)), true);
 				$result["list_count"] = count($result["list"]);
 				unset($result["list"]);
 			}

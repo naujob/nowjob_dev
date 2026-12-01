@@ -87,9 +87,11 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                 }
             ]
         </script>
-        <!-- Google AdSense - 광고 수익화를 위한 AdSense 스크립트 -->
-        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3622369584322145"
+        <?php if ($is_nowjob_domain) : ?>
+        <!-- Google AdSense - 광고 수익화를 위한 AdSense 스크립트 (운영 도메인에서만 로드, 개발 서버에서는 로드하지 않음) -->
+        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7573726661605583"
             crossorigin="anonymous"></script>
+        <?php endif; ?>
 
         <!-- Google tag (gtag.js) -->
         <script async src="https://www.googletagmanager.com/gtag/js?id=G-PXR9Q1W94K"></script>
