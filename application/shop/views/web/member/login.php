@@ -1214,7 +1214,7 @@
         if (ret.code == '00') {
           sent = true; ph.disabled = true; req.textContent = t('번호 변경'); req.disabled = false; box.classList.add('on');
           left = 181; clearInterval(timer); rs.disabled = true; tick(); timer = setInterval(tick, 1000);
-          msg.innerHTML = '<b>' + $('<i>').text(ph.value).html() + '</b>' + t('로 인증번호를 보냈어요.');
+          msg.textContent = '';
           code.value = ''; go.disabled = true; fail = 0; code.focus();
         } else {
           commonAlert(ret.msg || (ret.code == '90' ? t('회원가입이 필요합니다.') : t('오류가 발생했습니다.')), function() {});
