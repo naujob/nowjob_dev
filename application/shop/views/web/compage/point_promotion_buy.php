@@ -360,7 +360,7 @@
                   <div class="ad-row">
                     <span><?= t('광고시작') ?></span>
                     <div class="ad-dt">
-                      <input id="ad_startdate<?= $it["no"] ?>" name="ad_startdate<?= $it["no"] ?>" class="form-text js-datepicker ad-in" value="2024-05-23" onchange="<?= $it["fn"] ?>();">
+                      <input id="ad_startdate<?= $it["no"] ?>" name="ad_startdate<?= $it["no"] ?>" class="form-text ad-in" value="<?= date('Y-m-d') ?>" onchange="<?= $it["fn"] ?>();">
                       <select id="ad_starthour<?= $it["no"] ?>" name="ad_starthour<?= $it["no"] ?>">
                         <?php for ($h = 0; $h <= 23; $h++) : ?>
                           <option value="<?= $h ?>"><?= $h ?><?= t('시') ?></option>
@@ -372,7 +372,7 @@
                   <div class="ad-row is-top">
                     <span><?= t('광고기간') ?></span>
                     <div class="ad-days">
-                      <select id="ad_duration<?= $it["no"] ?>" name="ad_duration<?= $it["no"] ?>" onchange="<?= $it["fn"] ?>();">
+                      <span id="ad_duration_txt<?= $it["no"] ?>" hidden></span><select id="ad_duration<?= $it["no"] ?>" name="ad_duration<?= $it["no"] ?>" onchange="<?= $it["fn"] ?>();">
                         <?php foreach ($ab_rows as $ab_d => $ab_r) : ?>
                           <option value="<?= $ab_d ?>"><?= $ab_d ?><?= t('일') ?></option>
                         <?php endforeach; ?>
@@ -437,7 +437,7 @@
               </div>
             </div>
           <?php endforeach; ?>
-          <p class="pa-help"><?= t('메인배너 광고건은 나우잡 고객센터 032-833-0018에 문의바랍니다. (별도협의필요)') ?></p>
+          <p class="pa-help"><?= t('메인배너 광고건은 나우잡 고객센터 032-833-0018에 문의바랍니다.') ?></p>
         </div>
       </div>
     </div>
@@ -957,4 +957,47 @@
       abPaintAll();
     });
   })();
+</script>
+<?= getCashJs(RES_PATH . "/js/nv_adpick.js") ?>
+<script>
+  // 광고구매 입력 부품 연결: 달력·시간표·공고 목록·지역 3단 (점프업 지역은 공고 지역으로 잠금)
+  $(function() {
+    var ITEMS = <?= json_encode(array_map(function ($it) { return ["code" => $it["code"], "no" => $it["no"], "rc" => $it["rc"], "addr" => $it["addr"]]; }, $ab_items)) ?>;
+    var RC_ADDR = {};
+    (typeof recruitAddrArray !== 'undefined' ? recruitAddrArray : []).forEach(function(r) {
+      RC_ADDR[r.idx] = typeof fRemoveBigAdrJS === 'function' ? fRemoveBigAdrJS(r.ad_addr) : r.ad_addr;
+    });
+    ITEMS.forEach(function(it) {
+      var dt = document.getElementById('ad_startdate' + it.no), hr = document.getElementById('ad_starthour' + it.no);
+      if (dt) NvAdPick.date(dt);
+      if (hr) NvAdPick.hour(hr);
+      var sel = it.rc ? document.getElementById(it.rc) : null;
+      if (sel) NvAdPick.select(sel, {
+        head: function(n) { return t('내 채용공고') + ' ' + n + t('개'); },
+        sub: function(v) { return RC_ADDR[v] || ''; },
+        empty: t('등록한 채용공고가 없어요.')
+      });
+      var inp = it.addr ? document.getElementById(it.addr) : null;
+      if (!inp) { $(dt).trigger('change'); return; }
+      var reco = it.code === 'C001', pick = NvAdPick.area(inp);
+      var note = document.createElement('p');
+      note.className = 'ad-note';
+      inp.closest('.nv-dd').after(note);
+      function paintNote() {
+        var def = inp.getAttribute('data-def') || '';
+        if (!reco) note.innerHTML = def ? t('점프업은 올린 공고 그대로 올라가서 공고 지역으로 정해져요.') : t('공고를 고르면 공고 지역으로 정해져요.');
+        else if (!inp.value || inp.value === def) note.innerHTML = t('추천공고 지역을 선택할 수 있어요.');
+        else note.innerHTML = '<b>' + $('<i>').text(inp.value).html() + '</b> ' + t('채용정보 상단 추천공고에 보여요.');
+      }
+      pick.lock(!reco);
+      if (sel) sel.addEventListener('change', function() {
+        pick.setDefault(RC_ADDR[sel.value] || '');
+        if (!reco || !inp.value) inp.value = RC_ADDR[sel.value] || '';
+        $(inp).trigger('change');
+      });
+      inp.addEventListener('change', paintNote);
+      paintNote();
+      $(dt).trigger('change');
+    });
+  });
 </script>

@@ -1,4 +1,5 @@
-<div class="page page-mypage-view">
+<?= getCachCss(RES_PATH . "/css/nv_head.css") ?>
+<div class="page page-mypage-view nv-head nv-head-tabs">
     <div class="top-bar">
         <a href="#" class="btn-back"><span class="sr-text">이전으로</span></a>
         <h1 class="title">아웃소싱 관리</h1>

@@ -1,3 +1,4 @@
+<?= getCachCss(RES_PATH . "/css/nv_head.css") ?>
 <?php
 $info = is_array($info ?? null) ? $info : [];
 $reqgbn = $reqgbn ?? null;
@@ -21,7 +22,7 @@ $mi_agree = (($info["mm_agree_ad"] ?? "") == "Y");
 $mi_ar = '<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 ?>
 <?= getCachCss(RES_PATH . "/css/nv_mypage.css") ?>
-<div class="page page-mypage nv-mypage">
+<div class="page page-mypage nv-mypage nv-head">
   <div class="top-bar">
     <a href="/mypage/index" data-url="/mypage/index" class="btn-replace"><span class="sr-text"><?= t('이전으로') ?></span></a>
     <h1 class="title"><?= t('회원정보 관리') ?></h1>

@@ -1,5 +1,6 @@
+<?= getCachCss(RES_PATH . "/css/nv_head.css") ?>
 <?= getCachCss(RES_PATH . "/css/nv_point.css") ?>
-<div class="page page-mypage-view nv-point">
+<div class="page page-mypage-view nv-point nv-head nv-head-tabs">
     <div class="top-bar">
         <a href="#" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
         <h1 class="title"><?= t('포인트 충전 · 광고 구매 / 관리') ?></h1>
@@ -38,7 +39,7 @@
                         </label>
                     <?php endforeach; ?>
                 </div>
-                <p class="np-help">· <?= t('메인배너 광고건은 나우잡 고객센터 032-833-0018 에 문의바랍니다') ?> <?= t('(별도협의필요)') ?></p>
+                <p class="np-help">· <?= t('메인배너 광고건은 나우잡 고객센터 032-833-0018 에 문의바랍니다') ?></p>
             </div>
         </div>
         <!-- 아래 고정 버튼 -->

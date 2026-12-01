@@ -1,5 +1,5 @@
 /* 마이페이지 위 프로필 띠 (top_line.php 공용) */
-.mp2b{display:flex;align-items:center;gap:24px;height:144px;margin:24px 0 28px;padding:0 32px;border-radius:14px;background:#1B9D7D;color:#fff;font-family:Pretendard,'Noto Sans KR',sans-serif;-webkit-font-smoothing:antialiased;box-sizing:border-box}
+.mp2b{display:flex;align-items:center;gap:24px;height:180px;margin:0 0 30px;padding:0 32px;border-radius:14px;background:#1B9D7D;color:#fff;font-family:Pretendard,'Noto Sans KR',sans-serif;-webkit-font-smoothing:antialiased;box-sizing:border-box}
 .mp2b *{box-sizing:border-box}
 .mp2b a{color:#fff;text-decoration:none}
 .mp2b .lg{position:relative;flex:none;width:88px;height:88px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.22),0 6px 16px rgba(0,40,30,.18)}

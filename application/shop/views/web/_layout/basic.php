@@ -1039,111 +1039,55 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
             <?php endif; ?>
         </div>
     <?php endif; ?>
-    <footer id="footer">
-        <div class="container">
-            <div class="footer-top">
-                <div class="company-name"><span class="now-text"><span class="n-letter">N</span><span class="o-letter">O</span><span class="w-letter">W</span></span> D&I Co., Ltd (주)나우디앤아이 <button class="toggle-btn" aria-label="<?= t('회사 정보 열기/닫기') ?>">
-                        <span class="icon-right" style="display:inline;vertical-align:middle;">
-                            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                                <polyline points="7,5 13,10 7,15" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                        </span>
-                        <span class="icon-down" style="display:none;vertical-align:middle;">
-                            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                                <polyline points="5,7 10,13 15,7" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                        </span>
-                    </button></div>
-                <div class="footer-contact">
-                    <ul class="social">
-                        <li><a href="https://blog.naver.com/nowjobofficial" target="_blank" class="social4"><span class="sr-text"><?= t('블로그 바로가기') ?></span></a></li>
-                        <li><a href="https://www.instagram.com/nowjob_nou" target="_blank" class="social1"><span class="sr-text"><?= t('인스타 바로가기') ?></span></a></li>
-                        <li><a href="https://pf.kakao.com/_xbgvUn" target="_blank" class="social3"><span class="sr-text"><?= t('카카오채널 바로가기') ?></span></a></li>
-                    </ul>
-                    <p class="title"><?= t('지금 뜨는, 좋은 일자리') ?> <em><?= t('나우잡') ?></em></p>
-                    <p class="tel"><?= t('고객센터') ?> <em>032-833-0018</em></p>
+    <?= getCachCss(RES_PATH . "/css/nv_footer.css") ?>
+    <footer id="footer" class="nf">
+        <div class="nf-in">
+            <div class="nf-l">
+                <div class="nf-co">
+                    <b class="nf-logo">NOW D&amp;I</b><span class="nf-kr"><?= t('(주)나우디앤아이') ?></span>
+                    <button type="button" class="nf-biz" aria-expanded="false" aria-controls="nfInfo"><?= t('사업자 정보') ?><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
                 </div>
+                <div class="nf-info" id="nfInfo">
+                    <p><?= t('대표자') ?> : HAN OG CHOI<i></i><?= t('사업자등록번호') ?> : 634-88-03093<i></i><?= t('통신판매업') ?> : 2025-인천연수구-1886<i></i><?= t('직업정보제공사업') ?> : J15000202540002</p>
+                    <p><?= t('주소') ?> : 39, Jeyakdanji-ro, Hyangnam-eup, Manse-gu, Hwaseong-si, Gyeonggi-do</p>
+                </div>
+                <ul class="nf-menu">
+                    <li><a href="<?= lang_url('/home/about') ?>"><?= t('회사소개') ?></a></li>
+                    <li><a href="<?= lang_url('/home/site_policy') ?>"><?= t('이용약관') ?></a></li>
+                    <li><a href="<?= lang_url('/home/site_privacy') ?>" class="em"><?= t('개인정보처리방침') ?></a></li>
+                    <li><a href="<?= lang_url('/home/site_terms3') ?>"><?= t('위치서비스 이용약관') ?></a></li>
+                    <li><a href="<?= lang_url('/community/faq_list') ?>"><?= t('자주 묻는 질문') ?></a></li>
+                    <li><a href="<?= lang_url('/community/notice_list') ?>"><?= t('공지사항') ?></a></li>
+                </ul>
+                <p class="nf-copy">&copy; NOW D&amp;I Co., Ltd. All rights reserved.</p>
             </div>
-            <ul class="footer-menu">
-                <li>
-                    <a href="<?= lang_url('/home/about') ?>">ABOUT US</a>
-                    <small>회사소개</small>
-                </li>
-                <li>
-                    <a href="<?= lang_url('/home/site_policy') ?>">TERMS OF USE</a>
-                    <small>이용약관</small>
-                </li>
-                <li>
-                    <a href="<?= lang_url('/home/site_privacy') ?>">PERSONAL PROTECTION POLICY</a>
-                    <small>개인정보처리방침</small>
-                </li>
-                <li>
-                    <a href="<?= lang_url('/home/site_terms3') ?>">Location Services Terms of Use</a>
-                    <small>위치서비스 이용약관</small>
-                </li>
-                <li>
-                    <a href="<?= lang_url('/community/faq_list') ?>">FAQ</a>
-                    <small>자주 묻는 질문</small>
-                </li>
-                <li>
-                    <a href="<?= lang_url('/community/notice_list') ?>">NOTICE</a>
-                    <small>공지사항</small>
-                </li>
-            </ul>
-            <div class="footer-info hidden">
-                <p>
-                    Representative name : HAN OG CHOI │ Business registration number : 634-88-03093 │ Mail order business : 2025-인천연수구-1886 <br />
-                    Address : 39, Jeyakdanji-ro, Hyangnam-eup, Manse-gu, Hwaseong-si, Gyeonggi-do</br>
-                    Business of dissemination job information : J15000202540002
-                </p>
-                <p class="copyright">Copyright NOW D&I Co.,Ltd all right reserved.</p>
+            <div class="nf-r">
+                <p class="nf-cs"><span><?= t('고객센터') ?></span><a href="tel:0328330018">032-833-0018</a></p>
+                <p class="nf-slogan"><?= t('지금 뜨는, 좋은 일자리') ?> <em><?= t('나우잡') ?></em></p>
+                <ul class="nf-sns">
+                    <li><a class="blog" href="https://blog.naver.com/nowjobofficial" target="_blank" rel="noopener" aria-label="<?= t('블로그 바로가기') ?>"></a></li>
+                    <li><a class="insta" href="https://www.instagram.com/nowjob_nou" target="_blank" rel="noopener" aria-label="<?= t('인스타 바로가기') ?>"></a></li>
+                    <li><a class="talk" href="https://pf.kakao.com/_xbgvUn" target="_blank" rel="noopener" aria-label="<?= t('카카오채널 바로가기') ?>"></a></li>
+                </ul>
             </div>
         </div>
     </footer>
     <script>
+        // 사업자 정보 펼치기: 메뉴가 화면에서 제자리에 있도록 늘어난 만큼 위로 스크롤
         document.addEventListener('DOMContentLoaded', function() {
-            const toggleBtn = document.querySelector('.toggle-btn');
-            const footerInfo = document.querySelector('.footer-info');
-            const footer = document.getElementById('footer');
-            const iconRight = document.querySelector('.icon-right');
-            const iconDown = document.querySelector('.icon-down');
-
-            if (toggleBtn && footerInfo) {
-                // 초기 상태: hidden 클래스로 숨김
-                iconRight.style.display = 'inline';
-                iconDown.style.display = 'none';
-                toggleBtn.setAttribute('aria-label', t('회사 정보 열기'));
-
-                // 클릭 이벤트: 클릭 시에만 작동
-                toggleBtn.addEventListener('click', function(e) {
-                    e.preventDefault();
-
-                    const isHidden = footerInfo.classList.contains('hidden');
-
-                    if (isHidden) {
-                        // 열기: hidden 클래스 제거
-                        footerInfo.classList.remove('hidden');
-                        iconRight.style.display = 'none';
-                        iconDown.style.display = 'inline';
-                        toggleBtn.setAttribute('aria-label', t('회사 정보 닫기'));
-
-                        // footer 정보가 열릴 때마다 스크롤을 footer로 이동
-                        setTimeout(() => {
-                            const footerBottom = footer.offsetTop + footer.offsetHeight;
-                            window.scrollTo({
-                                top: footerBottom - window.innerHeight,
-                                behavior: 'smooth'
-                            });
-                        }, 50); // 애니메이션 없으므로 짧은 지연
-                    } else {
-                        // 닫기: hidden 클래스 추가
-                        footerInfo.classList.add('hidden');
-                        iconRight.style.display = 'inline';
-                        iconDown.style.display = 'none';
-                        toggleBtn.setAttribute('aria-label', t('회사 정보 열기'));
-                    }
-                });
-            }
+            var b = document.querySelector('#footer .nf-biz');
+            if (!b) return;
+            b.addEventListener('click', function() {
+                var nf = document.getElementById('footer'), info = nf.querySelector('.nf-info'), menu = nf.querySelector('.nf-menu');
+                var on = !info.classList.contains('on'), y0 = menu.getBoundingClientRect().top, end = performance.now() + 400;
+                info.classList.toggle('on', on);
+                b.setAttribute('aria-expanded', on ? 'true' : 'false');
+                (function keep() {
+                    var d = menu.getBoundingClientRect().top - y0;
+                    if (d) window.scrollBy(0, d);
+                    if (performance.now() < end) requestAnimationFrame(keep);
+                })();
+            });
         });
     </script>
 
