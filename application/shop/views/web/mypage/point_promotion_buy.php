@@ -263,7 +263,7 @@
                   <div class="ad-row">
                     <span><?= t('광고시작') ?></span>
                     <div class="ad-dt">
-                      <input id="ad_startdate<?= $it["no"] ?>" name="ad_startdate<?= $it["no"] ?>" class="form-text js-datepicker ad-in" value="2024-05-23" onchange="<?= $it["fn"] ?>();">
+                      <input id="ad_startdate<?= $it["no"] ?>" name="ad_startdate<?= $it["no"] ?>" class="form-text ad-in" value="<?= date('Y-m-d') ?>" onchange="<?= $it["fn"] ?>();">
                       <select id="ad_starthour<?= $it["no"] ?>" name="ad_starthour<?= $it["no"] ?>">
                         <?php for ($h = 0; $h <= 23; $h++) : ?>
                           <option value="<?= $h ?>"><?= $h ?><?= t('시') ?></option>
@@ -275,7 +275,7 @@
                   <div class="ad-row is-top">
                     <span><?= t('광고기간') ?></span>
                     <div class="ad-days is-5">
-                      <select id="ad_duration<?= $it["no"] ?>" name="ad_duration<?= $it["no"] ?>" onchange="<?= $it["fn"] ?>();">
+                      <span id="ad_duration_txt<?= $it["no"] ?>" hidden></span><select id="ad_duration<?= $it["no"] ?>" name="ad_duration<?= $it["no"] ?>" onchange="<?= $it["fn"] ?>();">
                         <?php foreach ($ab_rows as $ab_d => $ab_r) : ?>
                           <option value="<?= $ab_d ?>"><?= $ab_d ?><?= t('일') ?></option>
                         <?php endforeach; ?>
@@ -928,4 +928,22 @@
       abPaintAll();
     });
   })();
+</script>
+<?= getCashJs(RES_PATH . "/js/nv_adpick.js") ?>
+<script>
+  // 광고구매 입력 부품 연결: 달력·시간표·이력서 목록
+  $(function() {
+    var ITEMS = <?= json_encode(array_map(function ($it) { return ["no" => $it["no"], "rc" => $it["rc"]]; }, $ab_items)) ?>;
+    ITEMS.forEach(function(it) {
+      var dt = document.getElementById('ad_startdate' + it.no), hr = document.getElementById('ad_starthour' + it.no);
+      if (dt) NvAdPick.date(dt);
+      if (hr) NvAdPick.hour(hr);
+      var sel = it.rc ? document.getElementById(it.rc) : null;
+      if (sel) NvAdPick.select(sel, {
+        head: function(n) { return t('내 이력서') + ' ' + n + t('개'); },
+        empty: t('등록한 이력서가 없어요.')
+      });
+      $(dt).trigger('change');
+    });
+  });
 </script>
