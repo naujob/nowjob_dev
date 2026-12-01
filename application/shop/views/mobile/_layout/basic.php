@@ -189,13 +189,18 @@ $skip_date_libs = in_array(strtolower($this->router->fetch_class()), array('recr
   $has_bottom_nav = (strpos((string)$contents, 'class="bottom-nav"') !== false);
   // 화면 본문(헤더·상세 상단)에서 이미 스위치를 그렸는지: partial 이 그릴 때 남긴 표시로 판단 (HTML 문자열 검사 대신)
   $lang_switch_drawn = !empty($GLOBALS['lang_switch_drawn']);
-  // 로그인·회원가입 화면(member 컨트롤러의 login / nowjob_login / phone_login_auth / join_* 계열)은 플로팅 스위치를 그리지 않는다
-  // (find_id / find_pwd 는 가입·로그인 흐름이 아니라 대상에서 제외)
-  $lang_switch_auth_page = (strtolower($this->router->fetch_class()) === 'member' && preg_match('/^(login|nowjob_login|phone_login_auth|join_)/', $this->router->fetch_method()) === 1);
-  // 스플래시(home/splash)는 앱 실행 직후 진입 화면이라 플로팅 스위치를 그리지 않는다
-  $lang_switch_splash_page = (strtolower($this->router->fetch_class()) === 'home' && strtolower($this->router->fetch_method()) === 'splash');
+  // 플로팅 스위치를 그릴 화면 목록 (class/method 쌍)
+  // 채용목록·인재목록·기업정보·지도·상세는 본문 안에 스위치가 있거나(목록 헤더·상세 상단) 여기서 플로팅으로 그린다
+  $lang_switch_float_pages = array(
+    'recruit' => array('job_list', 'job_map', 'job_post', 'company'),
+    'resume'  => array('hr_list', 'hr_map', 'hr_post'),
+  );
+  // 현재 화면이 플로팅 대상인지 (class/method 는 소문자로 비교)
+  $lang_switch_fetch_class = strtolower($this->router->fetch_class());
+  $lang_switch_fetch_method = strtolower($this->router->fetch_method());
+  $lang_switch_float_page = (isset($lang_switch_float_pages[$lang_switch_fetch_class]) && in_array($lang_switch_fetch_method, $lang_switch_float_pages[$lang_switch_fetch_class], true));
   // 보일 버튼이 없으면(외국어 이력 없는 ko 사용자) partial이 아무것도 그리지 않는다
-  if (!$lang_switch_drawn && !$lang_switch_auth_page && !$lang_switch_splash_page) :
+  if (!$lang_switch_drawn && $lang_switch_float_page) :
     $lang_switch_variant = 'float';
     $lang_switch_nav = $has_bottom_nav;
     include(APPPATH . 'views/mobile/_partial/lang_switch.php');
