@@ -196,6 +196,16 @@ class Cron_proc extends CI_Controller
     }
 
     /**
+     * 매칭 알림 SMS 발송 사용 여부 (정보형 SMS + 광고 SMS 둘 다 해당)
+     * false면 SMS를 보내지 않는다. 알림톡은 영향 없음.
+     * 광고 SMS만 받는 미응답 회원은 발송 자체를 건너뛰고 이력도 남기지 않아, 다시 켜면 다음 발송 때 대상이 된다.
+     */
+    private function _isMatchSmsEnabled()
+    {
+        return false;
+    }
+
+    /**
      * 최근 N일 이내 발송 이력을 수신인(mm_idx)별로 읽는다 (알림톡 + SMS 이력 합침)
      * 반환: array(mm_idx => array(target_key => true))
      */
@@ -719,11 +729,19 @@ class Cron_proc extends CI_Controller
                     sendMatchPush($receiver_idx, $cfg['sender_type'], $first['target_name'], $first['target_idx'], count($items));
 
                     // 정보형 SMS 추가 발송 (결과는 st_sms_send_list에 기록, 실패해도 알림톡 성공은 유지)
-                    $sms_result = $this->common->sendNotificationSms($receiver['mm_phone'], $sms['msg'], 'LMS', $sms['subject']);
-                    echo "[DEBUG] [{$cfg['label']}] 정보형 SMS code=" . (isset($sms_result['code']) ? $sms_result['code'] : 'N/A') . "\n";
+                    if ($this->_isMatchSmsEnabled()) {
+                        $sms_result = $this->common->sendNotificationSms($receiver['mm_phone'], $sms['msg'], 'LMS', $sms['subject']);
+                        echo "[DEBUG] [{$cfg['label']}] 정보형 SMS code=" . (isset($sms_result['code']) ? $sms_result['code'] : 'N/A') . "\n";
+                    } else {
+                        echo "[DEBUG] [{$cfg['label']}] 정보형 SMS 중단 상태 - 발송 안 함\n";
+                    }
                 }
             } else {
-                // 미응답 회원: (광고) SMS만
+                // 미응답 회원: (광고) SMS만 - SMS 중단 상태면 보내지도 기록하지도 않고 넘어간다
+                if (!$this->_isMatchSmsEnabled()) {
+                    echo "[DEBUG] [{$cfg['label']}] 광고 SMS 중단 상태 - 수신인 mm_idx={$receiver_idx} 건너뜀\n";
+                    continue;
+                }
                 $sms_result = $this->common->sendNotificationSms($receiver['mm_phone'], $sms['msg'], 'LMS', $sms['subject']);
                 $ok = isset($sms_result['code']) && $sms_result['code'] === '00';
                 echo "[DEBUG] [{$cfg['label']}] 광고 SMS code=" . (isset($sms_result['code']) ? $sms_result['code'] : 'N/A') . "\n";
@@ -1657,6 +1675,244 @@ class Cron_proc extends CI_Controller
             echo "✅ 발송 완료 - 1통 (위 로그의 '기록 대상 N건'이 한 통에 묶인 매칭 수)\n";
         } else {
             echo "⚠️  발송 없음 - 오늘 이미 받았거나(send 모드), 보낼 새 이력서가 없거나, 발송이 실패했습니다. 위 로그를 확인하세요.\n";
+        }
+    }
+
+    /**
+     * 테스트용: 개인회원의 이력서(ru_idx)에 게재 중인 공고가 몇 건 매칭되는지,
+     * 매칭되지 않은 공고는 어떤 조건에서 탈락했는지 출력 (test_match_by_recruit의 개인 쪽 버전)
+     * 발송 대상 조회는 크론 발송과 같은 조건(미응답 포함)을 쓴다
+     * 세 번째 값이 없으면 읽기 전용 - 알림톡 발송 및 이력 기록 없음
+     *
+     * 사용법
+     *   /cron_proc/test_match_by_resume/4/313          확인만 (mm_idx/ru_idx)
+     *   /cron_proc/test_match_by_resume/4/313/send     이 이력서 회원 1명에게만 실제 발송 (오늘 이미 받았으면 건너뜀)
+     *   /cron_proc/test_match_by_resume/4/313/resend   오늘 받았어도 다시 발송 (반복 테스트용)
+     * 실제 발송(send/resend)은 서버 자신(localhost) 또는 CLI에서 호출할 때만 된다
+     */
+    public function test_match_by_resume($mm_idx = 4, $ru_idx = 313, $mode = '')
+    {
+        $mm_idx = intval($mm_idx);
+        $ru_idx = intval($ru_idx);
+        // 실제 발송 여부: send / resend 일 때만 발송
+        $do_send = ($mode === 'send' || $mode === 'resend');
+        if ($do_send) {
+            // 실제 문자·알림톡이 나가므로 외부에서 주소만 알아도 부를 수 없게 막는다
+            $client_ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
+            if (!is_cli() && !in_array($client_ip, array('127.0.0.1', '::1'))) {
+                header("HTTP/1.1 403 Forbidden");
+                echo "Forbidden - 실제 발송 테스트는 서버 안에서만 호출할 수 있습니다.\n";
+                exit;
+            }
+        }
+        echo "[TEST] 이력서 매칭 테스트 - mm_idx={$mm_idx}, ru_idx={$ru_idx}, 모드=" . ($do_send ? $mode : '확인만') . "\n";
+
+        // 1. 대상 이력서가 활성 이력서 목록(발송 대상)에 있고, 해당 회원 소유인지 확인
+        $resumes = $this->match_model->getActiveResumes(true);
+        $target_rows = array_filter($resumes, function ($r) use ($mm_idx, $ru_idx) {
+            return $r['mm_idx'] == $mm_idx && $r['ru_idx'] == $ru_idx;
+        });
+        if (empty($target_rows)) {
+            echo "❌ 활성 이력서 목록에 없음 - 탈락 원인 확인\n";
+            $this->_diagnoseInactiveResume($mm_idx, $ru_idx);
+            return;
+        }
+
+        // 주소가 여러 개면 행이 여러 개로 나오므로 ru_idx 기준으로 묶음
+        $resumes_by_ru = $this->_groupResumesByRuIdx($target_rows);
+        $resume_data = $resumes_by_ru[$ru_idx];
+        $resume = $resume_data['resume'];
+        echo "✅ 활성 이력서 확인 - 이름: {$resume['ru_name']}, 직종: {$resume['ru_work']}, 근무형태: {$resume['ru_work_type']}, 급여타입: {$resume['ru_price_type']}\n";
+        echo "[TEST] 이력서 조건 - 성별: {$resume['mm_sex']}, 생년월일: {$resume['mm_birth']}, 국적: {$resume['mm_nation']}\n";
+
+        // 2. 이력서 지역 (area 조건용)
+        $area_cache = array();
+        $resume_areas = $this->_collectAreas($resume_data['addresses'], $area_cache);
+        echo "[TEST] 이력서 지역: " . (empty($resume_areas) ? '없음' : implode(', ', $resume_areas)) . "\n";
+
+        // 3. 게재 중인 공고 전체 + 공고별 지역 미리 계산
+        $recruits_by_rc = $this->_groupRecruitsByRcIdx($this->match_model->getActiveRecruits(true));
+        echo "[TEST] 활성 공고: " . count($recruits_by_rc) . "건\n";
+
+        $recruit_areas_by_rc = array();
+        foreach ($recruits_by_rc as $rc_idx => $recruit_data) {
+            $recruit_areas_by_rc[$rc_idx] = $this->_collectAreas($recruit_data['addresses'], $area_cache);
+        }
+
+        // 4. 설정 타입별(usual, subs)로 개인 매칭 조건 적용
+        foreach (array('usual', 'subs') as $pks_type) {
+            $setting = $this->ppurio_setting_model->getSetting($pks_type);
+            if (empty($setting)) {
+                echo "⚠️  {$pks_type} 설정 없음\n";
+                continue;
+            }
+
+            $cond_arr = $this->_parseConditions($setting['mem_match_cond']);
+            echo "\n[TEST] === {$pks_type} 설정 ===\n";
+            echo "[TEST] 개인 발송 요일: {$setting['mem_match_days']}, 시간: {$setting['mem_match_alarm1_time']}\n";
+            echo "[TEST] 매칭 조건: " . implode(', ', $cond_arr) . "\n";
+
+            $matched = array();     // 매칭된 공고 (등록 최신순)
+            $fail_lines = array();  // 탈락 공고 상세
+            $fail_count = array();  // 사유별 건수 (한 공고가 여러 사유에 걸릴 수 있음)
+
+            foreach ($recruits_by_rc as $rc_idx => $recruit_data) {
+                $recruit = $recruit_data['recruit'];
+                $label = "rc_idx={$rc_idx} ({$recruit['mm_comp_name']} / {$recruit['rc_name']} / {$recruit['rc_work']})";
+
+                $reasons = $this->_getMatchFailReasons($resume, $recruit, $cond_arr, $resume_areas, $recruit_areas_by_rc[$rc_idx]);
+                if (empty($reasons)) {
+                    $matched[] = $label;
+                    continue;
+                }
+
+                foreach ($reasons as $reason) {
+                    $fail_count[$reason] = isset($fail_count[$reason]) ? $fail_count[$reason] + 1 : 1;
+                }
+                $fail_lines[] = "  ❌ {$label} - 탈락 사유: " . implode(', ', $reasons);
+            }
+
+            echo "✅ 매칭 공고: " . count($matched) . "건\n";
+            foreach ($matched as $line) {
+                echo "  ✅ {$line}\n";
+            }
+            if (!empty($matched)) {
+                echo "[TEST] 개인 발송 시 대상 공고: 최신순 최대 " . $this->_matchPerReceiverLimit() . "건 → 첫 번째: {$matched[0]}\n";
+            }
+
+            echo "[TEST] 탈락 공고: " . count($fail_lines) . "건\n";
+            echo "[TEST] 사유별 건수 (중복 포함):\n";
+            foreach ($fail_count as $reason => $cnt) {
+                echo "  - {$reason}: {$cnt}건\n";
+            }
+            echo "[TEST] 탈락 상세:\n";
+            foreach ($fail_lines as $line) {
+                echo $line . "\n";
+            }
+        }
+
+        // 5. 최근 N일 이내 발송된 개인 매칭 이력 (발송 로직의 중복 방지 기준과 동일: 알림톡 + SMS)
+        $cooldown = $this->_matchCooldownDays();
+        $sent_rows = $this->db->query(
+            "SELECT target_key, sent_dt FROM st_match_alimtalk_sent
+             WHERE sender_type = 'MEM' AND receiver_mm_idx = ? AND sent_dt >= DATE_SUB(NOW(), INTERVAL ? DAY)
+             UNION ALL
+             SELECT target_key, sent_dt FROM st_match_sms_sent
+             WHERE sender_type = 'MEM' AND receiver_mm_idx = ? AND sent_dt >= DATE_SUB(NOW(), INTERVAL ? DAY)",
+            array($mm_idx, $cooldown, $mm_idx, $cooldown)
+        )->result_array();
+        echo "\n[TEST] 최근 {$cooldown}일 개인 매칭 발송 이력: " . count($sent_rows) . "건\n";
+        foreach ($sent_rows as $sent) {
+            echo "  - target_key(rc_idx)={$sent['target_key']}, 발송시각={$sent['sent_dt']}\n";
+        }
+
+        // 6. 실제 발송 (send / resend 모드일 때만)
+        if ($do_send) {
+            $this->_testSendMemMatch($mm_idx, $ru_idx, $mode === 'resend');
+        }
+    }
+
+    /**
+     * 테스트용: 개인회원 1명(이 이력서 1건)에게만 매칭 알림을 실제로 발송한다
+     * 운영 발송(weekly_match_alimtalk)과 같은 함수(_sendMemberAlimtalk)를 쓰되, 이력서를 이 건 하나만 남겨 다른 회원에게는 나가지 않는다
+     * - 이 이력서에 맞는 게재 공고 전체를 넣으므로 "최신 등록 순으로 최대 5건 고르기"도 함께 확인된다
+     * - 발송 요일·시각 설정은 보지 않는다 (호출 즉시 발송)
+     * $ignore_window: true면 오늘 이미 받았어도 다시 보낸다 (이미 보낸 공고는 30일 규칙대로 제외됨)
+     */
+    private function _testSendMemMatch($mm_idx, $ru_idx, $ignore_window)
+    {
+        echo "\n[TEST] === 실제 발송 시작 (개인 mm_idx={$mm_idx}, ru_idx={$ru_idx}) ===\n";
+
+        // 같은 시각에 운영 발송이 돌고 있으면 중복 발송이 될 수 있으므로 같은 잠금을 쓴다
+        if (!$this->_acquireAlimtalkLock('nowjob_match_alimtalk')) {
+            echo "❌ 매칭 발송이 이미 실행 중이라 중단합니다.\n";
+            return;
+        }
+
+        $ppurioPath = dirname(dirname(APPPATH)) . '/application/common/libraries/PpurioClient.php';
+        if (!file_exists($ppurioPath)) {
+            echo "❌ PpurioClient 파일 없음\n";
+            return;
+        }
+        require_once($ppurioPath);
+        $ppurio = new CI_PpurioClient();
+
+        // 매칭 조건은 운영 발송과 같은 설정값을 쓴다 (usual 우선, 없으면 subs)
+        $setting = $this->ppurio_setting_model->getSetting('usual');
+        if (empty($setting)) {
+            $setting = $this->ppurio_setting_model->getSetting('subs');
+        }
+        if (empty($setting)) {
+            echo "❌ 발송 설정 없음\n";
+            return;
+        }
+        $cond_arr = $this->_parseConditions($setting['mem_match_cond']);
+        echo "[TEST] 매칭 조건: " . implode(', ', $cond_arr) . "\n";
+
+        // 이 이력서 1건만 남긴다 (수신인이 이 회원 1명으로 고정됨)
+        $resumes = array_values(array_filter($this->match_model->getActiveResumes(true), function ($r) use ($ru_idx) {
+            return $r['ru_idx'] == $ru_idx;
+        }));
+        if (empty($resumes)) {
+            echo "❌ 이 이력서가 발송 대상이 아니라 발송하지 않습니다.\n";
+            return;
+        }
+        $recruits = $this->match_model->getActiveRecruits(true);
+
+        $sent_map = $this->_loadRecentSentMap('MEM');
+        $matches = $this->_collectBoundedMatches($resumes, $recruits, $cond_arr, false, $sent_map);
+        echo "[TEST] 매칭 후보: " . count($matches) . "건\n";
+
+        // 오늘 0시 이후 이미 받았으면 건너뛴다. resend 모드는 이 확인을 끈다
+        $window_start_ts = $ignore_window ? 0 : strtotime(date('Y-m-d') . ' 00:00:00');
+        $sent = $this->_sendMemberAlimtalk($matches, date('Y-W'), $ppurio, $window_start_ts);
+
+        if ($sent > 0) {
+            echo "✅ 발송 완료 - 1통 (위 로그의 '기록 대상 N건'이 한 통에 묶인 매칭 수)\n";
+        } else {
+            echo "⚠️  발송 없음 - 오늘 이미 받았거나(send 모드), 보낼 새 공고가 없거나, 발송이 실패했습니다. 위 로그를 확인하세요.\n";
+        }
+    }
+
+    /**
+     * 테스트용: 활성 이력서 목록에서 빠진 이력서의 원인 확인 (발송 대상 조회 조건과 동일한 항목)
+     */
+    private function _diagnoseInactiveResume($mm_idx, $ru_idx)
+    {
+        $row = $this->db->query(
+            "SELECT r.mm_idx AS ru_mm_idx, r.ru_status, r.ru_show_yn,
+                    m.mm_type, m.mm_status, m.mm_agree_ad, m.alarm_resume, m.mm_phone,
+                    (SELECT COUNT(*) FROM st_address a
+                      WHERE a.mm_idx = r.mm_idx AND a.ad_key = r.ru_idx AND a.ad_type = 'RESUME') AS addr_cnt
+             FROM st_resume r
+             INNER JOIN st_member m ON r.mm_idx = m.mm_idx
+             WHERE r.ru_idx = ?",
+            array($ru_idx)
+        )->row_array();
+
+        if (empty($row)) {
+            echo "❌ st_resume/st_member에 ru_idx={$ru_idx} 이력서가 없음\n";
+            return;
+        }
+
+        if ($row['ru_mm_idx'] != $mm_idx) {
+            echo "❌ 이력서 소유자는 mm_idx={$row['ru_mm_idx']} 입니다 (입력한 mm_idx={$mm_idx}와 다름)\n";
+        }
+
+        // 활성 이력서 조회(getActiveResumes)의 조건과 같은 순서로 점검
+        $checks = array(
+            array('이력서 상태 (ru_status = Y)', $row['ru_status'] == 'Y', $row['ru_status']),
+            array('이력서 노출 (ru_show_yn = Y)', $row['ru_show_yn'] == 'Y', $row['ru_show_yn']),
+            array('회원 유형 (mm_type = MEM)', $row['mm_type'] == 'MEM', $row['mm_type']),
+            array('회원 상태 (mm_status = Y)', $row['mm_status'] == 'Y', $row['mm_status']),
+            array('광고 동의 (mm_agree_ad != N, 미응답 포함)', $row['mm_agree_ad'] != 'N', $row['mm_agree_ad']),
+            array('알림 설정 (alarm_resume = Y)', $row['alarm_resume'] == 'Y', $row['alarm_resume']),
+            array('휴대폰 번호 존재', $row['mm_phone'] != '', $row['mm_phone'] != '' ? '있음' : '없음'),
+            array('이력서 주소 존재 (st_address RESUME)', $row['addr_cnt'] > 0, $row['addr_cnt'] . '건'),
+        );
+
+        foreach ($checks as $check) {
+            echo ($check[1] ? "  ✅ " : "  ❌ ") . $check[0] . " → " . $check[2] . "\n";
         }
     }
 
