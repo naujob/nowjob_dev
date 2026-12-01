@@ -5,13 +5,18 @@
 			$this->load->model('membermodel','member_model');
 			$this->load->model('settingmodel','setting_model');
 			$this->load->model('boardmodel','board_model');
-			//$this->load->model('sitemodel','site_model');
+			$this->load->model('sitemodel','site_model');
+			$this->load->model('recruitmodel','recruit_model');
 	    }
 
 		# 설정메인
 		function index(){
-			$data = [];
-			$this->layout->shop('/setting/index',$data);
+			// 옛 설정 화면 대신 회원정보 관리로 (비로그인은 로그인 후 돌아옴)
+			if($this->user->isLogin()==false){
+				set_login_return_url($_SERVER['REQUEST_URI']);
+				redirect("/member/login");
+			}
+			redirect($this->user->getUserType()=="COMP" ? "/compage/mypage" : "/mypage/mypage");
 		}
 
 		# 비밀번호 변경
@@ -23,6 +28,22 @@
 		# 회원탈퇴1
 		function fire_step1(){
 			$data = [];
+			$mm_idx = $this->user->getUserIdx();
+			$data["wd_type"] = $this->user->getUserType();
+
+			// 탈퇴하면 사라지는 것 개수
+			if($data["wd_type"]=="COMP"){
+				$mem_info = $this->member_model->getMember(["mm_idx"=>$mm_idx]);
+				$recruit_count = $this->recruit_model->getRecruitCountForTab($mm_idx);
+				$data["wd_point"] = (int)($mem_info["mm_point"] ?? 0);
+				$data["wd_coupon_cnt"] = (int)$this->site_model->getCouponListCount($mm_idx, "", "N");
+				$data["wd_ad_cnt"] = count($this->site_model->getPromotionList(["mm_idx"=>$mm_idx, "pm_status"=>"Y"]) ?: []);
+				$data["wd_recruit_cnt"] = (int)($recruit_count[0]["allcnt"] ?? 0);
+			}else if($data["wd_type"]=="MEM"){
+				$data["wd_resume_cnt"] = (int)$this->member_model->getResumeCount(["mm_idx"=>$mm_idx,"ru_status"=>"Y","ru_auto_yn !="=>"Y"]);
+				$data["wd_apply_cnt"] = (int)$this->db->where("mm_idx",$mm_idx)->count_all_results("st_member_request");
+				$data["wd_fav_cnt"] = (int)$this->db->where(["mm_idx"=>$mm_idx,"bk_type"=>"RECRUIT"])->count_all_results("st_bookmark");
+			}
 			$this->layout->shop('/setting/fire_step1',$data);
 		}
 
@@ -135,6 +156,15 @@
 		function event(){
 			$data = [];
 			$date_status = input_get("date_status","ing");
+
+			// 진행중·종료 탭 개수
+			$cnt_params = [
+				"pagesize" => 1, "page" => 1, "search_type" => "", "search_value" => "", "bd_aws_yn" => "",
+				"bd_show_type" => ($this->user->isLogin() ? $this->user->getUserType() : "MEM"), "tb_id" => "event", "mm_id" => "", "date_status" => "ing"
+			];
+			$data["ing_count"] = $this->board_model->getBoardList($cnt_params)["count"];
+			$cnt_params["date_status"] = "end";
+			$data["end_count"] = $this->board_model->getBoardList($cnt_params)["count"];
 
 			$data["date_status"] = $date_status;
 			$this->layout->shop('/setting/event',$data);

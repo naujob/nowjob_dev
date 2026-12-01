@@ -1,328 +1,73 @@
-<style>
-  .page.page-mypage .profile .container .thumb-wrap form#frm {
-    top: 0vh;
-  }
-</style>
-<div class="page page-mypage">
+<?php
+$mem_info = is_array($mem_info ?? null) ? $mem_info : [];
+$gbn = $gbn ?? "";
+if (in_array($gbn, ["setting", "pass"], true)) {
+  echo "<script>location.replace('/mypage/mypage" . ($gbn === "pass" ? "/pass" : "") . "');</script>";
+}
+$nm_raw = (string)($mem_info["mm_name"] ?? "");
+$nm_name = ($nm_raw !== "" && strpos($nm_raw, '010') !== 0 && strpos($nm_raw, 'kakao') !== 0 && strpos($nm_raw, 'apple') !== 0) ? $nm_raw : t('회원');
+$nm_thumb = trim((string)($mem_info["mm_thumb"] ?? ""));
+$nm_ar = '<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+?>
+<?= getCachCss(RES_PATH . "/css/nv_mypage.css") ?>
+<div class="page page-mypage nv-mypage is-home">
   <div class="page-content">
-    <div class="profile">
-      <div class="container settings-profile">
-        <div class="thumb-wrap">
-          <form id="frm" onsubmit="return false">
-            <label class="form-pic">
-              <input type="file" id="newProfile" name="mm_img1" accept="image/*" class="">
-              <span class="preview"><img id="profilePhoto" src="<?= getResumeImg($mem_info) ?>" alt=""></span>
-            </label>
-          </form>
-          <!-- 평점 -->
-          <!-- <p class="star-rating v2"> -->
-          <!-- 평점 아이콘 : (width: 점수 / 5 * 100) -->
-          <!-- <span class="star" style="width:100%;"></span>
-            <span class="sr-text">평점</span>
-            <span class="sr-text">5</span> -->
-          <!-- </p> -->
-        </div>
-        <div class="profile-detail">
-          <!-- 이름 -->
-          <!-- <p class="name"><em><?= ((strpos(getData($mem_info, "mm_name"), '010') !== 0 && strpos(getData($mem_info, "mm_name"), 'kakao') !== 0 && strpos(getData($mem_info, "mm_name"), 'apple') !== 0) ? getData($mem_info, "mm_name") : "guest") ?></em>님</p> -->
-          <div class="meta index">
-            <?php $is_google_login = !empty($mem_info["mm_join_type"]) && strtoupper($mem_info["mm_join_type"]) === "GOOGLE"; ?>
-            <?php if (!$is_google_login) : ?>
 
-              <!-- 메일주소 -->
-              <p class="email"><?= $mem_info["mm_email"] ?></p>
-
+    <!-- 프로필 띠 -->
+    <div class="nm-band">
+      <a href="/mypage/mypage" class="gear" aria-label="<?= t('회원정보 관리') ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+      <div class="nm-top">
+        <form id="frm" onsubmit="return false">
+          <label class="nm-lg">
+            <input type="file" id="newProfile" name="mm_img1" accept="image/*">
+            <?php if ($nm_thumb !== "") : ?>
+              <img id="profilePhoto" src="<?= htmlspecialchars($nm_thumb, ENT_QUOTES) ?>" alt="<?= t('프로필 사진') ?>" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+            <?php else : ?>
+              <img id="profilePhoto" src="" alt="<?= t('프로필 사진') ?>" style="display:none">
             <?php endif; ?>
-            <!-- 연락처 -->
-            <p class="phone"><?= $mem_info["mm_phone"] ?></p>
-            <!-- 포인트 -->
-            <p class="point"><?= number_format($mem_info["mm_point"]) ?>P</p>
-          </div>
-          <a href="#settings" role="button" aria-haspopup="dialog" aria-controls="settings" class="btn-settings js-toggle-panel"><span class="sr-text"><?= t('설정') ?></span></a>
+            <span class="no"<?= $nm_thumb !== "" ? ' style="display:none"' : '' ?>><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>
+            <i class="nm-cam" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i>
+          </label>
+        </form>
+        <div class="nm-who">
+          <p class="nm-name"><?= htmlspecialchars($nm_name, ENT_QUOTES) ?><small><?= t('님') ?></small></p>
+          <p class="nm-ph"><?= htmlspecialchars((string)($mem_info["mm_phone"] ?? ""), ENT_QUOTES) ?></p>
         </div>
-        <ul class="profile-record">
-          <li><span class="label"><?= t('프로필 조회') ?></span><em class="value"><?= $hit_cnt ?></em></li>
-          <li><span class="label"><?= t('받은제안') ?></span><em class="value"><?= $req_cnt ?></em></li>
-          <li><span class="label"><?= t('즐겨찾기') ?></span><em class="value"><?= $fav_cnt ?></em></li>
-        </ul>
+      </div>
+      <a href="/mypage/point_charge_step1" class="nm-pt" title="<?= t('포인트 충전') ?>"><span><?= t('보유 포인트') ?></span><b><?= number_format((int)($mem_info["mm_point"] ?? 0)) ?>P<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></b></a>
+      <div class="nm-stats" style="--n:3">
+        <a href="/mypage/resume_list"><span><?= t('프로필 조회') ?></span><b><?= number_format((int)($hit_cnt ?? 0)) ?><small><?= t('회') ?></small></b></a>
+        <a href="/mypage/bookmark_recruit2"><span><?= t('받은 제안') ?></span><b><?= number_format((int)($req_cnt ?? 0)) ?><small><?= t('건') ?></small></b></a>
+        <a href="/mypage/bookmark_recruit1"><span><?= t('즐겨찾기') ?></span><b><?= number_format((int)($fav_cnt ?? 0)) ?><small><?= t('건') ?></small></b></a>
       </div>
     </div>
-    <div class="mypage-menus">
-      <ul class="list">
-        <li>
-          <a href="/mypage/point_charge_step1" class="angle-link menu1">
-            <strong><?= t('포인트 충전 · 광고') ?></strong>
-            <span><?= t('포인트를 구매하시면 추천인재로 등록이 가능합니다.') ?></span>
-          </a>
-        </li>
-        <li>
-          <a href="/mypage/resume_list" class="angle-link menu2">
-            <strong><?= t('이력서') ?></strong>
-          </a>
-        </li>
-        <li>
-          <a href="/mypage/bookmark_recruit1" class="angle-link menu3">
-            <strong><?= t('관심공고') ?></strong>
-          </a>
-        </li>
-        <li>
-          <a href="/mypage/match_list" class="angle-link menu4">
-            <strong><?= t('A.I 매칭 리스트') ?></strong>
-          </a>
-        </li>
-        <li>
-          <a href="/mypage/recruit_list" class="angle-link menu3">
-            <strong><?= t('지원공고') ?></strong>
-          </a>
-        </li>
-        <?php if ($g_ios_publish != true) : ?>
-          <li>
-            <a href="/mypage/coupon_list?gbn=N" class="angle-link menu5">
-              <strong><?= t('쿠폰') ?></strong>
-            </a>
-          </li>
-        <?php endif; ?>
-        <!-- li>
-                    <a href="/mypage/bookmark_list" class="angle-link menu4" onclick="return false;">
-                        <strong style="color:#ccc;">즐겨찾기</strong>
-                    </a>
-                </li>
 
-                <li>
-                    <a href="/mypage/trade_list" class="angle-link menu3" onclick="return false;">
-                        <strong style="color:#ccc;">중고거래</strong>
-                    </a>
-                </li -->
-      </ul>
-    </div>
+    <!-- 메뉴 -->
+    <ul class="nm-menus">
+      <li><a href="/mypage/resume_list"><b><?= t('이력서') ?></b><?php if (!empty($resume_cnt)) : ?><span class="nm-cnt"><?= (int)$resume_cnt ?></span><?php endif; ?><?= $nm_ar ?></a></li>
+      <li><a href="/mypage/bookmark_recruit1"><b><?= t('관심공고') ?></b><?= $nm_ar ?></a></li>
+      <li><a href="/mypage/recruit_list"><b><?= t('지원공고') ?></b><?= $nm_ar ?></a></li>
+      <li><a href="/mypage/match_list"><b><?= t('A.I 매칭 리스트') ?></b><?= $nm_ar ?></a></li>
+      <li><a href="/mypage/point_charge_step1"><b><?= t('포인트 충전 · 광고') ?></b><?= $nm_ar ?></a></li>
+      <?php if (empty($g_ios_publish)) : ?>
+        <li><a href="/mypage/coupon_list?gbn=N"><b><?= t('쿠폰') ?></b><?php if (!empty($coupon_cnt)) : ?><span class="nm-cnt"><?= (int)$coupon_cnt ?></span><?php endif; ?><?= $nm_ar ?></a></li>
+      <?php endif; ?>
+    </ul>
 
   </div><!-- //page-content -->
-  <!-- bottom-nav -->
-  <?php include_once(get_base_url() . '/application/shop/views/mobile/_layout/main_menu.php'); ?>
+
+  <!-- bottom-nav: 이 화면에서는 모두 비활성 -->
+  <?php
+  $nm_uri = $_SERVER['REQUEST_URI'] ?? '';
+  $_SERVER['REQUEST_URI'] = '';
+  include_once(get_base_url() . '/application/shop/views/mobile/_layout/main_menu.php');
+  $_SERVER['REQUEST_URI'] = $nm_uri;
+  ?>
   <!-- //bottom-nav -->
 
 </div>
 
-<!-- 설정 -->
-<div id="settings" class="layer-panel" tabindex="-1">
-  <div class="panel-container">
-    <?php
-    $top_bar = array(
-      'title'      => t('설정'),
-      'back_type'  => 'none',
-      'right_html' => '<button type="button" aria-controls="settings" class="btn-close-panel js-toggle-panel"><span class="sr-text">' . t('닫기') . '</span></button>'
-    );
-    include_once(get_base_url() . '/application/shop/views/mobile/_partial/top_bar.php');
-    ?>
-    <div class="panel-body" style="background-color: #fff;">
-      <div class="panel-content">
-
-        <div class="section">
-          <div class="container settings-profile">
-            <h3 class="secondary-title"><?= t('가입자정보') ?>
-              <?php
-              // SNS 로그인 여부 확인
-              $is_sns_login = !empty($mem_info["mm_join_type"]) && in_array(strtoupper($mem_info["mm_join_type"]), ["KAKAO", "APPLE", "NAVER", "GOOGLE", "WECHAT"]);
-              // 인증 완료 조건: mm_di가 "MC0"으로 시작하거나 SNS 로그인인 경우
-              $is_authenticated = ($mem_info != null && $mem_info["mm_di"] != null && (strpos($mem_info["mm_di"], "MC0") === 0 || $is_sns_login));
-
-              if (!$is_authenticated) {
-                echo "<font style='font-size: 0.8rem; color: #777; font-weight: 400; margin-left: 10px;'>" . t('미인증') . "</font>";
-              } else {
-                echo "<font style='font-size: 0.8rem; color: #57CCAF; font-weight: 400; margin-left: 10px;'>" . t('인증완료') . "</font>";
-              }
-              ?>
-            </h3>
-            <?php
-            // SNS 로그인 여부 확인 (버튼 표시용)
-            $is_sns_login_btn = !empty($mem_info["mm_join_type"]) && in_array(strtoupper($mem_info["mm_join_type"]), ["KAKAO", "APPLE", "NAVER"]);
-            // 인증 완료 조건: mm_di가 "MC0"으로 시작하거나 SNS 로그인인 경우
-            $is_authenticated_btn = ($mem_info != null && $mem_info["mm_di"] != null && (strpos($mem_info["mm_di"], "MC0") === 0 || $is_sns_login_btn));
-
-            if (!$is_authenticated_btn) { ?>
-              <button type="button" id="btnInfoUpdate" onclick="$('#dimwrap,#dimcont2').show();" class="btn-round btn-secondary" style="float: right; background-color: #57CCAF; margin-top: -32px; height: 1.5rem; line-height: 0.2; min-width: 3.6rem; width: 3.6rem; margin-left: 6.25rem"><?= t('인증') ?></button>
-            <?php  } else { ?>
-              <!-- <button type="button" id="btnInfoUpdate" onclick="$('#dimwrap,#dimcont2').show();" class="btn-round btn-secondary" style="float: right; background-color: #57CCAF; margin-top: -32px; height: 1.5rem; line-height: 0.2; min-width: 3.6rem; width: 3.6rem; margin-left: 6.25rem">변경</button> -->
-            <?php  }      ?>
-            <ul class="settings-list">
-              <!-- <li style="height: 34px; line-height: 20px;">
-                <span class="label">가입자명</span>
-                <em class="value" style="float: right;"><?= ((strpos(getData($mem_info, "mm_name"), '010') !== 0 && strpos(getData($mem_info, "mm_name"), 'kakao') !== 0 && strpos(getData($mem_info, "mm_name"), 'apple') !== 0) ? getData($mem_info, "mm_name") : "guest") ?></em></p>
-                <input type="hidden" name="bizName" value="<?= (getData($mem_info, "mm_name") == "" ? "guest" : getData($mem_info, "mm_name")) ?>" readonly>
-              </li> -->
-              <li>
-                <span class="label"><?= t('연락처') ?></span>
-                <em class="value"><?= $mem_info["mm_phone"] ?></em>
-                <input type="hidden" name="bizPhone" value="<?= getData($mem_info, "mm_phone") ?>" pattern="[0-9]{2,3}-[0-9]{3,4}-[0-9]{4}" readonly>
-              </li>
-              <li style="height: 24px; display:none;">
-                <span class="label">이메일</span>
-                <button type="button" id="btnInfoUpdate" onclick="$('#dimwrap,#dimcont2').show();" class="btn-round btn-secondary" style="float: left; background-color: #57CCAF; padding: 5px 5px; margin-top: 3px; position: absolute; width: 40px; left: 69px; height: 1.3rem; font-size: 0.7rem; min-width: auto;">입력</button>
-                <em class="value"><?= $mem_info["mm_email"] ?></em>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="section">
-          <div class="container settings-profile">
-            <h3 class="secondary-title"><?= t('알림') ?></h3>
-            <ul class="settings-list">
-              <li>
-                <a href="/setting/alarm" class="menu"><?= t('알림설정') ?></a>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="section">
-          <div class="container settings-profile">
-            <h3 class="secondary-title"><?= t('회원정보 수정') ?></h3>
-            <ul class="settings-list">
-              <li>
-                <button type="button" aria-haspopup="dialog" class="menu js-logout"><?= t('로그아웃') ?></buton>
-                  <script>
-                    /*로그아웃*/
-                    window.addEventListener('DOMContentLoaded', function() {
-                      document.querySelector('.js-logout').addEventListener('click', function(e) {
-                        e.preventDefault();
-                        openPopup('confirm', {
-                          content: t('로그아웃 하시겠습니까?'),
-                          secondCallback: function() {
-                            sessionStorage.removeItem("chat_user_connect");
-                            location.href = "/member/logout";
-                          }
-                        });
-                      });
-                    });
-                  </script>
-              </li>
-              <li>
-                <a href="/setting/fire_step1" class="menu"><?= t('회원탈퇴') ?></a>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="section">
-          <div class="container settings-profile">
-            <h3 class="secondary-title">
-              <a href="/setting/site_terms5_new" class="menu"><?= t('약관동의설정') ?></a>
-            </h3>
-          </div>
-        </div>
-
-        <div class="section">
-          <div class="container settings-profile">
-            <h3 class="secondary-title"><?= t('약관동의') ?></h3>
-            <ul class="settings-list">
-              <li><a href="/setting/site_policy" class="menu"><?= t('개인회원 이용약관') ?></a></li>
-              <li><a href="/setting/site_privacy" class="menu"><?= t('개인정보처리방침') ?></a></li>
-              <li><a href="/setting/site_terms2" class="menu"><?= t('개인정보 수집 및 이용동의') ?></a></li>
-              <li><a href="/setting/site_terms3" class="menu"><?= t('위치기반서비스 이용약관') ?></a></li>
-              <li><a href="/setting/site_terms5" class="menu"><?= t('광고성 정보 수신 동의') ?></a></li>
-
-            </ul>
-          </div>
-        </div>
-
-        <div class="section">
-          <div class="container settings-profile">
-            <ul class="settings-menus">
-              <li><a href="/setting/notice" class="menu"><?= t('공지사항') ?></a></li>
-              <!-- <li><a href="/setting/community" class="menu">커뮤니티</a></li> -->
-              <!-- <li><a href="/setting/event" class="menu">이벤트</a></li> -->
-              <!-- <li><a href="/setting/faq" class="menu">FAQ</a></li> -->
-              <!-- <li><a href="/setting/report" class="menu">문의하기</a></li> -->
-              <!-- <li><a href="/setting/my_report" class="menu">나의신고내역</a></li> -->
-              <!-- <li><a href="/setting/site_introduce" class="menu">회사소개</a></li> -->
-            </ul>
-          </div>
-        </div>
-
-
-        <!-- <div class="footer">
-          
-          <p class="name"><strong>NOW D&I Co., Ltd (주)나우디앤아이</strong></p>
-          <div class="service-provider">
-            <p>
-              <span>Representative name : HAN OG CHOI</span><br>
-              <span>Business registration number : 634-88-03093</span><br>
-              <span>BMail order business : 2025-인천연수구-1886</span><br>
-              <span>Address : 14, Songdogukje-daero 286beon-gil, Yeonsu-gu, Incheon</span><br>
-              <span>Business of disseminating job information : J15000202540002</span>
-            </p>
-            <p>Copyright NOW D&I Co., Ltd all right reserved.</p>
-          </div>
-        </div> -->
-
-        <a href="#app" class="btn-top js-goto-top"><span class="sr-text">Top</span></a>
-
-      </div>
-    </div>
-  </div>
-</div>
-<!-- //설정 -->
-
 <div id="dimwrap" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 50; background-color: #000; opacity: 0.3;"></div>
-<div id="dimcont2" style="display:none; position: fixed; top: 30%; left: 5%; width: 90%; /* height: 252px; */ z-index: 60; background-color: #fff; padding: 40px;">
-  <form id="frm21" name="frm21" onsubmit="return false">
-    <div>
-      <div style="font-size: 1.2em; font-weight: 600;"><?= t('가입자정보 수정') ?></div>
-      <a href="javascript:$('#dimwrap,#dimcont2').hide();" style="position: absolute; right: 45px; font-size: 30px; top: 30px;">×</a>
-    </div>
-    <div style="font-size: 1.2em;">
-      <div style="margin-top: 26px;"><?= t('연락처') ?></div>
-      <div style="">
-        <input type="text" name="mm_phone" id="mm_phone" readonly placeholder="<?= t('연락처(본인인증을 통해 입력)') ?>" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: calc(100% - 130px);" onfocus="commonAlert(t('본인인증을 완료하면 자동으로 입력됩니다.'),function(){});">
-        <button onclick="fManCheck();" style="margin-top: 15px; font-size: 16px; padding: 5px 10px;background-color: #57CCAF; color: #fff; border: 1px solid #fff"><?= t('변경(본인인증)') ?></button>
-        <input type="hidden" name="mm_di" id="mm_di">
-        <input type="hidden" name="mm_sex" id="mm_sex">
-      </div>
-      <div style="margin-top: 30px;"><?= t('가입자명') ?></div>
-      <div style="">
-        <input type="text" name="mm_name" readonly placeholder="<?= t('가입자명(본인인증을 통해 입력)') ?>" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;" onfocus="commonAlert(t('본인인증을 완료하면 자동으로 입력됩니다.'),function(){});">
-      </div>
-      <div style="display:none;margin-top: 26px; font-size: 0.8em;">이메일주소</div>
-      <div style="display:none;">
-        <input type="text" name="mm_email_id" id="mm_email_id" placeholder="이메일 입력" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 14px; margin-top: 15px; width: 30%;">
-        <span>@</span>
-        <input type="text" name="mm_email_domain" id="mm_email_domain" placeholder="" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 14px; margin-top: 15px; width: 25%;">
-        <select id="mm_email_domain_sel" style="width: 33%; padding: 5px; border: 1px solid #ccc; color:#ccc;" onchange="$('#mm_email_domain').val($(this).val());">
-          <option value="">직접입력</option>
-          <option value="naver.com">naver.com</option>
-          <option value="hanmail.net">hanmail.net</option>
-          <option value="daum.net">daum.net</option>
-          <option value="nate.com">nate.com</option>
-          <option value="gmail.com">gmail.com</option>
-          <option value="hotmail.com">hotmail.com</option>
-          <option value="lycos.com.kr">lycos.com.kr</option>
-          <option value="empal.com">empal.com</option>
-          <option value="cyworld.com">cyworld.com</option>
-          <option value="yahoo.com">yahoo.com</option>
-          <option value="paran.com">paran.com</option>
-          <option value="dreamwiz.com">dreamwiz.com</option>
-        </select>
-        <input type="hidden" name="mm_email" id="mm_email" placeholder="이메일을 입력해 주세요" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;">
-      </div>
-    </div>
-  </form>
-  <div style="text-align: center;margin-top: 20px;">
-    <button id="btnSave2" style="font-size: 16px; padding: 10px 16px;background-color: #57CCAF; color: #fff; border: 1px solid #fff"><?= t('수정완료') ?></button>
-  </div>
-</div>
-<form name="form_chk" method="post">
-  <input type="hidden" name="m" value="checkplusService">
-  <input type="hidden" name="EncodeData" value="<?= $enc_data ?>">
-</form>
-<!--
-<form id="frm2" name="frm2" onsubmit="return false">
-  <input type="hidden" name="mm_name" readonly placeholder="가입자명(본인인증을 통해 입력)" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;" onfocus="commonAlert('본인인증을 완료하면 자동으로 입력됩니다.',function(){});">
-  <input type="hidden" name="mm_phone" id="mm_phone" readonly placeholder="연락처(본인인증을 통해 입력)" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: calc(100% - 130px);" onfocus="commonAlert('본인인증을 완료하면 자동으로 입력됩니다.',function(){});">
-  <input type="hidden" name="mm_di" id="mm_di">
-</form>
--->
-
 <div id="dimcont3" style="display:none; position: fixed; top: 0; left: 5%; width: 90%; /* height: 252px; */ z-index: 60; background-color: #fff; padding: 40px;">
   <div>
     <div style="font-size: 1.2em; font-weight: 600;"><?= t('프로필사진 변경') ?></div>
@@ -435,7 +180,7 @@
         }
         fileAjaxLoading("/common_proc/change_img", params, function(ret) {
           if (ret.code == "00") {
-            $resultCanvas.attr('src', newProfile);
+            $resultCanvas.attr('src', newProfile).show().next('.no').hide();
             $('#dimwrap, #dimcont3').hide();
           } else {
             commonAlert(ret.msg, function() {});
@@ -444,98 +189,6 @@
         });
       }, 'image/png');
     });
-  });
-
-  $("#btnSave2").click(function() {
-    $("[name=mm_email]").val($("[name=mm_email_id]").val() + '@' + $("[name=mm_email_domain]").val());
-    if ($("[name=mm_name]").val() == "") {
-      commonAlert(t("가입자명을 입력해주세요."), function() {});
-      return;
-    }
-    if ($("[name=mm_phone]").val() == "") {
-      commonAlert(t("연락처를 입력해주세요."), function() {});
-      return;
-    }
-    var form = $('#frm21');
-    var params = new FormData(form[0]);
-    fileAjax("/compage_proc/com_biz_update2", params, function(ret) {
-      console.log(ret);
-      if (ret.code == "00") {
-        commonAlert(t("수정 되었습니다."), function() {
-          location.href = '/mypage/index?gbn=setting';
-        });
-      } else if (ret.code == "01") {
-        commonAlert(ret.msg, function() {
-          location.href = "/member/logout";
-        });
-      } else {
-        commonAlert(ret.msg, function() {});
-      }
-    });
-  }); //btnSave2
-
-  function fManCheck() {
-    if ($("[name=EncodeData]").val() == "") {
-      alert(t("본인인증 모듈생성에 문제가 있습니다. 관리자에 문의해주세요."));
-      return;
-    }
-    var form = $('#form_chk');
-    var params = new FormData(form[0]);
-    fileAjax("/member_proc/com_man_update", params, function(ret) {
-      console.log(ret);
-      if (ret.code == "00") {
-        var os_type = "<?= $os_type ?>";
-        if (os_type == "ios") {
-          location.href = "https://nice.checkplus.co.kr/CheckPlusSafeModel/checkplus.cb?m=checkplusService&EncodeData=<?= $enc_data ?>";
-        } else {
-          window.open('', 'popupChk', 'width=500, height=550, top=100, left=100, fullscreen=no, menubar=no, status=no, toolbar=no, titlebar=yes, location=no, scrollbar=no');
-          document.form_chk.action = "https://nice.checkplus.co.kr/CheckPlusSafeModel/checkplus.cb";
-          document.form_chk.target = "popupChk";
-          document.form_chk.submit();
-        }
-        //fPassSave();
-      } else {
-        commonAlert(ret.msg, function() {});
-      }
-    });
-  }
-
-  function fPassSave() {
-    if ($('#mm_di').val() == '') {
-      setTimeout(function() {
-        fPassSave();
-      }, 1000);
-      return;
-    }
-    setTimeout(function() {
-      var form = $('#frm2');
-      var params = new FormData(form[0]);
-      console.log(params);
-      fileAjax("/compage_proc/com_biz_update2", params, function(ret) {
-        console.log(ret);
-        if (ret.code == "00") {
-          commonAlert(t("인증이 완료 되었습니다."), function() {
-            location.href = './index?gbn=setting';
-          });
-        } else {
-          commonAlert(ret.msg, function() {});
-        }
-      });
-    }, 1000);
-  }
-
-  //$( document ).ready(function() {
-  window.addEventListener('DOMContentLoaded', function() {
-    if ('<?= $gbn ?>' == 'pass' || '<?= $gbn ?>' == 'setting') {
-      $('#settings').addClass('on');
-      if ('<?= $gbn ?>' == 'pass') {
-        setTimeout(function() {
-          $('#btnInfoUpdate').trigger('click');
-        }, 700);
-      }
-    }
-
-
   });
 
   // 히스토리 상태 저장

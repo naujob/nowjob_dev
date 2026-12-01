@@ -1,238 +1,116 @@
 <?php
-function fBizNoMasking($bizNo)
-{
-  $maskedBizNo = substr($bizNo, 0, 3) . '-' .
-    substr($bizNo, 3, 2) . '-' .
-    str_repeat('*', 5);
-  return $maskedBizNo;
-}
+$info = is_array($info ?? null) ? $info : [];
+$rep_resume = (isset($rep_resume) && is_array($rep_resume) && !empty($rep_resume["ru_idx"])) ? $rep_resume : null;
+$mi_name_raw = (string)($info["mm_name"] ?? "");
+$mi_name = ($mi_name_raw !== "" && strpos($mi_name_raw, '010') !== 0 && strpos($mi_name_raw, 'kakao') !== 0 && strpos($mi_name_raw, 'apple') !== 0) ? $mi_name_raw : "";
+$mi_join = strtoupper((string)($info["mm_join_type"] ?? ""));
+$mi_join_names = ["KAKAO" => "카카오 간편로그인", "NAVER" => "네이버 간편로그인", "APPLE" => "애플 로그인", "GOOGLE" => "구글 로그인", "WECHAT" => "위챗 로그인"];
+$mi_thumb = trim((string)($info["mm_thumb"] ?? ""));
+$mi_agree = (($info["mm_agree_ad"] ?? "") == "Y");
+$mi_arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
-function fPhoneMasking($arg)
-{
-  return $arg;
-  // // 전화번호 형식 확인 및 마스킹 처리
-  // if (preg_match('/^010(\d{8})$/', $arg, $matches)) {
-  //   $maskedPhoneNo = '010-' . $matches[1][0] . '***-' . $matches[1][4] . '***';
-  //   return $maskedPhoneNo;
-  // } else {
-  //     return "";
-  // }
-}
-
-function fEmailMasking($email)
-{
-  if ($email == "") {
-    return "";
-  } else {
-    // 이메일 주소를 "@" 기준으로 분리
-    list($username, $domain) = explode('@', $email);
-
-    // 사용자 이름의 첫 2글자를 보존하고 나머지는 별표로 마스킹
-    $maskedUsername = substr($username, 0, 2) . str_repeat('*', strlen($username) - 2);
-
-    // 마스킹된 사용자 이름과 도메인을 결합
-    return $maskedEmail = $maskedUsername . '@' . $domain;
-  }
+// 대표 이력서 조건 한 줄: 지역 · 업무 · 근무형태
+$mi_rs_cond = [];
+if ($rep_resume) {
+  $mi_addr = preg_split('/\s+/', trim((string)($rep_resume["ru_addr"] ?? "")));
+  if (!empty($mi_addr[0])) $mi_rs_cond[] = implode(' ', array_slice($mi_addr, 0, 2));
+  $mi_work = array_filter(array_map('trim', explode(',', (string)($rep_resume["ru_work"] ?? ""))));
+  if ($mi_work) $mi_rs_cond[] = implode('/', array_map('t', array_slice($mi_work, 0, 2)));
+  $mi_wtype = array_filter(array_map('trim', explode(',', (string)($rep_resume["ru_work_type"] ?? ""))));
+  if ($mi_wtype) $mi_rs_cond[] = count($mi_wtype) > 2 ? t('근무협의') : implode('/', array_map('t', $mi_wtype));
 }
 ?>
+<?= getCachCss(RES_PATH . "/css/nv_mypage.css") ?>
 <div id="content" class="page page-mypage">
   <main class="page-content">
     <div class="container">
       <?php $tab_on = "tab1"; ?>
+      <?php $hide_tabs = true; ?>
       <?php include_once(get_base_url() . '/application/shop/views/web/mypage/top_line_2025.php'); ?>
-      <div class="tab-panel on">
-        <div class="board-write">
-          <div class="form-label" style="margin-bottom: 60px; max-width: 900px; margin: 0 auto; width: 100%;">
-            <p style="font-size: 1.3em; width: max-content;"><?= t('회원정보 확인·관리') ?></p>
-          </div>
-          <form id="frmAll" onsubmit="return false" style="max-width: 900px; display: block; margin: 0 auto;">
-            <input type="hidden" name="proc_mode" value="<?= getProcMode($info) ?>" />
-            <input type="hidden" name="bd_idx" value="<?= getData($info, "bd_idx") ?>" />
-
-            <div class="form-row toggle-form" style="margin-top:70px; border-top:1px solid #ccc;">
-              <div class="form-label" style="font-size: 22px;">
-                <p><?= t('가입자정보') ?>
-                  <?php
-                  // SNS 로그인 여부 확인
-                  $is_sns_login = !empty($info["mm_join_type"]) && in_array(strtoupper($info["mm_join_type"]), ["KAKAO", "APPLE", "NAVER"]);
-                  // 인증 완료 조건: mm_di가 "MC0"으로 시작하거나 SNS 로그인인 경우
-                  $is_authenticated = ($info != null && (strpos($info["mm_di"], "MC0") === 0 || $is_sns_login));
-
-                  if (!$is_authenticated) {
-                  ?>
-                    <!-- <span style="font-size: 0.9rem; color: #777; margin-left: 10px;">미인증</span> -->
-                  <?php } else { ?>
-                    <!-- <span style="font-size: 0.9rem; color: #57CCAF; margin-left: 10px;">인증완료</span> -->
-                  <?php } ?>
-                </p>
-              </div>
-              <div class="value">
-              </div>
-            </div>
-            <div class="form-row toggle-form">
-              <div class="value">
-                <?php
-                // SNS 로그인 여부 확인
-                $is_sns_login = !empty($info["mm_join_type"]) && in_array(strtoupper($info["mm_join_type"]), ["KAKAO", "APPLE", "NAVER"]);
-                // 인증 완료 조건: mm_di가 "MC0"으로 시작하거나 SNS 로그인인 경우
-                $is_authenticated = ($info != null && (strpos($info["mm_di"], "MC0") === 0 || $is_sns_login));
-
-                if (!$is_authenticated) {
-                ?>
-                  <!-- <button type="button" onclick="fManCheck();" class="btn-round btn-secondary" style="float: right; background-color: #57CCAF; padding: 10px 20px; margin-top: -60px;">인증</button> -->
-                <?php } else { ?>
-                  <!-- <button type="button" onclick="fManCheck();" class="btn-round btn-secondary" style="float: right; background-color: #57CCAF; padding: 10px 20px; margin-top: -60px;">변경</button> -->
-                <?php } ?>
-                <!--<button type="button" id="btnInfoUpdate" onclick="$('#dimwrap,#dimcont2').show();" class="btn-round btn-secondary" style="float: right; background-color: #57CCAF; padding: 10px 20px; margin-top: -60px;">인증</button>-->
-                <table>
-                  <tbody>
-                    <!-- <tr>
-                      <td style=" font-size: 18px; font-weight: 600; color: #777;">가입자명</td>
-                      <td>
-                        <label>
-                          <span class="sr-text">가입자명 입력</span>
-                          <input type="text" name="bizName" placeholder="guest" value="<?= ((strpos(getData($info, "mm_name"), '010') !== 0 && strpos(getData($info, "mm_name"), 'kakao') !== 0 && strpos(getData($info, "mm_name"), 'apple') !== 0) ? getData($info, "mm_name") : "guest") ?>" aria-required="true" class="form-text" style="border: none;" readonly>
-                        </label>
-                      </td>
-                    </tr> -->
-                    <tr>
-                      <td style=" font-size: 18px; font-weight: 600; color: #777;"><?= t('연 락 처') ?></td>
-                      <td>
-                        <label>
-                          <span class="sr-text"><?= t('연락처입력') ?></span>
-                          <input type="text" name="bizPhoneView" placeholder="<?= t('연락처를 입력해 주세요') ?>" value="<?= fPhoneMasking(getData($info, "mm_phone")) ?>" pattern="[0-9]{2,3}-[0-9]{3,4}-[0-9]{4}" autocomplete="off" aria-required="true" class="form-text" style="border: none;" readonly>
-                          <input type="hidden" name="bizPhone" placeholder="<?= t('연락처를 입력해 주세요') ?>" value="<?= getData($info, "mm_phone") ?>" pattern="[0-9]{2,3}-[0-9]{3,4}-[0-9]{4}" autocomplete="off" aria-required="true" class="form-text" style="border: none;" readonly>
-                        </label>
-                      </td>
-                    </tr>
-                    <tr style="display:none;">
-                      <td style=" font-size: 18px; font-weight: 600; color: #777;"><?= t('이 메 일') ?></td>
-                      <td>
-                        <label>
-                          <span class="sr-text"><?= t('이메일입력') ?></span>
-                          <input type="email" name="bizEmail" placeholder="<?= t('이메일을 입력해 주세요') ?>" value="<?= fEmailMasking(getData($info, "mm_email")) ?>" autocomplete="off" aria-required="true" class="form-text" style="border: none;" readonly>
-                        </label>
-                        <button type="button" id="btnInfoUpdate" onclick="$('#dimwrap,#dimcont2').show();" class="btn-round btn-secondary" style="float: right; background-color: #57CCAF; padding: 10px 10px; margin-top: 0px; position: absolute; width: 64px; right: 0px;"><?= t('입력') ?></button>
-                      </td>
-                    </tr>
-                    <?php /* 최근수정일 - 주석처리됨
-                    <tr>
-                      <td style=" font-size: 18px; font-weight: 600; color: #777;">최근수정일</td>
-                      <td>
-                        <label class="col">
-                          <span class="sr-text">최근수정일</span>
-                          <input type="text" name="bizCode" placeholder="최근수정일" value="<?= (getData($info, "mem_info_up_dt") == '' ? getData($info, "up_dt") : getData($info, "mem_info_up_dt")) ?>" autocomplete="off" aria-required="true" class="form-text" style="border: none;" readonly>
-                        </label>
-                      </td>
-                    </tr>
-                    */ ?>
-                    <!-- <tr>
-                      <td style=" font-size: 20px; font-weight: 700;"></td>
-                      <td>
-                        <label class="col" style="float: right; text-align: right; color: #aaa; margin-top: 30px;"> -->
-                    <!--안전한 정보보호를 위해 연락처 일부만 확인 가능하며,<br>수정화면에서 정확한 연락처 확인이 가능합니다.-->
-                    <!-- PASS 인증을 해야 이력서 등록이 가능합니다.
-                        </label>
-                      </td>
-                    </tr> -->
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-
-            <div class="form-row" style="margin-top:43px; border-top:1px solid #ccc;flex-direction: column;">
-              <div class="form-label" style="font-size: 22px;">
-                <p><?= t('약관동의설정') ?></p>
-              </div>
-              <div class="value" style="margin-top:10px;width: 100%;">
-                <div style="display: flex; align-items: center; padding: 15px 7px; border: 1px solid #f0f0f0;">
-                  <label style="display: flex; align-items: center; cursor: pointer; flex: 1; flex-direction: column;">
-                    <div style="display: flex; align-items: center; width: 100%;">
-                      <input type="checkbox" id="rd_agree_ad" name="rd_agree_ad" value="1" <?php echo (isset($info["mm_agree_ad"]) && $info["mm_agree_ad"]=="Y") ? 'checked' : ''; ?> onchange="toggleAdAgree();" style="width: 18px; height: 18px; cursor: pointer;">
-                      <span style="margin-left: 12px; font-size: 16px;"><?= t('맞춤형 서비스/광고 개인정보 수집 및 이용동의(선택)') ?></span>
-                    </div>
-                     <span style="margin-left:  -653px;  font-size: 13px; color: #999; margin-top: 4px;"><?= t('(AI매칭 등 다양한 혜택 알림 제공)') ?></span>
+      <!-- 회원정보 관리 -->
+      <div class="nv-mypage">
+        <div class="mi-h"><h3><?= t('회원정보 관리') ?></h3></div>
+        <form id="frmAll" onsubmit="return false">
+          <input type="hidden" name="proc_mode" value="<?= getProcMode($info) ?>" />
+          <input type="hidden" name="bd_idx" value="<?= getData($info, "bd_idx") ?>" />
+          <div class="mi-grid">
+            <div class="mi-card top">
+              <div class="mi-ct"><h4><?= t('내 정보') ?></h4></div>
+              <div class="mi-biz pp">
+                <div>
+                  <label class="mi-logo mi-face" title="<?= t('사진 변경') ?>">
+                    <input type="file" id="newProfile" name="profile2" accept="image/*">
+                    <span class="pv">
+                      <img id="profilePhoto" src="<?= htmlspecialchars($mi_thumb, ENT_QUOTES) ?>" alt="<?= t('프로필 이미지') ?>"<?= $mi_thumb === "" ? ' style="display:none"' : '' ?> onerror="this.style.display='none';$('#profilePhotoNo').show();">
+                      <span class="no" id="profilePhotoNo"<?= $mi_thumb !== "" ? ' style="display:none"' : '' ?>><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>
+                    </span>
+                    <span class="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
                   </label>
-                  <a href="javascript:void(0);" onclick="openAdAgreeTermsPanel();" style="display: inline-block; color: #000; text-decoration: none; font-size: 20px; margin-left: auto;"><i class="fa fa-angle-right"></i></a>
+                  <p class="mi-logo-g"><?= t('프로필 · 권장 800×800(1:1)') ?></p>
                 </div>
+                <dl class="mi-rows">
+                  <div class="mi-row"><dt><?= t('이름') ?></dt><dd<?= $mi_name === "" ? ' class="muted"' : '' ?>><?= $mi_name !== "" ? htmlspecialchars($mi_name, ENT_QUOTES) : t('등록된 이름이 없어요') ?></dd></div>
+                  <div class="mi-row"><dt><?= t('연락처') ?></dt><dd><?= htmlspecialchars((string)($info["mm_phone"] ?? ""), ENT_QUOTES) ?></dd></div>
+                  <div class="mi-row"><dt><?= t('로그인 방법') ?></dt><dd>
+                    <?php if ($mi_join === "KAKAO") : ?><span class="mi-sns"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 4C7 4 3 7.1 3 11c0 2.5 1.7 4.7 4.2 6l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.3 0 .7.1 1 .1 5 0 9-3.1 9-7S17 4 12 4z"/></svg></span><?php endif; ?>
+                    <?= isset($mi_join_names[$mi_join]) ? t($mi_join_names[$mi_join]) : t('휴대폰 번호 로그인') ?>
+                  </dd></div>
+                </dl>
               </div>
             </div>
 
-            <div class="form-row" style=" border-top:1px solid #ccc;">
-              <div class="form-label" style="font-size: 22px;">
-                <p><?= t('회원탈퇴') ?></p>
+            <div class="mi-card top">
+              <div class="mi-ct"><h4><?= t('대표 이력서') ?></h4></div>
+              <div class="mi-rs">
+                <?php if ($rep_resume) : ?>
+                  <p class="ti"><?= htmlspecialchars((string)($rep_resume["ru_name"] ?? ""), ENT_QUOTES) ?></p>
+                  <?php if ($mi_rs_cond) : ?><p class="cd"><?= htmlspecialchars(implode(' · ', $mi_rs_cond), ENT_QUOTES) ?></p><?php endif; ?>
+                  <div class="ag">
+                    <div><b><?= t('이력서 공개') ?></b><p><?= t('기업이 내 이력서를 찾아서 제안을 보내요.') ?></p></div>
+                    <label class="mi-sw"><input type="checkbox" id="rd_resume_show" value="<?= (int)$rep_resume["ru_idx"] ?>" role="switch" <?= (($rep_resume["ru_show_yn"] ?? "") == "Y") ? 'checked' : '' ?> onchange="toggleResumeShow();"><span></span><i class="sr-text"><?= t('이력서 공개') ?></i></label>
+                  </div>
+                <?php else : ?>
+                  <p class="empty"><?= t('등록된 이력서가 없어요.') ?></p>
+                <?php endif; ?>
               </div>
-              <div class="value">
-                <button type="button" id="btnRetire" onclick="$('#dimwrap,#dimcont4').show();" class="btn-round btn-secondary" style="float: right; background-color: #57CCAF; padding: 10px 20px; margin-top: 20px;"><?= t('탈퇴') ?></button>
+              <div class="mi-corner">
+                <a href="/mypage/resume_list" class="mi-btn"><?= t('이력서 관리') ?></a>
+                <?php if ($rep_resume) : ?>
+                  <a href="/mypage/resume_write/<?= (int)$rep_resume["ru_idx"] ?>" class="mi-btn g"><?= t('이력서 수정') ?></a>
+                <?php else : ?>
+                  <a href="/mypage/resume_write" class="mi-btn g"><?= t('이력서 등록') ?></a>
+                <?php endif; ?>
               </div>
             </div>
 
-            <div class="form-action-wrap">
-              <!-- <button type="button" id="btnCancel" class="btn-round btn-secondary">취소</button> -->
-              <button type="button" id="btnSaveAll" class="btn-round btn-tertiary"><?= getProcMode($info) == "insert" ? t("작성완료") : t("저장") ?></button>
+            <div class="mi-card">
+              <div class="mi-ct"><h4><?= t('알림·수신 동의') ?></h4></div>
+              <div class="mi-ag">
+                <div>
+                  <b><?= t('맞춤형 서비스·광고 수신 동의') ?> <small><?= t('(선택)') ?></small></b>
+                  <p><?= t('A.I 매칭 등 나에게 맞는 혜택 알림을 받아요.') ?></p>
+                </div>
+                <label class="mi-sw"><input type="checkbox" id="rd_agree_ad" name="rd_agree_ad" value="1" role="switch" <?= $mi_agree ? 'checked' : '' ?> onchange="toggleAdAgree();"><span></span><i class="sr-text"><?= t('맞춤형 서비스·광고 수신 동의') ?></i></label>
+              </div>
+              <button type="button" class="mi-lk" onclick="openAdAgreeTermsPanel();"><span><?= t('수신 동의 내용 보기') ?></span><?= $mi_arrow ?></button>
             </div>
-          </form>
+
+            <div class="mi-card">
+              <div class="mi-ct"><h4><?= t('고객지원') ?></h4></div>
+              <a href="/community/notice_list" class="mi-lk"><span><?= t('공지사항') ?></span><?= $mi_arrow ?></a>
+              <a href="/mypage/qna_list" class="mi-lk"><span><?= t('1:1 문의하기') ?></span><?= $mi_arrow ?></a>
+            </div>
+          </div>
+        </form>
+        <div class="mi-foot">
+          <button type="button" class="mi-logout js-logout"><?= t('로그아웃') ?></button>
+          <a href="/setting/fire_step1"><?= t('회원탈퇴') ?></a>
         </div>
       </div>
     </div>
   </main><!-- //page-content -->
 </div><!-- //page -->
 <div id="dimwrap" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; background-color: #000; opacity: 0.3;"></div>
-<div id="dimcont" style="display:none; position: fixed; top: 20%; left: calc(50% - 250px); width: 500px; height: 570px; z-index: 10; background-color: #fff; padding: 40px;">
-  <form id="frm1" name="frm1" onsubmit="return false">
-    <input type="hidden" id="compUpdateType" name="compUpdateType">
-    <div>
-      <div style="font-size: 1.4em; font-weight: 600;"><?= t('가입자정보 수정') ?></div>
-      <a href="javascript:$('#dimwrap,#dimcont').hide();" style="position: absolute; right: 45px; font-size: 36px; top: 30px;">×</a>
-    </div>
-    <div style="font-size: 1.2em;">
-      <div class="compnamebox" style="margin-top: 30px;"><?= t('사업장명') ?> ( <input type="checkbox" id="outyn" style="margin-left:10px;"> <span><?= t('아웃소싱 확인') ?></span>&nbsp;&nbsp;&nbsp; )</div>
-      <div class="compnamebox">
-        <input type="text" name="comp_name" placeholder="<?= t('사업장명을 입력해 주세요') ?>" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;">
-        <input type="hidden" name="mm_comp_type">
-      </div>
-      <div class="biznobox" style="margin-top: 26px;"><?= t('사업자 등록번호') ?></div>
-      <div class="biznobox">
-        <input type="text" name="comp_num" id="bizno" placeholder="<?= t('사업자 등록번호를 입력해 주세요') ?>" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: calc(100% - 70px);">
-        <input type="hidden" id="biznoauth">
-        <input type="hidden" name="comp_type" value="COMP">
-        <button onclick="fBizAuth();" style="margin-left: 15px; font-size: 16px; padding: 5px 10px;background-color: #57CCAF; color: #fff; border: 1px solid #fff"><?= t('인증') ?></button>
-      </div>
-      <div class="bizimgbox" style="margin-top: 26px;"><?= t('사업자 등록증 업로드') ?></div>
-      <div class="bizimgbox">
-        <label for="file-upload" style="float:right; margin-left: 15px; font-size: 16px; padding: 5px 10px;background-color: #57CCAF; color: #fff; border: 1px solid #fff; cursor: pointer;"><?= t('첨부') ?></label>
-        <span id="file-name" style="font-size: 15px;
-    color: #aaa;
-    font-weight: 100;
-    border-bottom: 1px solid #ccc;
-    width: calc(100% - 70px);
-    display: inline-block;
-    margin-top: 8px;
-    line-height: 27px;">&nbsp;</span>
-        <input type="file" name="mm_comp_auth" id="file-upload" style="display: none;" onchange="updateFileName(this)">
-        <script>
-          function updateFileName(input) {
-            var fileName = input.files[0].name;
-            document.getElementById('file-name').innerText = fileName;
-          }
-        </script>
-      </div>
-      <div class="sousinghelp" style="font-size: 16px; margin-top: 10px; color: #57CCAF;">ⓘ <?= t('나우잡 관리자가 승인한 뒤에 아웃소싱 업체로 사용 가능합니다.') ?></div>
-      <div class="addrbox" style="margin-top: 30px;"><?= t('사업장주소') ?></div>
-      <div class="addrbox">
-        <input type="text" id="mm_addr" name="mm_addr" placeholder="<?= t('사업장 주소를 입력해 주세요') ?>" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;" onclick="$('#changeArea').addClass('on');">
-        <input type="hidden" id="mm_zipcode" name="mm_zipcode">
-        <input type="hidden" id="mm_doro" name="mm_doro">
-        <input type="hidden" id="mm_jibun" name="mm_jibun">
-      </div>
-    </div>
-  </form>
-  <div style="text-align: center;margin-top: 20px;">
-    <button id="btnSave" style="font-size: 16px; padding: 10px 16px;background-color: #57CCAF; color: #fff; border: 1px solid #fff"><?= t('수정완료') ?></button>
-  </div>
-</div>
-
 <form name="form_chk" method="post">
   <input type="hidden" name="m" value="checkplusService">
   <input type="hidden" name="EncodeData" value="<?= $enc_data ?>">
@@ -297,43 +175,6 @@ function fEmailMasking($email)
     <button id="btnSave3" style="font-size: 16px; padding: 10px 16px;background-color: #57CCAF; color: #fff; border: 1px solid #fff"><?= t('수정완료') ?></button>
   </div>
 </div>
-<div id="dimcont4" style="display:none; position: fixed; top: 30%; left: calc(50% - 250px); width: 500px; height: 426px; z-index: 20; background-color: #fff; padding: 40px;">
-  <form id="frm4" name="frm4" onsubmit="return false">
-    <div>
-      <div style="font-size: 1.4em; font-weight: 600;"><?= t('회원탈퇴') ?></div>
-      <a href="javascript:$('#dimwrap,#dimcont4').hide();" style="position: absolute; right: 45px; font-size: 36px; top: 30px;">×</a>
-    </div>
-    <div style="font-size: 1.2em;">
-      <div style="margin-top: 30px;"><?= t('유의사항') ?></div>
-      <div style="font-size: 0.8em; line-height: 26px; padding-top: 15px;">
-        <?= t('1. 탈퇴한 전화번호는 추후 재가입시') ?> <?= WITHDRAW_BLOCK_DAYS ?><?= t('일간 가입이 제한 됩니다.') ?> <br>
-        <?= t('2. 채용정보, 인재정보, 중고거래, 유료서비스, 포인트 모두 삭제되며,') ?> <br>
-        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<?= t('삭제된 데이터는 복구 되지 않습니다.') ?> <br>
-      </div>
-      <div style="display: flex; padding-top: 20px;">
-        <input type="checkbox" name="retire_agree" id="retire_agree" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; width: 20px;display: inline-block;">
-        <span style="font-size: 0.9em; display: inline; margin-top: 5px; margin-left: 10px;"><?= t('유의 사항을 모두 확인했으며, 이에 동의합니다.') ?></span>
-      </div>
-    </div>
-  </form>
-  <div style="text-align: center;margin-top: 20px;">
-    <button id="btnSave4" style="font-size: 16px; padding: 10px 16px;background-color: #57CCAF; color: #fff; border: 1px solid #fff"><?= t('탈퇴신청') ?></button>
-  </div>
-</div>
-<div id="dimcont5" style="display:none; position: fixed; top: 30%; left: calc(50% - 220px); width: 440px; height: 410px; z-index: 20; background-color: #fff; padding: 40px;">
-  <div style="font-size: 1.2em;">
-    <div style="margin-top: 30px;"><img src=''></div>
-    <div style="margin-top: 30px; font-size: 1.2em; font-weight: 600; text-align: center; margin-bottom: 50px;"><?= t('회원탈퇴가 완료되었습니다.') ?></div>
-    <div style="font-size: 0.9em;">
-      <?= t('NOWJOB을 이용해주시고 사랑해주셔서 감사합니다.') ?><br>
-      <?= t('더욱더 노력하고 발전하는 NOWJOB이 되겠습니다.') ?>
-    </div>
-  </div>
-  <div style="text-align: center;margin-top: 20px;">
-    <button id="btnSave5" onclick="location.href='./';" style="font-size: 16px; padding: 10px 16px;background-color: #57CCAF; color: #fff; border: 1px solid #fff"><?= t('확인') ?></button>
-  </div>
-</div>
-
 <!-- 약관동의 모달 팝업 -->
 <div id="dimcont6" style="display:none; position: fixed; top: 10%; left: calc(50% - 300px); width: 600px; max-height: 80%; z-index: 20; background-color: #fff; padding: 40px; overflow-y: auto; border-radius: 8px;">
   <div>
@@ -397,7 +238,7 @@ function toggleAdAgree() {
     <div style="margin-top: 30px; font-size: 1.2em; font-weight: 600; text-align: center; margin-bottom: 50px;"><?= t('인증된 전화번호와') ?> <font style="color:red;"><?= t('일치') ?></font><?= t('하지 않습니다.') ?></div>
     <div style="font-size: 0.9em;">
       <?= t('인증된 전화번호로 PASS 인증을 진행해주세요.') ?><br>
-      <?= t('기타 사유로 전화번호 변경시 고객센터(031-255-0119)에') ?><br><?= t('문의해주세요.') ?>
+      <?= t('기타 사유로 전화번호 변경시 고객센터(032-833-0018)에') ?><br><?= t('문의해주세요.') ?>
     </div>
   </div>
   <div style="text-align: center;margin-top: 20px;">
@@ -439,11 +280,7 @@ function toggleAdAgree() {
 </div>
 <script>
   let profileBlob = null;
-  let newProfileImageSelected = false;
   $(document).ready(function() {
-    $('.profile-status .form-pic').addClass('on');
-    $('input[name="profile2"]').removeAttr('disabled');
-
     const $previewImage = $('#previewImage');
     const $newInput = $('#newProfile');
     const $resultCanvas = $('#profilePhoto');
@@ -459,8 +296,6 @@ function toggleAdAgree() {
       const file = e.target.files[0];
       if (!file) return;
       $('#dimwrap, #dimcont7').show();
-
-      newProfileImageSelected = true;
 
       const url = URL.createObjectURL(file);
       $previewImage.attr('src', url);
@@ -483,10 +318,10 @@ function toggleAdAgree() {
 
     $cancel.on('click', function() {
       profileBlob = null;
-      newProfileImageSelected = false;
       $('#dimwrap, #dimcont7').hide();
     });
 
+    // 사진을 자르면 바로 저장
     $crop.on('click', function() {
       if (!cropper) return;
 
@@ -500,150 +335,38 @@ function toggleAdAgree() {
         return;
       }
       const newProfile = profileCanvas.toDataURL('image/png');
-      $resultCanvas.attr('src', newProfile);
 
       profileCanvas.toBlob(function(blob) {
         profileBlob = blob;
-      }, 'image/png');
-      $('#dimwrap, #dimcont7').hide();
-    });
-  });
-
-  $(document).ready(function() {
-    $("#btnCancel").click(function() {
-      history.back();
-    });
-
-    $("#btnSaveAll").click(function() {
-
-      var form = $('#frmAll');
-      var params = new FormData(form[0]);
-
-      if (newProfileImageSelected && !profileBlob) {
-        alert(t('새로운 프로필사진을 확인해주세요.'));
-        return;
-      }
-      if (profileBlob) {
+        if (!profileBlob) {
+          alert(t('새로운 프로필사진을 확인해주세요.'));
+          return;
+        }
+        var params = new FormData($('#frmAll')[0]);
         params.append('mm_thumb', profileBlob, 'newProfile.png');
-      }
+        fileAjax("/compage_proc/com_biz_updateAll", params, function(ret) {
+          if (ret.code == "00") {
+            $resultCanvas.attr('src', newProfile).show();
+            $('#profilePhotoNo').hide();
+            $('#dimwrap, #dimcont7').hide();
+            commonAlert(t("수정 되었습니다."), function() {});
+          } else {
+            commonAlert(ret.msg, function() {});
+          }
+        });
+      }, 'image/png');
+    });
 
-      fileAjax("/compage_proc/com_biz_updateAll", params, function(ret) {
-        if (ret.code == "00") {
-          commonAlert(t("수정 되었습니다."), function() {
-            location.reload();
-          });
-        } else {
-          commonAlert(ret.msg, function() {});
+    $('.js-logout').on('click', function() {
+      openPopup('confirm', {
+        content: t('로그아웃 하시겠습니까?'),
+        secondCallback: function() {
+          location.href = "/member/logout";
         }
       });
     });
-
-    function fManCheck() {
-      if ($("[name=EncodeData]").val() == "") {
-        alert(t("본인인증 모듈생성에 문제가 있습니다. 관리자에 문의해주세요."));
-        return;
-      }
-
-      var form = $('#form_chk');
-      var params = new FormData(form[0]);
-      fileAjax("/member_proc/com_man_update", params, function(ret) {
-        console.log(ret);
-        if (ret.code == "00") {
-
-          window.open('', 'popupChk', 'width=500, height=550, top=100, left=100, fullscreen=no, menubar=no, status=no, toolbar=no, titlebar=yes, location=no, scrollbar=no');
-          document.form_chk.action = "https://nice.checkplus.co.kr/CheckPlusSafeModel/checkplus.cb";
-          document.form_chk.target = "popupChk";
-          document.form_chk.submit();
-
-          fPassSave();
-
-        } else {
-          commonAlert(ret.msg, function() {});
-        }
-      });
-
-    }
-
-
-    $("#btnSave").click(function() {
-
-      if (($("[name=compUpdateType]").val() == "compname" || $("[name=compUpdateType]").val() == "all") && $("[name=comp_name]").val() == "") {
-        commonAlert(t("사업장명을 선택해주세요."), function() {
-          $("[name=comp_name]").focus();
-        });
-        return;
-      }
-
-      if (($("[name=compUpdateType]").val() == "bizno" || $("[name=compUpdateType]").val() == "all") && $("[name=comp_num]").val() == "") {
-        commonAlert(t("사업자등록번호를 입력해주세요."), function() {
-          $("[name=comp_num]").focus();
-        });
-        return;
-      }
-      if (($("[name=compUpdateType]").val() == "bizno" || $("[name=compUpdateType]").val() == "all") && $("[name=comp_num]").val() !== $("#biznoauth").val()) {
-        commonAlert(t("사업자등록번호를 인증해주세요."), function() {
-          $("[name=comp_num]").focus();
-        });
-        return;
-      }
-
-      if ($("[name=compUpdateType]").val() == "all" && $("[name=mm_comp_auth]").val() == "") {
-        commonAlert(t("사업자등록증을 첨부 해주세요."), function() {
-          $("[name=mm_comp_auth]").focus();
-        });
-        return;
-      }
-
-      if ($("[name=compUpdateType]").val() == "all" && $("[name=mm_addr]").val() == "") {
-        commonAlert(t("사업장 주소를 입력해주세요."), function() {
-          $("[name=mm_addr]").focus();
-        });
-        return;
-      }
-
-      //아웃소싱이면
-      //mm_comp_type = OUT
-      //outyn
-      if ($('#outyn').is(':checked')) {
-        $('input[name="comp_type"]').val('OUT');
-      } else {
-        $('input[name="comp_type"]').val('COMP');
-      }
-
-      var form = $('#frm1');
-      var params = new FormData(form[0]);
-      //console.log(params);
-      //alert('submit');
-      fileAjax("/compage_proc/com_biz_update", params, function(ret) {
-        //alert(ret);
-        //console.log(ret);
-        if (ret.code == "00") {
-          commonAlert(t("수정 되었습니다."), function() {
-            location.reload();
-          });
-        } else {
-          commonAlert(ret.msg, function() {});
-        }
-      });
-    });
-
 
     $("#btnSave2").click(function() {
-
-      // if($("[name=mm_name]").val()==""){
-      //   commonAlert("가입자명을 입력해주세요.",function(){
-      //             $("[name=mm_name]").focus();
-      //         });
-      //         return;
-      // }
-
-      // if($("[name=mm_phone]").val()==""){
-      //   commonAlert("연락처를 입력해주세요.",function(){
-      //             $("[name=mm_phone]").focus();
-      //         });
-      //         return;
-      // }
-
       if ($("[name=mm_email]").val() == "") {
         commonAlert(t("이메일을 입력 해주세요."), function() {
           $("[name=mm_email]").focus();
@@ -651,14 +374,9 @@ function toggleAdAgree() {
         return;
       }
 
-
       var form = $('#frm21');
       var params = new FormData(form[0]);
-      console.log(params);
-      //alert('submit');
       fileAjax("/compage_proc/com_biz_update4", params, function(ret) {
-        //alert(ret);
-        console.log(ret);
         if (ret.code == "00") {
           commonAlert(t("수정 되었습니다."), function() {
             location.reload();
@@ -674,7 +392,6 @@ function toggleAdAgree() {
     }); //btnSave2
 
     $("#btnSave3").click(function() {
-
       if ($("[name=mm_pass_old]").val() == "") {
         commonAlert(t("기존 비밀번호을 입력해주세요."), function() {
           $("[name=mm_pass_old]").focus();
@@ -710,14 +427,9 @@ function toggleAdAgree() {
         return;
       }
 
-
       var form = $('#frm3');
       var params = new FormData(form[0]);
-      console.log(params);
-      //alert('submit');
       fileAjax("/compage_proc/com_biz_update3", params, function(ret) {
-        //alert(ret);
-        console.log(ret);
         if (ret.code == "00") {
           commonAlert(t("수정 되었습니다."), function() {
             location.reload();
@@ -728,178 +440,55 @@ function toggleAdAgree() {
       });
     }); //btnSave3
 
-    $("[name=mm_pass]").on("input", function() {
-      var password = $(this).val();
-      var regex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,20}$/;
+    <?php if (($reqgbn ?? null) == "pass") { ?>
+      $('#dimwrap,#dimcont2').show();
+    <?php } ?>
+  }); //ready
 
-      if (regex.test(password)) {
-        console.log("비밀번호 조건에 만족합니다.");
-        // 조건에 만족할 경우의 추가적인 동작을 여기에 구현합니다.
+  // 대표 이력서 공개/비공개
+  function toggleResumeShow() {
+    var $sw = $('#rd_resume_show');
+    var isChecked = $sw.prop('checked');
+    var url = isChecked ? "/mypage_proc/resume_default" : "/mypage_proc/resume_hide";
+    comAjax(url, {ru_idx: $sw.val()}, function(ret) {
+      if (ret && ret.code == "00") {
+        commonAlert(isChecked ? t("이력서를 공개했어요.") : t("이력서를 비공개로 바꿨어요."), function() {});
       } else {
-        console.log("비밀번호는 8~20자의 영문, 숫자, 최소한 하나의 특수문자(@, $, !, %, *, ?, &)를 포함해야 합니다.");
-        // 조건에 만족하지 않을 경우의 추가적인 동작을 여기에 구현합니다.
+        commonAlert((ret && ret.msg) ? ret.msg : t("처리에 실패했습니다."), function() {
+          $sw.prop('checked', !isChecked);
+        });
       }
     });
-
-    $("#btnSave4").click(function() {
-
-      if (document.getElementById('retire_agree').checked === false) {
-        commonAlert(t("유의사항을 확인 하고 동의해주세요."), function() {
-          $("[name=retire_agree]").focus();
-        });
-        return;
-      }
-
-      // PASS 인증 제거하고 바로 탈퇴 처리
-      var params = new FormData();
-      fileAjax("/compage_proc/com_biz_retire", params, function(ret) {
-        if (ret.code == "00") {
-          $('#dimwrap, #dimcont4').hide();
-          $('#dimcont5').show();
-        } else {
-          commonAlert(ret.msg, function() {});
-        }
-      });
-
-    }); //btnSave4
-
-    $('.tabs-wrap').hide();
-
-    <?php
-    // SNS 로그인 여부 확인
-    $is_sns_login = !empty($info["mm_join_type"]) && in_array(strtoupper($info["mm_join_type"]), ["KAKAO", "APPLE", "NAVER"]);
-    // 인증 완료 조건: mm_di가 "MC0"으로 시작하거나 SNS 로그인인 경우
-    $is_authenticated = ($info != null && (strpos($info["mm_di"], "MC0") === 0 || $is_sns_login));
-
-    if (!$is_authenticated) {
-    ?>
-      //$('#btnInfoUpdate').trigger('click');
-    <?php } else if ($reqgbn == "pass") { ?>
-      $('#btnInfoUpdate').trigger('click');
-    <?php } ?>
-
-  }); //ready
+  }
 
   function fPassValid() {
     var password = $("[name=mm_pass]").val();
     var regex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&#]{8,20}$/;
-
-    if (regex.test(password)) {
-      console.log("비밀번호 조건에 만족합니다.");
-      // 조건에 만족할 경우의 추가적인 동작을 여기에 구현합니다.
-      return true;
-    } else {
-      console.log("비밀번호는 8~20자의 영문, 숫자, 최소한 하나의 특수문자(@, $, !, %, *, ?, &, #)를 포함해야 합니다.");
-      // 조건에 만족하지 않을 경우의 추가적인 동작을 여기에 구현합니다.
-      return false;
-    }
-
+    return regex.test(password);
   }
 
-  function fBizAuth() {
-
-    if ($('#bizno').val() == '') {
-      commonAlert(t("사업자 등록번호를 입력해주세요."), function() {
-        $("#bizno").focus();
-      });
+  function fManCheck() {
+    if ($("[name=EncodeData]").val() == "") {
+      alert(t("본인인증 모듈생성에 문제가 있습니다. 관리자에 문의해주세요."));
       return;
     }
 
-    var data = {
-      "b_no": [$("#bizno").val()] // 사업자번호 "xxxxxxx" 로 조회 시,
-    };
-    $.ajax({
-      url: "https://api.odcloud.kr/api/nts-businessman/v1/status?serviceKey=nbqW%2FFUs8GPs9gugbRl6wK2fqyEhU%2F4kDV1UzIEmA%2BgNYC9C1IyNsLwER%2FR5ALL5p20DpErEsQ2QlWm38oD%2FGA%3D%3D", // serviceKey 값을 xxxxxx에 입력
-      type: "POST",
-      data: JSON.stringify(data), // json 을 string으로 변환하여 전송
-      dataType: "JSON",
-      contentType: "application/json",
-      accept: "application/json",
-      success: function(result) {
-        console.log(result);
-        if (result.status_code == "OK") {
-          if (result.data[0].b_stt_cd == "01" || result.data[0].b_stt_cd == "01") {
-            bus_yn = true;
-            //$("#msg" + type).show();
-            //$("#msg" + type).html("사업자번호 인증완료");
-            $("#biznoauth").val($("#bizno").val());
-            commonAlert(t("사업자번호 인증완료"), function() {});
-            return;
-          } else if (result.data[0].b_stt_cd == "03") {
-            bus_yn = false;
-            //$("#msg" + type).show();
-            //$("#msg" + type).html("폐업된 사업자 번호입니다.");
-            commonAlert(t("폐업된 사업자 번호입니다."), function() {
-              $("#bizno").focus();
-            });
-            return;
-          } else {
-            bus_yn = false;
-            //$("#msg" + type).show();
-            //$("#msg" + type).html("등록되지 않은 사업자 번호입니다.");
-            commonAlert(t("등록되지 않은 사업자 번호입니다."), function() {
-              $("#bizno").focus();
-            });
-            return;
-          }
-        } else {
-          bus_yn = false;
-          commonAlert(t("사업자 번호가 유효 하지 않습니다."), function() {});
-        }
-      },
-      error: function(result) {
-        bus_yn = true;
+    var form = $('#form_chk');
+    var params = new FormData(form[0]);
+    fileAjax("/member_proc/com_man_update", params, function(ret) {
+      if (ret.code == "00") {
+        window.open('', 'popupChk', 'width=500, height=550, top=100, left=100, fullscreen=no, menubar=no, status=no, toolbar=no, titlebar=yes, location=no, scrollbar=no');
+        document.form_chk.action = "https://nice.checkplus.co.kr/CheckPlusSafeModel/checkplus.cb";
+        document.form_chk.target = "popupChk";
+        document.form_chk.submit();
+        fPassSave();
+      } else {
+        commonAlert(ret.msg, function() {});
       }
     });
-
-  }
-
-  function fMemUpdateType(type) {
-    if (type == 'compname') {
-      $('.compnamebox').show();
-      $('.biznobox').hide();
-      $('.bizimgbox').hide();
-      $('.sousinghelp').hide();
-      $('.addrbox').hide();
-      $('#dimcont').css('height', '270px');
-      $('#dimcont').css('top', '30%');
-    } else if (type == 'bizno') {
-      $('.compnamebox').hide();
-      $('.biznobox').show();
-      $('.bizimgbox').hide();
-      $('.sousinghelp').hide();
-      $('.addrbox').hide();
-      $('#dimcont').css('height', '270px');
-      $('#dimcont').css('top', '30%');
-    } else {
-      $('.compnamebox').show();
-      $('.biznobox').show();
-      $('.bizimgbox').show();
-      $('.sousinghelp').show();
-      $('.addrbox').show();
-      $('#dimcont').css('height', '570px');
-      $('#dimcont').css('top', '20%');
-    }
-    $('#compUpdateType').val(type);
-  }
-  // 검색 완료 선택 처리
-  function selectAddrInfo(zipcode, doro, jibun, addr, x, y) {
-    $("#mm_zipcode").val(zipcode);
-    $("#mm_jibun").val(doro);
-    $("#mm_doro").val(jibun);
-    $("#mm_addr").val(addr);
-    $("#mm_gps_x").val(x);
-    $("#mm_gps_y").val(y);
-
-    //$("[name=rc_addr_doro]").val(doro);
-    //$("[name=changeArea]").val(addr);
-
-    $("#changeArea").removeClass("on");
   }
 
   function fPassSave() {
-    console.log('fPassSave');
-
     if ($('#mm_di').val() == '') {
       setTimeout(function() {
         fPassSave();
@@ -908,14 +497,9 @@ function toggleAdAgree() {
     }
 
     setTimeout(function() {
-      //alert('settimeout');
       var form = $('#frm2');
       var params = new FormData(form[0]);
-      console.log(params);
-      //alert('submit');
       fileAjax("/compage_proc/com_biz_update2", params, function(ret) {
-        //alert(ret);
-        console.log(ret);
         if (ret.code == "00") {
           commonAlert(t("인증이 완료 되었습니다."), function() {
             location.reload();
@@ -925,7 +509,5 @@ function toggleAdAgree() {
         }
       });
     }, 1000);
-
   }
 </script>
-<?php include_once(get_base_url() . '/application/shop/views/web/_layout/addr_popup.php'); ?>

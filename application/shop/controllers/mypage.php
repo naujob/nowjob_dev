@@ -63,6 +63,10 @@
           go_location("/mypage/mypage");
       }
 
+			// 메뉴 배지 숫자
+			$data["resume_cnt"] = (int)$this->member_model->getResumeCount(["mm_idx" => $this->mm_idx, "ru_status" => "Y", "ru_auto_yn !=" => "Y"]);
+			$data["coupon_cnt"] = (int)$this->site_model->getCouponListCount($this->mm_idx, "", "N");
+
 			$this->layout->shop('/mypage/index',$data);
 		}
     
@@ -77,6 +81,10 @@
       // 약관동의 정보
       $adv_info = $this->setting_model->getSettingInfo(["st_group"=>"이용약관","st_key"=>"adv_pc"]);
       $data["info"]["adv_pc"] = isset($adv_info["adv_pc"]) ? $adv_info["adv_pc"] : "약관 내용이 등록되지 않았습니다.";
+
+      // 대표 이력서 (대표 우선, 없으면 최신)
+      $ru_idx = $this->member_model->getChatResumeIdx($this->mm_idx);
+      $data["rep_resume"] = $ru_idx ? $this->member_model->getResume(["ru_idx" => $ru_idx]) : null;
 
 			$this->layout->shop('/mypage/mypage',$data);
 		}
@@ -152,18 +160,20 @@
 			$this->site_model->getAutoRegistCoupon($this->mm_idx);
 
 			$info = $this->site_model->getStepTempData("POINT_ORDER","스텝1");
-			$data["point_key"] = $info["point_key"];
-			$data["point_price"] = $info["point_price"];
+			$data["point_key"] = $info["point_key"] ?? "";
+			$data["point_price"] = $info["point_price"] ?? "";
 
       if($reqidx != "" && $reqidx != "0" ){
 
         $query_point  = "select * from st_coupon_list ";
-        $query_point .= "where cl_idx = '".$reqidx."' ";
+        $query_point .= "where cl_idx = '".(int)$reqidx."' ";
 
         $result_point = $this->db->query($query_point);
         $count_point = $result_point->row_array();
-        if($count_point!=null){
-          $cnt_point = $count_point["cl_price"];
+        $cnt_point = 0;
+        if ($count_point != null) {
+        	// % 쿠폰은 할인 금액 대신 최소 충전 금액 기준으로 상품을 고름
+        	$cnt_point = ($count_point["cl_dan"] ?? "won") == "won" ? (int)$count_point["cl_price"] : (int)$count_point["cl_limit_price"];
         }
 
           if($cnt_point < 2000){
@@ -207,6 +217,9 @@
       $data["reqidx"] = "".$reqidx;
 
 
+			// 주문 상품 충전 포인트·충전 후 포인트 표시용
+			$data["point_info"] = $this->setting_model->getCodeInfo(["cd_grp" => "구매포인트", "cd_key" => $data["point_key"] ?? ""]);
+			$data["mem_info"] = $this->member_model->getMember(["mm_idx" => $this->mm_idx]);
 			$this->layout->shop('/mypage/point_charge_step2',$data);
 		}
 
@@ -222,7 +235,7 @@
 
 			$order_info = $this->order_model->getOrderMaster($o_num);
 
-			if($order_info==null){
+			if($order_info==null || (int)($order_info["mm_idx"] ?? 0) !== (int)$this->mm_idx){
 				go_location("/mypage/point_charge_step1","정상적인 결제 진행아 아닙니다. 포인트 결제를 다시 진행해주세요.");
 			}
 
@@ -231,6 +244,7 @@
 			$point_info = $this->setting_model->getCodeInfo(["cd_grp"=>"구매포인트","cd_key"=>$order_info["o_goods_code"]]);
 			$data["point_info"] = $point_info;
 
+			$data["mem_info"] = $this->member_model->getMember(["mm_idx" => $this->mm_idx]);
 			$this->layout->shop('/mypage/point_charge_step3',$data);
 		}
 
@@ -996,13 +1010,14 @@
 		        "search_type" => "",
 		        "search_value" => "",
 		        "mm_idx" => $this->mm_idx,
-            "cl_use_yn" => $gbn,
+            "cl_use_yn" => "",
 		        //"cl_use_yn" => "N",
 		    ];
 			$result = $this->site_model->getCouponListList($params);
 
 			$data["coupon_list"] = $result["list"];
 			$data["coupon_count"] = $result["count"];
+			$data["gbn"] = $gbn;
 			$this->layout->shop('/mypage/coupon_list',$data);
 		}
 

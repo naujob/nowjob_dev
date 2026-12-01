@@ -502,7 +502,7 @@ function fEmailMasking($email){
     <div style="margin-top: 30px; font-size: 1.2em; font-weight: 600; text-align: center; margin-bottom: 50px;">인증된 전화번호와 <font style="color:red;">일치</font>하지 않습니다.</div>
     <div style="font-size: 0.9em;">
       인증된 전화번호로 PASS 인증을 진행해주세요.<br>
-      기타 사유로 전화번호 변경시 고객센터(031-255-0119)에<br>문의해주세요.
+      기타 사유로 전화번호 변경시 고객센터(032-833-0018)에<br>문의해주세요.
     </div>
   </div>
   <div style="text-align: center;margin-top: 20px;">
