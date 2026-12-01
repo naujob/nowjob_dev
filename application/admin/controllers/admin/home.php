@@ -11,7 +11,7 @@
 		//메인 페이지
         function index()
         {
-			$data ="";
+			$data = array();
 			
 			$data["info"] = $this->site_model->getMainData();
 			$this->layout->admin('admin/home/index',$data);
@@ -20,7 +20,7 @@
 		//디자인 페이지
         function design()
         {
-			$data ="";
+			$data = array();
 			$this->layout->admin('admin/home/design',$data);
         }
 
@@ -33,7 +33,7 @@
             }
 
 			$admin_info = $this->common->getSession("ADMIN_INFO");
-        	$data ="";
+        	$data = array();
         	$this->layout->admin_empty('admin/home/login',$data);
         }
 

@@ -62,7 +62,6 @@
         });
     });
 
-   
 </script>
 
 <?php $join_type = "comp"; ?>

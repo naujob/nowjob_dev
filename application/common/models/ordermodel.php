@@ -235,7 +235,7 @@ class orderModel extends MY_Model {
 
 	# 결제 이벤트 포인트 대상 상품 코드 (기간 안이면 목록, 기간 밖이면 빈 배열)
 	# 기간/상품을 바꾸거나 이벤트를 끝낼 때는 이 함수만 수정한다
-	function getChargeEventCodes(){
+	function getChargeEventCodes(): array {
 		$now = date("Y-m-d H:i:s");
 		if($now < "2026-11-24 00:00:00" || $now > "2026-12-31 23:59:59"){
 			return [];
@@ -243,8 +243,8 @@ class orderModel extends MY_Model {
 		return ["P003", "P004", "P005", "P006"];
 	}
 
-	# 이 상품 결제가 이벤트 포인트 대상인지 확인
-	function isChargeEventGoods($goods_code){
+	# 이 상품 결제가 이벤트 포인트 대상인지 확인 (상품 코드가 없으면 false)
+	function isChargeEventGoods(?string $goods_code): bool {
 		return in_array($goods_code, $this->getChargeEventCodes(), true);
 	}
 
@@ -257,7 +257,7 @@ class orderModel extends MY_Model {
 
 		# 같은 주문에 이벤트 행이 이미 있으면 중복 지급하지 않는다 (입금통보 재전송 대비)
 		$exists = $this->db_row("st_point_list", ["o_num"=>$order["o_num"], "pt_type"=>"EVENT", "pl_type"=>"plus"]);
-		if($exists!=null){
+		if($exists !== null){
 			return $last_point;
 		}
 
@@ -283,7 +283,7 @@ class orderModel extends MY_Model {
 	}
 
 	# 회원의 주문별 이벤트 포인트 합계 (충전내역 환불 금액 표시용) 반환: ["o_num" => 합계]
-	function getChargeEventPointMap($mm_idx){
+	function getChargeEventPointMap($mm_idx): array {
 		$sql = "
 			select o_num, sum(pl_point) as event_point
 			FROM st_point_list
@@ -302,7 +302,7 @@ class orderModel extends MY_Model {
 	}
 
 	# 주문 1건의 이벤트 포인트 합계 (환불 시 회수할 금액)
-	function getChargeEventPoint($o_num){
+	function getChargeEventPoint($o_num): int {
 		$sql = "
 			select coalesce(sum(pl_point), 0) as event_point
 			FROM st_point_list
@@ -503,8 +503,8 @@ class orderModel extends MY_Model {
 				//회원 정보 갱신한다.
 				if($result_point["code"]=="00"){
 					$this->member_model->updateMember(["mm_point"=>$last_point],["mm_idx"=>$order["mm_idx"]]);
-							// 이벤트 대상 상품이면 같은 결제에 이벤트 포인트를 추가로 지급한다
-							$last_point = $this->addChargeEventPoint($order, $mem_info, $point_info, $last_point);
+					// 이벤트 대상 상품이면 같은 결제에 이벤트 포인트를 추가로 지급한다
+					$last_point = $this->addChargeEventPoint($order, $mem_info, $point_info, $last_point);
 				}
 
 				//로그등록
@@ -571,8 +571,8 @@ class orderModel extends MY_Model {
 					//회원 정보 갱신한다.
 					if($result_point["code"]=="00"){
 						$this->member_model->updateMember(["mm_point"=>$last_point],["mm_idx"=>$order["mm_idx"]]);
-							// 이벤트 대상 상품이면 같은 결제에 이벤트 포인트를 추가로 지급한다
-							$last_point = $this->addChargeEventPoint($order, $mem_info, $point_info, $last_point);
+						// 이벤트 대상 상품이면 같은 결제에 이벤트 포인트를 추가로 지급한다
+						$last_point = $this->addChargeEventPoint($order, $mem_info, $point_info, $last_point);
 					}
 
 					//로그등록

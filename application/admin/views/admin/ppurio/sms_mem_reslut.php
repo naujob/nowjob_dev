@@ -37,7 +37,7 @@
                         </div>
                     </td>
                 </tr>
-               
+              
                 <tr>
                     <th scope="row">업종</th>
                     <td class="inline-wrap">
@@ -134,10 +134,10 @@
                         </div>
                     </td>
                 </tr>
-                <tr>
+                  <tr>
                     <th scope="row">정렬</th>
                     <td class="inline-wrap">
-                    <div class="sum-select-input" style="top: -16px;">
+                        <div class="sum-select-input" style="top: -16px;">
                             <?=inputSelect("sort_order","sort_order",["desc"=>"최신순","asc"=>"과거순"],(isset($search["sort_order"]) ? $search["sort_order"] : "desc"))?>
                         </div>
                     </td>

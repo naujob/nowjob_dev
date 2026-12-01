@@ -208,7 +208,7 @@
     width: 400px;
   }
   .item-info .title-wrap .title {
-    max-width: 400px;
+    max-width: 100%;
     margin: 0;
     font-size: 20px;
     font-weight: 600;    
@@ -804,18 +804,6 @@
 		return result;
 	}
 	
-	function getKoreanAge(birth) {
-    if (!birth || birth.length !== 8) {
-      return 0;
-    }
-
-    let formattedBirth = birth.slice(0, 4) + "-" + birth.slice(4, 6) + "-" + birth.slice(6, 8);
-    let birthday = new Date(formattedBirth);
-    let currentDate = new Date();
-    let age = currentDate.getFullYear() - birthday.getFullYear();
-
-    return age;
-	}
 </script>
 
 <script>

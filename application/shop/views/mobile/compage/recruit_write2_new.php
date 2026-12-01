@@ -242,7 +242,7 @@
             var max = document.querySelector('[name="rc_eage"]');
 
             if (parseInt(max.value) < min) {
-                max.value = min + '대';
+                max.value = min + '세';
             }
         });
 
@@ -251,7 +251,7 @@
             var min = document.querySelector('[name="rc_sage"]');
 
             if (parseInt(min.value) > max) {
-                min.value = max + '대';
+                min.value = max + '세';
             }
         });
 		*/
@@ -266,7 +266,7 @@
                 length: 60,//총갯수
                 start: 20,//시작숫자
                 altInput: el,
-                label: '대',
+                label: '세',
             });
 
             el.addEventListener('focus', function (e) {

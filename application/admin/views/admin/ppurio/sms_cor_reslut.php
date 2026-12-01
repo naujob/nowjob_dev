@@ -27,7 +27,7 @@
                     </td>
                     <th scope="row">검색어</th>
                     <td class="inline-wrap">
-                        <div class="sum-select-input">
+                        <div class="sum-select-input" style="top: -16px;">
                             <?=inputSelect("search_type","search_type",[""=>"전체","mm_name"=>"이력서주인","ru_name"=>"발송이력서","ad_addr"=>"지역"],$search["search_type"])?>
                             <div class="input-text">
                                 <label>
@@ -37,7 +37,7 @@
                         </div>
                     </td>
                 </tr>
-               
+              
                 <tr>
                     <th scope="row">업종</th>
                     <td class="inline-wrap">
@@ -134,10 +134,10 @@
                         </div>
                     </td>
                 </tr>
-                <tr>
+                  <tr>
                     <th scope="row">정렬</th>
                     <td class="inline-wrap">
-                    <div class="sum-select-input" style="top: -16px;">
+                        <div class="sum-select-input" style="top: -16px;">
                             <?=inputSelect("sort_order","sort_order",["desc"=>"최신순","asc"=>"과거순"],(isset($search["sort_order"]) ? $search["sort_order"] : "desc"))?>
                         </div>
                     </td>

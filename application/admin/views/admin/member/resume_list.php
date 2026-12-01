@@ -1,4 +1,4 @@
-<div class="contents-search">
+ <div class="contents-search">
     <form id="frm-search" class="controls" method="get" action="/admin/member/resume_list">
         <div class="search-box">
         	<h3 class="sub-title mb-10">이력서 리스트</h3>

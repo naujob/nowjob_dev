@@ -11,7 +11,8 @@ class Layout {
 	//쇼핑몰
 	function shop($view = '' , $view_data = array(), $return = FALSE)
     {
-    	$headers = apache_request_headers();
+		// PHP 8: 빈 문자열 등 배열이 아닌 값이 넘어오면 배열 키 대입에서 Error가 나므로 배열로 바로잡는다
+		if (!is_array($view_data)) { $view_data = array(); }
         $this->CI =& get_instance();
 		$setting = getSettingInfo([]);
 		$device_type = getDeviceType();
@@ -22,14 +23,16 @@ class Layout {
 
 		# 설정정보 설정
         $view_data["g_ios_publish"] = false;
-		$view_data["os_type"] = $headers["os_type"];
+		// 앱 OS 종류 (android / ios / 빈 값). 로그인 화면 등 뷰에서 사용
+		$app_os_type = get_app_os_type();
+		$view_data["os_type"] = $app_os_type;
 		$view_data["g_setting"] = $setting;
 		$view_data["g_addr_list"] = $addr_list;
 		$view_data["g_tag_list"] = $tag_list;
 
 		# 세션정보 설정
-		if(isset($headers["os_type"])){
-			$this->CI->common->setSession("os_type",(isset($headers["os_type"]) ? $headers["os_type"]:""));
+		if ($app_os_type !== '') {
+			$this->CI->common->setSession("os_type", $app_os_type);
 		}
 
 		//경로 설정
@@ -65,13 +68,8 @@ class Layout {
 			];
 		}
 
-        # 알림 카운트
+        # 알림 카운트: 종 모양 알림 제거(2026-11-23)로 항상 0 (옛 화면이 변수를 참조하므로 값만 남김)
         $view_data["g_alarm_cnt"] = 0;
-        if($user_info!=null){
-            $tbl_alarm = get_mongodb("alarm");
-            $alarm_cnt = $tbl_alarm->find(["show_yn"=>"N","user_id"=>$user_info["mm_id"]])->count();
-            $view_data["g_alarm_cnt"] = $alarm_cnt;
-        }
 
 		# 채용공고 등록 여부 확인 (COMP 사용자용 말풍선 표시)
 		$view_data["show_recruit_bubble"] = false;
@@ -156,6 +154,8 @@ class Layout {
 	//관리자
 	function admin($view = '' , $view_data = array(), $return = FALSE)
     {
+		// PHP 8: 빈 문자열 등 배열이 아닌 값이 넘어오면 배열 키 대입에서 Error가 나므로 배열로 바로잡는다
+		if (!is_array($view_data)) { $view_data = array(); }
         $this->CI =& get_instance();
 		$setting = getSettingInfo([]);	//@TODO:수정해야함.
 
@@ -214,6 +214,8 @@ class Layout {
 	//관리자 빈값
 	function admin_empty($view = '' , $view_data = array(), $return = FALSE)
     {
+		// PHP 8: 빈 문자열 등 배열이 아닌 값이 넘어오면 배열 키 대입에서 Error가 나므로 배열로 바로잡는다
+		if (!is_array($view_data)) { $view_data = array(); }
         $this->CI =& get_instance();
 		$setting = getSettingInfo([]);
 		$view_data["g_setting"] = $setting;
@@ -224,6 +226,8 @@ class Layout {
 	//관리자 팝업
 	function admin_popup($view = '' , $view_data = array(), $return = FALSE)
     {
+		// PHP 8: 빈 문자열 등 배열이 아닌 값이 넘어오면 배열 키 대입에서 Error가 나므로 배열로 바로잡는다
+		if (!is_array($view_data)) { $view_data = array(); }
         $this->CI =& get_instance();
 
 		//변경해야함.

@@ -1,4 +1,4 @@
-<div id="content" class="page page-about">
+ <div id="content" class="page page-about">
     <main class="page-content">
 
         <div class="container">

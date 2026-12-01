@@ -1,4 +1,4 @@
-<div id="content" class="page page-mypage">
+ <div id="content" class="page page-mypage">
     <main class="page-content">
         <div class="container">
             <?php $tab_on = "tab9";?>

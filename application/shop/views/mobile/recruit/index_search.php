@@ -1,4 +1,4 @@
-<style>
+ <style>
    /* 근무형태, 급여, 성별 버튼 그룹 스타일 */
    .work-type-group,
    .sex-group {

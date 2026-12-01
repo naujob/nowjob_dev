@@ -484,7 +484,7 @@
     	}
 
     	if(info.ma_sage!="" && info.ma_eage!=""){
-    		str_age = info.ma_sage+'~'+info.ma_eage+'대';
+    		str_age = info.ma_sage+'~'+info.ma_eage+'세';
     	}else if(info.ma_sage!=""){
     		str_age = info.ma_sage+'세 이상';
     	}else if(info.ma_eage!=""){

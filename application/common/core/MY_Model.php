@@ -75,7 +75,8 @@ class MY_Model extends CI_Model
 	}
 
 	//수정 처리
-	function db_update_batch($table_name, $arr_data = [], $colname, $where = [])
+	// 필수 인자($colname) 앞의 기본값은 PHP 8에서 경고 대상이라 $arr_data 기본값 제거 (호출부는 항상 3개 인자를 넘김)
+	function db_update_batch($table_name, $arr_data, $colname, $where = [])
 	{
 		if (empty($arr_data)) {
 			return $this->get_error("10");
@@ -347,7 +348,8 @@ class MY_Model extends CI_Model
 
 
 		$result = $this->db->query($sql_count);
-		$count = $result->row_array();
+		// 쿼리 실패(false)면 치명적 오류 대신 0건으로 처리
+		$count = $result ? $result->row_array() : null;
 		if ($count != null) {
 			$db_result["count"] = $count["cnt"];
 		}
@@ -381,14 +383,21 @@ class MY_Model extends CI_Model
 				mkdir($logDir, 0755, true);
 			}
 
-			error_log("\nquery($now):\n" . $sql_list . "\n", "3", $logFile);
+			//error_log("\nquery($now):\n" . $sql_list . "\n", "3", $logFile);
 		}
 
 		//쿼리 로그
 		//$db_result["query"] = $sql_list;
 
 		$result = $this->db->query($sql_list);
-		$list = $result->result_array();
+		// 쿼리 실패(false)면 화면이 죽지 않도록 빈 목록으로 처리하고 원인을 로그에 남김
+		if ($result) {
+			$list = $result->result_array();
+		} else {
+			$db_error = $this->db->error();
+			error_log("[" . __FUNCTION__ . "] 목록 쿼리 실패: " . $db_error["code"] . " " . $db_error["message"]);
+			$list = array();
+		}
 		$db_result["list"] = $list;
 
 		//페이지 생성
@@ -401,9 +410,10 @@ class MY_Model extends CI_Model
 		return $db_result;
 	}
 
+	// SQL 값 이스케이프 (mysql_real_escape_string은 PHP 7에서 삭제되어 사이트 DB 연결의 이스케이프로 대체)
 	function inject($str)
 	{
-		return mysql_real_escape_string($str);
+		return $this->db->escape_str(is_array($str) ? $str : (string) $str);
 	}
 
 	//쿼리 출력

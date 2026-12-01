@@ -11,7 +11,6 @@ if      (strpos($_uri, '/recruit/job_list') !== false) { $_active = 'recruit'; }
 elseif  (strpos($_uri, '/resume/hr_list')   !== false) { $_active = 'resume';  }
 elseif  (strpos($_uri, '/recruit/job_map')  !== false) { $_active = 'map';     }
 elseif  (strpos($_uri, '/resume/hr_map')    !== false) { $_active = 'map';     }
-elseif  (strpos($_uri, '/chat/')            !== false) { $_active = 'chat';    }
 elseif  (strpos($_uri, '/mypage')           !== false) { $_active = 'write';   }
 elseif  (strpos($_uri, '/compage')          !== false) { $_active = 'write';   }
 else                                                   { $_active = '';        }
@@ -121,8 +120,6 @@ $_show_recruit_bubble = isset($show_recruit_bubble) ? $show_recruit_bubble : fal
     </svg>
   <?php } ?>
 
-  <!-- 채팅 배지 -->
-  <span id="msgNoReadCountMainBottom"></span>
 </div>
 
 <?= getCashJs("/resource/shop/mobile/js/m_nav_v2.js") ?>
@@ -225,22 +222,6 @@ $_show_recruit_bubble = isset($show_recruit_bubble) ? $show_recruit_bubble : fal
     }
   }
 
-  /* 채팅 기능 일시 중단: 채팅 안 읽음 배지 숨김 (채팅 재개 시 display 줄 제거) */
-  #msgNoReadCountMainBottom {
-    display: none !important;
-    position: absolute;
-    top: 10px;
-    right: 35px;
-    background-color: #F86048;
-    width: 15px;
-    height: 15px;
-    text-align: center;
-    line-height: 24px;
-    color: #fff;
-    font-size: 0.8rem;
-    border-radius: 100%;
-    display: none;
-  }
 </style>
 
 <?php
@@ -392,220 +373,6 @@ renderSelectBottomSheet(
 </script>
 
 <script>
-  // 디바운싱을 위한 타이머 변수
-  var fSearchNoReadCountMainBottomTimer = null;
-  var noreadCountPollingTimer = null;
-
-  $(document).ready(function() {
-    // 채팅 기능 일시 중단: 소켓을 연결하지 않는 화면에서는 안 읽은 채팅 조회·10초 반복을 하지 않는다
-    // (배지가 숨겨져 있어 결과를 쓰지 않고, 이 요청이 도는 동안 다음 페이지 요청이 서버에서 기다리게 된다)
-    if (!window.__SOCKET_ENABLED) return;
-
-    fSearchNoReadCountMainBottom();
-
-    // 실시간 업데이트 초기화
-    initRealTimeNoReadCountUpdate();
-  });
-
-  function fSearchNoReadCountMainBottom() {
-
-    //alert('fSearchNoReadCountMainBottom');
-    if ($("#user_id").val() == '') return;
-
-    // 읽지 않은 메시지 수 조회 (exists 체크 제거 - 모든 읽지 않은 메시지 카운트)
-    $.ajax({
-      url: '/chat_proc/fSearchNoReadCount',
-      type: 'GET',
-      dataType: 'json',
-      success: function(response) {
-        var myId = $("#user_id").val();
-        if (!myId) {
-          $('#msgNoReadCountMainBottom').hide();
-          return;
-        }
-
-        let result = response.data.result;
-        let countAll = 0;
-
-        // result가 배열이 아닌 객체인 경우 처리
-        if (!Array.isArray(result)) {
-          // 객체인 경우 값들을 배열로 변환
-          if (result && typeof result === 'object') {
-            result = Object.values(result);
-          } else {
-            result = [];
-          }
-        }
-
-        // 모든 방의 읽지 않은 메시지 카운트 (탈퇴 회원 제외)
-        $.each(result, function(key, room) {
-          if (!room || !room.rm_messages) return;
-
-          $.each(room.rm_messages, function(index, message) {
-            if (!message || !message.mg_reads) return;
-
-            $.each(message.mg_reads, function(i, readEntry) {
-              // mm_status가 'Y'인 경우만 카운트 (탈퇴 회원 제외)
-              // mm_status가 없으면 레거시 데이터로 간주하여 카운트
-              const isActiveUser = !readEntry.mm_status || readEntry.mm_status === 'Y';
-              if (isActiveUser && readEntry.user_id === myId && readEntry.read_yn === 'N') {
-                countAll++;
-              }
-            });
-          });
-        });
-
-        // 읽지 않은 메시지 상태 표시/숨김 처리 (숫자 대신 배지로 표시)
-        if (countAll > 0) {
-          $('#msgNoReadCountMainBottom').html('');
-          $('#msgNoReadCountMainBottom').show();
-        } else {
-          $('#msgNoReadCountMainBottom').hide();
-        }
-      },
-      error: function(xhr, status, error) {
-        console.error('읽지 않은 메시지 수 조회 중 오류 발생:', error);
-        // 에러 발생 시에도 배지 숨김 처리
-        $('#msgNoReadCountMainBottom').hide();
-      }
-    });
-
-
-    /*
-      comAjax("/chat_proc/fSearchNoReadCount",{},function(ret){
-        //console.log(ret);
-        var myId = $("#user_id").val();
-
-        let result = ret.data.result;
-
-        let countAll = 0;
-        $.each(result, function(key, room) {
-            //console.log(room);
-            $.each(room.rm_messages, function(index, message) {
-                $.each(message.mg_reads, function(i, readEntry) {
-                    if (readEntry.user_id === myId && readEntry.read_yn === 'N') {
-                        countAll++;
-                    }
-                });
-            });
-
-        });
-        $('#msgNoReadCountMainBottom').html(countAll);
-        $('#msgNoReadCountMainBottom').show();
-
-      */
-  }
-
-  /**
-   * 디바운싱을 적용한 fSearchNoReadCountMainBottom 호출 함수
-   * 중복 호출을 방지하여 서버 부하를 줄임
-   */
-  function fSearchNoReadCountMainBottomDebounced() {
-    if (fSearchNoReadCountMainBottomTimer) {
-      clearTimeout(fSearchNoReadCountMainBottomTimer);
-    }
-    fSearchNoReadCountMainBottomTimer = setTimeout(function() {
-      fSearchNoReadCountMainBottom();
-    }, 500); // 500ms 디바운싱
-  }
-
-  /**
-   * 주기적 폴링 시작 함수
-   * 10초마다 읽지 않은 메시지 수를 자동으로 업데이트
-   */
-  function startNoreadCountPolling() {
-    // 기존 타이머가 있으면 제거
-    if (noreadCountPollingTimer) {
-      clearInterval(noreadCountPollingTimer);
-    }
-
-    // 로그인 상태일 때만 폴링 시작
-    if ($("#user_id").val() == '') {
-      return;
-    }
-
-    // 10초마다 실행
-    noreadCountPollingTimer = setInterval(function() {
-      fSearchNoReadCountMainBottomDebounced();
-    }, 10000); // 10초마다
-  }
-
-  /**
-   * 주기적 폴링 중지 함수
-   */
-  function stopNoreadCountPolling() {
-    if (noreadCountPollingTimer) {
-      clearInterval(noreadCountPollingTimer);
-      noreadCountPollingTimer = null;
-    }
-  }
-
-  /**
-   * 실시간 업데이트 초기화 함수
-   * WebSocket 이벤트 리스너 등록 및 주기적 폴링 시작
-   */
-  function initRealTimeNoReadCountUpdate() {
-    // 로그인 상태가 아니면 실시간 업데이트 불필요
-    if ($("#user_id").val() == '') {
-      return;
-    }
-
-    // WebSocket이 존재하는지 확인
-    if (typeof window.socket === 'undefined' || !window.socket) {
-      // WebSocket이 아직 준비되지 않았으면 잠시 후 재시도
-      setTimeout(function() {
-        initRealTimeNoReadCountUpdate();
-      }, 1000);
-      return;
-    }
-
-    var socket = window.socket;
-
-    // 기존 이벤트 리스너 제거 (중복 등록 방지)
-    socket.off('realtime_message');
-    socket.off('chat_notification');
-    socket.off('message_read_count_return');
-
-    // 실시간 메시지 수신 이벤트
-    socket.on('realtime_message', function(ret) {
-      if (ret && ret.type == "chat") {
-        // 채팅 메시지 수신 시 읽지 않은 메시지 카운트 업데이트
-        fSearchNoReadCountMainBottomDebounced();
-      }
-    });
-
-    // 채팅 알림 수신 이벤트
-    socket.on('chat_notification', function(ret) {
-      // 채팅 알림 수신 시 읽지 않은 메시지 카운트 업데이트
-      fSearchNoReadCountMainBottomDebounced();
-    });
-
-    // 메시지 읽음 카운트 변경 이벤트
-    socket.on('message_read_count_return', function(ret) {
-      // 읽음 카운트 변경 시 전체 읽지 않은 메시지 수 업데이트
-      fSearchNoReadCountMainBottomDebounced();
-    });
-
-    // 페이지 포커스 시 즉시 업데이트
-    $(window).on('focus', function() {
-      fSearchNoReadCountMainBottomDebounced();
-    });
-
-    // 페이지가 보이지 않을 때는 폴링 중지 (성능 최적화)
-    document.addEventListener('visibilitychange', function() {
-      if (document.hidden) {
-        stopNoreadCountPolling();
-      } else {
-        // 페이지가 다시 보이면 즉시 업데이트 후 폴링 재시작
-        fSearchNoReadCountMainBottomDebounced();
-        startNoreadCountPolling();
-      }
-    });
-
-    // 주기적 폴링 시작
-    startNoreadCountPolling();
-  }
-
   /**
    * 기업정보 입력 팝업 호출 함수 (모바일용) - 전역 함수
    * 바텀시트 형태로 변경됨
@@ -684,7 +451,6 @@ renderSelectBottomSheet(
     openPanel(document.getElementById('recruitSelectPanel'));
   };
 
-  // 채팅방 버튼 클릭 이벤트
   /**
    * 개인 회원 이력서 이동 공통 함수 (전역 함수)
    * - 로그인 및 회원 유형을 확인 후 목록/등록 선택 팝업 출력
@@ -719,44 +485,6 @@ renderSelectBottomSheet(
   };
 
   window.addEventListener('DOMContentLoaded', function() {
-    // 채팅 버튼 눌림 표시: src를 바꾸지 않고 data-pressed 속성으로 겹쳐 둔 클릭 이미지를 전환
-    $("#btnChat").click(function(e) {
-      e.preventDefault();
-
-      var $this = $(this);
-
-      // 로그인 여부 확인
-      var is_login = "<?= $this->user->isLogin() ? 'Y' : 'N'; ?>";
-      if (is_login != "Y") {
-        $this.attr('data-pressed', 'true');
-
-        // 바텀 시트 형태의 로그인 안내 팝업 표시
-        openPanel(document.getElementById('loginGuidePanel'));
-
-        // 바텀시트가 닫히면 이미지 복원
-        var observer = new MutationObserver(function(mutations) {
-          var loginPanel = document.getElementById('loginGuidePanel');
-          if (loginPanel && !loginPanel.classList.contains('on')) {
-            $this.removeAttr('data-pressed');
-            observer.disconnect();
-          }
-        });
-
-        observer.observe(document.getElementById('loginGuidePanel'), {
-          attributes: true,
-          attributeFilter: ['class']
-        });
-        return;
-      }
-
-      $this.attr('data-pressed', 'true');
-
-      // 로그인 상태면 바로 채팅방 페이지로 이동
-      setTimeout(function() {
-        location.href = '/chat';
-      }, 200);
-    });
-
     // 공고등록 버튼 클릭 이벤트 (기업회원일 경우)
     $("#btnRecruitWrite").click(function(e) {
       e.preventDefault();

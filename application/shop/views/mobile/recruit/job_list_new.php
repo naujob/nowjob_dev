@@ -20,7 +20,7 @@
     width: 40px;
     height: 40px;
     border: 0;
-    background: url("https://nowjob.co.kr/resource/shop/web/img/ic_bookmark_on.svg") no-repeat 0 0;
+    background: url("/resource/shop/web/img/ic_bookmark_on.svg") no-repeat 0 0;
     background-size: 0px;
     pointer-events: none;
     z-index: 1;
@@ -44,7 +44,7 @@
     width: 16px;
     height: 16px;
     border-style: hidden;
-    background: url("https://nowjob.co.kr/resource/shop/web/img/ic_bookmark_off.svg") no-repeat 0 0;
+    background: url("/resource/shop/web/img/ic_bookmark_off.svg") no-repeat 0 0;
     background-size: contain;
     pointer-events: all;
     z-index: 1;
@@ -261,11 +261,37 @@
 .result-list .list-item + .list-item {
     border-top: 0;
 }
-.search-option .categories .form-toggle-btn2 {
+.search-option .categories .filter-tag-item {
   display:none;
 }
-.search-option .categories .form-toggle-btn2.on {
-  display:inline-block;
+.search-option .categories .filter-tag-item.on {
+  display:inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: #fff;
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 13px;
+  color: #333;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.search-option .categories .filter-tag-item input[type="checkbox"] {
+  display: none;
+}
+
+.search-option .categories .filter-tag-item .cate {
+  display: inline;
+  color: #333;
+}
+
+.search-option .categories .filter-tag-item.on::after {
+  content: '×';
+  font-size: 14px;
+  color: #999;
+  margin-left: 2px;
+  line-height: 1;
 }
 .search-option .categories {
     height: auto;
@@ -312,7 +338,7 @@
             <!-- 현재 위치 -->
             <div class="current-area">
                 <div class="container">
-                    <a href="#changeArea" role="button" aria-haspopup="dialog" aria-controls="changeArea" class="btn js-toggle-panel addrName">전체</a>
+                    <a href="#changeArea" role="button" aria-haspopup="dialog" aria-controls="changeArea" class="btn js-toggle-panel addrName" data-selected="false">지역을 선택해 주세요</a>
                     <!-- <?=$search_txt["searchAreaStr"];?> -->
                 </div>
             </div>
@@ -396,7 +422,7 @@
 </template>
 
 <template id="tpl_category">
-    <label class="form-toggle-btn2 sm {{active}} btn-category">
+    <label class="filter-tag-item sm {{active}} btn-category">
         <input type="checkbox" name="filter" value="{{category_name}}">
         <span class="cate">{{category_name}}</span>
     </label>

@@ -61,41 +61,12 @@ if (isset($recruit_list) && is_array($recruit_list)) {
 </div>
 
 <script>
-  /* 제안 직후 자동 인사 메시지를 저장한 뒤 제안보낸 인재로 이동 (인재상세와 같은 방식) */
-  var goAfterGreeting = function(rmIdx, messageText, url, toastMsg) {
-    var moved = false;
-    var go = function() {
-      if (moved) return;
-      moved = true;
-      try {
-        sessionStorage.setItem('pendingToastMsg', toastMsg);
-      } catch (e) {}
-      location.href = url;
-    };
-    // 소켓을 연결하지 않는 화면이면 인사 메시지 없이 바로 이동 (3초 대기 방지)
-    if (!rmIdx || typeof socket === 'undefined' || !socket || window.__SOCKET_ENABLED === false) {
-      go();
-      return;
-    }
-    socket.once("message_insert_return", go);
-    setTimeout(go, 3000);
-    var userId = $("#user_id").val();
-    var currentDate = typeof getCurrentDate === 'function' ? getCurrentDate() : new Date().toISOString();
-    socket.emit("message_insert", {
-      rm_idx: Number(rmIdx),
-      user_id: userId,
-      chat_type: "recruit",
-      mg_type: "text",
-      mg_text: messageText,
-      mg_req_dt: "",
-      mg_img: "",
-      mg_file: "",
-      mg_imoti: "",
-      mg_dt: currentDate
-    }, [{
-      user_id: userId,
-      user_nick: ""
-    }]);
+  /* 제안 완료 후 완료 토스트 문구를 저장하고 해당 페이지로 이동 (채팅 제거 후 인사 메시지 없이 바로 이동) */
+  var goWithToast = function(url, toastMsg) {
+    try {
+      sessionStorage.setItem('pendingToastMsg', toastMsg);
+    } catch (e) {}
+    location.href = url;
   };
 
   $(document).on('click', '.nc-rc', function() {
@@ -147,7 +118,7 @@ if (isset($recruit_list) && is_array($recruit_list)) {
           secondCallback: function() {
             comAjax("/common_proc/member_request", params, function(ret_2) {
               if (ret_2.code == "00") {
-                goAfterGreeting(ret_2.data ? ret_2.data.rm_idx : null, "안녕하세요.\n채용중인 일자리를 제안드립니다.", "/compage/bookmark_person3", t("제안이 완료되었습니다."));
+                goWithToast("/compage/bookmark_person3", t("제안이 완료되었습니다."));
               } else {
                 commonAlert(ret_2.msg, function() {});
               }

@@ -1,4 +1,4 @@
-<div class="contents-search">
+ <div class="contents-search">
     <form id="frm-search" class="controls" method="get" action="/admin/member/fav_recruit_list">
         <div class="search-box">
         	<h3 class="sub-title mb-10">채용공고 즐겨찾기 리스트</h3>

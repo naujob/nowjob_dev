@@ -1,4 +1,4 @@
-<style>
+  <style>
   .ai-match-agree-check.form-checkbox .label:before {
     top: -9px;
   }

@@ -1,4 +1,4 @@
-<div class="page page-write">
+ <div class="page page-write">
     <div class="top-bar">
         <a href="#" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
         <h1 class="title"><?= t('문의하기') ?></h1>

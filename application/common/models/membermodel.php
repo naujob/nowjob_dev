@@ -410,7 +410,7 @@ class memberModel extends MY_Model
 		if ($this->db->trans_status() === false) {
 			$error = $this->db->error();
 			$this->db->trans_rollback();
-			error_log("[withdrawMember] 실패 mm_idx=" . $mm_idx . " status=" . $status . " error=" . $error["message"]);
+		
 			return ["code" => "99", "msg" => t("탈퇴 처리 중 오류가 발생하였습니다.")];
 		}
 		$this->db->trans_commit();
@@ -422,24 +422,13 @@ class memberModel extends MY_Model
 		// 채팅방 이름/사진을 "탈퇴회원"으로 즉시 익명화 (15일 뒤 정리 배치까지 기다리지 않음)
 		// 채팅 목록·채팅방은 매번 이 user 컬렉션에서 이름/사진을 실시간으로 가져오므로(chat_model.js getRoom/getRoomList),
 		// 여기서 한 번만 바꿔두면 기존 대화방·대화 내용은 그대로 둔 채 표시만 즉시 바뀐다
-		try {
-			$mongo_user = get_mongodb("user");
-			if ($mongo_user) {
-				$mongo_user->update(
-					['user_id' => $mem_info["mm_id"]],
-					['$set' => ['user_nick' => '탈퇴회원', 'user_img' => '']]
-				);
-			}
-		} catch (Exception $e) {
-			error_log("[withdrawMember] 채팅 익명화 실패 mm_idx=" . $mm_idx . " " . $e->getMessage());
-		}
 
 		// 참여 중인 모든 채팅방에서 "나간 사람"으로 처리 (exit_room()과 동일한 상태 전이)
 		// 안 하면: ① 메시지 전송 차단이 로그인 차단에만 의존하게 되고 ② 상대가 안 나가는 한 방이 영원히
 		// CLOSED가 안 돼서 cleanup_closed_room_messages() 정리 대상에도 영원히 못 들어감
 		$this->_exitChatRoomsOnWithdraw($mem_info["mm_id"]);
 
-		error_log("[withdrawMember] 완료 mm_idx=" . $mm_idx . " status=" . $status);
+		
 		return ["code" => "00", "msg" => t("탈퇴 처리 완료")];
 	}
 
@@ -555,7 +544,7 @@ class memberModel extends MY_Model
 		if ($this->db->trans_status() === false) {
 			$error = $this->db->error();
 			$this->db->trans_rollback();
-			error_log("[deleteMemberCompletely] 실패 mm_idx=" . $mm_idx . " error=" . $error["message"]);
+		
 			return ["code" => "99", "msg" => "삭제 처리 중 오류가 발생하였습니다."];
 		}
 		$this->db->trans_commit();
@@ -568,79 +557,20 @@ class memberModel extends MY_Model
 		// 채팅: 접속상태 오프라인, 나감 처리, 이름/사진 익명화 (대화 메시지는 상대방을 위해 유지)
 		$this->setMongoUserStatus($mem_info["mm_id"], "N");
 		$this->_exitChatRoomsOnWithdraw($mem_info["mm_id"]);
-		try {
-			$mongo_user = get_mongodb("user");
-			if ($mongo_user) {
-				$mongo_user->update(
-					['user_id' => $mem_info["mm_id"]],
-					['$set' => ['user_nick' => '탈퇴회원', 'user_img' => '']]
-				);
-			}
-		} catch (Exception $e) {
-			error_log("[deleteMemberCompletely] 채팅 익명화 실패 mm_idx=" . $mm_idx . " " . $e->getMessage());
-		}
 
-		error_log("[deleteMemberCompletely] 완료 mm_idx=" . $mm_idx);
+		
 		return ["code" => "00", "msg" => "삭제 처리 완료"];
 	}
 
 	# withdrawMember() 내부용: 참여 중인 모든 채팅방에서 본인을 "나간 사람"으로 처리
-	# chat_proc.php::exit_room()과 같은 상태 전이(exit_yn='Y', exit_dt 기록, 전원 나가면 rm_status='CLOSED')를
-	# 본인 요청 없이 서버가 대신 적용한다. 메시지 삭제/첨부파일 삭제는 하지 않음(기존 30일 정리 배치가 처리).
-	# 주의: chat_server.js의 "상대방 메시지 수신 시 나간 사람 자동 복구" 로직은 mm_status를 확인해
-	#       탈퇴 회원은 복구하지 않도록 별도로 수정되어 있어야 한다(그래야 이 처리가 의미가 있음).
+	# 채팅 저장소 제거(2026-11-23): 채팅방 나가기 처리는 중단되었다. 호출부는 그대로 두었다.
 	private function _exitChatRoomsOnWithdraw($mm_id)
 	{
 		if (empty($mm_id)) {
 			return;
 		}
 
-		try {
-			$room_collection = get_mongodb("room");
-			if (!$room_collection) {
-				return;
-			}
-
-			$cursor = $room_collection->find(['rm_users.user_id' => $mm_id]);
-			foreach ($cursor as $room) {
-				$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
-				if (empty($rm_users)) {
-					continue;
-				}
-
-				$changed = false;
-				foreach ($rm_users as $key => $room_user) {
-					if (isset($room_user["user_id"]) && $room_user["user_id"] == $mm_id) {
-						if (!isset($room_user["exit_yn"]) || $room_user["exit_yn"] != "Y") {
-							$rm_users[$key]["exit_yn"] = "Y";
-							$rm_users[$key]["exit_dt"] = new MongoDate();
-							$changed = true;
-						}
-					}
-				}
-
-				if (!$changed) {
-					continue;
-				}
-
-				$all_exited = true;
-				foreach ($rm_users as $room_user) {
-					if (!isset($room_user["exit_yn"]) || $room_user["exit_yn"] != "Y") {
-						$all_exited = false;
-						break;
-					}
-				}
-
-				$update_data = ['$set' => ['rm_users' => $rm_users]];
-				if ($all_exited) {
-					$update_data['$set']['rm_status'] = 'CLOSED';
-				}
-
-				$room_collection->update(['rm_idx' => $room["rm_idx"]], $update_data);
-			}
-		} catch (Exception $e) {
-			error_log("[_exitChatRoomsOnWithdraw] 실패 mm_id=" . $mm_id . " " . $e->getMessage());
-		}
+		// 채팅 저장소 제거(2026-11-23): 나갈 채팅방이 없으므로 아무 일도 하지 않는다
 	}
 
 	# 최근 탈퇴 회원 조회 (탈퇴 후 WITHDRAW_BLOCK_DAYS일 이내, 상태 'N'/'H')
@@ -725,7 +655,7 @@ class memberModel extends MY_Model
 					AND (" . implode(" OR ", $conds) . ")";
 			$this->db->query($sql);
 			if ($this->db->affected_rows() > 0) {
-				error_log("[prepareJoinIdentity] 이전 탈퇴 행 정리 " . $this->db->affected_rows() . "건");
+				
 			}
 		}
 
@@ -738,17 +668,7 @@ class memberModel extends MY_Model
 		if (empty($mm_id)) {
 			return;
 		}
-		try {
-			$mongo_user = get_mongodb("user");
-			if ($mongo_user) {
-				$mongo_user->update(
-					['user_id' => $mm_id],
-					['$set' => ['user_status' => $user_status]]
-				);
-			}
-		} catch (Exception $e) {
-			error_log("[setMongoUserStatus] 실패 mm_id=" . $mm_id . " " . $e->getMessage());
-		}
+		// 채팅 저장소 제거(2026-11-23): 접속상태를 저장할 곳이 없으므로 아무 일도 하지 않는다
 	}
 
 	# 15일 지난 탈퇴 회원 데이터 실제 정리 (매일 배치, cron_proc.php::cleanup_withdrawn_members에서 호출)
@@ -1005,7 +925,8 @@ class memberModel extends MY_Model
 		if ($this->db->trans_status() === false) {
 			$error = $this->db->error();
 			$this->db->trans_rollback();
-			error_log("[cleanupWithdrawnMembers] 실패 mm_idx=" . $mm_idx . " error=" . $error["message"]);
+			
+			
 			return false;
 		}
 		$this->db->trans_commit();
@@ -1020,19 +941,8 @@ class memberModel extends MY_Model
 		$this->_exitChatRoomsOnWithdraw($mem_info["mm_id"]);
 
 		// Mongo user 문서 익명화 (채팅방·메시지는 유지, 이름/사진만 제거)
-		try {
-			$mongo_user = get_mongodb("user");
-			if ($mongo_user) {
-				$mongo_user->update(
-					['user_id' => $mem_info["mm_id"]],
-					['$set' => ['user_nick' => '탈퇴회원', 'user_img' => '']]
-				);
-			}
-		} catch (Exception $e) {
-			error_log("[cleanupWithdrawnMembers] Mongo 익명화 실패 mm_idx=" . $mm_idx . " " . $e->getMessage());
-		}
 
-		error_log("[cleanupWithdrawnMembers] 완료 mm_idx=" . $mm_idx);
+		
 		return true;
 	}
 
@@ -7029,21 +6939,29 @@ LIMIT 0 , 200
 				ON addr.mm_idx = m.mm_idx AND addr.ad_type = 'RESUME' AND addr.ad_key = r.ru_idx
 			LEFT JOIN st_bookmark bk
 				ON bk.bk_key = r.ru_idx AND bk.bk_type = 'RESUME' AND bk.mm_idx = ?
-			ORDER BY s.sent_dt DESC, r.ru_idx DESC
+			ORDER BY s.sent_dt DESC, r.ru_idx DESC, addr.ad_idx ASC
 		";
 		$params = array_merge([$mm_idx], $page_dates, [$mm_idx], $page_dates, [$mm_idx]);
 		$rows = $this->db->query($sql_list, $params)->result_array();
 
 		# 3) 날짜별로 그룹핑 (page_dates 순서 유지)
+		#    이력서에 주소가 여러 개면 주소 수만큼 행이 나오므로, 같은 날짜의 같은 이력서는 첫 행(첫 번째 주소)만 남긴다
 		$grouped = [];
+		$seen = []; // 이미 담은 "날짜_이력서번호"
 		foreach ($page_dates as $d) {
 			$grouped[$d] = [];
 		}
 		foreach ($rows as $row) {
 			$d = substr($row["sent_dt"], 0, 10);
-			if (isset($grouped[$d])) {
-				$grouped[$d][] = $row;
+			if (!isset($grouped[$d])) {
+				continue;
 			}
+			$seen_key = $d . "_" . $row["ru_idx"];
+			if (isset($seen[$seen_key])) {
+				continue;
+			}
+			$seen[$seen_key] = true;
+			$grouped[$d][] = $row;
 		}
 
 		foreach ($page_dates as $d) {
@@ -7132,21 +7050,29 @@ LIMIT 0 , 200
 				ON a.mm_idx = m.mm_idx AND a.ad_type = 'RECRUIT' AND a.ad_key = c.rc_idx
 			LEFT JOIN st_bookmark b
 				ON b.bk_key = c.rc_idx AND b.bk_type = 'RECRUIT' AND b.mm_idx = ?
-			ORDER BY s.sent_dt DESC, c.rc_idx DESC
+			ORDER BY s.sent_dt DESC, c.rc_idx DESC, a.ad_idx ASC
 		";
 		$params = array_merge([$mm_idx], $page_dates, [$mm_idx], $page_dates, [$mm_idx]);
 		$rows = $this->db->query($sql_list, $params)->result_array();
 
 		# 3) 날짜별로 그룹핑 (page_dates 순서 유지)
+		#    주소 행이 여러 개면 같은 공고가 반복되므로, 같은 날짜의 같은 공고는 첫 행(첫 번째 주소)만 남긴다
 		$grouped = [];
+		$seen = []; // 이미 담은 "날짜_공고번호"
 		foreach ($page_dates as $d) {
 			$grouped[$d] = [];
 		}
 		foreach ($rows as $row) {
 			$d = substr($row["sent_dt"], 0, 10);
-			if (isset($grouped[$d])) {
-				$grouped[$d][] = $row;
+			if (!isset($grouped[$d])) {
+				continue;
 			}
+			$seen_key = $d . "_" . $row["rc_idx"];
+			if (isset($seen[$seen_key])) {
+				continue;
+			}
+			$seen[$seen_key] = true;
+			$grouped[$d][] = $row;
 		}
 
 		foreach ($page_dates as $d) {

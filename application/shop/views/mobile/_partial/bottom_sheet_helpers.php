@@ -86,7 +86,6 @@
       // 닫힘 조건 (120px 이상)
       if (deltaY > SWIPE_CLOSE_DISTANCE) {
         // 실제 패널 닫기 (인라인 스타일 정리는 closePanel이 담당)
-        if (window.logHandlebarClose) window.logHandlebarClose('touchend-swipe', panel); // [디버그]
         if (typeof closePanel === 'function') {
           closePanel(panel);
         } else {
@@ -136,7 +135,6 @@
       wasDragged = Math.abs(deltaY) > 5;
 
       if (deltaY > SWIPE_CLOSE_DISTANCE) {
-        if (window.logHandlebarClose) window.logHandlebarClose('mouseup-swipe', panel); // [디버그]
         if (typeof closePanel === 'function') {
           closePanel(panel);
         } else {
@@ -180,7 +178,6 @@
       if (wasDragged) return;
       if (!panel.classList.contains('on')) return;
 
-      if (window.logHandlebarClose) window.logHandlebarClose('click-initPanelSwipe', panel); // [디버그]
       if (typeof closePanel === 'function') {
         closePanel(panel);
       } else {

@@ -7,6 +7,7 @@ class common
 	// 뿌리오 v1 토큰 캐시 (getPpurioAccessToken에서 사용): 토큰 값, 발급 시각(unix time)
 	private $_ppurio_token = '';
 	private $_ppurio_token_at = 0;
+	private $_ppurio_config;
 
 	function __construct()
 	{
@@ -465,8 +466,8 @@ class common
 	//접속경로 확인 (태블릿은 PC로 취급)
 	function getLocation()
 	{
-		$headers = apache_request_headers(); // 헤더에 적힌 정보들을 배열에 담는 함수
-		if (isset($headers["os_type"]) && $headers["os_type"] != "") {
+		// 앱이면 모바일(M)로 판단 (헤더 또는 user-agent 이름표 기준)
+		if (get_app_os_type() !== '') {
 			return "M";
 		}
 
@@ -1472,64 +1473,140 @@ class common
 		return $data;
 	}
 
-	//sms 발송처리 뿌리오
+	//sms 발송처리 뿌리오 (v1 공식 API, account=nau2025 기준 - 구 send_utf8_json.php/dongwonstec124 계정은 미사용 계정이라 폐기)
 	function sendSms($phone, $msg, $auth = "")
 	{
 		$db = DB('default', true);
 
-		$_api_url = 'https://message.ppurio.com/api/send_utf8_json.php';     // UTF-8 인코딩과 JSON 응답용 호출 페이지
 		// Android SMS Retriever API용 앱 해시값 (AppSignatureHelper로 추출한 11자리 값)
 		// 해시값 추출 방법: 앱에서 AppSignatureHelper 실행 후 로그 확인
 		$android_hash = "b7Yd0JKDM2U"; // Android SMS Retriever API 앱 해시값 (릴리즈 서명 기준)
 		$msg = $msg . "\n" . $android_hash;
 
-		$_param['userid'] = 'dongwonstec124';           // [필수] 뿌리오 아이디
-		$_param['callback'] = '0328330018';    // [필수] 발신번호 - 숫자만 07077122610
-		$_param['phone'] = $phone;       // [필수] 수신번호 - 여러명일 경우 |로 구분 '010********|010********|010********'
-		$_param['msg'] = $msg;   // [필수] 문자내용 - 이름(names)값이 있다면 [*이름*]가 치환되서 발송됨
-		$_param['names'] = '';            // [선택] 이름 - 여러명일 경우 |로 구분 '홍길동|이순신|김철수'
-		$_param['appdate'] = '';  // [선택] 예약발송 (현재시간 기준 10분이후 예약가능)
-		$_param['subject'] = '';          // [선택] 제목 (30byte)
-		$_param['file1'] = ''; // [선택] 포토발송 (jpg, jpeg만 지원  300 K  이하)
+		$tokenResult = $this->getPpurioAccessToken();
+		if (!isset($tokenResult['ok']) || !$tokenResult['ok']) {
+			$error_msg = isset($tokenResult['error']) ? $tokenResult['error'] : '토큰 발급 실패';
 
-		$_curl = curl_init();
-		curl_setopt($_curl, CURLOPT_URL, $_api_url);
-		curl_setopt($_curl, CURLOPT_POST, true);
-		curl_setopt($_curl, CURLOPT_SSL_VERIFYPEER, false);
-		curl_setopt($_curl, CURLOPT_RETURNTRANSFER, true);
-		curl_setopt($_curl, CURLOPT_POSTFIELDS, $_param);
-		$_result = curl_exec($_curl);
-		curl_close($_curl);
-		$arr_info = json_decode($_result, true);
+			$sms_insert = [
+				"sl_type" => "비밀번호인증",
+				"sl_phone" => $phone,
+				"sl_content" => $msg,
+				"sl_status" => "N",
+				"sl_auth" => $auth,
+				"sl_result" => "token_error: " . $error_msg,
+				"reg_id" => "system"
+			];
+			$db->insert('st_sms_send_list', $sms_insert);
+
+			return [
+				"code" => "99",
+				"text" => $error_msg,
+			];
+		}
+
+		$accessToken = $tokenResult['access_token'];
+		$api_url = 'https://message.ppurio.com/v1/message';
+
+		$ppurio_config = $this->getPpurioConfig();
+		$account = isset($ppurio_config['account']) ? $ppurio_config['account'] : '';
+		$fromNumber = isset($ppurio_config['from']) ? $ppurio_config['from'] : '0328330018';
+
+		$target = ['to' => preg_replace('/[^0-9]/', '', $phone)];
+
+		// 인증번호 메시지는 짧아 SMS(단문)로 충분
+		$payload = [
+			'account' => $account,
+			'messageType' => 'SMS',
+			'from' => $fromNumber,
+			'duplicateFlag' => 'N',
+			'content' => $msg,
+			'targetCount' => 1,
+			'targets' => [$target],
+			'refKey' => 'otp-' . date('YmdHis') . '-' . mt_rand(10000, 99999),
+		];
+
+		$ch = curl_init();
+		curl_setopt_array($ch, [
+			CURLOPT_URL => $api_url,
+			CURLOPT_POST => true,
+			CURLOPT_HTTPHEADER => [
+				'Authorization: Bearer ' . $accessToken,
+				'Content-Type: application/json',
+			],
+			CURLOPT_POSTFIELDS => json_encode($payload),
+			CURLOPT_RETURNTRANSFER => true,
+			CURLOPT_CONNECTTIMEOUT => 10,
+			CURLOPT_TIMEOUT => 15,
+			CURLOPT_SSL_VERIFYPEER => true,
+			CURLOPT_SSL_VERIFYHOST => 2,
+		]);
+
+		$response = curl_exec($ch);
+		$httpStatus = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+		$curl_error = curl_error($ch);
+		curl_close($ch);
+
+		$is_success = ($response !== false && $httpStatus >= 200 && $httpStatus < 300);
+		$result_text = $response !== false ? ('HTTP_' . $httpStatus) : ('curl_error: ' . $curl_error);
 
 		//발송 리스트 입력
 		$sms_insert = [
 			"sl_type" => "비밀번호인증",
 			"sl_phone" => $phone,
 			"sl_content" => $msg,
-			"sl_status" => $arr_info["result"] == "ok" ? "Y" : "N",
+			"sl_status" => $is_success ? "Y" : "N",
 			"sl_auth" => $auth,
-			"sl_result" => $arr_info["result"],
+			"sl_result" => $result_text,
 			"reg_id" => "system"
 		];
+		$db->insert('st_sms_send_list', $sms_insert);
 
-		if (!$result = $db->insert('st_sms_send_list', $sms_insert)) {
-		}
-
-		$result = [
-			"code" => $arr_info["result"] == "ok" ? "00" : "99",
-			"text" => $arr_info["result"],
+		return [
+			"code" => $is_success ? "00" : "99",
+			"text" => $result_text,
 		];
-
-		return $result;
 	}
 
-	// 뿌리오 설정 로드 — st_setting(st_group='뿌리오') 기반 (get_ppurio_config, data_helper.php)
+	// 뿌리오 설정 로드 (PpurioClient와 동일한 방식)
 	private function getPpurioConfig()
 	{
 		if (!isset($this->_ppurio_config)) {
-			$this->_ppurio_config = function_exists('get_ppurio_config') ? get_ppurio_config() : array();
+			$this->_ppurio_config = array();
+			if (function_exists('config_item')) {
+				$cfg = config_item('ppurio');
+				if (is_array($cfg)) {
+					$this->_ppurio_config = $cfg;
+				}
+			}
+
+			if (empty($this->_ppurio_config)) {
+				// SHAREDPATH:/var/www/html/DEV_NOWAPK/application/common/
+				// APPPATH:/var/www/html/DEV_NOWAPK/application/shop/
+
+				$configPath = (defined('SHAREDPATH') ? SHAREDPATH : APPPATH . 'common/') . 'config/ppurio.php';
+				if (file_exists($configPath)) {
+					$config = array();
+					include $configPath;
+					if (isset($config['ppurio']) && is_array($config['ppurio'])) {
+						$this->_ppurio_config = $config['ppurio'];
+					}
+				}
+			}
 		}
+
+		// access_key는 설정 파일에 두지 않고 st_setting(st_group='뿌리오', st_key='액세스키')에서 읽는다 (PpurioClient와 동일)
+		if (empty($this->_ppurio_config['access_key'])) {
+			$db = DB('default', true);
+			$query = $db->query(
+				"SELECT st_value FROM st_setting WHERE st_group = ? AND st_key = ? LIMIT 1",
+				array('뿌리오', '액세스키')
+			);
+			$row = $query->row_array();
+			if (!empty($row['st_value'])) {
+				$this->_ppurio_config['access_key'] = $row['st_value'];
+			}
+		}
+
 		return $this->_ppurio_config;
 	}
 

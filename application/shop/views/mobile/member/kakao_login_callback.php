@@ -1,4 +1,4 @@
-<div class="page page-join member-type1">
+ <div class="page page-join member-type1">
    <div class="top-bar">
 
      <h1 class="title">카카오 로그인 확인</h1>

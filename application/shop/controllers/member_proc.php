@@ -13,7 +13,6 @@ class Member_proc extends CI_Controller
         # 모델 로드
         $this->load->model('sitemodel', 'site_model');
         $this->load->model('membermodel', 'member_model');
-        $this->load->model('mongomodel', 'mongo_model');
     }
 
     /**
@@ -646,7 +645,7 @@ class Member_proc extends CI_Controller
 
         # 몽고 회원정보 DB업데이트
         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-        $this->mongo_model->insertUserInfo($mem_info, $mem_device != null ? $mem_device["token"] : "");
+        // 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 등록 없음
 
         if ($idsave == "Y") {
             setcookie("saved_id", $mm_id, time() + (86400 * 365), "/");
@@ -932,7 +931,7 @@ class Member_proc extends CI_Controller
 
         // 10) 몽고 DB에 사용자 정보/토큰 동기화
         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-        $this->mongo_model->insertUserInfo($mem_info, $mem_device != null ? $mem_device["token"] : "");
+        // 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 등록 없음
 
         // 11) 로그인 완료 응답
         json_return("00", "로그인 완료");
@@ -1163,7 +1162,7 @@ class Member_proc extends CI_Controller
 
         // 7) 몽고 회원정보 DB 업데이트
         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-        $this->mongo_model->insertUserInfo($mem_info, $mem_device != null ? $mem_device["token"] : "");
+        // 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 등록 없음
 
         json_return("00", "로그인 완료");
     }
@@ -1392,7 +1391,7 @@ class Member_proc extends CI_Controller
 
         // 12) 몽고 DB에 사용자 정보/토큰 동기화
         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-        $this->mongo_model->insertUserInfo($mem_info, $mem_device != null ? $mem_device["token"] : "");
+        // 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 등록 없음
 
         // 13) 로그인 완료 응답
         json_return("00", "로그인 완료");
@@ -1459,7 +1458,7 @@ class Member_proc extends CI_Controller
 
         # 몽고 회원정보 DB업데이트
         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-        $this->mongo_model->insertUserInfo($mem_info, $mem_device != null ? $mem_device["token"] : "");
+        // 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 등록 없음
 
         echo "<script>location.href='/';</script>";
     }
@@ -2075,7 +2074,7 @@ class Member_proc extends CI_Controller
         //echo "<script>alert('nice_success');</script>"; //test
 
         $headers = apache_request_headers();
-        $os_type = isset($headers["os_type"]) ? $headers["os_type"] : "";
+        $os_type = get_app_os_type(); // 밑줄 헤더 대신 공통 함수로 판별
         if ($os_type === '') {
             $ua = $_SERVER['HTTP_USER_AGENT'] ? $_SERVER['HTTP_USER_AGENT'] : '';
             $isIOS = preg_match('/\b(iPhone|iPad|iPod)\b/i', $ua) || (stripos($ua, 'Macintosh') !== false && stripos($ua, 'Mobile') !== false);
@@ -2854,7 +2853,7 @@ class Member_proc extends CI_Controller
     function nice_fail()
     {
         $headers = apache_request_headers();
-        $os_type = isset($headers["os_type"]) ? $headers["os_type"] : "";
+        $os_type = get_app_os_type(); // 밑줄 헤더 대신 공통 함수로 판별
 
         $return = $this->member_model->getNiceReturnData("fail");
 
@@ -3609,8 +3608,7 @@ class Member_proc extends CI_Controller
                 $this->site_model->updateSiteLog(["sl_status" => "N", "mm_idx" => $mem_info["mm_idx"]], ["session_id" => session_id()]);
 
                 # 몽고 디비 추가
-                $this->setMongoUser($arr_mem, $alarm["token"]);
-
+                
                 $this->db->trans_commit();
 
                 // 로그인 세션 설정 (join_mem_finish에서 isLogin = true가 되도록)
@@ -3968,8 +3966,7 @@ class Member_proc extends CI_Controller
                 $this->site_model->updateSiteLog(["sl_status" => "N", "mm_idx" => $mem_info["mm_idx"]], ["session_id" => session_id()]);
 
                 # 몽고 디비 추가
-                $this->setMongoUser($arr_mem, $alarm["token"]);
-
+                
                 $this->db->trans_commit();
          
                 json_return("00", "회원가입 완료", ["mm_id" => $arr_mem["mm_id"]]);
@@ -4274,8 +4271,7 @@ class Member_proc extends CI_Controller
                 $this->site_model->updateSiteLog(["sl_status" => "N", "mm_idx" => $mem_info["mm_idx"]], ["session_id" => session_id()]);
 
                 # 몽고 디비 추가
-                $this->setMongoUser($arr_mem, $alarm["token"]);
-
+                
                 $this->db->trans_commit();
 
                 // 로그인 세션 설정 (join_comp_finish에서 isLogin = true가 되도록)
@@ -4610,8 +4606,7 @@ class Member_proc extends CI_Controller
                 # 몽고 디비 추가
                 // 커밋 전에 실행하므로 실패 시 롤백한다. 예외를 방치하면 PHP 치명 오류(500)가 나고 로그인 세션만 남는다.
                 try {
-                    $this->setMongoUser($arr_mem, $alarm["token"]);
-                } catch (Exception $e) {
+                                    } catch (Exception $e) {
                     error_log("[join_complete_proc COMP-PART] MongoDB 회원 등록 실패: " . $e->getMessage());
                     $this->db->trans_rollback();
                     // 롤백된 회원 행을 가리키는 로그인 세션 제거
@@ -5004,10 +4999,6 @@ class Member_proc extends CI_Controller
         json_return("00", "처리완료", $arr_mem);
     }
 
-    function setMongoUser($mem_info, $token)
-    {
-        $this->mongo_model->insertUserInfo($mem_info, $token);
-    }
 
     /**
      * 간편로그인 로그인 시 전화번호로 기존 회원 존재 여부 확인 (로그인용)

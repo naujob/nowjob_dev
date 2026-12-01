@@ -1978,8 +1978,10 @@ window.onload = function() {
     <?php if (isset($_GET['dup_join_type']) && !empty($_GET['dup_join_type'])): ?>
       <?php
       $dup_join_type = $_GET['dup_join_type'];
-      $dup_phone = isset($_GET['dup_mm_phone']) ? $_GET['dup_mm_phone'] : '';
-      $allowed_types = ['KAKAO', 'NAVER', 'GOOGLE', 'WECHAT', 'WEB'];
+      // 전화번호는 숫자만 남긴다 (JS 문자열에 그대로 출력되므로 스크립트 삽입 차단, 서버도 숫자로 비교함)
+      $dup_phone = isset($_GET['dup_mm_phone']) ? preg_replace('/[^0-9]/', '', $_GET['dup_mm_phone']) : '';
+      // checkDuplicatePhoneForSns()가 돌려주는 가입 방식 전체 (PASS·APPLE이 빠져 있으면 자동 로그인이 실행되지 않음)
+      $allowed_types = ['KAKAO', 'NAVER', 'GOOGLE', 'WECHAT', 'WEB', 'PASS', 'APPLE'];
       if (!in_array($dup_join_type, $allowed_types)) {
         $dup_join_type = '';
       }

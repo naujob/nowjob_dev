@@ -1,4 +1,4 @@
-<script type="text/javascript" src="/resource/shop/web/smarteditor2/js/service/HuskyEZCreator.js" charset="utf-8"></script>
+<script type="text/javascript" src="/resource/shop/web/smarteditor2/js/service/HuskyEZCreator.js?vs=<?= getFileVersion("/resource/shop/web/smarteditor2/js/service/HuskyEZCreator.js") ?>" charset="utf-8"></script>
 <div id="content" class="page page-mypage">
   <main class="page-content">
     <div class="container">
@@ -799,14 +799,14 @@
                         left: 5px;
                         width: 1.25rem;
                         height: 1.25rem;
-                        background: url(https://nowjob.co.kr/resource/shop/mobile/img/ic_chkbox_off.svg) no-repeat 0 0;
+                        background: url(/resource/shop/mobile/img/ic_chkbox_off.svg) no-repeat 0 0;
                         background-size: contain;
                         border-radius: 100%;
                         z-index: 1;
                       }
 
                       .chip2.on::before {
-                        background: url(https://nowjob.co.kr/resource/shop/mobile/img/ic_chkbox_on.svg) no-repeat 0 0;
+                        background: url(/resource/shop/mobile/img/ic_chkbox_on.svg) no-repeat 0 0;
                         background-size: contain;
                       }
 

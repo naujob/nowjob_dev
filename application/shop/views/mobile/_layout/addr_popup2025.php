@@ -1,4 +1,4 @@
-<style>
+ <style>
   .layer-panel.card-type .panel-header {
     padding-top: 1.25rem;
     padding-bottom: 1.25rem;

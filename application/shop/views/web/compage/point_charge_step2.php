@@ -215,7 +215,7 @@ $(document).ready(function(){
 				var ini_params = {};
 				ini_params["o_num"] = result.data.o_num;
 				comAjax("/order_proc/order_pg_proc",ini_params,function(ini_result){
-					if(result.code == "00"){
+					if(ini_result.code == "00"){
 						//온라인주문인경우 결제 대기 처리.
                         if(ini_result.data.paytype=="Coupon"){
 							location.href="/order_proc/order_online_proc/" + result.data.o_num;

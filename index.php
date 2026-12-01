@@ -1,18 +1,7 @@
 <?php
 
-/**
- * 유지보수 모드: 2026-08-01 03:00~08:00 (KST) 자동 점검 전환
- * 이 시간대에는 모든 요청을 외부 점검 페이지로 리다이렉트
- */
 date_default_timezone_set('Asia/Seoul');
-$maintenance_start = strtotime('2026-08-01 03:00:00');
-$maintenance_end   = strtotime('2026-08-01 08:00:00');
-$now = time();
 
-if ($now >= $maintenance_start && $now < $maintenance_end) { // 깃허브 점검 안내 페이지로 이동
-    header('Location: https://songsong1122.github.io/nowjob_maintenance/');
-    exit;
-}
 
 /**
  * ============================================================
@@ -174,6 +163,9 @@ ini_set('session.cookie_domain', $cookie_domain); // 세션 쿠키 도메인 설
 ini_set('session.cookie_path', '/'); // 세션 쿠키 경로 설정
 ini_set('session.cookie_lifetime', 3600 * 24 * 365); // 세션 쿠키 만료 시간 1년
 ini_set('session.gc_maxlifetime', 3600 * 24 * 365); // 세션 데이터 유효기간 1년
+// [2026-11-26 추가] session_start()가 자체적으로 내보내는 1차 Set-Cookie에도 HttpOnly 적용
+// (기존엔 7번 블록의 수동 header()가 2차로 덮어써야만 HttpOnly가 걸리는 구조였음)
+ini_set('session.cookie_httponly', 1);
 
 if ($is_https) { // HTTPS 환경에서는 Secure, SameSite=None 설정
     ini_set('session.cookie_secure', 1); // 세션 쿠키를 HTTPS에서만 전송

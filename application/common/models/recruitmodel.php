@@ -1993,9 +1993,10 @@ function getRecruitActaiveList($mm_idx)
 			WHERE p.pm_status = 'Y'
 			  AND p.pm_sdate <= NOW()
 			  AND p.pm_edate >= NOW()
-			  AND p.pm_name LIKE '%추천공고등록%'
-			  AND p.pm_origin_rc_idx = 0
+			  AND p.pm_code = 'C001'
+			 
 			  AND m.mm_status = 'Y'
+			   AND r.rc_show_yn = 'Y'
 		";
 		$query = $this->db->query($sql);
 		$result = $query->result_array();

@@ -10,8 +10,8 @@ class Alimtalk extends CI_Controller
 
 		// 모든 요청에서 os_type 헤더를 세션에 저장 (앱 웹뷰 판별용)
 		$headers = apache_request_headers();
-		if(isset($headers["os_type"])){
-			$this->common->setSession("os_type", $headers["os_type"]);
+		if(get_app_os_type() !== ''){
+			$this->common->setSession("os_type", get_app_os_type());
 		}
 	}
 
@@ -98,7 +98,7 @@ class Alimtalk extends CI_Controller
 	// 기업 매칭용 브릿지
 	function send_match_corp_bridge()
 	{
-		$this->_go_web_if_plain_browser('/compage/match_list');
+		$this->_go_web_if_plain_browser('/compage/match_list?from=match');
 
 		$data = [];
 		$is_login = $this->user->isLogin();
@@ -117,7 +117,7 @@ class Alimtalk extends CI_Controller
 	// 개인 매칭용 브릿지
 	function send_match_per_bridge()
 	{
-		$this->_go_web_if_plain_browser('/mypage/match_list');
+		$this->_go_web_if_plain_browser('/mypage/match_list?from=match');
 
 		$data = [];
 		$is_login = $this->user->isLogin();

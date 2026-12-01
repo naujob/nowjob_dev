@@ -29,7 +29,7 @@
                        <a href="/home/search_resume?text=<?=$text?>" class="tab"><span><?= t('인재정보') ?></span></a>
                     </li>
                     <li>
-                       <a href="/home/search_trade?text=<?=$text?>" class="tab"><span><?= t('중고거래') ?></span></a>
+                       <?php // 중고거래 검색 탭은 기능 제거(2026-11-23)로 삭제 ?>
                     </li>
                 </ul>
             </div>

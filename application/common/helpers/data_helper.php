@@ -2222,59 +2222,8 @@ if (!function_exists('is_withdrawn_chat_user')) {
 if (!function_exists('reset_room_exit_status')) {
 	function reset_room_exit_status($mongo_uri, $mongo_db, $rm_idx)
 	{
-		if (empty($rm_idx)) {
-			return;
-		}
-
-		try {
-			@$mongo = new Mongo($mongo_uri);
-			$database = $mongo->{$mongo_db};
-			$collection = $database->room;
-
-			// 채팅방 조회
-			$query = ['rm_idx' => (int)$rm_idx];
-			$room = $collection->findOne($query);
-
-			if (!$room) {
-				return;
-			}
-
-			// rm_users 배열 처리
-			// 재요청(제안/지원/채팅)이 들어오면 대화가 다시 활성화되는 것이므로,
-			// 요청자 본인 여부와 상관없이 나갔던(exit_yn=Y) 모든 참여자를 복구한다.
-			// 단, 탈퇴 회원은 복구하지 않는다 (탈퇴 시 나감 처리는 영구적이어야 함 - chat_server.js 상대방 복구와 동일 정책)
-			$rm_users = isset($room["rm_users"]) ? $room["rm_users"] : [];
-			$updated = false;
-
-			foreach ($rm_users as $key => $room_user) {
-				if (isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y") {
-					$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
-					if (is_withdrawn_chat_user($room_user_id)) {
-						continue;
-					}
-					$rm_users[$key]["exit_yn"] = "N";
-					// exit_dt는 보존 (메시지 필터링 기준점으로 사용)
-					$updated = true;
-				}
-			}
-
-			// rm_status가 CLOSED였다면 활성 상태로 되돌림
-			$update_data = [];
-			if ($updated) {
-				$update_data['$set']['rm_users'] = $rm_users;
-			}
-
-			if (isset($room["rm_status"]) && $room["rm_status"] == "CLOSED") {
-				$update_data['$set']['rm_status'] = "N";
-			}
-
-			// 업데이트가 필요한 경우만 실행
-			if (!empty($update_data)) {
-				$collection->update($query, $update_data);
-			}
-		} catch (Exception $e) {
-			// MongoDB 연결 실패는 무시 - 제안/지원/채팅 흐름 자체를 막지 않음
-		}
+		// 채팅 기능 제거(2026-11-23): 채팅 저장소를 쓰지 않으므로 아무 일도 하지 않는다 (호출부가 남아 있어 함수는 유지)
+		return;
 	}
 }
 
@@ -2289,26 +2238,7 @@ if (!function_exists('reset_room_exit_status')) {
 if (!function_exists('has_room_exit_history')) {
 	function has_room_exit_history($rm_idx)
 	{
-		if (empty($rm_idx)) {
-			return false;
-		}
-		try {
-			$uri = get_mongo_uri();
-			$dbName = get_mongo_db_name();
-			@$mongo = new Mongo($uri);
-			$collection = $mongo->{$dbName}->room;
-			$room = $collection->findOne(array('rm_idx' => (int)$rm_idx), array('rm_users' => 1));
-			if (!$room || empty($room['rm_users'])) {
-				return false;
-			}
-			foreach ($room['rm_users'] as $room_user) {
-				if (isset($room_user['exit_dt']) && !empty($room_user['exit_dt'])) {
-					return true;
-				}
-			}
-		} catch (Exception $e) {
-			error_log("[has_room_exit_history] MongoDB Exception: " . $e->getMessage());
-		}
+		// 채팅 기능 제거(2026-11-23): 채팅방을 나간다는 개념이 없으므로 항상 "나간 적 없음"
 		return false;
 	}
 }
@@ -2323,35 +2253,7 @@ if (!function_exists('has_room_exit_history')) {
 if (!function_exists('get_exited_rm_idxs')) {
 	function get_exited_rm_idxs($rm_idxs, $user_id, $user_phone = null)
 	{
-		if (empty($rm_idxs)) {
-			return array();
-		}
-
-		$exited = array();
-		try {
-			$uri = get_mongo_uri();
-			$dbName = get_mongo_db_name();
-			@$mongo = new Mongo($uri);
-			$collection = $mongo->{$dbName}->room;
-
-			// rm_idx 배열을 정수로 변환 (레거시 Mongo 드라이버 호환성, PHP 5.4)
-			$rm_idx_ints = array();
-			foreach (array_unique($rm_idxs) as $idx) {
-				$rm_idx_ints[] = (int)$idx;
-			}
-			$query = array('rm_idx' => array('$in' => $rm_idx_ints));
-			$cursor = $collection->find($query, array('rm_idx' => 1, 'rm_users' => 1));
-
-			foreach ($cursor as $room) {
-				$rm_users = isset($room['rm_users']) ? $room['rm_users'] : array();
-				if (is_room_user_exited($rm_users, $user_id, $user_phone)) {
-					$exited[] = $room['rm_idx'];
-				}
-			}
-		} catch (Exception $e) {
-			// MongoDB 오류 시 빈 배열 반환 (기존 동작 유지, 배지는 그대로 보여줌)
-			error_log("[get_exited_rm_idxs] MongoDB Exception: " . $e->getMessage());
-		}
-		return $exited;
+		// 채팅 기능 제거(2026-11-23): 채팅방을 나간다는 개념이 없으므로 항상 "나간 방 없음"
+		return array();
 	}
 }

@@ -1,5 +1,5 @@
 <style>
-    	.admin_main div {
+	.admin_main div {
 		float: none;
 	}
 .aside {display:none;}

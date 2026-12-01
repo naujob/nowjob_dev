@@ -33,9 +33,9 @@
         </div>
     </form>
     <div class="search-result">
-    <table class="table-type2" style="table-layout:fixed;">
+        <table class="table-type2" style="table-layout:fixed;">
             <colgroup>
-                <col width="30" />
+                 <col width="30" />
                 <col width="50" />
                 <col width="100" />
                 <col width="100" />

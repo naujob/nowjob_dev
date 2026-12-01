@@ -1,4 +1,4 @@
-<div class="page page-settings-view">
+ <div class="page page-settings-view">
     <div class="top-bar">
         <a href="#" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
         <h1 class="title"><?= t('알림') ?></h1>

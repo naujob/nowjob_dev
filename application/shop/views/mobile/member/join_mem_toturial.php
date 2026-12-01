@@ -52,7 +52,6 @@
         });
     });
 
-    
 </script>
 
 <?php $join_type = "member"; ?>

@@ -417,7 +417,7 @@ function convertHashtagString($input) {
 
                                                 title = '나우잡 인재 - '+title;
                                                 desc = ''; //'나우잡에서 인재 정보를 확인 하세요';
-                                                imgUrl = 'https://nowjob.co.kr/resource/shop/web/img/nowjob_info.png'; //'https://nowjob.co.kr/resource/shop/web/img/top_logo.svg';
+                                                imgUrl = '/resource/shop/web/img/nowjob_info.png'; //'/resource/shop/web/img/top_logo.svg';
 
                                             setTimeout(function () {
                                                 Kakao.Share.sendDefault({
@@ -791,39 +791,6 @@ function convertHashtagString($input) {
     					    	if(ret.code=="00"){
     					        	commonAlert("선택한 채용공고로 제안하였습니다.",function(){
     					        		$("#selectPanel").removeClass("on");
-
-    									//채팅창 오픈
-    					            	$("body").addClass('has-popup');
-    						            $(".js-open-chat").addClass("is-trigger");
-    						            $("#chatPopup").addClass("in");
-    						            $(".btn-close-chat").addClass("btn-close-chat");
-    						            $(".js-close-chat").addClass("show");
-
-    					                //첫번째 탭 활성화
-    					                setShow("1");
-
-    									//해당공고 클릭 처리
-    									fShowChatListByRecruite(rc_idx);
-
-    						            //페이징 시작 초기화
-    									//rm_start = 0;
-    						            //rm_idx = ret.data;
-
-    									console.log('채팅방 콜');
-    									//룸 호출
-    									setTimeout(function(){
-    								        //$("#chat_view").html("");
-    										//$('.chat-view').show();
-
-    										//var targetId = $("#chat_list2 li:first-child").data("target_id");
-    										var targetId = $("#chat_list1_1 li:first-child").data("target_id");
-    								        socket.emit("room_join",{rm_idx : Number(targetId),con_user_id : $("#user_id").val()});
-    								        socket.emit("room_info",{rm_idx : Number(targetId),con_user_id : $("#user_id").val()});
-    										$('.chat-view').css('display','flex');
-    										//$("#chat_list1_1 li:first-child").click();
-
-    							   		},5000);
-
     					        	});
     					        }else{
     					            commonAlert(ret.msg,function(){

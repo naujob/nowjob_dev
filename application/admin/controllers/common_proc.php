@@ -8,8 +8,7 @@ class Common_proc extends CI_Controller
 		$this->load->model('sitemodel', 'site_model');
 		$this->load->model('membermodel', 'member_model');
 		$this->load->model('settingmodel', 'setting_model');
-		$this->load->model('mongomodel', 'mongo_model');
-		$this->load->model('commonmodel', 'common_model');
+				$this->load->model('commonmodel', 'common_model');
 	}
 
 	function set_uuid()
@@ -32,58 +31,36 @@ class Common_proc extends CI_Controller
 	}
 
 	function update_token()
-	{
+	{   
+		// 안드로이드 네이티브로부터 값을 전달받음
 		$uuid = input_post("uuid", "");
 		$token = input_post("token", "");
-
-		// 토큰 업데이트 로그 추가
-		// $log_message = "[" . date('Y-m-d H:i:s') . "] 토큰 업데이트 시도 - UUID: " . $uuid . ", 토큰: " . (strlen($token) > 20 ? substr($token, 0, 20) . '...' : $token) . "\n";
-		//file_put_contents('/website/nowapk/token_update.log',  $log_message, FILE_APPEND | LOCK_EX);
-
 		if ($uuid != "" && $token != "") {
 			$info = [
 				"uuid" => $uuid,
 				"token" => $token,
 			];
 			$result = $this->member_model->setMemberDevice($info, ["uuid" => $uuid]);
-			// $log_message = "[" . date('Y-m-d H:i:s') . "] 토큰 업데이트 완료 - UUID: " . $uuid . ", 결과: " . ($result ? "성공" : "실패") . "\n";
-			//file_put_contents('/website/nowapk/token_update.log',  $log_message, FILE_APPEND | LOCK_EX);
-
+			
 			# 몽고디비 업데이트 - 조건 수정
 			$mem_device = $this->member_model->getMemberDevice(["uuid" => $uuid]);
-			// $log_message = "[" . date('Y-m-d H:i:s') . "] 디바이스 정보 조회 - UUID: " . $uuid . ", mm_idx: " . ($mem_device ? $mem_device["mm_idx"] : "없음") . "\n";
-			//file_put_contents('/website/nowapk/token_update.log',  $log_message, FILE_APPEND | LOCK_EX);
-
+		
 			if ($mem_device != null && $mem_device["mm_idx"] > 0) {
-				// $log_message = "[" . date('Y-m-d H:i:s') . "] 조건 통과 - mm_idx: " . $mem_device["mm_idx"] . "\n";
-				//file_put_contents('/website/nowapk/token_update.log',  $log_message, FILE_APPEND | LOCK_EX);
-
+				
 				$mem_info = $this->member_model->getMember(["mm_idx" => $mem_device["mm_idx"]]);
-				// $log_message = "[" . date('Y-m-d H:i:s') . "] 회원 정보 조회 결과: " . ($mem_info ? "있음" : "없음") . "\n";
-			//	file_put_contents('/website/nowapk/token_update.log',  $log_message, FILE_APPEND | LOCK_EX);
-
+				
 				if ($mem_info != null) {
-					// $log_message = "[" . date('Y-m-d H:i:s') . "] MongoDB 토큰 업데이트 시도 - 사용자ID: " . $mem_info["mm_id"] . ", 토큰: " . (strlen($token) > 20 ? substr($token, 0, 20) . '...' : $token) . "\n";
-			//		file_put_contents('/website/nowapk/token_update.log',  $log_message, FILE_APPEND | LOCK_EX);
-
-					$mongo_info = [
-						'mm_id' => $mem_info["mm_id"],
-						'token' => $token  // 방금 업데이트한 토큰 사용
-					];
-					$mongo_result = $this->mongo_model->updateUserInfo($mongo_info);
-				// $log_message = "[" . date('Y-m-d H:i:s') . "] MongoDB 토큰 업데이트 결과: " . ($mongo_result ? "성공" : "실패") . "\n";
-				//	file_put_contents('/website/nowapk/token_update.log',  $log_message, FILE_APPEND | LOCK_EX);
+					
+					// 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 갱신 없음
+					
 				} else {
-					// $log_message = "[" . date('Y-m-d H:i:s') . "] MongoDB 토큰 업데이트 실패 - 회원 정보 없음, mm_idx: " . $mem_device["mm_idx"] . "\n";
-					//file_put_contents('/website/nowapk/token_update.log',  $log_message, FILE_APPEND | LOCK_EX);
+					
 				}
 			} else {
-				// $log_message = "[" . date('Y-m-d H:i:s') . "] MongoDB 토큰 업데이트 실패 - 디바이스 정보 없음 또는 mm_idx가 0 이하, mm_idx: " . ($mem_device ? $mem_device["mm_idx"] : "없음") . "\n";
-			//	file_put_contents('/website/nowapk/token_update.log',  $log_message, FILE_APPEND | LOCK_EX);
+				
 			}
 		} else {
-			// $log_message = "[" . date('Y-m-d H:i:s') . "] 토큰 업데이트 실패 - UUID 또는 토큰이 비어있음, UUID: " . $uuid . ", 토큰 길이: " . strlen($token) . "\n";
-			//file_put_contents('/website/nowapk/token_update.log',  $log_message, FILE_APPEND | LOCK_EX);
+			
 		}
 
 		json_return("00", "성공");
@@ -115,17 +92,17 @@ class Common_proc extends CI_Controller
 			$time = get_today("H:i");
 
 			// 즐겨찾기 푸시 발송 시 토큰 로그 추가
-			error_log("즐겨찾기 푸시 발송 - 대상 사용자ID: " . $temp["mm_id"] . ", 토큰: " . (strlen($temp["token"]) > 20 ? substr($temp["token"], 0, 20) . '...' : $temp["token"]));
+			//error_log("즐겨찾기 푸시 발송 - 대상 사용자ID: " . $temp["mm_id"] . ", 토큰: " . (strlen($temp["token"]) > 20 ? substr($temp["token"], 0, 20) . '...' : $temp["token"]));
 
 			$skip = false;
 			if ($temp["token"] != "" && $temp["alarm_deny_yn"] == "Y" && $temp["alarm_deny_yoil"] == $yoil && ($temp["alarm_deny_stime"] < $time && $temp["alarm_deny_etime"] > $time)) {
 				$skip = true;
-				error_log("즐겨찾기 푸시 발송 스킵 - 알림 차단 시간대");
+				//error_log("즐겨찾기 푸시 발송 스킵 - 알림 차단 시간대");
 			}
 
 			if ($skip == false) {
 				$token_list[] = $temp["token"];
-				error_log("즐겨찾기 푸시 발송 대상 추가 - 토큰 개수: " . count($token_list));
+				//error_log("즐겨찾기 푸시 발송 대상 추가 - 토큰 개수: " . count($token_list));
 			}
 
 			$info = [
@@ -136,28 +113,7 @@ class Common_proc extends CI_Controller
 			];
 			$fcm_result = sendFcm($info, $token_list);
 			#####################################################
-
-			#####################################################
-			# 알림 등록
-			#####################################################
-
-			$tbl_alarm = get_mongodb("alarm");
-
-			//알림 추가
-			$alarm = [
-				"user_id" => $book_user_info["mm_id"],
-				"al_type" => "bookmark",
-				"al_key" => "" . $mm_idx,
-				"al_text" => "<strong><em>" . $mm_name . "</em>님이 <em>즐겨찾기 등록</em>했습니다.</strong>",
-				"al_etc" => "",
-				"al_url" => "",
-				"show_yn" => "N",
-				"reg_dt" => get_today(),
-			];
-
-			$tbl_alarm->insert($alarm);
-
-			#####################################################
+			// 종 모양 알림 등록은 제거됨(2026-11-23) — 소식은 위의 푸시로만 전달
 		}
 
 		json_return("00", "처리완료", ["yn" => $result, "user_name" => $mm_name]);
@@ -167,16 +123,7 @@ class Common_proc extends CI_Controller
 	{
 		$user_id = $this->user->getUserId();
 
-		# 미확인 업데이트
-		if ($user_id != "") {
-			$tbl_alarm = get_mongodb("alarm");
-			$tbl_alarm->update(
-				["user_id" => $user_id],
-				['$set' => ['show_yn' => "Y"]],
-				['upsert' => true, 'multiple' => true]
-			);
-		}
-
+		// 종 모양 알림 제거(2026-11-23): 저장소를 쓰지 않고 성공만 돌려준다
 		json_return("00", "조회성공");
 	}
 
@@ -551,7 +498,7 @@ class Common_proc extends CI_Controller
 				'size' => '20'
 			);
 
-			error_log("get_address_list " . $_SERVER["REQUEST_URI"], "3", "/testlog/php_log");
+			//error_log("get_address_list " . $_SERVER["REQUEST_URI"], "3", "/testlog/php_log");
 
 			$result = kakaoRestApi("address", $params);
 
@@ -560,7 +507,7 @@ class Common_proc extends CI_Controller
 			} else {
 				$addr_list = [];
 
-				error_log("get_address_list " . $_SERVER["REQUEST_URI"], "3", "/testlog/php_log");
+				//error_log("get_address_list " . $_SERVER["REQUEST_URI"], "3", "/testlog/php_log");
 
 
 				foreach ($result["documents"] as $row) {
@@ -664,8 +611,7 @@ class Common_proc extends CI_Controller
 				"user_img" => $mm_thumb,
 			];
 			$update["mm_id"] = $mem_info["mm_id"];
-			$this->mongo_model->updateUserInfo($update);
-
+			
 			json_return($result["code"], $result["msg"]);
 		} else {
 			json_return("90", "이미지가 업로드 되지 않았습니다.");
@@ -676,7 +622,7 @@ class Common_proc extends CI_Controller
 	{
 		exit;
 		$_api_url = 'https://message.ppurio.com/api/send_utf8_json.php';     // UTF-8 인코딩과 JSON 응답용 호출 페이지
-		$_param['userid'] = 'dongwonstec124';           // [필수] 뿌리오 아이디
+		$_param['userid'] = 'nau2025';           // [필수] 뿌리오 아이디 (dongwonstec124는 미사용 계정이라 폐기)
 		$_param['callback'] = '07077122610';    // [필수] 발신번호 - 숫자만
 		$_param['phone'] = '01091190227';       // [필수] 수신번호 - 여러명일 경우 |로 구분 '010********|010********|010********'
 		$_param['msg'] = '진우씨 테스트발송입니다.';   // [필수] 문자내용 - 이름(names)값이 있다면 [*이름*]가 치환되서 발송됨
@@ -713,11 +659,8 @@ class Common_proc extends CI_Controller
 			return 0;
 		}
 
-		$mm_id = $this->user->getUserId();
-
-		$tbl_alarm = get_mongodb("alarm");
-		$alarm_cnt = $tbl_alarm->find(["show_yn" => "N", "user_id" => $mm_id])->count();
-		json_return("00", "조회성공", ["count" => $alarm_cnt]);
+		// 종 모양 알림 제거(2026-11-23): 항상 0건
+		json_return("00", "조회성공", ["count" => 0]);
 	}
 
 	// Summernote 에디터용 이미지 업로드 처리
