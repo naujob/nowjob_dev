@@ -151,6 +151,9 @@
 			if($tb_id=="event" || $tb_id=="faq"){
 				if($this->user->isLogin()==true){
 					$bd_show_type = $this->user->getUserType();
+				}else if($tb_id=="event"){
+					// 비로그인은 개인회원 대상 이벤트만
+					$bd_show_type = "MEM";
 				}
 			}
 

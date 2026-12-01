@@ -1,33 +1,29 @@
-<div class="page page-settings">
+<?= getCachCss(RES_PATH . "/css/nv_event.css") ?>
+<?php
+$date_status = ($date_status ?? "ing") == "end" ? "end" : "ing";
+$cnt_ing = $ing_count ?? "";
+$cnt_end = $end_count ?? "";
+?>
+<div class="page page-settings nv-event">
     <div class="top-bar">
         <a href="#" class="btn-back"><span class="sr-text">이전으로</span></a>
         <h1 class="title">이벤트</h1>
     </div><!-- //top-bar -->
 
+    <!-- 진행중·종료 탭 -->
+    <div class="nv-ev-tabwrap">
+        <div class="nv-ev-tabs<?= $date_status == "end" ? " is-end" : "" ?>">
+            <a href="/setting/event?date_status=ing" class="<?= $date_status == "ing" ? "on" : "" ?>">진행중<em id="cntIng"><?= $cnt_ing ?></em></a>
+            <a href="/setting/event?date_status=end" class="<?= $date_status == "end" ? "on" : "" ?>">종료<em id="cntEnd"><?= $cnt_end ?></em></a>
+        </div>
+    </div>
+
     <div class="page-content">
-
-        <div class="tab-container">
-            <ul class="tab-list">
-
-                <li class="<?=$date_status=="ing" ? "on":"" ?>"><a href="/setting/event?date_status=ing" class="tab">진행중 이벤트</a></li>
-                <li class="<?=$date_status=="end" ? "on":"" ?>"><a href="/setting/event?date_status=end" class="tab">종료 이벤트</a></li>
-            </ul>
+        <ol class="nv-ev-list" id="ajaxList"></ol>
+        <!-- 빈목록 -->
+        <div id="ajaxEmpty" class="nv-ev-empty" style="display:none;">
+            <p>해당하는 이벤트가 없습니다.</p>
         </div>
-
-        <div class="tab-panel">
-
-            <div class="event-list">
-                <ol class="list" id="ajaxList">
-
-                </ol>
-                <!-- 빈목록 -->
-	            <div id="ajaxEmpty" class="is-empty" style="display:none;">
-	                <p>등록된 공지사항 정보가 없습니다.</p>
-	            </div>
-            </div>
-
-        </div>
-
     </div><!-- //page-content -->
 </div>
 
@@ -35,16 +31,17 @@
 
 <!-- 리스트 템플릿 -->
 <template id="tpl_list">
-	<li class="list-item">
-        <div class="thumb"><a class="link" href="#"><img class="bd_list_img1" src="_temp/event_banner1.png" alt=""></a></div>
-        <p class="title"><strong><a class="link bd_subject" href="#">나에게 딱 맞는 구인구직</a></strong></p>
-        <p class="summary bd_subtext">나우잡 이벤트 내용입니다. 이벤트 내용입니다.</p>
-        <p class="date">2022.05.30~2022.06.30</p>
+	<li class="nv-ev-card">
+        <a class="link" href="#">
+            <div class="nv-ev-img"><img class="bd_list_img1" src="" alt=""><span class="nv-ev-dday" style="display:none;"></span></div>
+            <p class="nv-ev-title bd_subject"></p>
+            <p class="nv-ev-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="date"></span></p>
+        </a>
     </li>
 </template>
 
 <script>
-    var is_ios_pub = "<?=($g_ios_publish==true ? "Y":"N")?>";
+    var is_ios_pub = "<?=(($g_ios_publish ?? false)==true ? "Y":"N")?>";
 	var list_tb_id = 'event';
 	var list_id = "#ajaxList";
     var list_empty_id = "#ajaxEmpty";
@@ -86,6 +83,7 @@
 			if(ret.code=="00"){
 				list_page++;
 				$(list_id).attr("data-page",list_page);
+				$($("[name=date_status]").val()=="end" ? "#cntEnd" : "#cntIng").text(ret.data.result_count);
 				showBoardList(ret.data.result_list);
 			}else{
 
@@ -99,11 +97,24 @@
             var $clone  = $("#tpl_list").clone();
     		var $content = $($clone.html());
 
+    		var sdate = (row.bd_sdate || "").substring(0,10);
+    		var edate = (row.bd_edate || "").substring(0,10);
     		$content.find(".bd_subject").html(row.bd_subject);
-    		$content.find(".bd_subtext").html(row.bd_subtext);
     		$content.find(".bd_list_img1").attr("src",row.bd_list_img2);
-    		$content.find(".date").html(row.reg_dt.substring(0,10));
+    		$content.find(".date").html(sdate.replace(/-/g,".") + " ~ " + edate.replace(/-/g,"."));
     		$content.find(".link").attr("href","/setting/event_view/" + row.bd_idx + "?date_status=" + $("[name=date_status]").val());
+
+    		// 종료 표시·D-day
+    		if($("[name=date_status]").val()=="end"){
+    			$content.addClass("is-end");
+    		}else if(edate!=""){
+    			var p = edate.split("-");
+    			var today = new Date(); today.setHours(0,0,0,0);
+    			var n = Math.round((new Date(+p[0], p[1]-1, +p[2]) - today) / 864e5);
+    			if(n >= 0){
+    				$content.find(".nv-ev-dday").text(n==0 ? "오늘 마감" : "D-" + n).toggleClass("is-soon", n <= 7).show();
+    			}
+    		}
 
     		//복사한 내용 다시 넣기
     		$clone.html($content.prop('outerHTML'));

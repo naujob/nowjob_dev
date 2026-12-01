@@ -1,88 +1,10 @@
 <?php
-$mem_info = $this->member_model->getMemberInfo($this->mm_idx);
-// $tab_on2는 각 페이지에서 설정하므로 여기서 초기화하지 않음
+$mem_info = $this->member_model->getMemberInfo($this->mm_idx) ?: ((isset($mem_info) && is_array($mem_info)) ? $mem_info : []);
+$tab_on = $tab_on ?? '';
+$tab_on2 = $tab_on2 ?? '';
+$mb_kind = 'c';
+include(get_base_url() . '/application/shop/views/web/_partial/mypage_band.php');
 ?>
-<h2 class="primary-title"><?= t('마이페이지') ?></h2>
-<style>
-    .profile-status .form-pic:before {
-        background-image: none;
-    }
-
-    /* 서브메뉴가 다른 메뉴 항목을 가리지 않도록 수정 */
-    .tabs-wrap .tabs li {
-        position: relative;
-        z-index: 1;
-    }
-
-    .tabs-wrap .tabs li.on {
-        z-index: 2;
-    }
-
-    /* 서브메뉴가 다른 메뉴 항목 위에 겹쳐서 표시되지 않도록 */
-    .tabs-wrap .tabs.is-sub {
-        z-index: 3;
-        /* 서브메뉴가 부모 li 요소의 범위를 벗어나지 않도록 */
-        overflow: visible;
-    }
-
-    /* 서브메뉴가 표시될 때 다른 메뉴 항목도 클릭 가능하도록 */
-    .tabs-wrap .tabs li:not(.on) {
-        pointer-events: auto;
-    }
-
-    .tabs-wrap .tabs li:not(.on)>.tab {
-        pointer-events: auto;
-        position: relative;
-        z-index: 1;
-    }
-
-    /* 서브메뉴의 각 항목이 클릭 가능하도록 */
-    .tabs-wrap .tabs.is-sub li {
-        pointer-events: auto;
-    }
-
-    .tabs-wrap .tabs.is-sub .tab {
-        pointer-events: auto;
-    }
-</style>
-<div class="profile-status" style="position: relative;">
-    <div class="thumb-wrap">
-        <label class="form-pic" style="border-radius: 10%;" onclick="return false;">
-            <input type="file" name="profile2" accept="image/*" class="js-file-preview">
-            <span class="preview">
-                <img src="<?= getResumeImg($mem_info) ?>" alt="<?= t('프로필 이미지') ?>" onload="$(this).closest('.form-pic').addClass('has-logo');" onError="this.src='/resource/shop/mobile/img/common/noimage4.png'">
-            </span>
-        </label>
-    </div>
-    <div class="profile-name">
-        <?php
-        // 기업회원 표기: 미인증 시 "기업회원", 인증 후 기업명 표시
-        $is_comp_user = (isset($mem_info['mm_type']) && $mem_info['mm_type'] === 'COMP') || (!empty($mem_info['mm_comp_num']) || !empty($mem_info['mm_comp_name']));
-        $comp_certified = $is_comp_user && !empty($mem_info['mm_comp_num']);
-        $comp_name = ($is_comp_user && isset($mem_info['mm_comp_name'])) ? $mem_info['mm_comp_name'] : '';
-        $display_name = $is_comp_user
-            ? (($comp_certified && $comp_name) ? $comp_name : t('기업회원'))
-            : $mem_info["mm_name"];
-        ?>
-        <!-- 이름 -->
-        <p class="name"><em><?= $display_name ?></em><?= t('님') ?></p>
-
-    </div>
-    <div class="profile-detail">
-        <div class="meta">
-            <!-- 연락처 -->
-            <p class="phone"><?= $mem_info["mm_phone"] ?></p>
-            <!-- 메일주소 -->
-            <!-- <p class="email"><?= ($mem_info["mm_id"] == $mem_info["mm_phone"] ? "" : $mem_info["mm_id"]) ?></p> -->
-            <!-- 포인트 -->
-            <p class="point">
-                <em><?= number_format($mem_info["mm_point"]) ?>P</em>
-                <a href="/compage/point_charge_step1"><?= t('포인트 충전하기') ?></a>
-            </p>
-        </div>
-    </div>
-    <a href="/compage/mypage" style="position: absolute; top: 20px; right: 20px;"><img src="/resource/shop/web/img/setting_white_down.png" style="width: 24px;"></a>
-</div>
 
 <?php if (!isset($hide_tabs) || !$hide_tabs) : ?>
     <div class="tabs-wrap" style="overflow:visible;">
@@ -96,14 +18,14 @@ $mem_info = $this->member_model->getMemberInfo($this->mm_idx);
                         <li class="<?= $tab_on2 == "menu1" ? "on" : "" ?>">
                             <a href="/compage/point_charge_step1" class="tab"><?= t('포인트충전') ?></a>
                         </li>
-                        <li class="<?= $tab_on2 == "menu2" ? "on" : "" ?>">
-                            <a href="/compage/point_charge_list" class="tab"><?= t('포인트 충전내역') ?></a>
-                        </li>
-                        <li class="<?= $tab_on2 == "menu3" ? "on" : "" ?>">
-                            <a href="/compage/point_use_list" class="tab"><?= t('포인트 사용내역') ?></a>
-                        </li>
                         <li class="<?= $tab_on2 == "menu4" ? "on" : "" ?>">
                             <a href="/compage/point_promotion_buy" class="tab"><?= t('광고구매') ?></a>
+                        </li>
+                        <li class="<?= $tab_on2 == "menu2" ? "on" : "" ?>">
+                            <a href="/compage/point_charge_list" class="tab"><?= t('충전내역') ?></a>
+                        </li>
+                        <li class="<?= $tab_on2 == "menu3" ? "on" : "" ?>">
+                            <a href="/compage/point_use_list" class="tab"><?= t('사용내역') ?></a>
                         </li>
                         <li class="<?= $tab_on2 == "menu5" ? "on" : "" ?>">
                             <a href="/compage/point_promotion_list" class="tab"><?= t('광고관리') ?></a>
@@ -179,7 +101,7 @@ $mem_info = $this->member_model->getMemberInfo($this->mm_idx);
                 </li>
             </ul>
             </li> -->
-            <?php if ($mem_info["mm_comp_type"] == "OUT" && $mem_info["mm_comp_out_yn"] == "Y") : ?>
+            <?php if (($mem_info["mm_comp_type"] ?? "") == "OUT" && ($mem_info["mm_comp_out_yn"] ?? "") == "Y") : ?>
                 <li class="<?= $tab_on == "tab8" ? "on" : "" ?>">
                     <a href="/compage/out_member" class="tab"><span><?= t('아웃소싱관리') ?></span></a>
                     <?php if ($tab_on == "tab8") { ?>

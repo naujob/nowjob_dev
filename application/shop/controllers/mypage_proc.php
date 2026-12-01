@@ -1721,6 +1721,14 @@ class Mypage_proc extends CI_Controller
   }
 
   #
+  # 이력서 공개 끄기
+  function resume_hide()
+  {
+    $ru_idx = input_post("ru_idx");
+    $result = $this->member_model->updateResume(["ru_show_yn" => "N"], ["ru_idx" => $ru_idx, "mm_idx" => $this->mm_idx]);
+    json_return($result["code"], $result["msg"]);
+  }
+
   function resume_default()
   {
     $ru_idx = input_post("ru_idx");

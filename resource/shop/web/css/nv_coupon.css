@@ -1,0 +1,40 @@
+/* 쿠폰관리 (개인·기업 공통) */
+.nv-coupon{--pg:#fff;font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;-webkit-font-smoothing:antialiased}
+.nv-coupon *{box-sizing:border-box}
+.nv-coupon .cp-h{margin:0 0 16px;padding-bottom:14px;border-bottom:2px solid #222}
+.nv-coupon .cp-h h3{margin:0;font-size:21px;font-weight:700;color:#222}
+.nv-coupon .cp-tabs{display:flex;justify-content:flex-end;gap:6px;margin:0 0 38px}
+.nv-coupon .cp-tabs button{height:40px;padding:0 18px;border:1px solid #D9DFDC;border-radius:8px;background:#fff;font:inherit;font-size:15px;color:#555;cursor:pointer}
+.nv-coupon .cp-tabs button b{margin-left:4px;font-weight:700}
+.nv-coupon .cp-tabs button.on{border-color:#1B9D7D;background:#1B9D7D;color:#fff;font-weight:700}
+.nv-coupon .cp-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none}
+.nv-coupon .cp{position:relative;display:flex;height:168px;border:1px solid #DCE3E0;border-radius:14px;background:#fff;box-shadow:0 4px 12px rgba(27,157,125,.07)}
+.nv-coupon .cp[hidden]{display:none}
+.nv-coupon .cp::before,.nv-coupon .cp::after{content:"";position:absolute;right:110px;width:20px;height:20px;border:1px solid #DCE3E0;border-radius:50%;background:var(--pg);z-index:2}
+.nv-coupon .cp::before{top:-11px;clip-path:inset(50% 0 0 0)}
+.nv-coupon .cp::after{bottom:-11px;clip-path:inset(0 0 50% 0)}
+.nv-coupon .cp-main{display:flex;flex:1;min-width:0;flex-direction:column;padding:20px 24px 18px}
+.nv-coupon .cp-head{display:flex;min-height:26px;align-items:center;justify-content:space-between;gap:10px}
+.nv-coupon .cp-nm{margin:0;overflow:hidden;font-size:17px;font-weight:700;color:#444;white-space:nowrap;text-overflow:ellipsis}
+.nv-coupon .cp-dd{flex:none;height:26px;padding:0 10px;border-radius:13px;background:#E6F5EF;color:#11654E;font-size:15px;font-weight:700;line-height:26px}
+.nv-coupon .cp-dd.hot{background:#FCEDEB;color:#D2483B}
+.nv-coupon .cp-dd.gray{background:#F1F3F2;color:#8A9591;font-weight:600}
+.nv-coupon .cp-amt{margin:10px 0 0;font-size:19px;font-weight:700;color:#11654E}
+.nv-coupon .cp-amt b{margin-right:1px;font-size:28px;font-weight:800;letter-spacing:-.6px;color:#1B9D7D}
+.nv-coupon .cp-meta{margin:auto 0 0;font-size:15px;color:#6B7773}
+.nv-coupon .cp-meta i{display:inline-block;width:1px;height:11px;margin:0 10px;background:#D3DCD8;vertical-align:middle}
+.nv-coupon .cp-stub{position:relative;display:flex;flex:none;width:120px;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:0;padding:0;border:0;border-radius:0 13px 13px 0;background:#1B9D7D;color:#fff;font:inherit;cursor:pointer}
+.nv-coupon .cp-stub::before{content:"";position:absolute;left:-1px;top:14px;bottom:14px;border-left:2px dashed #fff;opacity:.55}
+.nv-coupon button.cp-stub:hover{background:#178A6E}
+.nv-coupon .cp-stub b{font-size:17px;font-weight:700}
+.nv-coupon .cp-stub svg{width:20px;height:20px}
+.nv-coupon .cp.off{box-shadow:none}
+.nv-coupon .cp.off .cp-nm,.nv-coupon .cp.off .cp-meta{color:#A5AEAA}
+.nv-coupon .cp.off .cp-amt,.nv-coupon .cp.off .cp-amt b{color:#B5BDB9}
+.nv-coupon .cp.off .cp-stub{background:#EEF1F0;color:#9AA3A0;cursor:default}
+.nv-coupon .cp.off .cp-stub::before{border-color:#C9D1CE;opacity:1}
+.nv-coupon .cp-empty{padding:80px 0;margin:0;text-align:center;font-size:17px;color:#8A9591}
+.nv-coupon .cp-empty[hidden]{display:none}
+.nv-coupon .cp-help{margin:18px 0 0;padding:0;list-style:none}
+.nv-coupon .cp-help li{font-size:15px;line-height:1.8;color:#888}
+.nv-coupon .cp-help li::before{content:"· "}

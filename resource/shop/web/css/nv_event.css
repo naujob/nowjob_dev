@@ -1,0 +1,59 @@
+/* 이벤트 목록 (PC) */
+.nv-event{font-family:Pretendard,'Noto Sans KR',sans-serif;color:#111;-webkit-font-smoothing:antialiased}
+.nv-event *{box-sizing:border-box}
+.nv-event .nv-ev-in{max-width:1400px;margin:0 auto}
+
+/* 머리 띠 */
+.nv-event .nv-ev-hero{margin-top:-30px;background:#F3F8F6;border-bottom:1px solid #E3ECE8}
+.nv-event .nv-ev-hero .nv-ev-in{display:flex;align-items:center;justify-content:space-between;padding:32px 0}
+.nv-event .nv-ev-h{margin:0;font-size:28px;font-weight:800;letter-spacing:-.6px;color:#111}
+.nv-event .nv-ev-desc{margin:6px 0 0;font-size:17px;color:#555}
+
+/* 진행중·종료 탭 */
+.nv-event .nv-ev-tabs{position:relative;display:flex;width:280px;padding:4px;border-radius:14px;background:#E6ECE9}
+.nv-event .nv-ev-tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:10px;background:#fff;box-shadow:0 1px 4px rgba(17,60,45,.14);transition:transform 220ms cubic-bezier(.2,.8,.2,1)}
+.nv-event .nv-ev-tabs.is-end::before{transform:translateX(100%)}
+.nv-event .nv-ev-tabs a{position:relative;z-index:1;flex:1;height:46px;font-size:17px;font-weight:500;line-height:46px;text-align:center;color:#7A8682;text-decoration:none;transition:color 160ms}
+.nv-event .nv-ev-tabs a em{margin-left:5px;font-style:normal;font-weight:700;color:#A6B0AC}
+.nv-event .nv-ev-tabs a.on{color:#111;font-weight:700}
+.nv-event .nv-ev-tabs a.on em{color:#1B9D7D}
+
+/* 카드 */
+.nv-event .nv-ev-list{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin:32px 0 0;padding:0;list-style:none}
+.nv-event .nv-ev-list>li{display:flex;margin:0;padding:0}
+.nv-event .nv-ev-card{display:flex;flex-direction:column;width:100%;overflow:hidden;border:1px solid #E3E8E6;border-radius:18px;background:#fff;color:#111;text-decoration:none;transition:transform 180ms cubic-bezier(.2,.8,.2,1),box-shadow 180ms,border-color 180ms}
+.nv-event .nv-ev-card:hover{transform:translateY(-3px);border-color:#CFE3DC;box-shadow:0 14px 32px rgba(17,80,62,.10);text-decoration:none}
+.nv-event .nv-ev-img{position:relative;aspect-ratio:15/8;overflow:hidden;margin:10px 10px 0;border-radius:17px;background:#F2F5F4}
+.nv-event .nv-ev-img img{display:block;width:100%;height:100%;object-fit:cover;transition:transform 500ms cubic-bezier(.2,.8,.2,1)}
+.nv-event .nv-ev-card:hover .nv-ev-img img{transform:scale(1.04)}
+.nv-event .nv-ev-dday{position:absolute;top:14px;right:14px;height:30px;padding:0 12px;border-radius:8px;background:#fff;color:#111;font-size:15px;font-weight:800;line-height:30px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.nv-event .nv-ev-dday.is-soon{background:#D2483B;color:#fff}
+.nv-event .nv-ev-body{display:flex;flex-direction:column;flex:1;padding:18px 20px}
+.nv-event .nv-ev-title{margin:0;font-size:21px;font-weight:700;line-height:29px;letter-spacing:-.4px;word-break:keep-all;color:#111}
+.nv-event .nv-ev-sub{margin:8px 0 18px;font-size:17px;line-height:25px;color:#666;word-break:keep-all}
+.nv-event .nv-ev-foot{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:18px;border-top:1px solid #EEF1F0}
+.nv-event .nv-ev-date{font-size:15px;color:#999}
+.nv-event .nv-ev-go{display:flex;align-items:center;gap:2px;font-size:15px;font-weight:700;color:#1B9D7D}
+.nv-event .nv-ev-go svg{width:16px;height:16px;transition:transform 180ms}
+.nv-event .nv-ev-card:hover .nv-ev-go svg{transform:translateX(3px)}
+
+/* 종료 카드 */
+.nv-event .nv-ev-card.is-end:hover{transform:none;box-shadow:none;border-color:#E3E8E6}
+.nv-event .nv-ev-card.is-end .nv-ev-img img{filter:grayscale(1) brightness(1.05);opacity:.5;transform:none}
+.nv-event .nv-ev-card.is-end .nv-ev-img::after{content:attr(data-end);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:40px;padding:0 20px;border-radius:20px;background:rgba(17,17,17,.75);color:#fff;font-size:17px;font-weight:700;line-height:40px;white-space:nowrap}
+.nv-event .nv-ev-card.is-end .nv-ev-title{color:#777}
+.nv-event .nv-ev-card.is-end .nv-ev-go{color:#AAB3AF}
+
+.nv-event .nv-ev-list>li.nv-ev-empty{display:block;grid-column:1/-1;padding:100px 0;text-align:center;font-size:17px;color:#888}
+
+/* 페이지 번호 */
+.nv-event .nv-ev-pg{margin:56px 0 100px}
+.nv-event .nv-ev-pg .pagination{display:flex;justify-content:center;align-items:center;gap:6px;margin:0}
+.nv-event .nv-ev-pg .pagination .btn,
+.nv-event .nv-ev-pg .page-link{display:inline-block;min-width:38px;width:auto;height:38px;margin:0;padding:0 10px;border:1px solid #E1E7E4;border-radius:10px;background-color:#fff;font-size:17px;font-weight:500;line-height:36px;color:#555;text-align:center;text-decoration:none}
+.nv-event .nv-ev-pg .pagination .btn{width:38px;padding:0;background-size:10px auto}
+.nv-event .nv-ev-pg .page-link.current{border-color:#1B9D7D;background:#1B9D7D;color:#fff;font-weight:700}
+.nv-event .nv-ev-pg .pagination .btn:hover,
+.nv-event .nv-ev-pg a.page-link:hover{border-color:#1B9D7D}
+
+@media (prefers-reduced-motion:reduce){.nv-event .nv-ev-card,.nv-event .nv-ev-img img,.nv-event .nv-ev-go svg{transition:none}}

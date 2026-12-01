@@ -8,6 +8,9 @@
 /* 몇 번째 카드인지 표시 (1 / 5 ›), 왼쪽 */
 .page-map .card-slider .map-cnt{position:absolute;top:3px;left:14px;z-index:2;display:inline-flex;align-items:center;gap:3px;height:30px;padding:0 8px 0 11px;border-radius:999px;background:rgba(17,40,33,.78);box-shadow:0 2px 8px rgba(0,0,0,.18);color:rgba(255,255,255,.75);font-size:13px;font-weight:600;letter-spacing:-0.2px;pointer-events:none;transition:opacity 200ms ease}
 .page-map .card-slider .map-cnt b{color:#fff;font-weight:800}
+/* 숫자 세로 가운데 맞춤 */
+.page-map .card-slider .map-cnt{line-height:1}
+.page-map .card-slider .map-cnt b,.page-map .card-slider .map-cnt span{transform:translateY(-1px)}
 .page-map .card-slider .map-cnt svg{width:13px;height:13px;color:#fff;animation:map-cnt-nudge 1.6s ease-in-out 3}
 .page-map .card-slider.is-single .map-cnt{opacity:0}
 @keyframes map-cnt-nudge{0%,100%{transform:none}50%{transform:translateX(3px)}}
@@ -33,3 +36,8 @@
 .page-map .map-list-sheet .result-list::-webkit-scrollbar{display:none}
 .page-map .map-list-sheet .result-list > .list-item{display:block;margin:0;padding:0}
 .page-map .map-list-sheet .result-list > .list-item + .list-item{margin-top:10px}
+
+/* 상세 팝업: 옆에서 올라옴 (m_post_popup.js) */
+.m-post-popup{position:fixed;top:0;bottom:0;left:0;right:0;z-index:1000;background:#fff;overflow-y:auto}
+.m-post-popup[data-state="closed"]{transform:translateX(100%);pointer-events:none}
+.m-post-popup[data-state="open"]{transform:none;pointer-events:auto}
