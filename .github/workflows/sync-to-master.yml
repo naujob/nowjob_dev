@@ -1,0 +1,28 @@
+# naujob/nowjob_dev의 main에 push가 일어나면
+# songyiseok/nowapk_v2의 master로 같은 내용을 자동으로 밀어넣는다.
+name: Sync main to nowapk_v2 master
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout nowjob_dev main
+        uses: actions/checkout@v4
+        with:
+          # 전체 이력을 받아야 대상 저장소로 push할 수 있다
+          fetch-depth: 0
+          # 기본 토큰(GITHUB_TOKEN)을 git 설정에 남기지 않는다.
+          # 남겨두면 아래 push에서 TARGET_TOKEN 대신 기본 토큰이 쓰여 권한 오류(403)가 난다.
+          persist-credentials: false
+
+      - name: Push main branch to songyiseok/nowapk_v2 master
+        env:
+          # nowapk_v2에 쓰기 권한이 있는 토큰 (저장소 Secrets에 등록)
+          TARGET_TOKEN: ${{ secrets.TARGET_REPO_TOKEN }}
+        run: |
+          git push "https://x-access-token:${TARGET_TOKEN}@github.com/songyiseok/nowapk_v2.git" HEAD:refs/heads/master
