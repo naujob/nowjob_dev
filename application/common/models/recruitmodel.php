@@ -1994,8 +1994,9 @@ function getRecruitActaiveList($mm_idx)
 			  AND p.pm_sdate <= NOW()
 			  AND p.pm_edate >= NOW()
 			  AND p.pm_code = 'C001'
+			 
 			  AND m.mm_status = 'Y'
-			  AND r.rc_show_yn = 'Y'
+			   AND r.rc_show_yn = 'Y'
 		";
 		$query = $this->db->query($sql);
 		$result = $query->result_array();
