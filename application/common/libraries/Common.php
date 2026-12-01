@@ -197,6 +197,8 @@ class common
 			$mid = ($info["sp_test_yn"] == "N" ? $info["sp_test_id"] : $info["sp_shop_id"]);
 			$signKey = ($info["sp_test_yn"] == "N" ? $info["sp_test_key"] : $info["sp_shop_key"]);
 			$timestamp = $SignatureUtil->getTimestamp();
+
+			$is_test_mode = ($info["sp_test_yn"] == "N");
 			$price = $price;
 			$mKey = $SignatureUtil->makeHash($signKey, "sha256");
 
@@ -207,12 +209,35 @@ class common
 			);
 			$sign = $SignatureUtil->makeSignature($params);
 
+			// 웹 위변조 방지값 (INIStdPay verification): SHA256("oid=..&price=..&signKey=..&timestamp=..")
+			// 키 순서는 makeSignature 내부에서 알파벳 정렬되므로 위 형식과 일치한다
+			$verification = $SignatureUtil->makeSignature([
+				"oid" => $o_num,
+				"price" => $price,
+				"signKey" => $signKey,
+				"timestamp" => $timestamp
+			]);
+
+			// 모바일 위변조 방지값 (INIpay P_CHKFAKE): base64(SHA512(P_AMT + P_OID + P_TIMESTAMP + HashKey)), 공백 없이 연결
+			// 모바일 타임스탬프는 매뉴얼대로 밀리초 단위(13자리, TimeInMillis)를 쓴다
+			$p_timestamp = (string) round(microtime(true) * 1000);
+			$p_amt = (string) (int) $price;
+			$p_chkfake = base64_encode(hash("sha512", $p_amt . $o_num . $p_timestamp . $signKey, true));
+
+			// 모바일 결제 요청 주소: 테스트 모드(N)는 이니시스 테스트 서버, 운영(Y)은 운영 서버 (매뉴얼 기준)
+			// 테스트 MID를 운영 주소로 보내면 실제 승인이 날 수 있으므로 모드에 따라 주소를 고른다
+			$mobile_pay_url = $is_test_mode ? "https://stgmobile.inicis.com/smart/payment/" : "https://mobile.inicis.com/smart/payment/";
+
 			return [
 				"proc_mode" => $info["sp_test_yn"],
+				"mobile_pay_url" => $mobile_pay_url,
 				"mid" => $mid,
 				"mKey" => $mKey,
 				"timestamp" => $timestamp,
 				"sign" => $sign,
+				"verification" => $verification,
+				"p_timestamp" => $p_timestamp,
+				"p_chkfake" => $p_chkfake,
 				"price" => $price,
 				"o_num" => $o_num,
 			];

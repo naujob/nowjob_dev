@@ -57,6 +57,19 @@ class Alimtalk extends CI_Controller
 		go_location($web_path);
 	}
 
+	// 공용 앱 브릿지 뷰 출력: $web_path(웹 경로)를 앱 딥링크(nowjob://)로 바꿔 앱을 먼저 연다
+	private function _render_bridge($web_path)
+	{
+		$this->load->view('mobile/alimtalk/bridge', array('web_url' => $web_path));
+	}
+
+	// 쿼리스트링의 양의 정수 id만 받는다 (없거나 잘못되면 0)
+	private function _int_param($name)
+	{
+		$value = $this->input->get($name);
+		return (is_string($value) && ctype_digit($value) && (int)$value > 0) ? (int)$value : 0;
+	}
+
 	// 개인 사용자용 브릿지
 	function send_per_bridge()
 	{
@@ -96,41 +109,55 @@ class Alimtalk extends CI_Controller
 	}
 
 	// 기업 매칭용 브릿지
+	// ?ru_idx=N 이면 추천 이력서 상세, 없으면 매칭 목록으로 연결
 	function send_match_corp_bridge()
 	{
-		$this->_go_web_if_plain_browser('/compage/match_list?from=match');
+		$ru_idx = $this->_int_param('ru_idx');
+		$web_path = $ru_idx ? '/resume/hr_post/' . $ru_idx . '?from=match' : '/compage/match_list?from=match';
 
-		$data = [];
-		$is_login = $this->user->isLogin();
-		$user_type = $this->user->getUserType();
-		$is_corp = $is_login && $user_type == 'COMP';
-
-		$data['is_login'] = $is_login ? 'true' : 'false';
-		$data['is_corp'] = $is_corp ? 'true' : 'false';
-
-		// 운영(non-dev 도메인)에서는 개선된 브릿지 뷰(match_corp.php) 사용, 개발(dev.) 도메인은 기존 뷰 유지
-		$view_name = $this->_is_dev_domain() ? 'mobile/alimtalk/send_match_corp_bridge' : 'mobile/alimtalk/match_corp';
-
-		$this->load->view($view_name, $data);
+		$this->_go_web_if_plain_browser($web_path);
+		$this->_render_bridge($web_path);
 	}
 
 	// 개인 매칭용 브릿지
+	// ?rc_idx=N 이면 추천 공고 상세, 없으면 매칭 목록으로 연결
 	function send_match_per_bridge()
 	{
-		$this->_go_web_if_plain_browser('/mypage/match_list?from=match');
+		$rc_idx = $this->_int_param('rc_idx');
+		$web_path = $rc_idx ? '/recruit/job_post/' . $rc_idx . '?from=match' : '/mypage/match_list?from=match';
 
-		$data = [];
-		$is_login = $this->user->isLogin();
-		$user_type = $this->user->getUserType();
-		$is_person = $is_login && $user_type != 'COMP';
+		$this->_go_web_if_plain_browser($web_path);
+		$this->_render_bridge($web_path);
+	}
 
-		$data['is_login'] = $is_login ? 'true' : 'false';
-		$data['is_person'] = $is_person ? 'true' : 'false';
+	// 지원 알림 브릿지 (기업이 받는 지원): ?ru_idx=N 지원 이력서 상세
+	function send_apply_bridge()
+	{
+		$ru_idx = $this->_int_param('ru_idx');
+		if (!$ru_idx) {
+			show_404();
+			return;
+		}
 
-		// 운영(non-dev 도메인)에서는 개선된 브릿지 뷰(match_per.php) 사용, 개발(dev.) 도메인은 기존 뷰 유지
-		$view_name = $this->_is_dev_domain() ? 'mobile/alimtalk/send_match_per_bridge' : 'mobile/alimtalk/match_per';
+		$web_path = '/resume/hr_post/' . $ru_idx;
 
-		$this->load->view($view_name, $data);
+		$this->_go_web_if_plain_browser($web_path);
+		$this->_render_bridge($web_path);
+	}
+
+	// 제안 알림 브릿지 (개인이 받는 제안): ?rc_idx=N 제안 공고 상세
+	function send_propose_bridge()
+	{
+		$rc_idx = $this->_int_param('rc_idx');
+		if (!$rc_idx) {
+			show_404();
+			return;
+		}
+
+		$web_path = '/recruit/job_post/' . $rc_idx;
+
+		$this->_go_web_if_plain_browser($web_path);
+		$this->_render_bridge($web_path);
 	}
 
 }

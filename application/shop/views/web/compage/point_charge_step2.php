@@ -143,7 +143,9 @@
         <input style="width:100%;" name="closeUrl" value="" >
         <input style="width:100%;" name="popupUrl" value="" >
         <input  style="width:100%;" name="merchantData" value="" >
-        <input  style="width:100%;" name="acceptmethod" value="Vbank(<?=$res_dt?>)" >
+        <input  style="width:100%;" name="acceptmethod" value="centerCd(Y)" >
+        <input style="width:100%;" name="use_chkfake" value="Y" >
+        <input style="width:100%;" name="verification" value="" >
     </div>
 </form>
 <?php endif; ?>
@@ -229,6 +231,7 @@ $(document).ready(function(){
 						$("#frmInicis").find("[name=oid]").val(ini_result.data.o_num);
 						$("#frmInicis").find("[name=price]").val(ini_result.data.price);
 						$("#frmInicis").find("[name=signature]").val(ini_result.data.sign);
+							$("#frmInicis").find("[name=verification]").val(ini_result.data.verification);
 						$("#frmInicis").find("[name=buyername]").val(ini_result.data.buyername);
 						$("#frmInicis").find("[name=buyertel]").val(ini_result.data.buyertel);
 						$("#frmInicis").find("[name=buyeremail]").val(ini_result.data.buyeremail);
