@@ -371,7 +371,7 @@ function loadEditor(element,height){
 					var formData = new FormData();
 					formData.append("file", file);
 					$.ajax({
-							url: '/admin/common_proc/img_upload',
+							url: '/common_proc/img_upload',
 							data: formData,
 							cache: false,
 							contentType: false,

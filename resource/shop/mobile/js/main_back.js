@@ -497,7 +497,7 @@
 
             function dotMarkup(remove) {
                 if (remove) {
-                        removeElement(dots);
+                    removeElement(dots);
                     return;
                 }
 
