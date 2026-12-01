@@ -196,11 +196,12 @@
       queued = false;
       var regions = readRegions();
       var conds = readConds();
-      var on = regions.length > 0 || conds.length > 0;
+      var kw = window.searchKeyword || '';
+      var on = regions.length > 0 || conds.length > 0 || kw !== '';
       bar.classList.toggle('is-sel', on);
-      bar.classList.toggle('has-cond', conds.length > 0);
+      bar.classList.toggle('has-cond', conds.length > 0 || kw !== '');
 
-      var sig = JSON.stringify([regions, conds]);
+      var sig = JSON.stringify([regions, conds, kw]);
       if (sig === lastSig) return;
       lastSig = sig;
       row.innerHTML = '';
@@ -221,6 +222,15 @@
         row.appendChild(area);
       }
 
+      // 검색어 칩 (검색 팝업에서 넣은 검색어, 누르면 지운다)
+      if (kw) {
+        var kwChip = button('sel-cond', '"' + kw + '"');
+        kwChip.setAttribute('data-key', 'text');
+        kwChip.setAttribute('aria-label', kw + ' ' + tr('검색어 삭제'));
+        kwChip.appendChild(document.createElement('i'));
+        row.appendChild(kwChip);
+      }
+
       conds.forEach(function (c) {
         var chip = button('sel-cond', c.text);
         chip.setAttribute('data-key', c.key);
@@ -233,6 +243,9 @@
       row.scrollLeft = 0;
       updateEnd();
     }
+
+    // 검색어가 바뀌었을 때 화면 밖 코드(job_list·hr_list)가 칩 줄을 다시 그리게 한다
+    window.refreshSelRow = schedule;
 
     function schedule() {
       if (queued) return;
@@ -260,6 +273,7 @@
     function resetAll() {
       var reset = document.getElementById('btnReset');
       if (!reset) return;
+      if (typeof window.clearJobKeyword === 'function') window.clearJobKeyword(false); // 초기화 시 검색어도 지운다 (목록은 아래 초기화가 다시 받음)
       reset.click();
       if (pageType === 'resume') {
         var search = document.getElementById('btnSearch');
@@ -282,6 +296,10 @@
       }
       var cond = t.closest('.sel-cond');
       if (cond) {
+        if (cond.getAttribute('data-key') === 'text') {
+          if (typeof window.clearJobKeyword === 'function') window.clearJobKeyword(true);
+          return;
+        }
         if (typeof window.removeFilterTag === 'function') window.removeFilterTag(cond.getAttribute('data-key'));
         return;
       }

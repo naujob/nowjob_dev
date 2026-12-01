@@ -305,6 +305,7 @@ $list_v2 = true;
     sage: "",
     eage: "",
     // 등록일 기간 (URL reg 값, 화면 UI는 없고 AJAX 조회에만 쓴다)
+    text: "", // 검색어 (팝업 검색 또는 주소 ?text=)
     reg_days: <?= json_encode(isset($initial_reg_days) ? (string) $initial_reg_days : "") ?>,
   };
 
@@ -368,6 +369,8 @@ $list_v2 = true;
     // 등록일 조건(reg)은 필터 화면에 없으므로 현재 주소의 값을 그대로 이어 붙인다
     var curReg = new URLSearchParams(location.search).get("reg");
     if (curReg) qs.push("reg=" + encodeURIComponent(curReg));
+    // 검색어(text)는 조건 저장과 무관하게 주소에 유지한다
+    if (search_array.text) qs.push("text=" + encodeURIComponent(search_array.text));
 
     var url = location.pathname + (qs.length ? "?" + qs.join("&") : "");
     if (url !== location.pathname + location.search) {
@@ -426,6 +429,38 @@ $list_v2 = true;
     requestList("replace", save_yn);
   }
 
+  // 검색어를 주소(?text=)에 반영한다 (새로고침해도 같은 검색 결과가 나오도록)
+  function syncKeywordUrl() {
+    var url = new URL(location.href);
+    if (search_array.text) {
+      url.searchParams.set("text", search_array.text);
+    } else {
+      url.searchParams.delete("text");
+    }
+    if (url.href !== location.href) {
+      history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+    }
+  }
+
+  // 검색 팝업에서 검색어를 넣었을 때: 이 목록을 그 검색어로 다시 받는다 (다른 조건은 그대로 둔다)
+  window.applyJobKeyword = function(keyword) {
+    search_array.text = String(keyword || "").trim();
+    window.searchKeyword = search_array.text;
+    syncKeywordUrl();
+    if (typeof window.refreshSelRow === 'function') window.refreshSelRow(); // 조건 칩 줄에 검색어 칩 표시
+    getBoardList("N");
+  };
+
+  // 검색어 지우기. reload가 false면 목록은 다시 받지 않는다 (초기화 버튼이 이어서 받을 때 사용)
+  window.clearJobKeyword = function(reload) {
+    if (!search_array.text) return;
+    search_array.text = "";
+    window.searchKeyword = "";
+    syncKeywordUrl();
+    if (typeof window.refreshSelRow === 'function') window.refreshSelRow(); // 검색어 칩 제거
+    if (reload !== false) getBoardList("N");
+  };
+
   // 스크롤이 목록 끝에 닿았을 때: 다음 20건을 받아 뒤에 덧붙인다
   function loadNextPage() {
     if (list_xhr || !list_has_more || list_more_failed || list_restoring) {
@@ -460,6 +495,7 @@ $list_v2 = true;
       "search_addr[]": search_addr,
       addrName: addrName,
       searchAreaStr: searchAreaStr,
+      text: search_array.text,
       category: search_array.category,
       work_type: search_array.work_type,
       week: search_array.week,
@@ -712,6 +748,7 @@ $list_v2 = true;
         "search_addr[]": search_addr,
         addrName: addrName,
         searchAreaStr: searchAreaStr,
+        text: search_array.text,
         category: search_array.category,
         work_type: search_array.work_type,
         week: search_array.week,
@@ -958,6 +995,13 @@ $list_v2 = true;
       return;
     }
     window.__jobListDOMContentLoaded = true;
+
+    // 주소에 검색어(?text=)가 있으면 그 검색어로 목록을 받는다 (검색 팝업에서 온 경우 등)
+    search_array.text = new URLSearchParams(location.search).get("text") || "";
+    window.searchKeyword = search_array.text;
+    if (search_array.text) {
+      getBoardList("N");
+    }
 
     $('html, body').css({ // 스크롤 강제 활성화 (모바일 웹뷰에서 overflow:hidden 잔존 대응)
       overflow: 'auto',

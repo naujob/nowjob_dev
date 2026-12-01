@@ -1,0 +1,331 @@
+<?php
+/**
+ * 모바일 목록 돋보기 아이콘 → 검색 팝업 (최근 검색어 · 인기 검색어)
+ * 열기: main_visual.php 의 a.sch-open (href="#keywordSearchPopup")
+ * 최근 검색어는 이 기기(localStorage)에만 저장한다 (계정과 무관한 편의 기능)
+ */
+
+// 인기 검색어 (고정값; 필요하면 설정값으로 옮긴다)
+$kw_popular = array('야간', '주간', '당일지급', '재택근무');
+?>
+<style>
+  /* 검색 팝업: body 바로 아래로 옮겨서 쓰므로 페이지 쌓임 맥락의 영향을 받지 않는다 */
+  #keywordSearchPopup {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10000;
+    display: none;
+    flex-direction: column;
+    background: #fff;
+    color: #222;
+  }
+  #keywordSearchPopup.on { display: flex; }
+  html.kw-pop-open,
+  html.kw-pop-open body { overflow: hidden; }
+
+  #keywordSearchPopup .kw-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 56px;
+    padding: 0 12px;
+    background: #57CCAF;
+    color: #fff;
+  }
+  #keywordSearchPopup .kw-back {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #keywordSearchPopup .kw-title {
+    margin: 0 0 0 4px;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: #fff;
+  }
+
+  #keywordSearchPopup .kw-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 18px 16px 32px;
+  }
+
+  #keywordSearchPopup .kw-form {
+    display: flex;
+    align-items: center;
+    height: 48px;
+    margin: 0;
+    padding: 0 6px 0 18px;
+    border: 1px solid #57CCAF;
+    border-radius: 999px;
+    background: #fff;
+  }
+  #keywordSearchPopup .kw-form input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: #222;
+    font-size: 16px;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  #keywordSearchPopup .kw-form input::placeholder { color: #999; }
+  #keywordSearchPopup .kw-submit {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #222;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #keywordSearchPopup .kw-sec { margin-top: 26px; }
+  #keywordSearchPopup .kw-sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  #keywordSearchPopup .kw-sec h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #222;
+  }
+  #keywordSearchPopup .kw-sec > h3 { margin-bottom: 12px; }
+  #keywordSearchPopup .kw-clear {
+    margin: 0;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: #888;
+    font-size: 14px;
+  }
+
+  #keywordSearchPopup .kw-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #keywordSearchPopup .kw-chip {
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 1px solid #BBBBBB;
+    border-radius: 999px;
+    background: #fff;
+    color: #333;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.3px;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #keywordSearchPopup .kw-chip:active { background: #EEF9F5; }
+  #keywordSearchPopup .kw-chip.is-pop {
+    border-color: #57CCAF;
+    color: #1B9D7D;
+    font-weight: 600;
+  }
+  #keywordSearchPopup .kw-empty {
+    margin: 4px 0 0;
+    color: #999;
+    font-size: 14px;
+  }
+  #keywordSearchPopup .kw-empty[hidden] { display: none; }
+  #keywordSearchPopup .kw-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+</style>
+<div id="keywordSearchPopup" role="dialog" aria-modal="true" aria-labelledby="kwPopTitle" aria-hidden="true"
+     data-msg-empty="<?= htmlspecialchars(t('최근 검색 기록이 없습니다.'), ENT_QUOTES, 'UTF-8') ?>"
+     data-msg-blank="<?= htmlspecialchars(t('검색어를 입력해주세요.'), ENT_QUOTES, 'UTF-8') ?>">
+  <div class="kw-head">
+    <button type="button" class="kw-back" id="kwBack" aria-label="<?= htmlspecialchars(t('닫기'), ENT_QUOTES, 'UTF-8') ?>">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <h2 class="kw-title" id="kwPopTitle"><?= t('검색') ?></h2>
+  </div>
+
+  <div class="kw-body">
+    <form class="kw-form" id="kwForm" autocomplete="off">
+      <label class="kw-sr" for="kwInput"><?= t('검색어 입력') ?></label>
+      <input type="search" id="kwInput" name="g_keyword" maxlength="50" placeholder="<?= htmlspecialchars(t('내 주변 지금 뜨는, 좋은 일자리'), ENT_QUOTES, 'UTF-8') ?>">
+      <button type="submit" class="kw-submit" aria-label="<?= htmlspecialchars(t('검색'), ENT_QUOTES, 'UTF-8') ?>">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+      </button>
+    </form>
+
+    <section class="kw-sec" aria-labelledby="kwRecentTitle">
+      <div class="kw-sec-head">
+        <h3 id="kwRecentTitle"><?= t('최근 검색어') ?></h3>
+        <button type="button" class="kw-clear" id="kwClear"><?= t('전체 삭제') ?></button>
+      </div>
+      <div class="kw-chips" id="kwRecent"></div>
+      <p class="kw-empty" id="kwRecentEmpty"><?= t('최근 검색 기록이 없습니다.') ?></p>
+    </section>
+
+    <section class="kw-sec" aria-labelledby="kwPopularTitle">
+      <h3 id="kwPopularTitle"><?= t('인기 검색어') ?></h3>
+      <div class="kw-chips">
+        <?php foreach ($kw_popular as $kw) : ?>
+          <button type="button" class="kw-chip is-pop" data-kw="<?= htmlspecialchars($kw, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($kw, ENT_QUOTES, 'UTF-8') ?></button>
+        <?php endforeach; ?>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  var KEY = 'mobileJobKeywordRecent'; // 최근 검색어 저장 키 (이 기기 전용)
+  var MAX = 10;                        // 최근 검색어 최대 개수
+
+  var pop = document.getElementById('keywordSearchPopup');
+  var opener = null; // 팝업을 연 링크 (닫을 때 포커스 복귀용)
+  if (!pop) return;
+
+  // 팝업을 body 바로 아래로 옮겨 페이지 쌓임 맥락(z-index:-1 등)의 영향을 피한다
+  document.body.appendChild(pop);
+
+  var input = document.getElementById('kwInput');
+  var form = document.getElementById('kwForm');
+  var recentBox = document.getElementById('kwRecent');
+  var recentEmpty = document.getElementById('kwRecentEmpty');
+
+  // 최근 검색어 읽기 (localStorage 접근 실패 시 빈 목록)
+  function loadRecent() {
+    try {
+      var list = JSON.parse(localStorage.getItem(KEY) || '[]');
+      return Array.isArray(list) ? list.filter(function (s) { return typeof s === 'string' && s !== ''; }) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // 최근 검색어 저장 (실패해도 검색은 계속 진행)
+  function saveRecent(list) {
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* 저장 불가 환경 무시 */ }
+  }
+
+  // 최근 검색어 칩 그리기 (textContent로 넣어 입력값이 HTML로 해석되지 않게 한다)
+  function renderRecent() {
+    var list = loadRecent();
+    recentBox.textContent = '';
+    list.forEach(function (kw) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'kw-chip';
+      btn.setAttribute('data-kw', kw);
+      btn.textContent = kw;
+      recentBox.appendChild(btn);
+    });
+    recentEmpty.hidden = list.length > 0;
+  }
+
+  // 검색 실행: 최근 검색어 맨 앞에 저장 후 통합검색으로 이동
+  function goSearch(keyword) {
+    var kw = (keyword || '').trim();
+    if (kw === '') {
+      if (typeof commonAlert === 'function') {
+        commonAlert(pop.getAttribute('data-msg-blank'), function () { input.focus(); });
+      } else {
+        input.focus();
+      }
+      return;
+    }
+    var list = loadRecent().filter(function (s) { return s !== kw; });
+    list.unshift(kw);
+    saveRecent(list.slice(0, MAX));
+
+    // 채용 목록 화면이면 그 목록에서 바로 검색한다 (팝업은 닫는다)
+    if (typeof window.applyJobKeyword === 'function') {
+      window.applyJobKeyword(kw);
+      close();
+      return;
+    }
+
+    var url = '/home/search?text=' + encodeURIComponent(kw);
+    location.href = (typeof lang_url === 'function') ? lang_url(url) : url;
+  }
+
+  function open() {
+    pop.classList.add('on');
+    pop.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('kw-pop-open');
+    renderRecent();
+    setTimeout(function () { input.focus(); }, 60);
+  }
+
+  function close() {
+    pop.classList.remove('on');
+    pop.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('kw-pop-open');
+    input.blur();
+    if (opener && typeof opener.focus === 'function') opener.focus();
+  }
+
+  // 돋보기 아이콘(a.sch-open) 클릭 → 팝업 열기 (상세검색 패널 열기 동작은 건드리지 않음)
+  document.addEventListener('click', function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a.sch-open[href="#keywordSearchPopup"]') : null;
+    if (!link) return;
+    e.preventDefault();
+    opener = link;
+    open();
+  });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    goSearch(input.value);
+  });
+
+  // 최근 검색어 / 인기 검색어 칩 클릭 → 바로 검색
+  pop.addEventListener('click', function (e) {
+    var chip = e.target.closest ? e.target.closest('.kw-chip[data-kw]') : null;
+    if (!chip) return;
+    var kw = chip.getAttribute('data-kw') || '';
+    input.value = kw; // 입력창에 먼저 채운 뒤 그 값으로 검색한다
+    goSearch(kw);
+  });
+
+  document.getElementById('kwClear').addEventListener('click', function () {
+    saveRecent([]);
+    renderRecent();
+  });
+
+  document.getElementById('kwBack').addEventListener('click', close);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && pop.classList.contains('on')) close();
+  });
+})();
+</script>

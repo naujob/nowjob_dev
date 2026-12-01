@@ -3166,6 +3166,7 @@ class memberModel extends MY_Model
 					aa.rc_work_type like '%{$text}%' or
 					aa.rc_price_type like '%{$text}%' or
 					aa.rc_hash like '%{$text}%' or
+					aa.mm_comp_name like '%{$text}%' or
 					aa.s_addr like '%{$text}%' or
 					aa.ad_addr like '%{$text}%' or
 					aa.expose_addr1 like '%{$text}%' or
