@@ -30,8 +30,9 @@
           "mm_sex" => $mm_sex,
           "mm_nation" => $mm_nation,
           "mm_type"=>"MEM",
+          "include_hidden" => true, // 개인회원 목록도 비노출(H) 회원 표시
       ];
-	  
+
       $result = $this->member_model->getMemberList($params);
 
 			//리턴 설정
@@ -199,6 +200,7 @@
                 "mm_sex" => $mm_sex,
                 "mm_nation" => $mm_nation,
                 "mm_type"=>"COMP",
+                "include_hidden" => true, // 기업회원 목록은 비노출(H) 회원도 표시
             ];
             $result = $this->member_model->getMemberList($params);
 

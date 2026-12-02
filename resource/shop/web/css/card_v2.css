@@ -336,6 +336,14 @@
   transition: background-color 140ms ease, transform 140ms ease;
 }
 
+/* 체크 누르는 범위 넓히기 (카드의 나머지는 상세로 이동) */
+.nc-card .nc-chk::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+
 .nc-card .nc-chk input {
   position: absolute;
   opacity: 0;

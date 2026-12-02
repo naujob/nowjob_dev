@@ -8,8 +8,12 @@ RewriteRule ^index\.php$ - [L]
 # ACME 인증 경로
 RewriteRule ^\.well-known/ - [L]
 
+# ads.txt / app-ads.txt: 운영 도메인(nowjob.co.kr)에서만 서빙하고, dev/admin/api 등 나머지 호스트는 404
+RewriteCond %{HTTP_HOST} !^(www\.)?nowjob\.co\.kr(:\d+)?$ [NC]
+RewriteRule ^(ads|app-ads)\.txt$ - [R=404,L]
+
 # 검색엔진/광고 파일은 rewrite 제외
-RewriteRule ^(ads\.txt|robots\.txt|sitemap\.xml)$ - [L]
+RewriteRule ^(ads\.txt|app-ads\.txt|robots\.txt|sitemap\.xml)$ - [L]
 
 # 실제 파일/디렉터리는 그대로 서빙
 RewriteCond %{REQUEST_FILENAME} -f [OR]

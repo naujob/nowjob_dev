@@ -151,6 +151,9 @@
 			if($tb_id=="event" || $tb_id=="faq"){
 				if($this->user->isLogin()==true){
 					$bd_show_type = $this->user->getUserType();
+				}else if($tb_id=="event"){
+					// 비로그인은 개인회원 대상 이벤트만
+					$bd_show_type = "MEM";
 				}
 			}
 
@@ -353,6 +356,17 @@
 			$bd_subject = input_post("bd_subject","");
 			$bd_content = input_post("bd_content","");
 
+			// 세금계산서 발행 문의: 입력한 사업자 정보를 내용 뒤에 붙여 관리자에게 전달 (모바일은 화면에서 이미 붙여 보냄)
+			if($bd_cate=="세금계산서발행" && strpos($bd_content, "[세금계산서 정보]") === false){
+				$biz_rows = ["상호명"=>"bizTitle","사업자등록번호"=>"bizCode","대표자"=>"bizName","전화번호"=>"bizPhone","업태"=>"bizType","종목"=>"bizSubject","이메일"=>"bizEmail","주소"=>"bizAddr"];
+				$biz_text = "";
+				foreach($biz_rows as $label => $key){
+					$biz_val = trim((string)input_post($key,""));
+					if($biz_val !== ""){ $biz_text .= "\n".$label." : ".$biz_val; }
+				}
+				if($biz_text !== ""){ $bd_content .= "\n\n[세금계산서 정보]".$biz_text; }
+			}
+
 			$bd_img1 = $this->common->img_upload_url("board","bd_img1");
 			$bd_img2 = $this->common->img_upload_url("board","bd_img2");
 
@@ -370,7 +384,7 @@
 			if($proc_mode=="insert"){
 				$result = $this->board_model->insertBoard($info);
 			}else{
-				$result = $this->board_model->updateBoard($info,["bd_idx"=>$bd_idx]);
+				$result = $this->board_model->updateBoard($info,["bd_idx"=>$bd_idx,"mm_id"=>$mm_id,"tb_id"=>$tb_id]);
 			}
 
 			json_return($result["code"],$result["msg"]);

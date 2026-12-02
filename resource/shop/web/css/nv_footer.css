@@ -1,0 +1,37 @@
+/* PC 푸터 (푸터_PC_변경안): 회사·메뉴·저작권 왼쪽, 고객센터·SNS 오른쪽, 사업자 정보는 위로 펼침 */
+#footer.nf{overflow-anchor:none;margin:auto 0 0;padding:0;background:#1E1E1E;color:#fff;font-family:Pretendard,'Noto Sans KR',sans-serif;-webkit-font-smoothing:antialiased}
+.nf *{box-sizing:border-box}
+.nf a{color:inherit;text-decoration:none}
+.nf ul,.nf p{margin:0;padding:0;list-style:none}
+.nf-in{display:flex;align-items:stretch;justify-content:space-between;gap:40px;width:1240px;min-height:159px;margin:0 auto;padding:28px 0 26px}
+.nf-l{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.nf-co{display:flex;align-items:center;gap:10px}
+.nf-logo{font-size:21px;font-weight:800;letter-spacing:-.2px}
+.nf-kr{font-size:17px;font-weight:600;color:#C9CFCC}
+.nf-biz{display:inline-flex;align-items:center;gap:4px;height:28px;margin-left:6px;padding:0 10px 0 12px;border:1px solid #3A3D3C;border-radius:14px;background:none;color:#A6ADAA;font:inherit;font-size:15px;cursor:pointer}
+.nf-biz:hover{border-color:#5A5F5D;color:#fff}
+.nf-biz svg{width:14px;height:14px;transition:transform .2s}
+.nf-biz[aria-expanded=true] svg{transform:rotate(180deg)}
+.nf-info{max-height:0;margin:0;padding:0 18px;overflow:hidden;border-radius:10px;background:#262928;opacity:0;transition:max-height .3s ease,margin .3s ease,padding .3s ease,opacity .25s ease}
+.nf-info.on{max-height:120px;margin:14px 0 0;padding:14px 18px;opacity:1}
+.nf-info p{font-size:15px;line-height:1.8;color:#9AA19E}
+.nf-info i{display:inline-block;width:1px;height:11px;margin:0 12px;background:#3E4241;vertical-align:-1px}
+.nf .nf-menu{display:flex;flex-wrap:wrap;align-items:center;margin:22px 0 0}
+.nf-menu li{display:flex;align-items:center}
+.nf-menu li + li::before{content:"";width:1px;height:12px;margin:0 14px;background:#4A4E4C}
+.nf-menu a{font-size:15px;color:#C9CFCC}
+.nf-menu a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.nf-menu a.em{font-weight:700;color:#fff}
+.nf .nf-copy{margin:10px 0 0;font-size:15px;color:#7E8582}
+.nf-r{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;text-align:right}
+.nf-cs{display:flex;align-items:baseline;gap:10px}
+.nf-cs span{font-size:15px;color:#A6ADAA}
+.nf-cs a{font-size:28px;font-weight:800;letter-spacing:-.3px;color:#fff}
+.nf-slogan{font-size:15px;color:#A6ADAA}
+.nf-slogan em{font-style:normal;font-weight:700;color:#3CC7A2}
+.nf-sns{display:flex;gap:8px}
+.nf-sns a{display:block;width:34px;height:34px;border-radius:9px;background:#2B2E2D no-repeat center/100%;transition:transform .15s}
+.nf-sns a:hover{transform:translateY(-2px)}
+.nf-sns .blog{background-image:url(../img/blog_btn.png)}
+.nf-sns .insta{background-image:url(../img/insta_btn.png)}
+.nf-sns .talk{background-image:url(../img/kakaobtn.png)}

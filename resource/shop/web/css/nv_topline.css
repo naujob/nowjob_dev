@@ -1,0 +1,48 @@
+/* 마이페이지 위 프로필 띠 (top_line.php 공용) */
+.mp2b{display:flex;align-items:center;gap:24px;height:180px;margin:30px 0 30px;padding:0 32px;border-radius:14px;background:#1B9D7D;color:#fff;font-family:Pretendard,'Noto Sans KR',sans-serif;-webkit-font-smoothing:antialiased;box-sizing:border-box}
+.mp2b *{box-sizing:border-box}
+.mp2b a{color:#fff;text-decoration:none}
+.mp2b .lg{position:relative;flex:none;width:88px;height:88px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.22),0 6px 16px rgba(0,40,30,.18)}
+.mp2b .lg img{display:block;width:100%;height:100%;border-radius:50%;object-fit:contain;padding:12px}
+.mp2b .lg.is-face img{padding:0;object-fit:cover}
+.mp2b .lg .no{display:flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:50%;background:#E9F6F2;color:#1B9D7D}
+.mp2b .lg .no svg{width:40px;height:40px}
+.mp2b .who{min-width:0}
+.mp2b .nm{display:flex;align-items:center;gap:8px;margin:0;font-size:24px;font-weight:700;line-height:1.3;cursor:pointer}
+.mp2b .nm small{margin-left:-6px;font-size:15px;font-weight:500;opacity:.8}
+.mp2b .ok{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 8px;border-radius:12px;background:rgba(255,255,255,.18);font-size:13px;font-weight:700;white-space:nowrap}
+.mp2b .ok svg{width:12px;height:12px}
+.mp2b .ph{margin:8px 0 0;font-size:17px;opacity:.85}
+.mp2b .st{display:flex;align-items:center;margin-left:auto;margin-right:8px}
+.mp2b .st > a{display:flex;align-items:center;gap:12px;padding:0 26px;border-left:1px solid rgba(255,255,255,.28);cursor:pointer}
+.mp2b .st > a:first-child{border-left:0}
+.mp2b .st p{margin:0;white-space:nowrap}
+.mp2b .st .ic{display:flex;flex:none;width:54px;height:54px;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.16);color:#fff}
+.mp2b .st .ic svg{width:26px;height:26px}
+.mp2b .st span{display:block;font-size:15px;opacity:.85}
+.mp2b .st b{display:block;margin-top:4px;font-size:24px;font-weight:700;line-height:1.2}
+.mp2b .st b small{font-size:15px;font-weight:600}
+.mp2b .st .pt b{display:flex;align-items:center;gap:4px;font-size:28px}
+.mp2b .st .pt .arr{width:22px;height:22px;opacity:.85}
+.mp2b .st > a:hover b{text-decoration:underline;text-underline-offset:5px}
+.mp2b .set{display:flex;flex:none;width:46px;height:46px;align-items:center;justify-content:center;margin-left:8px;border:1px solid rgba(255,255,255,.4);border-radius:8px;color:#fff;cursor:pointer}
+.mp2b .set svg{width:20px;height:20px}
+.mp2b .set.on{border-radius:10px;background:rgba(255,255,255,.2)}
+
+/* 탭 하위 메뉴가 다른 탭을 가리지 않게 (기존 top_line 인라인 스타일 옮김) */
+.tabs-wrap .tabs li{position:relative;z-index:1}
+.tabs-wrap .tabs li.on{z-index:2}
+.tabs-wrap .tabs.is-sub{z-index:3;overflow:visible}
+.tabs-wrap .tabs li:not(.on),.tabs-wrap .tabs.is-sub li,.tabs-wrap .tabs.is-sub .tab{pointer-events:auto}
+.tabs-wrap .tabs li:not(.on) > .tab{position:relative;z-index:1;pointer-events:auto}
+/* 띠 사진 카메라 버튼 */
+.mp2b .lg .cam{position:absolute;right:-2px;bottom:-2px;display:flex;width:32px;height:32px;align-items:center;justify-content:center;border:2px solid #1B9D7D;border-radius:50%;background:#fff;color:#1B9D7D;cursor:pointer;box-shadow:0 2px 6px rgba(0,40,30,.2)}
+.mp2b .lg .cam:hover{background:#E9F6F2}
+.mp2b .lg .cam svg{width:17px;height:17px}
+.mp2b .lg .cam input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+/* 사진 변경·삭제 메뉴 */
+.mp2b .lg .cam-menu{position:absolute;left:calc(100% - 20px);top:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;min-width:140px;padding:6px;border:1px solid #DCE3E0;border-radius:12px;background:#fff;box-shadow:0 14px 34px rgba(17,60,45,.18)}
+.mp2b .lg .cam-menu[hidden]{display:none}
+.mp2b .lg .cam-menu button{height:40px;padding:0 12px;border:0;border-radius:8px;background:none;font-family:inherit;font-size:15px;font-weight:600;color:#222;text-align:left;cursor:pointer}
+.mp2b .lg .cam-menu button:hover{background:#F2F8F5}
+.mp2b .lg .cam-menu button.del{color:#D2483B}

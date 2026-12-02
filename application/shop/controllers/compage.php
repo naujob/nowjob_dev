@@ -63,6 +63,12 @@ class Compage extends CI_Controller
 			go_location("/compage/point_charge_step1");
 		}
 
+		// 띠 숫자·메뉴 배지
+		$rc = $this->recruit_model->getRecruitCountForTab($this->mm_idx);
+		$data["ing_recruit_cnt"] = isset($rc[0]["ingcnt"]) ? (int)$rc[0]["ingcnt"] : 0;
+		$data["ing_promo_cnt"] = count($this->site_model->getPromotionList(["mm_idx" => $this->mm_idx, "pm_status" => "Y"]) ?: []);
+		$data["coupon_cnt"] = (int)$this->site_model->getCouponListCount($this->mm_idx, "", "N");
+
 		$this->layout->shop('/compage/index', $data);
 	}
 
@@ -157,18 +163,20 @@ class Compage extends CI_Controller
 		//}
 
 		$info = $this->site_model->getStepTempData("POINT_ORDER", "스텝1");
-		$data["point_key"] = $info["point_key"];
-		$data["point_price"] = $info["point_price"];
+		$data["point_key"] = $info["point_key"] ?? "";
+		$data["point_price"] = $info["point_price"] ?? "";
 
 		if ($reqidx != "" && $reqidx != "0") {
 
 			$query_point  = "select * from st_coupon_list ";
-			$query_point .= "where cl_idx = '" . $reqidx . "' ";
+			$query_point .= "where cl_idx = '" . (int)$reqidx . "' ";
 
 			$result_point = $this->db->query($query_point);
 			$count_point = $result_point->row_array();
+			$cnt_point = 0;
 			if ($count_point != null) {
-				$cnt_point = $count_point["cl_price"];
+				// % 쿠폰은 할인 금액 대신 최소 충전 금액 기준으로 상품을 고름
+				$cnt_point = ($count_point["cl_dan"] ?? "won") == "won" ? (int)$count_point["cl_price"] : (int)$count_point["cl_limit_price"];
 			}
 			if ($cnt_point < 2000) {
 				$data["point_key"] = "P001";
@@ -211,6 +219,9 @@ class Compage extends CI_Controller
 		$data["reqidx"] = "" . $reqidx;
 
 
+		// 주문 상품 충전 포인트·충전 후 포인트 표시용
+		$data["point_info"] = $this->setting_model->getCodeInfo(["cd_grp" => "구매포인트", "cd_key" => $data["point_key"] ?? ""]);
+		$data["mem_info"] = $this->member_model->getMember(["mm_idx" => $this->mm_idx]);
 		$this->layout->shop('/compage/point_charge_step2', $data);
 	}
 
@@ -225,7 +236,7 @@ class Compage extends CI_Controller
 
 		$order_info = $this->order_model->getOrderMaster($o_num);
 
-		if ($order_info == null) {
+		if ($order_info == null || (int)($order_info["mm_idx"] ?? 0) !== (int)$this->mm_idx) {
 			go_location("/compage/point_charge_step1", "정상적인 결제 진행아 아닙니다. 포인트 결제를 다시 진행해주세요.");
 		}
 
@@ -234,6 +245,7 @@ class Compage extends CI_Controller
 		$point_info = $this->setting_model->getCodeInfo(["cd_grp" => "구매포인트", "cd_key" => $order_info["o_goods_code"]]);
 		$data["point_info"] = $point_info;
 
+		$data["mem_info"] = $this->member_model->getMember(["mm_idx" => $this->mm_idx]);
 		$this->layout->shop('/compage/point_charge_step3', $data);
 	}
 
@@ -2053,12 +2065,13 @@ class Compage extends CI_Controller
 			"search_type" => "",
 			"search_value" => "",
 			"mm_idx" => $this->mm_idx,
-			"cl_use_yn" => $gbn,
+			"cl_use_yn" => "",
 		];
 		$result = $this->site_model->getCouponListList($params);
 
 		$data["coupon_list"] = $result["list"];
 		$data["coupon_count"] = $result["count"];
+		$data["gbn"] = $gbn;
 		$this->layout->shop('/compage/coupon_list', $data);
 	}
 
@@ -2119,7 +2132,7 @@ class Compage extends CI_Controller
 		$data = [
 			"sort" => $sort,
 			"start" => ($result["count"] - (($page - 1) * $params["pagesize"])),
-			"setting" => $setting,
+			"setting" => null,
 			"result_list" => $result["list"],
 			"result_count" => $result["count"],
 			"pagging" => $result["pagenation"]
@@ -2139,6 +2152,10 @@ class Compage extends CI_Controller
 		}
 
 		$data["info"] = $this->board_model->getBoard($bd_idx);
+		// 본인 문의만
+		if (empty($data["info"]) || ($data["info"]["tb_id"] ?? "") != "report" || ($data["info"]["mm_id"] ?? "") != $this->user->getUserId()) {
+			$this->common->goBack("잘못된 접근입니다.");
+		}
 		$this->board_model->updateBoard(["bd_hit" => $data["info"]["bd_hit"] + 1], ["bd_idx" => $bd_idx]);
 		$this->layout->shop('/compage/qna_view', $data);
 	}
@@ -2149,6 +2166,11 @@ class Compage extends CI_Controller
 		$data = [];
 
 		$data["info"] = $this->board_model->getBoard($bd_idx);
+		// 수정은 본인 문의·답변 전만
+		if (!empty($data["info"]) && (($data["info"]["mm_id"] ?? "") != $this->user->getUserId() || ($data["info"]["bd_aws_yn"] ?? "") == "Y")) {
+			$this->common->goBack("잘못된 접근입니다.");
+		}
+		$data["mem_info"] = $this->member_model->getMember(["mm_idx" => $this->mm_idx]);
 		$this->layout->shop('/compage/qna_write', $data);
 	}
 

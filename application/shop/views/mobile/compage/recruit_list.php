@@ -1,3 +1,4 @@
+<?= getCachCss(RES_PATH . "/css/nv_head.css") ?>
 <style>
 .angle-link {
     padding: 0;
@@ -5,10 +6,10 @@
 }
 
 </style>
-<div class="page page-mypage">
+<div class="page page-mypage nv-head nv-head-tabs">
     <div class="top-bar">
         <a href="/compage/index" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
-        <h1 class="title" style="margin-left: 1.5rem;"><?= t('채용공고') ?></h1>
+        <h1 class="title"><?= t('채용공고') ?></h1>
     </div><!-- //top-bar -->
 
     <div class="page-content">

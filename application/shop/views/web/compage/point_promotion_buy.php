@@ -1,838 +1,60 @@
 <?php
 /*
  * ===== 광고구매 화면 번호 대응표 (주석, 동작 없음) =====
- * 화면 위쪽 카드 번호와 아래쪽 입력 영역 번호가 서로 다르므로 아래 표를 기준으로 본다.
+ * 상품 카드 순서와 아래쪽 입력 영역 번호가 서로 다르므로 아래 표를 기준으로 본다.
  *
  * | 카드 | 상품(코드)              | 아래 영역   | 구매 팝업(id)  | 입력칸 번호 (날짜·기간·지역·포인트) | 공고선택 select     |
  * |------|-------------------------|-------------|----------------|--------------------------------------|---------------------|
- * | 1번  | 지금뜨는 업체 (C004)    | adinfo4     | promo4Temp     | 1 (ad_startdate1, ad_duration1)       | 없음 (주석 처리)    |
- * | 2번  | 추천공고등록 (C001)     | adinfo1     | promo1Temp     | 4 (ad_startdate4, ad_duration4)       | ad_resume4          |
- * | 3번  | 점프업 4시간 (C002)     | adinfo2     | promo2Temp     | 3 (ad_startdate3, ad_duration3)       | ad_resume2          |
- * | 4번  | 점프업 8시간 (C003)     | adinfo3     | promo3Temp     | 2 (ad_startdate2, ad_duration2)       | ad_resume3          |
+ * | 1번  | 추천공고등록 (C001)     | adinfo1     | promo1Temp     | 4 (ad_startdate4, ad_duration4)       | ad_resume4          |
+ * | 2번  | 점프업 4시간 (C002)     | adinfo2     | promo2Temp     | 3 (ad_startdate3, ad_duration3)       | ad_resume2          |
+ * | 3번  | 점프업 8시간 (C003)     | adinfo3     | promo3Temp     | 2 (ad_startdate2, ad_duration2)       | ad_resume3          |
+ * | 4번  | 지금뜨는 업체 (C004)    | adinfo4     | promo4Temp     | 1 (ad_startdate1, ad_duration1)       | 없음                |
  *
- * - 카드 클릭 시 보이는 영역은 promoInfoMap (JS, 카드 번호 → adinfo 선택자)으로 정한다.
- * - "구매하기" 버튼 href(#promoN)의 N은 카드 번호가 아니라 팝업 템플릿 번호다. 위 표의 구매 팝업 열을 따른다.
+ * - 카드 클릭 시 보이는 영역은 카드의 data-info 로 정한다.
  * - 구매 전송 값은 btnBuy 핸들러에서 상품 코드(C001~C004)별로 입력칸 번호를 골라 읽는다 (sdate1~4, ad_duration1~4).
- * - 번호를 카드 번호와 맞추는 리팩터링은 CSS 선택자, JS 매핑, 팝업 번호, 입력칸 이름을 함께 바꿔야 한다.
  */
 ?>
-<style>
-  /* 광고구매 카드 스타일 - 기존 스타일 오버라이드 */
-  .promo-list {
-    margin: 0;
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    gap: 20px;
-    justify-content: flex-start;
-    align-items: stretch;
-  }
-
-  .promo-list:after {
-    display: none;
-  }
-
-  .promo-list li {
-    width: 340px;
-    margin: 0;
-    float: none;
-    flex: 0 0 auto;
-  }
-
-  .promo-card {
-    width: 340px;
-    height: 200px;
-    padding: 0;
-    border: 3px solid transparent;
-    /* 기본적으로 투명한 border */
-    border-radius: 15px;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    min-height: 200px;
-    cursor: pointer;
-    /* 클릭 가능한 커서 */
-    transition: transform 0.2s ease, border-color 0.3s ease;
-    /* 호버 효과와 border 색상 변화를 위한 트랜지션 */
-  }
-
-  /* 클릭된 카드에만 border 표시 */
-  .promo-card.active {
-    border: 3px solid #57CCAF;
-  }
-
-  .promo-card:hover {
-    transform: translateY(-2px);
-    /* 호버 시 살짝 위로 이동 */
-  }
-
-  /* 두 번째 카드에만 빨간 세모 강조표시 */
-  .promo-list li:nth-child(2) .promo-card::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    left: -1px;
-    width: 0;
-    height: 0;
-    border-left: 15px solid #ff0000;
-    border-top: 15px solid #ff0000;
-    border-right: 15px solid transparent;
-    border-bottom: 15px solid transparent;
-    border-top-left-radius: 13px;
-    z-index: 10;
-  }
-
-  .promo-list li:nth-child(2) .promo-card::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    right: -1px;
-    width: 0;
-    height: 0;
-    border-left: 15px solid transparent;
-    border-top: 15px solid transparent;
-    border-right: 15px solid #ff0000;
-    border-bottom: 15px solid #ff0000;
-    border-bottom-right-radius: 13px;
-    z-index: 10;
-  }
-
-
-
-  /* 아이콘 컨테이너 - 기존 위치 그대로 유지 */
-  .promo-card .card-body .icon-container {
-    display: block;
-    position: relative;
-    top: -0.75em;
-    z-index: 1;
-  }
-
-  /* BEST 배지 스타일 */
-  .promo-card .card-body .best-badge {
-    color: #ff0000;
-    font-size: 0.75em;
-    font-weight: bold;
-    position: absolute;
-    left: 0;
-    top: 0;
-    z-index: 2;
-  }
-
-  /* 아이콘 공통 스타일 */
-  .promo-card .card-body .icon-container img {
-    width: 1.5em;
-    height: 1.5em;
-    flex-shrink: 0;
-  }
-
-  /* 첫 번째 아이콘 위치 - 기존 234px 위치 유지 */
-  .promo-card .card-body .icon-container .first-img {
-    position: absolute;
-    left: 14.625em;
-    /* 234px를 em으로 변환 */
-  }
-
-  /* 두 번째 아이콘 위치 - 기존 264px 위치 유지 */
-  .promo-card .card-body .icon-container .pc-mobile-img {
-    position: absolute;
-    left: 16.5em;
-    /* 264px를 em으로 변환 */
-  }
-
-  .promo-card .card-body {
-    padding: 20px 30px;
-    border-radius: 10px;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: auto;
-    background: #fff;
-  }
-
-  .promo-card .card-body:hover {
-    background-color: #effffc;
-  }
-
-  .promo-card .card-body .title {
-    margin: 0 0 8px 0;
-    font-size: 16px;
-    line-height: 1.3;
-    height: auto;
-  }
-
-  .promo-card .card-body .title:first-child {
-    font-size: 18px;
-    font-weight: bold;
-    margin-bottom: 5px;
-  }
-
-  .promo-card .card-body .required-point {
-    margin: 5px 0;
-    font-size: 20px;
-    font-weight: 500;
-    color: #1B9D7D;
-  }
-
-  .promo-card .card-body .required-point em {
-    font-style: normal;
-  }
-
-  /* 제목의 굵은 텍스트 폰트 크기 상향 */
-  .promo-card .card-body .title strong {
-    font-size: 20px;
-  }
-
-  .promo-card .card-footer {
-    position: absolute;
-    bottom: 15px;
-    right: 20px;
-    width: auto;
-    height: auto;
-    top: auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: transparent;
-    border-radius: 0;
-  }
-
-  .promo-card .card-footer .btn-round {
-    width: 80px;
-    height: 40px;
-    line-height: 2;
-    font-size: 14px;
-  }
-
-  .line {
-    margin: 20px 0;
-    border: 1px solid rgb(12, 12, 12);
-    width: 101%;
-  }
-
-  /* adinfo1, adinfo2, adinfo3, adinfo4 공통 스타일 - 2박스 레이아웃 */
-  .adinfo1,
-  .adinfo2,
-  .adinfo3,
-  .adinfo4 {
-    display: none;
-    margin-top: 50px;
-    width: 100%;
-    max-width: 1400px;
-    margin: 50px auto 0;
-    position: relative;
-    overflow: hidden;
-  }
-
-  /* adinfo1이 표시될 때 블록 레이아웃 적용 */
-  .adinfo1.show {
-    display: block;
-  }
-
-  /* Clearfix for float layout */
-  .adinfo1::after,
-  .adinfo2::after,
-  .adinfo3::after,
-  .adinfo4::after {
-    content: "";
-    display: table;
-    clear: both;
-  }
-
-  /* adinfo 내부 박스들 스타일 - 2박스 레이아웃 */
-  .adinfo1 .adbox1,
-  .adinfo2 .adbox1,
-  .adinfo3 .adbox1,
-  .adinfo4 .adbox1 {
-    float: left;
-    width: 950px;
-    height: 1000px;
-    margin-bottom: 50px;
-    border-radius: 15px 0 0 15px;
-    position: relative;
-    overflow: hidden;
-    box-sizing: border-box;
-  }
-
-
-
-  .adinfo1 .adbox3,
-  .adinfo2 .adbox3,
-  .adinfo3 .adbox3,
-  .adinfo4 .adbox3 {
-    float: left;
-    width: calc(100% - 950px);
-    height: 1000px;
-    margin-bottom: 50px;
-    border-radius: 0 15px 15px 0;
-    box-sizing: border-box;
-  }
-
-  /* adinfo2, adinfo3, adinfo4의 이미지 컨테이너 스타일 */
-  .adinfo2 .image-container,
-  .adinfo3 .image-container,
-  .adinfo4 .image-container {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    padding: 20px;
-  }
-
-  .adinfo2 .image-container img,
-  .adinfo3 .image-container img,
-  .adinfo4 .image-container img {
-    width: 100%;
-    height: auto;
-    max-height: 100%;
-    object-fit: cover;
-  }
-
-  /* Swiper 컨테이너 스타일 */
-  .adinfo1 .swiper-container {
-    width: 100%;
-    height: 100%;
-    position: absolute;
-    top: 0;
-    left: 0;
-  }
-
-  .adinfo1 .swiper-slide {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    /* background-color: #ededed; */
-  }
-
-  .adinfo1 .swiper-slide img {
-    width: 100%;
-    height: 100%;
-    max-height: 100%;
-    object-fit: contain;
-  }
-
-
-
-
-
-  /* Swiper 네비게이션 버튼 스타일 - 비활성화 */
-  /*
-  .adinfo2 .swiper-button-next,
-  .adinfo2 .swiper-button-prev {
-    color: #1B9D7D;
-    width: 44px;
-    height: 44px;
-    margin-top: -22px;
-    background: rgba(255, 255, 255, 0.9);
-    border-radius: 50%;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s ease;
-  }
-
-  .adinfo2 .swiper-button-next:hover,
-  .adinfo2 .swiper-button-prev:hover {
-    background: rgba(255, 255, 255, 1);
-    transform: scale(1.1);
-  }
-
-  .adinfo2 .swiper-button-next:after,
-  .adinfo2 .swiper-button-prev:after {
-    font-size: 18px;
-    font-weight: bold;
-  }
-
-  .adinfo2 .swiper-button-next {
-    right: 20px;
-  }
-
-  .adinfo2 .swiper-button-prev {
-    left: 20px;
-  }
-  */
-
-  /* Swiper 페이지네이션 스타일 */
-  .adinfo1 .swiper-pagination {
-    position: absolute;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 10;
-  }
-
-  .adinfo1 .swiper-pagination-bullet {
-    width: 12px;
-    height: 12px;
-    background: rgba(26, 25, 25, 0.5);
-    border-radius: 50%;
-    margin: 0 6px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-  }
-
-  .adinfo1 .swiper-pagination-bullet-active {
-    background: #1B9D7D;
-    transform: scale(1.2);
-  }
-
-  .adinfo1 .swiper-pagination-bullet:hover {
-    background: #1B9D7D
-  }
-
-  /* adbox3 내부 요소들 크기 조정 */
-  .adinfo1 .adbox3 .adinfo_tab,
-  .adinfo2 .adbox3 .adinfo_tab,
-  .adinfo3 .adbox3 .adinfo_tab,
-  .adinfo4 .adbox3 .adinfo_tab {
-    width: 100%;
-    max-width: 400px;
-    margin: 0 auto;
-    border-collapse: collapse;
-  }
-
-  .adinfo1 .adbox3 .adinfo_tab td span,
-  .adinfo2 .adbox3 .adinfo_tab td span,
-  .adinfo3 .adbox3 .adinfo_tab td span,
-  .adinfo4 .adbox3 .adinfo_tab td span {
-    color: #fff;
-    background-color: #57ccaf;
-    border-radius: 20px;
-    width: 4.56em;
-    display: block;
-    margin: 0 auto;
-    height: 1.875em;
-    line-height: 1.9em;
-    font-size: 1rem;
-    text-align: center;
-  }
-
-
-
-
-
-
-  .adinfo1 .adbox3 .adinfo_tab td.adusepoint,
-  .adinfo2 .adbox3 .adinfo_tab td.adusepoint,
-  .adinfo3 .adbox3 .adinfo_tab td.adusepoint,
-  .adinfo4 .adbox3 .adinfo_tab td.adusepoint {
-    color: #57ccaf;
-    font-size: 1rem;
-    font-weight: bold;
-  }
-
-  /* adbox3 내부 폼 요소들 크기 조정 */
-  .adinfo1 .adbox3 .form-container,
-  .adinfo2 .adbox3 .form-container,
-  .adinfo3 .adbox3 .form-container,
-  .adinfo4 .adbox3 .form-container {
-    width: 100%;
-    max-width: 400px;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 48px;
-    margin: 0 10px 176px 50px;
-  }
-
-  .adinfo3 .adbox3 .form-container {
-    margin: 40px 10px 200px 50px;
-    /* adinfo3 전용 마진 조정 - 아래: 200px */
-  }
-
-  .adinfo4 .adbox3 .form-container {
-    margin: 50px 10px 200px 38px;
-    /* adinfo4 전용 마진 조정 - 위: 50px, 아래: 200px, 왼쪽: 38px */
-  }
-
-  .adinfo1 .adbox3 .form-container select,
-  .adinfo1 .adbox3 .form-container input,
-  .adinfo2 .adbox3 .form-container select,
-  .adinfo2 .adbox3 .form-container input,
-  .adinfo3 .adbox3 .form-container select,
-  .adinfo3 .adbox3 .form-container input,
-  .adinfo4 .adbox3 .form-container select,
-  .adinfo4 .adbox3 .form-container input {
-    width: 100%;
-    height: 32px;
-    border: 1px solid #57ccaf;
-    border-radius: 4px;
-    padding: 0 8px;
-    font-size: 14px;
-  }
-
-  .adinfo1 .adbox3 .form-container .form-label,
-  .adinfo2 .adbox3 .form-container .form-label,
-  .adinfo3 .adbox3 .form-container .form-label,
-  .adinfo4 .adbox3 .form-container .form-label {
-    font-size: 1rem;
-    margin-bottom: 0;
-  }
-
-  /* 포인트 정보 박스 스타일 */
-  .adinfo1 .adbox3 .point-info,
-  .adinfo2 .adbox3 .point-info,
-  .adinfo3 .adbox3 .point-info,
-  .adinfo4 .adbox3 .point-info {
-    width: 100%;
-    max-width: 400px;
-    height: 60px;
-    background-color: #1B9D7D;
-    margin: 0 auto;
-    color: #fff;
-
-    padding: 15px;
-    border-radius: 8px;
-  }
-
-  .adinfo1 .adbox3 .point-info div,
-  .adinfo2 .adbox3 .point-info div,
-  .adinfo3 .adbox3 .point-info div,
-  .adinfo4 .adbox3 .point-info div {
-    margin: 5px 0;
-  }
-
-  .adinfo1 .adbox3 .point-info .total-point,
-  .adinfo2 .adbox3 .point-info .total-point,
-  .adinfo3 .adbox3 .point-info .total-point,
-  .adinfo4 .adbox3 .point-info .total-point {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    font-size: 16px;
-    font-weight: bold;
-    white-space: nowrap;
-  }
-
-  .adinfo1 .adbox3 .point-info .total-point span:first-child,
-  .adinfo2 .adbox3 .point-info .total-point span:first-child,
-  .adinfo3 .adbox3 .point-info .total-point span:first-child,
-  .adinfo4 .adbox3 .point-info .total-point span:first-child {
-    padding-left: 16px;
-  }
-
-  .adinfo1 .adbox3 .point-info .total-point span:last-child,
-  .adinfo2 .adbox3 .point-info .total-point span:last-child,
-  .adinfo3 .adbox3 .point-info .total-point span:last-child,
-  .adinfo4 .adbox3 .point-info .total-point span:last-child {
-    margin-left: auto;
-    padding-right: 16px;
-  }
-
-  /* 버튼 컨테이너 스타일 */
-  .adinfo1 .adbox3 .button-container,
-  .adinfo2 .adbox3 .button-container,
-  .adinfo3 .adbox3 .button-container,
-  .adinfo4 .adbox3 .button-container {
-    width: 100%;
-    max-width: 400px;
-    height: 60px;
-    margin: 0 75px 0 131px;
-    text-align: right;
-    padding: 15px;
-  }
-
-  .adinfo1 .adbox3 .button-container a,
-  .adinfo2 .adbox3 .button-container a,
-  .adinfo3 .adbox3 .button-container a,
-  .adinfo4 .adbox3 .button-container a {
-    display: inline-block;
-    color: #1B9D7D;
-    border: 1px solid #1B9D7D;
-    padding: 8px 16px;
-
-    margin-right: 15px;
-    text-decoration: none;
-    font-size: 1rem;
-    width: 7.5em;
-    height: 2.5em;
-    font-weight: bold;
-    text-align: center;
-
-  }
-
-  .adinfo1 .adbox3 .button-container .btn-round,
-  .adinfo2 .adbox3 .button-container .btn-round,
-  .adinfo3 .adbox3 .button-container .btn-round,
-  .adinfo4 .adbox3 .button-container .btn-round {
-    background-color: #1B9D7D;
-    color: #fff;
-    padding: 8px 16px;
-    text-decoration: none;
-    line-height: 1.4;
-
-  }
-
-  /* 추가 폼 스타일 */
-  .adinfo1 .adbox3 .form-group,
-  .adinfo2 .adbox3 .form-group,
-  .adinfo3 .adbox3 .form-group,
-  .adinfo4 .adbox3 .form-group {
-    margin-bottom: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .adinfo1 .adbox3 .input-group,
-  .adinfo2 .adbox3 .input-group,
-  .adinfo3 .adbox3 .input-group,
-  .adinfo4 .adbox3 .input-group {
-    position: relative;
-    width: 100%;
-  }
-
-  .adinfo1 .adbox3 .input-group .btn-search,
-  .adinfo2 .adbox3 .input-group .btn-search,
-  .adinfo3 .adbox3 .input-group .btn-search,
-  .adinfo4 .adbox3 .input-group .btn-search {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 32px;
-    height: 32px;
-    border: 0;
-    border-radius: 4px;
-    background: #1B9D7D url(/resource/shop/web/img/ic_search.svg) no-repeat;
-    background-size: 15px auto;
-    background-position: center;
-    cursor: pointer;
-  }
-
-  .adinfo1 .adbox3 .datetime-group,
-  .adinfo2 .adbox3 .datetime-group,
-  .adinfo3 .adbox3 .datetime-group,
-  .adinfo4 .adbox3 .datetime-group {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    margin-top: 0;
-  }
-
-  .adinfo1 .adbox3 .datetime-group input,
-  .adinfo1 .adbox3 .datetime-group select,
-  .adinfo2 .adbox3 .datetime-group input,
-  .adinfo2 .adbox3 .datetime-group select,
-  .adinfo3 .adbox3 .datetime-group input,
-  .adinfo3 .adbox3 .datetime-group select,
-  .adinfo4 .adbox3 .datetime-group input,
-  .adinfo4 .adbox3 .datetime-group select {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .adinfo1 .adbox3 .datetime-group .unit,
-  .adinfo2 .adbox3 .datetime-group .unit,
-  .adinfo3 .adbox3 .datetime-group .unit,
-  .adinfo4 .adbox3 .datetime-group .unit {
-    font-size: 14px;
-    font-weight: bold;
-    white-space: nowrap;
-  }
-
-  .adinfo1 .adbox3 .duration-group,
-  .adinfo2 .adbox3 .duration-group,
-  .adinfo3 .adbox3 .duration-group,
-  .adinfo4 .adbox3 .duration-group {
-    display: flex;
-    align-items: center;
-
-    margin-top: 0;
-    justify-content: space-evenly;
-
-  }
-
-  .adinfo1 .adbox3 .duration-group select,
-  .adinfo2 .adbox3 .duration-group select,
-  .adinfo3 .adbox3 .duration-group select,
-  .adinfo4 .adbox3 .duration-group select {
-    flex: 0 0 auto;
-    width: 80px;
-  }
-
-  .adinfo1 .adbox3 .duration-group span,
-  .adinfo2 .adbox3 .duration-group span,
-  .adinfo3 .adbox3 .duration-group span,
-  .adinfo4 .adbox3 .duration-group span {
-
-    font-size: 1rem;
-    color: #666;
-    font-weight: bold;
-
-
-  }
-
-  .adinfo1 .adbox3 .duration-group .plus-day,
-  .adinfo2 .adbox3 .duration-group .plus-day,
-  .adinfo3 .adbox3 .duration-group .plus-day,
-  .adinfo4 .adbox3 .duration-group .plus-day {
-    color: #1B9D7D;
-    font-weight: bold;
-    font-size: 1rem;
-    margin-right: 52px;
-  }
-
-  .adinfo1 .adbox3 .table-container,
-  .adinfo2 .adbox3 .table-container,
-  .adinfo3 .adbox3 .table-container,
-  .adinfo4 .adbox3 .table-container {
-    margin: 0;
-  }
-
-  .adinfo1 .adbox3 .adinfo_tab th,
-  .adinfo1 .adbox3 .adinfo_tab td,
-  .adinfo2 .adbox3 .adinfo_tab th,
-  .adinfo2 .adbox3 .adinfo_tab td,
-  .adinfo3 .adbox3 .adinfo_tab th,
-  .adinfo3 .adbox3 .adinfo_tab td,
-  .adinfo4 .adbox3 .adinfo_tab th,
-  .adinfo4 .adbox3 .adinfo_tab td {
-    text-align: center;
-    padding: 8px;
-    font-size: 1rem;
-  }
-
-
-
-  .adinfo1 .adbox3 .adinfo_tab th,
-  .adinfo2 .adbox3 .adinfo_tab th,
-  .adinfo3 .adbox3 .adinfo_tab th,
-  .adinfo4 .adbox3 .adinfo_tab th {
-    background-color: #f8f9fa;
-    font-weight: bold;
-    border: none;
-    border-bottom: 1px solid #57ccaf;
-  }
-
-  .adinfo1 .adbox3 .adinfo_tab td,
-  .adinfo2 .adbox3 .adinfo_tab td,
-  .adinfo3 .adbox3 .adinfo_tab td,
-  .adinfo4 .adbox3 .adinfo_tab td {
-    border: none;
-  }
-
-
-  .point-info-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 20px;
-    margin-left: 55px;
-  }
-
-  /* adinfo3의 point-info-container 위치 조정 - 아래로 내리기 */
-  .adinfo3 .adbox3 .point-info-container {
-    position: relative;
-    top: -50px;
-  }
-</style>
-
-<!-- Swiper CSS -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.css" />
+<?= getCachCss(RES_PATH . "/css/nv_point.css") ?>
 
 <div id="content" class="page page-mypage">
   <main class="page-content">
     <div class="container">
       <?php $tab_on = "tab1"; ?>
       <?php $tab_on2 = "menu4"; ?>
+      <?php $pt_mem = is_array($mem_info ?? null) ? $mem_info : []; ?>
       <?php include_once('top_line.php'); ?>
+      <?php
+      // 상품별 입력칸 번호·문구 (번호 대응표 참고)
+      if (is_array($mem_info ?? null) && $mem_info) $pt_mem = $mem_info;
+      $ab_my = (int)($pt_mem["mm_point"] ?? 0);
+      $ab_plan = getPromotionPlanTable();
+      $ab_recruits = is_array($recruit_list ?? null) ? $recruit_list : [];
+      $ab_items = [
+        ["code" => "C001", "info" => "adinfo1", "pop" => "1", "no" => "4", "rc" => "ad_resume4", "addr" => "ad_addr4", "fn" => "fMakeDuration4", "use" => "usepoint4", "name" => t('추천공고등록'), "desc" => t('채용정보 상단 추천공고란에 노출돼요.'), "badge" => "BEST", "badge_cls" => ""],
+        ["code" => "C002", "info" => "adinfo2", "pop" => "2", "no" => "3", "rc" => "ad_resume2", "addr" => "ad_addr3", "fn" => "fMakeDuration3", "use" => "usepoint2", "name" => t('점프업(4시간)'), "desc" => t('4시간마다 채용정보 목록 위로 올려줘요.'), "badge" => t('추천'), "badge_cls" => "is-tag"],
+        ["code" => "C003", "info" => "adinfo3", "pop" => "3", "no" => "2", "rc" => "ad_resume3", "addr" => "ad_addr2", "fn" => "fMakeDuration2", "use" => "usepoint3", "name" => t('점프업(8시간)'), "desc" => t('8시간마다 채용정보 목록 위로 올려줘요.'), "badge" => "", "badge_cls" => ""],
+        ["code" => "C004", "info" => "adinfo4", "pop" => "4", "no" => "1", "rc" => "", "addr" => "", "fn" => "fMakeDuration", "use" => "usepoint1", "name" => t('지금뜨는 업체'), "desc" => t('홈 화면 지금뜨는 업체란에 노출돼요.'), "badge" => "SALE", "badge_cls" => "is-sale"],
+      ];
+      ?>
       <div class="tab-panel on">
-        <div class="purchage-promo">
-          <h2 class="sr-text"><?= t('광고구매') ?></h3>
-            <hr class="line">
-            <ul class="promo-list">
+        <div class="nv-point">
+          <div class="pa-h"><h3><?= t('광고구매') ?></h3></div>
+          <ul class="promo-list ad-prod">
+            <?php foreach ($ab_items as $ab_i => $it) : ?>
+              <?php $ab_rows = $ab_plan[$it["code"]] ?? []; $ab_first = reset($ab_rows); ?>
               <li>
-                <div class="promo-card">
-                  <div class="card-body">
-                    <div class="icon-container">
-                      <img src="/resource/shop/web/img/hotIssueCom_icon.svg" alt="hotIssueCompany-icon" class="first-img">
-                      <img src="/resource/shop/web/img/PC_M_icon.svg" alt="pc-mobile-icon" class="pc-mobile-img">
-                    </div>
-                    <p class="title"><strong><?= t('지금뜨는 업체') ?></strong></p>
-                    <p class="title"><?= t('* 홈화면 지금뜨는 업체란에 노출시킵니다.') ?></p>
-                    <p class="required-point"><?= t('차감포인트 :') ?> <em>1<?= t('기간(일)') ?> / <?= number_format($point4["cd_val3"]) ?></em>P</p>
-                  </div>
-
-                  <!-- 구매팝업템플릿 -->
-                  <template id="promo4Temp">
-                    <div class="promo-view" style="width: 380px;">
-                      <div class="promo-content">
-                        <h3 class="secondary-title" style="text-align: center; line-height: 32px;">
-                          <font style="color:#1B9D7D;"><?= t('지금뜨는 업체') ?></font><br><?= t('구매하시겠습니까?') ?>
-                        </h3>
-
-                        <p class="required-point" style="display:none;"><?= t('차감포인트 :') ?> <em><?= $point3["cd_val3"] ?></em>P</p>
-
-
-                        <div class="form-wrap">
-                          <form action="/">
-                            <div class="form-row" style="display:none;">
-                              <p class="form-label"><?= t('등록지역') ?></p>
-                              <label>
-                                <span class="sr-text"><?= t('등록지역 선택') ?></span>
-                                <select name="pm_addr4" class="form-text js-find-loc" style="text-align:right;">
-                                  <option value=""><?= t('지역선택') ?></option>
-                                  <?php foreach ($addr_list as $addr) : ?>
-                                    <option value="<?= $addr ?>"><?= $addr ?></option>
-                                  <?php endforeach; ?>
-                                </select>
-                              </label>
-                            </div>
-                            <div class="form-row" style="display:none;">
-                              <p class="form-label"><?= t('등록시작일') ?></p>
-                              <label>
-                                <span class="sr-text"><?= t('등록시작일 선택') ?></span>
-                                <input type="text" name="pm_sdate" value="" aria-required="true" required readonly class="form-text js-datepicker">
-                              </label>
-
-                            </div>
-                            <div class="form-row" style="display:none;">
-                              <p class="form-label"><?= t('*광고지역:') ?><span id="ad_area_pop4"></span></p>
-                              <label>
-                                <span class="sr-text"></span>
-                              </label>
-
-                            </div>
-                            <div class="form-row">
-                              <p class="form-label"><?= t('*광고기간:') ?><span id="ad_duration_pop4"></span></p>
-                              <label>
-                                <span class="sr-text"></span>
-                              </label>
-
-                            </div>
-                            <div class="form-row">
-                              <p class="form-label"><?= t('*차감포인트:') ?><span id="ad_point_pop4"></span></p>
-                              <label>
-                                <span class="sr-text"></span>
-                              </label>
-
-                            </div>
-                          </form>
-                        </div>
-                      </div>
-
-                      <div class="promo-footer">
-                        <button type="button" class="btn btn-secondary" style="width:50%; float:left;" onclick="var currentPopup = document.querySelector('.layer-popup.in'); if(currentPopup && typeof closePopup === 'function') { closePopup(currentPopup); }"><?= t('취소') ?></button>
-                        <button type="button" data-code="C004" data-point="<?= $point4["cd_val3"] ?>" class="btnBuy btn btn-primary" style="width:50%;"><?= t('확인') ?></button>
-                      </div>
-                    </div>
-                  </template>
+                <div class="promo-card ad-card<?= $ab_i == 0 ? " active" : "" ?>" data-info=".<?= $it["info"] ?>">
+                  <span class="top"><?php if ($it["badge"] != "") : ?><span class="ad-best <?= $it["badge_cls"] ?>"><?= $it["badge"] ?></span><?php else : ?><span></span><?php endif; ?><span class="chk"></span></span>
+                  <p class="nm"><?= $it["name"] ?></p>
+                  <p class="ds"><?= $it["desc"] ?></p>
+                  <p class="fr"><span><?= str_replace("{N}", (string)key($ab_rows), t('{N}일부터')) ?></span><b><?= number_format((int)($ab_first["point"] ?? 0)) ?>P</b></p>
                 </div>
               </li>
-              <li>
-                <div class="promo-card">
-                  <div class="card-body">
-                    <div class="icon-container">
-                      <img src="/resource/shop/web/img/recom_icon.svg" alt="recommand-icon" class="first-img">
-                      <img src="/resource/shop/web/img/PC_M_icon.svg" alt="pc-mobile-icon" class="pc-mobile-img">
-                    </div>
-                    <p class="title"><strong><?= t('추천공고등록') ?></strong></p>
-                    <p class="title"><?= t('* 채용정보 상단 추천공고란에 노출됩니다.') ?></p>
-                    <p class="required-point"><?= t('차감포인트 :') ?> <em>1<?= t('기간(일)') ?> / <?= number_format($point1["cd_val3"]) ?></em>P</p>
-                  </div>
+            <?php endforeach; ?>
+          </ul>
 
-                  <!-- 구매팝업템플릿 -->
+          <!-- 구매팝업템플릿 -->
+          <div hidden>
                   <template id="promo1Temp">
                     <div class="promo-view" style="width: 380px;">
                       <div class="promo-content">
@@ -897,23 +119,6 @@
                       </div>
                     </div>
                   </template>
-                </div>
-              </li>
-              <li>
-                <div class="promo-card">
-                  <div class="card-body">
-                    <div class="icon-container">
-                      <span class="best-badge">BEST</span>
-                      <img src="/resource/shop/web/img/jumpUp_icon.svg" alt="jumpUp
-                    -icon" class="first-img">
-                      <img src="/resource/shop/web/img/PC_M_icon.svg" alt="pc-mobile-icon" class="pc-mobile-img">
-                    </div>
-                    <p class="title"><strong><?= t('점프업(4시간)') ?></strong></p>
-                    <p class="title"><?= t('* 채용정보 채용공고를 4시간마다 채용정보 리스트 상위에 노출시킵니다.') ?></p>
-                    <p class="required-point"><?= t('차감포인트 :') ?> <em>1<?= t('기간(일)') ?> / <?= number_format($point2["cd_val3"]) ?></em>P</p>
-                  </div>
-
-                  <!-- 구매팝업템플릿 -->
                   <template id="promo2Temp">
                     <div class="promo-view" style="width: 380px;">
                       <div class="promo-content">
@@ -977,22 +182,6 @@
                       </div>
                     </div>
                   </template>
-                </div>
-              </li>
-              <li>
-                <div class="promo-card">
-                  <div class="card-body">
-                    <div class="icon-container">
-                      <img src="/resource/shop/web/img/jumpUp_icon.svg" alt="jumpUp
-                    -icon" class="first-img">
-                      <img src="/resource/shop/web/img/PC_M_icon.svg" alt="pc-mobile-icon" class="pc-mobile-img">
-                    </div>
-                    <p class="title"><strong><?= t('점프업(8시간)') ?></strong></p>
-                    <p class="title"><?= t('* 채용정보 채용공고를 8시간마다 채용정보 리스트 상위에 노출시킵니다.') ?></p>
-                    <p class="required-point"><?= t('차감포인트 :') ?> <em>1<?= t('기간(일)') ?> / <?= number_format($point3["cd_val3"]) ?></em>P</p>
-                  </div>
-
-                  <!-- 구매팝업템플릿 -->
                   <template id="promo3Temp">
                     <div class="promo-view" style="width: 380px;">
                       <div class="promo-content">
@@ -1056,11 +245,70 @@
                       </div>
                     </div>
                   </template>
-                </div>
-              </li>
+                  <template id="promo4Temp">
+                    <div class="promo-view" style="width: 380px;">
+                      <div class="promo-content">
+                        <h3 class="secondary-title" style="text-align: center; line-height: 32px;">
+                          <font style="color:#1B9D7D;"><?= t('지금뜨는 업체') ?></font><br><?= t('구매하시겠습니까?') ?>
+                        </h3>
 
-            </ul>
+                        <p class="required-point" style="display:none;"><?= t('차감포인트 :') ?> <em><?= $point3["cd_val3"] ?></em>P</p>
 
+
+                        <div class="form-wrap">
+                          <form action="/">
+                            <div class="form-row" style="display:none;">
+                              <p class="form-label"><?= t('등록지역') ?></p>
+                              <label>
+                                <span class="sr-text"><?= t('등록지역 선택') ?></span>
+                                <select name="pm_addr4" class="form-text js-find-loc" style="text-align:right;">
+                                  <option value=""><?= t('지역선택') ?></option>
+                                  <?php foreach ($addr_list as $addr) : ?>
+                                    <option value="<?= $addr ?>"><?= $addr ?></option>
+                                  <?php endforeach; ?>
+                                </select>
+                              </label>
+                            </div>
+                            <div class="form-row" style="display:none;">
+                              <p class="form-label"><?= t('등록시작일') ?></p>
+                              <label>
+                                <span class="sr-text"><?= t('등록시작일 선택') ?></span>
+                                <input type="text" name="pm_sdate" value="" aria-required="true" required readonly class="form-text js-datepicker">
+                              </label>
+
+                            </div>
+                            <div class="form-row" style="display:none;">
+                              <p class="form-label"><?= t('*광고지역:') ?><span id="ad_area_pop4"></span></p>
+                              <label>
+                                <span class="sr-text"></span>
+                              </label>
+
+                            </div>
+                            <div class="form-row">
+                              <p class="form-label"><?= t('*광고기간:') ?><span id="ad_duration_pop4"></span></p>
+                              <label>
+                                <span class="sr-text"></span>
+                              </label>
+
+                            </div>
+                            <div class="form-row">
+                              <p class="form-label"><?= t('*차감포인트:') ?><span id="ad_point_pop4"></span></p>
+                              <label>
+                                <span class="sr-text"></span>
+                              </label>
+
+                            </div>
+                          </form>
+                        </div>
+                      </div>
+
+                      <div class="promo-footer">
+                        <button type="button" class="btn btn-secondary" style="width:50%; float:left;" onclick="var currentPopup = document.querySelector('.layer-popup.in'); if(currentPopup && typeof closePopup === 'function') { closePopup(currentPopup); }"><?= t('취소') ?></button>
+                        <button type="button" data-code="C004" data-point="<?= $point4["cd_val3"] ?>" class="btnBuy btn btn-primary" style="width:50%;"><?= t('확인') ?></button>
+                      </div>
+                    </div>
+                  </template>
+          </div>
 
             <script>
               /**
@@ -1079,519 +327,120 @@
               echo "];";
               ?>
             </script>
-            <p class="help-msg" style="display:none;"><?= t('메인배너 광고건은 나우잡 고객센터 032-833-0018에 문의바랍니다. (별도협의필요)') ?></p>
-            <!-- adinfo1 - 추천공고등록 -->
-            <div class="adinfo1">
-              <!-- Swiper 컨테이너 -->
-              <div class="adbox1">
-                <div class="swiper-container">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide">
-                      <img src="/resource/shop/web/img/ad_reco2.png" alt="<?= t('추천공고등록') ?>">
-                    </div>
-                    <div class="swiper-slide">
-                      <img src="/resource/shop/web/img/ad_reco1.png" alt="<?= t('추천공고등록 이미지 2') ?>">
-                    </div>
-                  </div>
-                  <!-- 네비게이션 버튼 비활성화 -->
-                  <!-- <div class="swiper-button-next"></div> -->
-                  <!-- <div class="swiper-button-prev"></div> -->
-                  <!-- 페이지네이션 -->
-                  <div class="swiper-pagination"></div>
-                </div>
-              </div>
-              <div class="adbox3">
-                <div class="form-container">
-                  <div class="form-group">
-                    <label class="form-label"><?= t('공고 선택') ?></label>
-                    <select id="ad_resume4" onchange="fAddrSet(this.value,'ad_addr4');">
-                      <?php
-                      echo "<option value=\"\"></option>";
-                      foreach ($recruit_list as $resume) {
-                        echo "<option value=\"" . $resume['rc_idx'] . "\">" . $resume['rc_name'] . "</option>";
-                      }
-                      ?>
-                    </select>
-                  </div>
-                  <!-- 포인트 정보 테이블 -->
-                  <div class="table-container">
-                    <table class="adinfo_tab">
-                      <thead>
-                        <tr>
-                          <th><?= t('광고기간') ?></th>
-                          <th><?= t('추가혜택') ?></th>
-                          <th><?= t('차감포인트') ?></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <?php // 추천공고등록 가격표 (data_helper::getPromotionPlanTable) ?>
-                        <?php foreach (getPromotionPlanTable()["C001"] as $promo_duration => $promo_plan_row) { ?>
-                        <tr>
-                          <td><span><?= $promo_duration ?><?= t('기간(일)') ?></span></td>
-                          <td><span>+<?= $promo_plan_row["bonus"] ?><?= t('기간(일)') ?></span></td>
-                          <td class="adusepoint">-<?= number_format($promo_plan_row["point"]) ?>P</td>
-                        </tr>
-                        <?php } ?>
-                      </tbody>
-                    </table>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label"><?= t('광고지역') ?></label>
-                    <div class="input-group">
-                      <input id="ad_addr4" name="ad_addr4" onclick="window.openPanel(document.getElementById('changeArea'));">
-                      <button type="button" id="btnTopSearch4" class="btn-search" onclick="window.openPanel(document.getElementById('changeArea'));">
-                        <span class="sr-text"><?= t('검색') ?></span>
-                      </button>
-                    </div>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label"><?= t('광고시작일') ?></label>
-                    <div class="datetime-group">
-                      <input id="ad_startdate4" name="ad_startdate4" class="form-text js-datepicker" value="2024-05-23" onchange="fMakeDuration4();">
-                      <span class="unit"><?= t('날짜(일)') ?></span>
-                      <select id="ad_starthour4" name="ad_starthour4">
-                        <?php
-                        for ($h = 0; $h <= 23; $h++) {
-                          echo "<option value=\"" . $h . "\" " . ($h == 99 ? "selected" : "") . ">" . $h . "</option>";
-                        }
-                        ?>
+
+          <?php foreach ($ab_items as $it) : ?>
+            <?php $ab_rows = $ab_plan[$it["code"]] ?? []; ?>
+            <div class="<?= $it["info"] ?>" data-code="<?= $it["code"] ?>">
+              <div class="ad-grid">
+                <div class="ad-form">
+                  <?php if ($it["rc"] != "") : ?>
+                    <div class="ad-row">
+                      <span><?= t('공고선택') ?></span>
+                      <select id="<?= $it["rc"] ?>" onchange="fAddrSet(this.value,'<?= $it["addr"] ?>');">
+                        <option value=""><?= t('공고를 선택하세요') ?></option>
+                        <?php foreach ($ab_recruits as $resume) : ?>
+                          <option value="<?= $resume['rc_idx'] ?>"><?= $resume['rc_name'] ?></option>
+                        <?php endforeach; ?>
                       </select>
-                      <span class="unit"><?= t('시') ?></span>
-                      <input id="ad_startmin4" name="ad_startmin4" value="0">
-                      <span class="unit"><?= t('분') ?></span>
                     </div>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label"><?= t('광고기간') ?></label>
-                    <div class="duration-group">
-                      <select id="ad_duration4" name="ad_duration4" onchange="fMakeDuration4();">
-                        <option value="5">5<?= t('기간(일)') ?></option>
-                        <option value="10">10<?= t('기간(일)') ?></option>
-                        <option value="20">20<?= t('기간(일)') ?></option>
-                        <option value="30">30<?= t('기간(일)') ?></option>
+                  <?php endif; ?>
+                  <?php if ($it["addr"] != "") : ?>
+                    <div class="ad-row">
+                      <span><?= t('광고지역') ?></span>
+                      <div class="ad-area">
+                        <input id="<?= $it["addr"] ?>" name="<?= $it["addr"] ?>" class="ad-in" placeholder="<?= t('공고를 고르거나 지역을 검색하세요') ?>" onclick="window.openPanel(document.getElementById('changeArea'));">
+                        <button type="button" id="btnTopSearch<?= $it["no"] ?>" class="btn-search" onclick="window.openPanel(document.getElementById('changeArea'));">
+                          <span class="sr-text"><?= t('검색') ?></span>
+                        </button>
+                      </div>
+                    </div>
+                  <?php endif; ?>
+                  <div class="ad-row">
+                    <span><?= t('광고시작') ?></span>
+                    <div class="ad-dt">
+                      <input id="ad_startdate<?= $it["no"] ?>" name="ad_startdate<?= $it["no"] ?>" class="form-text ad-in" value="<?= date('Y-m-d') ?>" onchange="<?= $it["fn"] ?>();">
+                      <select id="ad_starthour<?= $it["no"] ?>" name="ad_starthour<?= $it["no"] ?>">
+                        <?php for ($h = 0; $h <= 23; $h++) : ?>
+                          <option value="<?= $h ?>"><?= $h ?><?= t('시') ?></option>
+                        <?php endfor; ?>
                       </select>
-                      <span class="plus-day">+1<?= t('기간(일)') ?></span>
-                      <span id="ad_duration_txt4"></span>
+                      <span class="ad-min"><input id="ad_startmin<?= $it["no"] ?>" name="ad_startmin<?= $it["no"] ?>" class="ad-in" value="0"><em><?= t('분') ?></em></span>
                     </div>
                   </div>
-                </div>
-
-                <div class="point-info-container">
-                  <!-- 포인트 정보 박스 -->
-                  <div class="point-info">
-
-                    <div class="total-point"><span><?= t('결제포인트') ?></span><span id="usepoint4">0</span></div>
-                  </div>
-                  <!-- 버튼 컨테이너 -->
-                  <div class="button-container">
-                    <a href="/mypage/point_charge_step1"><?= t('충전하기') ?></a>
-                    <!-- 추천공고등록 구매 팝업 -->
-                    <a href="#promo1" aria-haspopup="dialog" class="btn-round btn-tertiary js-view-promo"><?= t('구매하기') ?></a>
-                  </div>
-                </div>
-              </div>
-            </div><!-- // adinfo1 -->
-
-            <div class="adinfo2">
-              <div class="adbox1">
-                <div class="image-container">
-                  <img src="/resource/shop/web/img/ad_reco1_re.png" alt="<?= t('점프업(4시간)') ?>">
-                </div>
-              </div>
-
-              <!-- 폼 영역 -->
-              <div class="adbox3">
-                <div class="form-container">
-                  <div class="form-group">
-                    <label class="form-label"><?= t('공고 선택') ?></label>
-                    <select id="ad_resume2" onchange="fAddrSet(this.value,'ad_addr3');">
-                      <?php
-                      echo "<option value=\"\"></option>";
-                      foreach ($recruit_list as $resume) {
-                        echo "<option value=\"" . $resume['rc_idx'] . "\">" . $resume['rc_name'] . "</option>";
-                      }
-                      ?>
-                    </select>
-                  </div>
-                  <!-- 포인트 정보 테이블 -->
-                  <div class="table-container">
-                    <table class="adinfo_tab">
-                      <thead>
-                        <tr>
-                          <th><?= t('광고기간') ?></th>
-                          <th><?= t('추가혜택') ?></th>
-                          <th><?= t('차감포인트') ?></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <?php // 점프업(4시간) 가격표 (data_helper::getPromotionPlanTable) ?>
-                        <?php foreach (getPromotionPlanTable()["C002"] as $promo_duration => $promo_plan_row) { ?>
-                        <tr>
-                          <td><span><?= $promo_duration ?><?= t('기간(일)') ?></span></td>
-                          <td><span>+<?= $promo_plan_row["bonus"] ?><?= t('기간(일)') ?></span></td>
-                          <td class="adusepoint">-<?= number_format($promo_plan_row["point"]) ?>P</td>
-                        </tr>
-                        <?php } ?>
-                      </tbody>
-                    </table>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label"><?= t('광고지역') ?></label>
-                    <div class="input-group">
-                      <input id="ad_addr3" name="ad_addr3" onclick="window.openPanel(document.getElementById('changeArea'));">
-                      <button type="button" id="btnTopSearch3" class="btn-search" onclick="window.openPanel(document.getElementById('changeArea'));">
-                        <span class="sr-text"><?= t('검색') ?></span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label class="form-label"><?= t('광고시작일') ?></label>
-                    <div class="datetime-group">
-                      <input id="ad_startdate3" name="ad_startdate3" class="form-text js-datepicker" value="2024-05-23" onchange="fMakeDuration3();">
-                      <span class="unit"><?= t('날짜(일)') ?></span>
-                      <select id="ad_starthour3" name="ad_starthour3">
-                        <?php
-                        for ($h = 0; $h <= 23; $h++) {
-                          echo "<option value=\"" . $h . "\" " . ($h == 99 ? "selected" : "") . ">" . $h . "</option>";
-                        }
-                        ?>
+                  <div class="ad-row is-top">
+                    <span><?= t('광고기간') ?></span>
+                    <div class="ad-days">
+                      <span id="ad_duration_txt<?= $it["no"] ?>" hidden></span><select id="ad_duration<?= $it["no"] ?>" name="ad_duration<?= $it["no"] ?>" onchange="<?= $it["fn"] ?>();">
+                        <?php foreach ($ab_rows as $ab_d => $ab_r) : ?>
+                          <option value="<?= $ab_d ?>"><?= $ab_d ?><?= t('일') ?></option>
+                        <?php endforeach; ?>
                       </select>
-                      <span class="unit"><?= t('시') ?></span>
-                      <input id="ad_startmin3" name="ad_startmin3" value="0">
-                      <span class="unit"><?= t('분') ?></span>
+                      <?php $ab_k = 0; foreach ($ab_rows as $ab_d => $ab_r) : ?>
+                        <label class="ad-card">
+                          <input type="radio" name="ad_day<?= $it["no"] ?>" value="<?= $ab_d ?>" data-sel="#ad_duration<?= $it["no"] ?>"<?= $ab_k++ == 0 ? " checked" : "" ?>>
+                          <span class="top"><b><?= $ab_d ?><?= t('일') ?></b><span class="chk"></span></span>
+                          <em>+<?= (int)$ab_r["bonus"] ?><?= t('일') ?></em>
+                          <i><?= number_format((int)$ab_r["point"]) ?>P</i>
+                        </label>
+                      <?php endforeach; ?>
                     </div>
                   </div>
-
-                  <div class="form-group">
-                    <label class="form-label"><?= t('광고기간') ?></label>
-                    <div class="duration-group">
-                      <select id="ad_duration3" name="ad_duration3" onchange="fMakeDuration3();">
-                        <option value="5">5<?= t('기간(일)') ?></option>
-                        <option value="10">10<?= t('기간(일)') ?></option>
-                        <option value="20">20<?= t('기간(일)') ?></option>
-                        <option value="30">30<?= t('기간(일)') ?></option>
-                      </select>
-                      <span class="plus-day">+1<?= t('기간(일)') ?></span>
-                      <span id="ad_duration_txt3"></span>
-                    </div>
+                  <div class="ad-row is-top">
+                    <span><?= t('노출위치') ?></span>
+                    <div class="ad-prev" data-code="<?= $it["code"] ?>"></div>
                   </div>
                 </div>
 
-
-                <div class="point-info-container">
-                  <!-- 포인트 정보 박스 -->
-                  <div class="point-info">
-
-                    <div class="total-point"><span><?= t('결제포인트') ?></span><span id="usepoint2">0</span></div>
+                <aside class="ad-sum">
+                  <h4><?= t('결제 정보') ?></h4>
+                  <div class="as-ad">
+                    <p class="as-nm"><?= $it["name"] ?></p>
+                    <p class="as-rc" data-sum="rc"><?= $it["rc"] != "" ? t('공고를 선택하세요') : t('업체 전체 노출') ?></p>
                   </div>
-                  <!-- 버튼 컨테이너 -->
-                  <div class="button-container">
-                    <a href="/mypage/point_charge_step1"><?= t('충전하기') ?></a>
-                    <!-- 점프업(4시간) 구매 팝업 -->
-                    <a href="#promo2" aria-haspopup="dialog" class="btn-round btn-tertiary js-view-promo"><?= t('구매하기') ?></a>
+                  <div class="as-term">
+                    <div class="as-tl">
+                      <div><span><?= t('시작') ?></span><b data-sum="s">-</b><small data-sum="sh"></small></div>
+                      <i></i>
+                      <div class="r"><span><?= t('종료') ?></span><b data-sum="e">-</b><small data-sum="eh"></small></div>
+                    </div>
+                    <p class="as-days" data-sum="days"></p>
                   </div>
-                </div>
-
+                  <dl>
+                    <?php if ($it["addr"] != "") : ?>
+                      <div><dt><?= t('광고지역') ?></dt><dd data-sum="area">-</dd></div>
+                    <?php endif; ?>
+                    <div><dt><?= t('보유 포인트') ?></dt><dd><?= number_format($ab_my) ?>P</dd></div>
+                    <div><dt><?= t('구매 후 포인트') ?></dt><dd data-sum="after">-</dd></div>
+                    <div class="tot"><dt><?= t('결제 포인트') ?></dt><dd id="<?= $it["use"] ?>">0</dd></div>
+                  </dl>
+                  <p class="lack"><?= t('포인트가 부족해요. 충전 후 구매할 수 있어요.') ?></p>
+                  <a href="#promo<?= $it["pop"] ?>" aria-haspopup="dialog" class="ad-go js-view-promo"><?= t('구매하기') ?></a>
+                  <a href="/compage/point_charge_step1" class="ad-charge"><?= t('충전하기') ?></a>
+                  <p class="as-note"><?= t('광고가 시작되면 환불·취소할 수 없어요.') ?></p>
+                </aside>
               </div>
-            </div><!-- // adinfo2 -->
-
-            <!-- adinfo3 - 점프업(8시간) -->
-            <div class="adinfo3">
-              <div class="adbox1">
-                <div class="image-container">
-                  <img src="/resource/shop/web/img/ad_reco1_re.png" alt="<?= t('점프업(8시간)') ?>">
-                </div>
-              </div>
-              <div class="adbox3">
-                <div class="form-container">
-                  <div class="form-group">
-                    <label class="form-label"><?= t('공고 선택') ?></label>
-                    <select id="ad_resume3" onchange="fAddrSet(this.value,'ad_addr2');">
-                      <?php
-                      echo "<option value=\"\"></option>";
-                      foreach ($recruit_list as $resume) {
-                        echo "<option value=\"" . $resume['rc_idx'] . "\">" . $resume['rc_name'] . "</option>";
-                      }
-                      ?>
-                    </select>
-                  </div>
-                  <!-- 포인트 정보 테이블 -->
-                  <div class="table-container">
-                    <table class="adinfo_tab">
-                      <thead>
-                        <tr>
-                          <th><?= t('광고기간') ?></th>
-                          <th><?= t('추가혜택') ?></th>
-                          <th><?= t('차감포인트') ?></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <?php // 점프업(8시간) 가격표 (data_helper::getPromotionPlanTable) ?>
-                        <?php foreach (getPromotionPlanTable()["C003"] as $promo_duration => $promo_plan_row) { ?>
-                        <tr>
-                          <td><span><?= $promo_duration ?><?= t('기간(일)') ?></span></td>
-                          <td><span>+<?= $promo_plan_row["bonus"] ?><?= t('기간(일)') ?></span></td>
-                          <td class="adusepoint">-<?= number_format($promo_plan_row["point"]) ?>P</td>
-                        </tr>
-                        <?php } ?>
-                      </tbody>
-                    </table>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label"><?= t('광고지역') ?></label>
-                    <div class="input-group">
-                      <input id="ad_addr2" name="ad_addr2" onclick="window.openPanel(document.getElementById('changeArea'));">
-                      <button type="button" id="btnTopSearch2" class="btn-search" onclick="window.openPanel(document.getElementById('changeArea'));">
-                        <span class="sr-text"><?= t('검색') ?></span>
-                      </button>
-                    </div>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label"><?= t('광고시작일') ?></label>
-                    <div class="datetime-group">
-                      <input id="ad_startdate2" name="ad_startdate2" class="form-text js-datepicker" value="2024-05-23" onchange="fMakeDuration2();">
-                      <span class="unit"><?= t('날짜(일)') ?></span>
-                      <select id="ad_starthour2" name="ad_starthour2">
-                        <?php
-                        for ($h = 0; $h <= 23; $h++) {
-                          echo "<option value=\"" . $h . "\" " . ($h == 99 ? "selected" : "") . ">" . $h . "</option>";
-                        }
-                        ?>
-                      </select>
-                      <span class="unit"><?= t('시') ?></span>
-                      <input id="ad_startmin2" name="ad_startmin2" value="0">
-                      <span class="unit"><?= t('분') ?></span>
-                    </div>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label"><?= t('광고기간') ?></label>
-                    <div class="duration-group">
-                      <select id="ad_duration2" name="ad_duration2" onchange="fMakeDuration2();">
-                        <option value="5">5<?= t('기간(일)') ?></option>
-                        <option value="10">10<?= t('기간(일)') ?></option>
-                        <option value="20">20<?= t('기간(일)') ?></option>
-                        <option value="30">30<?= t('기간(일)') ?></option>
-                      </select>
-                      <span class="plus-day">+1<?= t('기간(일)') ?></span>
-                      <span id="ad_duration_txt2"></span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="point-info-container">
-                  <!-- 포인트 정보 박스 -->
-                  <div class="point-info">
-                    <div class="total-point"><span><?= t('결제포인트') ?></span><span id="usepoint3">0</span></div>
-                  </div>
-                  <!-- 버튼 컨테이너 -->
-                  <div class="button-container">
-                    <a href="/mypage/point_charge_step1"><?= t('충전하기') ?></a>
-                    <!-- 점프업(8시간) 구매 팝업 -->
-                    <a href="#promo3" aria-haspopup="dialog" class="btn-round btn-tertiary js-view-promo"><?= t('구매하기') ?></a>
-                  </div>
-                </div>
-              </div>
-            </div><!-- // adinfo3 -->
-
-            <!-- adinfo4 - 지금뜨는 업체 -->
-            <div class="adinfo4">
-              <div class="adbox1">
-                <div class="image-container">
-                <img src="/resource/shop/web/img/ad_img_comp1.png" alt="<?= t('지금뜨는 업체') ?>">
-                </div>
-              </div>
-              <div class="adbox3">
-                <div class="form-container">
-                  <!-- 공고 선택 기능 주석처리 (사용하지 않음) -->
-                  <!--
-                  <div class="form-group">
-                    <label class="form-label"><?= t('공고 선택') ?></label>
-                    <select id="ad_resume1" onchange="fAddrSet(this.value,'ad_addr1');">
-                      <?php
-                      echo "<option value=\"\"></option>";
-                      foreach ($recruit_list as $resume) {
-                        echo "<option value=\"" . $resume['rc_idx'] . "\">" . $resume['rc_name'] . "</option>";
-                      }
-                      ?>
-                    </select>
-                  </div>
-                  -->
-                  <!-- 포인트 정보 테이블 -->
-                  <div class="table-container">
-                    <table class="adinfo_tab">
-                      <thead>
-                        <tr>
-                          <th><?= t('광고기간') ?></th>
-                          <th><?= t('추가혜택') ?></th>
-                          <th><?= t('차감포인트') ?></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <?php // 지금뜨는 업체 가격표 (data_helper::getPromotionPlanTable) ?>
-                        <?php foreach (getPromotionPlanTable()["C004"] as $promo_duration => $promo_plan_row) { ?>
-                        <tr>
-                          <td><span><?= $promo_duration ?><?= t('기간(일)') ?></span></td>
-                          <td><span>+<?= $promo_plan_row["bonus"] ?><?= t('기간(일)') ?></span></td>
-                          <td class="adusepoint">-<?= number_format($promo_plan_row["point"]) ?>P</td>
-                        </tr>
-                        <?php } ?>
-                      </tbody>
-                    </table>
-                  </div>
-                  <!-- 광고지역 입력 필드 제거 (지금뜨는 업체는 지역선택 없음) -->
-                  <!--
-                  <div class="form-group">
-                    <label class="form-label"><?= t('광고지역') ?></label>
-                    <div class="input-group">
-                      <input id="ad_addr1" name="ad_addr1" onclick="window.openPanel(document.getElementById('changeArea'));">
-                      <button type="button" id="btnTopSearch1" class="btn-search" onclick="window.openPanel(document.getElementById('changeArea'));">
-                        <span class="sr-text"><?= t('검색') ?></span>
-                      </button>
-                    </div>
-                  </div>
-                  -->
-                  <div class="form-group">
-                    <label class="form-label"><?= t('광고시작일') ?></label>
-                    <div class="datetime-group">
-                      <input id="ad_startdate1" name="ad_startdate1" class="form-text js-datepicker" value="2024-05-23" onchange="fMakeDuration();">
-                      <span class="unit"><?= t('날짜(일)') ?></span>
-                      <select id="ad_starthour1" name="ad_starthour1">
-                        <?php
-                        for ($h = 0; $h <= 23; $h++) {
-                          echo "<option value=\"" . $h . "\" " . ($h == 99 ? "selected" : "") . ">" . $h . "</option>";
-                        }
-                        ?>
-                      </select>
-                      <span class="unit"><?= t('시') ?></span>
-                      <input id="ad_startmin1" name="ad_startmin1" value="0">
-                      <span class="unit"><?= t('분') ?></span>
-                    </div>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label"><?= t('광고기간') ?></label>
-                    <div class="duration-group">
-                      <select id="ad_duration1" name="ad_duration1" onchange="fMakeDuration();">
-                        <option value="5">5<?= t('기간(일)') ?></option>
-                        <option value="10">10<?= t('기간(일)') ?></option>
-                        <option value="20">20<?= t('기간(일)') ?></option>
-                        <option value="30">30<?= t('기간(일)') ?></option>
-                      </select>
-                      <span class="plus-day">+1<?= t('기간(일)') ?></span>
-                      <span id="ad_duration_txt1"></span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="point-info-container">
-                  <!-- 포인트 정보 박스 -->
-                  <div class="point-info">
-
-                    <div class="total-point"><span><?= t('결제포인트') ?></span><span id="usepoint1">0</span></div>
-                  </div>
-                  <!-- 버튼 컨테이너 -->
-                  <div class="button-container">
-                    <a href="/mypage/point_charge_step1"><?= t('충전하기') ?></a>
-                    <!-- 지금뜨는 업체 구매 팝업 -->
-                    <a href="#promo4" aria-haspopup="dialog" class="btn-round btn-tertiary js-view-promo"><?= t('구매하기') ?></a>
-                  </div>
-                </div>
-
-                
-              </div>
-            </div><!-- // adinfo4 -->
-
+            </div>
+          <?php endforeach; ?>
+          <p class="pa-help"><?= t('메인배너 광고건은 나우잡 고객센터 032-833-0018에 문의바랍니다.') ?></p>
         </div>
-
       </div>
-
     </div>
-
   </main><!-- //page-content -->
 </div><!-- //page -->
 
 
-<input type="hidden" name="mm_point" value="<?= $mem_info["mm_point"] ?>" />
+<input type="hidden" name="mm_point" value="<?= $ab_my ?>" />
 
 <script>
   $(document).ready(function() {
-    // adinfo1 Swiper 초기화 - 자동넘김 활성화
-    var swiper1 = new Swiper('.adinfo1 .swiper-container', {
-      loop: true,
-      speed: 500,
-      autoplay: {
-        delay: 3000, // 3초마다 자동 슬라이드
-        disableOnInteraction: false, // 사용자 상호작용 후에도 자동재생 유지
-        pauseOnMouseEnter: true, // 마우스 호버 시 일시정지
-      },
-      // 네비게이션 버튼 비활성화
-      // navigation: {
-      //   nextEl: '.adinfo1 .swiper-button-next',
-      //   prevEl: '.adinfo1 .swiper-button-prev',
-      // },
-      pagination: {
-        el: '.adinfo1 .swiper-pagination',
-        clickable: true,
-        dynamicBullets: true,
-      },
-      // 자동재생이 제대로 시작되도록 보장
-      on: {
-        init: function() {
-          this.autoplay.start();
-        }
-      }
-    });
-
-    // 슬라이드 클릭 시 해당 슬라이드로 이동하는 기능
-    $('.adinfo1 .swiper-slide').on('click', function() {
-      var slideIndex = $(this).index();
-      swiper1.slideTo(slideIndex);
-    });
-
-    // 카드-섹션 매핑 (카드 순서와 adinfo 번호가 다르므로 명시)
-    // 1: 지금뜨는 업체 -> adinfo4
-    // 2: 추천공고등록 -> adinfo1
-    // 3: 점프업(4시간) -> adinfo2
-    // 4: 점프업(8시간) -> adinfo3
-    const promoInfoMap = {
-      1: '.adinfo4',
-      2: '.adinfo1',
-      3: '.adinfo2',
-      4: '.adinfo3',
-    };
-
-    // 페이지 로드 시 두 번째 카드(추천공고등록)를 기본 선택
-    $('.promo-list li:nth-child(2) .promo-card').addClass('active');
-    $('.adinfo1').css('padding-top', '500px').show().animate({
-      paddingTop: '0px'
-    }, 600);
-
-    // 카드 클릭 이벤트 추가
+    // 상품 카드를 누르면 그 상품 입력 영역만 보이기
     $('.promo-card').on('click', function() {
-      var cardIndex = $(this).closest('li').index() + 1; // 카드 번호 (1~4)
-
-      // 모든 카드의 active 클래스 제거
       $('.promo-card').removeClass('active');
-
-      // 클릭한 카드에 active 클래스 추가
       $(this).addClass('active');
-
-      // 모든 adinfo 숨기기
       $('.adinfo1, .adinfo2, .adinfo3, .adinfo4').hide().removeClass('show');
-
-      // 매핑된 adinfo 표시
-      const targetSelector = promoInfoMap[cardIndex];
-      if (targetSelector) {
-        $(targetSelector).css('padding-top', '500px').show().animate({
-          paddingTop: '0px'
-        }, 600);
-
-        // adinfo1은 슬라이드 스타일이 필요하므로 show 클래스 유지
-        if (targetSelector === '.adinfo1') {
-          $(targetSelector).addClass('show');
-        }
-      }
+      $($(this).attr('data-info')).show();
     });
+    $('.adinfo1').show();
 
     $(document).on("click", ".btnBuy", function() {
       var code = $(this).attr("data-code");
@@ -1755,18 +604,6 @@
         },
         onReady: function() {
           chgMonth(this);
-          //console.log($('.form-control'));
-          $('.form-control').css('display', 'inline-block');
-          $('.form-control').css('width', '130px');
-          $('.form-control').css('height', '36px');
-
-          $('.form-control').css('border', '1px solid #57ccaf');
-          $('.form-control').css('text-align', 'left');
-          $('.form-control').css('background-color', '#fff');
-          $('.form-control').css('background-size', '10px auto');
-          $('.form-control').css('padding', '0 0 0 16px');
-          $('.form-control').css('background-position', '112px 14px');
-
           fMakeDuration();
           fMakeDuration2();
           fMakeDuration3();
@@ -2003,5 +840,122 @@
   }
 </script>
 
-<!-- Swiper JS -->
-<script src="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.js"></script>
+
+<script>
+  // 결제 정보 상자·기간 카드를 기존 입력칸 값과 맞추기
+  (function() {
+    var AB_MY = <?= (int)$ab_my ?>;
+    var AB_PLAN = <?= json_encode($ab_plan) ?>;
+    var AB_ITEMS = <?= json_encode(array_map(function ($it) { return ["code" => $it["code"], "info" => $it["info"], "no" => $it["no"], "rc" => $it["rc"], "addr" => $it["addr"], "fn" => $it["fn"], "use" => $it["use"]]; }, $ab_items)) ?>;
+    var AB_WEEK = [t('일요일'), t('월요일'), t('화요일'), t('수요일'), t('목요일'), t('금요일'), t('토요일')];
+
+    function abNum(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+    function abPad(n) { return ('0' + n).slice(-2); }
+    function abYmd(d) { return String(d.getFullYear()).slice(2) + '.' + abPad(d.getMonth() + 1) + '.' + abPad(d.getDate()); }
+    function abHm(d) { return AB_WEEK[d.getDay()] + ' ' + d.getHours() + ':' + abPad(d.getMinutes()); }
+
+    function abPaint(c) {
+      var $b = $('.' + c.info), dur = $('#ad_duration' + c.no).val();
+      var plan = (AB_PLAN[c.code] || {})[dur];
+      if (!plan) return;
+      $b.find('.ad-days input[value="' + dur + '"]').prop('checked', true);
+      $('#' + c.use).text(abNum(plan.point) + 'P');
+      if (c.rc) $b.find('[data-sum=rc]').text($('#' + c.rc).val() ? $('#' + c.rc + ' option:selected').text() : t('공고를 선택하세요'));
+      if (c.addr) $b.find('[data-sum=area]').text($('#' + c.addr).val() || '-');
+      var p = String($('#ad_startdate' + c.no).val() || '').split('-');
+      var s = new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1, parseInt($('#ad_starthour' + c.no).val(), 10) || 0, parseInt($('#ad_startmin' + c.no).val(), 10) || 0);
+      if (p.length == 3 && !isNaN(s.getTime())) {
+        var e = new Date(s.getTime() + plan.days * 864e5 - 1000);
+        $b.find('[data-sum=s]').text(abYmd(s));
+        $b.find('[data-sum=sh]').text(abHm(s));
+        $b.find('[data-sum=e]').text(abYmd(e));
+        $b.find('[data-sum=eh]').text(abHm(e));
+      }
+      $b.find('[data-sum=days]').html(t('기본') + ' ' + dur + t('일') + ' <em>+ ' + plan.bonus + t('일 더') + '</em> = ' + t('총') + ' <b>' + plan.days + t('일') + '</b> ' + t('노출'));
+      var left = AB_MY - plan.point;
+      $b.find('[data-sum=after]').text(left < 0 ? '-' : abNum(left) + 'P');
+      $b.find('.ad-sum').toggleClass('is-lack', left < 0);
+    }
+    function abPaintAll() { AB_ITEMS.forEach(abPaint); }
+
+    // 기간 계산 함수가 돌 때마다 결제 정보도 다시 그림
+    AB_ITEMS.forEach(function(c) {
+      var orig = window[c.fn];
+      if (typeof orig !== 'function') return;
+      window[c.fn] = function() {
+        var r = orig.apply(this, arguments);
+        abPaint(c);
+        return r;
+      };
+    });
+    ['selectAddrInfo', 'fAddrSet'].forEach(function(name) {
+      var orig = window[name];
+      if (typeof orig !== 'function') return;
+      window[name] = function() {
+        var r = orig.apply(this, arguments);
+        abPaintAll();
+        return r;
+      };
+    });
+
+    $(function() {
+      $('.nv-point .ad-days input[type=radio]').on('change', function() {
+        $($(this).attr('data-sel')).val(this.value).trigger('change');
+      });
+      $('.nv-point .ad-form select, .nv-point .ad-form input:not([type=radio])').on('change input', abPaintAll);
+      abPaintAll();
+    });
+  })();
+</script>
+<?= getCashJs(RES_PATH . "/js/nv_adpick.js") ?>
+<?= getCashJs(RES_PATH . "/js/nv_adprev.js") ?>
+<script>
+  // 광고구매 입력 부품 연결: 달력·시간표·공고 목록·지역 3단 (점프업 지역은 공고 지역으로 잠금)
+  $(function() {
+    var ITEMS = <?= json_encode(array_map(function ($it) { return ["code" => $it["code"], "no" => $it["no"], "rc" => $it["rc"], "addr" => $it["addr"]]; }, $ab_items)) ?>;
+    var RC_ADDR = {};
+    (typeof recruitAddrArray !== 'undefined' ? recruitAddrArray : []).forEach(function(r) {
+      RC_ADDR[r.idx] = typeof fRemoveBigAdrJS === 'function' ? fRemoveBigAdrJS(r.ad_addr) : r.ad_addr;
+    });
+    ITEMS.forEach(function(it) {
+      var dt = document.getElementById('ad_startdate' + it.no), hr = document.getElementById('ad_starthour' + it.no);
+      if (dt) NvAdPick.date(dt);
+      if (hr) NvAdPick.hour(hr);
+      var sel = it.rc ? document.getElementById(it.rc) : null;
+      if (sel) NvAdPick.select(sel, {
+        head: function(n) { return t('내 채용공고') + ' ' + n + t('개'); },
+        sub: function(v) { return RC_ADDR[v] || ''; },
+        empty: t('등록한 채용공고가 없어요.')
+      });
+      var inp = it.addr ? document.getElementById(it.addr) : null;
+      var prev = document.querySelector('.ad-prev[data-code="' + it.code + '"]');
+      function paintPrev() {
+        if (!prev) return;
+        NvAdPrev.render(prev, { code: it.code, title: sel && sel.value ? sel.options[sel.selectedIndex].text : '', area: inp ? inp.value : '' });
+      }
+      if (sel) sel.addEventListener('change', paintPrev);
+      if (inp) inp.addEventListener('change', paintPrev);
+      paintPrev();
+      if (!inp) { $(dt).trigger('change'); return; }
+      var reco = it.code === 'C001', pick = NvAdPick.area(inp);
+      var note = document.createElement('p');
+      note.className = 'ad-note';
+      inp.closest('.nv-dd').after(note);
+      function paintNote() {
+        var def = inp.getAttribute('data-def') || '';
+        if (!reco) note.innerHTML = def ? t('점프업은 올린 공고 그대로 올라가서 공고 지역으로 정해져요.') : t('공고를 고르면 공고 지역으로 정해져요.');
+        else if (!inp.value || inp.value === def) note.innerHTML = t('추천공고 지역을 선택할 수 있어요.');
+        else note.innerHTML = '<b>' + $('<i>').text(inp.value).html() + '</b> ' + t('채용정보 상단 추천공고에 보여요.');
+      }
+      pick.lock(!reco);
+      if (sel) sel.addEventListener('change', function() {
+        pick.setDefault(RC_ADDR[sel.value] || '');
+        if (!reco || !inp.value) inp.value = RC_ADDR[sel.value] || '';
+        $(inp).trigger('change');
+      });
+      inp.addEventListener('change', paintNote);
+      paintNote();
+      $(dt).trigger('change');
+    });
+  });
+</script>

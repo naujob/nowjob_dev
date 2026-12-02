@@ -1082,7 +1082,12 @@ class memberModel extends MY_Model
 		//조건 어떤 사람만 볼지 정하기 
 		$where = [];
 
-		$where[] = 	" and mm_status in ('Y','N','S','SY','SN','SH')  ";
+		// 기본 조건: 비노출(H)은 제외. include_hidden=true일 때만 포함 (기업회원 목록 등)
+		$status_list = "'Y','N','S','SY','SN','SH'";
+		if (!empty($params["include_hidden"])) {
+			$status_list .= ",'H'";
+		}
+		$where[] = 	" and mm_status in (" . $status_list . ")  ";
 
 		if ($params["search_value"] != "") {
 			if ($params["search_type"] == "") {
@@ -3183,6 +3188,8 @@ class memberModel extends MY_Model
 
 
 		# 검색어 (주소 포함 - RECRUIT + EXPOSE_1 + EXPOSE_2)
+		// 숫자만 입력하면 공고번호(rc_idx)를 정확히 일치시킨다 (LIKE면 12가 112, 120 등에도 걸림)
+		$rc_idx_condition = (isset($params["text"]) && ctype_digit((string)$params["text"])) ? " or aa.rc_idx = " . (int)$params["text"] . " " : "";
 		if ($params["text"] != "") {
 			$text = $this->inject($params["text"]);
 			$where[] = 	" and (
@@ -3193,12 +3200,14 @@ class memberModel extends MY_Model
 					aa.rc_work_type like '%{$text}%' or
 					aa.rc_price_type like '%{$text}%' or
 					aa.rc_hash like '%{$text}%' or
+					aa.mm_comp_name like '%{$text}%' or
 					aa.s_addr like '%{$text}%' or
 					aa.ad_addr like '%{$text}%' or
 					aa.expose_addr1 like '%{$text}%' or
 					aa.expose_s_addr1 like '%{$text}%' or
 					aa.expose_addr2 like '%{$text}%' or
 					aa.expose_s_addr2 like '%{$text}%'
+					{$rc_idx_condition}
 				)";
 		}
 
@@ -4609,10 +4618,11 @@ class memberModel extends MY_Model
 			$search_text = $this->inject($params["text"]);
 			$sex_condition = "";
 
-			// 성별 키워드 포함 확인
-			if (strpos($search_text, "여자") !== false || strpos($search_text, "여성") !== false || strpos($search_text, "여") !== false) {
+			// 성별 키워드 확인: 검색어 전체가 성별 단어와 정확히 같을 때만 적용 (강남, 여행 등 단어 일부로 성별 조건이 붙지 않도록)
+			$sex_keyword = trim($params["text"]);
+			if (in_array($sex_keyword, array("여", "여자", "여성"), true)) {
 				$sex_condition = " or aa.mm_sex = '여' ";
-			} elseif (strpos($search_text, "남자") !== false || strpos($search_text, "남성") !== false || strpos($search_text, "남") !== false) {
+			} elseif (in_array($sex_keyword, array("남", "남자", "남성"), true)) {
 				$sex_condition = " or aa.mm_sex = '남' ";
 			}
 

@@ -24,7 +24,7 @@
                     </td>
                     <th scope="row">회원상태</th>
                     <td class="inline-wrap">
-                       	<?=inputRadio("mm_status","mm_status",[""=>"전체","Y"=>"가입회원","N"=>"탈퇴회원","S"=>"자격정지"],$search["mm_status"])?>
+                       	<?=inputRadio("mm_status","mm_status",[""=>"전체","Y"=>"가입회원","N"=>"탈퇴회원","S"=>"자격정지","H"=>"비노출"],$search["mm_status"])?>
 					</td>
                 </tr>
                  <tr>

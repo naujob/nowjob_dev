@@ -92,7 +92,8 @@
 			$date_status = input_get("date_status","ing");
 			$mm_id_yn = input_get("mm_id_yn","N");
 
-			$bd_show_type = "";
+			// 비로그인은 개인회원 대상 이벤트만
+			$bd_show_type = "MEM";
 
 			if($this->user->isLogin()==true){
 				$bd_show_type = $this->user->getUserType();
@@ -110,15 +111,23 @@
 		        "bd_show_type" => $bd_show_type,
 		        "date_status" => $date_status,
 		        "tb_id" => $tb_id,
-		        "mm_id" => ($mm_id_yn=="Y" ? $mm_id:"")
+		        "mm_id" => ($mm_id_yn=="Y" ? $this->user->getUserId() : "")
 		    ];
 
 			$result = $this->board_model->getBoardList($params);
 
+			// 진행중·종료 탭 개수
+			$cnt_params = array_merge($params, ["page" => 1, "pagesize" => 1, "date_status" => "ing"]);
+			$ing_count = $this->board_model->getBoardList($cnt_params)["count"];
+			$cnt_params["date_status"] = "end";
+			$end_count = $this->board_model->getBoardList($cnt_params)["count"];
+
 			//리턴 설정
 			$data = [
 				"start" => ($result["count"] - (($page - 1) * $params["pagesize"])),
-				"setting" => $setting,
+				"setting" => null,
+				"ing_count" => $ing_count,
+				"end_count" => $end_count,
                 "date_status" => $date_status,
 				"result_list" => $result["list"],
 				"result_count" => $result["count"],
@@ -171,7 +180,7 @@
 			$data = [
 				"sort"=> $sort,
 				"start" => ($result["count"] - (($page - 1) * $params["pagesize"])),
-				"setting" => $setting,
+				"setting" => null,
 				"result_list" => $result["list"],
 				"result_count" => $result["count"],
                 "pagging"=> $result["pagenation"]
@@ -193,8 +202,8 @@
 			$data["fav_cnt"] = $this->board_model->getBoardCmtFavCnt($bd_idx);
 			$data["cmt_list"] = $this->board_model->getBoardCommentList($bd_idx);
 
-			$data["prev"] = $this->board_model->getBoardNextPrev($bd_idx,$data["info"]["tb_id"],"next");
-			$data["next"] = $this->board_model->getBoardNextPrev($bd_idx,$data["info"]["tb_id"],"prev");
+			$data["prev"] = $this->board_model->getBoardNextPrev($bd_idx,$data["info"]["tb_id"],"prev");
+			$data["next"] = $this->board_model->getBoardNextPrev($bd_idx,$data["info"]["tb_id"],"next");
 			$this->board_model->updateBoard(["bd_hit"=>$data["info"]["bd_hit"] + 1],["bd_idx"=>$bd_idx]);
 			$this->layout->shop('/community/notice_view',$data);
         }
@@ -234,8 +243,13 @@
 			$category_list = translate_rows($category_list, array('label' => 'T'));
 			$faq_list = translate_rows($result["list"], array('bd_subject' => 'T', 'bd_content' => 'H'));
 
+			// 고객센터 FAQ: 분류 상관없이 전체 (칩·검색을 화면에서)
+			$all_params = array_merge($params, ["bd_cate" => "", "page" => 1, "pagesize" => 300]);
+			$faq_all = translate_rows($this->board_model->getBoardList($all_params)["list"], array('bd_subject' => 'T', 'bd_content' => 'H'));
+
 			//리턴 설정
 			$data = [
+                "faq_all" => $faq_all,
                 "category_list"=> $category_list,
 				"bd_cate"=> $bd_cate,
 				"start" => ($result["count"] - (($page - 1) * $params["pagesize"])),

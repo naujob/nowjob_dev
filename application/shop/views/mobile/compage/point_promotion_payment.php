@@ -1,12 +1,6 @@
-<style>
-    .page.page-mypage-view .form-text {
-        font-size: 15px;
-    }
-    .page.page-mypage-view .form-label {
-        font-size: 18px;
-    }
-</style>
-<div class="page page-mypage-view">
+<?= getCachCss(RES_PATH . "/css/nv_head.css") ?>
+<?= getCachCss(RES_PATH . "/css/nv_point.css") ?>
+<div class="page page-mypage-view nv-point nv-head nv-head-tabs">
     <div class="top-bar">
         <a href="#" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
         <h1 class="title"><?= t('포인트 충전 · 광고 구매 / 관리') ?></h1>
@@ -31,93 +25,59 @@
             echo "];";
           ?>
           </script>
-            <!-- 20220929 수정 -->
-            <div class="promo-view">
-                <div class="container">
-                    <?php if($type=="C001" || $type=="C002" || $type=="C003" || $type=="C004") : ?>
-	                    <div class="promo-content">
-                          <?php
-                                // 광고 상품명: 화면 표시용으로만 번역 (사전에 없으면 원문 그대로)
-                                $promotion_title = t($promotion_info["cd_val"]);
-                                // 기간별 가격표 (data_helper::getPromotionPlanTable — PC/관리자와 같은 표)
-                                $promo_table = getPromotionPlanTable();
-                                $promo_plan_list = isset($promo_table[$type]) ? $promo_table[$type] : array();
-                                $promo_first_plan = reset($promo_plan_list);
-                           ?>
-	                        <h2 class="primary-title"><?=$promotion_title?></h3>
-	                        <p class="required-point"><?= t('차감포인트 :') ?> <em class="js-point-txt"><?=$promo_first_plan ? number_format($promo_first_plan["point"]) : 0?></em>P</p>
-	                        <?php if($type=="C001") : ?>
-	                        	<?php
-	                        	// 숫자가 문장 중간에 끼는 안내문: 사전 키에 {days} 자리표시를 두고 통째로 번역한 뒤,
-	                        	// 그 자리에 JS가 숫자를 바꿔 넣는 <span class="js-days">를 끼워 넣는다 (중국어는 숫자 위치가 달라 조각내서 번역할 수 없음)
-	                        	$promo_days_span = '<span class="js-days">' . ($promo_first_plan ? $promo_first_plan["days"] : 0) . '</span>';
-	                        	?>
-	                        	<p class="desc"><?= str_replace('{days}', $promo_days_span, t('지정한 광고지역, 공고, 등록시작일부터 {days}일간 추천공고로 표시됩니다.')) ?></p>
-	                        <?php elseif($type=="C002") : ?>
-                            <p class="desc"><?= t('등록하신 채용공고를 상위목록으로 노출시킬 수 있습니다.') ?><br/><?= t('점프업은 광고구매하기 기준으로 업데이트 됩니다.') ?></p>
-	                        <?php elseif($type=="C003") : ?>
-	                        	<p class="desc"><?= t('등록하신 채용공고를 상위목록으로 노출시킬 수 있습니다.') ?><br/><?= t('점프업은 광고구매하기 기준으로 업데이트 됩니다.') ?></p>
-                          <?php elseif($type=="C004") : ?>
-                            <?php // 위와 같은 방식: {days} 자리에 숫자 span 을 끼워 넣는다 ?>
-                            <p class="desc"><?= str_replace('{days}', '<span class="js-days">' . ($promo_first_plan ? $promo_first_plan["days"] : 0) . '</span>', t('지정한 등록시작일 부터 {days}일간 지금뜨는 업체로 표시됩니다.')) ?></p>
-	                        <?php endif; ?>
-	                        <div class="form-wrap">
-                                <div class="form-row">
-                                    <div class="inline-group">
-                                        <div class="label">
-                                            <p class="form-label"><?= t('광고기간') ?></p>
-                                        </div>
-                                        <div class="col">
-                                            <label class="form-selectbox">
-                                                <span class="sr-text"><?= t('광고기간 선택') ?></span>
-                                                <select name="pm_duration_sel" aria-required="true">
-                                                    <?php foreach ($promo_plan_list as $promo_duration => $promo_plan_row) : ?>
-                                                    <option value="<?=$promo_duration?>"><?=$promo_duration?><?= t('일') ?> (<?= t('추가혜택') ?> <?=$promo_plan_row["bonus"]?><?= t('일') ?>)</option>
-                                                    <?php endforeach; ?>
-                                                </select>
-                                                <span class="liner"></span>
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-                                <?php if($type!="C004") : ?>
-                                <div class="form-row">
-                                    <!-- 20221107 수정 -->
-                                    <div class="inline-group">
-                                        <div class="label">
-                                            <p class="form-label"><?= t('공고선택') ?></p>
-                                        </div>
-                                        <div class="col">
-                                            <label class="form-selectbox">
-                                                <span class="sr-text"><?= t('공고선택') ?></span>
-                                                <!-- 처리 해야함 : 공고 연동 -->
-                                                <select name="rc_idx" aria-required="true" onchange="fAddrSet(this.value);">
-                                                  <option value="" selected><?= t('공고선택') ?></opion>
-                                                    <?php foreach($recruit_list as $row) : ?>
-                                                    <option value="<?=$row["rc_idx"]?>" style="" data-ad_addr="<?=trim($row["ad_addr"])?>" ><?=$row["rc_name"]?></option>
-                                                    <?php endforeach; ?>
-                                                </select>
-                                                <span class="liner"></span>
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-                                <?php endif; ?>
-                                <div class="form-row">
-                                    <!-- 20221107 수정 -->
-                                    <div class="inline-group">
-                                        <div class="label">
-                                            <p class="form-label"><?= t('등록시작일') ?></p>
-                                        </div>
-                                        <div class="col">
-                                            <label class="form-selectbox">
-                                                <span class="sr-text"><?= t('등록시작일 선택') ?></span>
-                                                <input type="text" name="pm_sdate" value="" aria-required="true" required readonly class="form-text js-datepicker">
-                                            </label>
-                                        </div>
-                                    </div>
+            <?php
+                // 광고 상품명: 화면 표시용으로만 번역 (사전에 없으면 원문 그대로)
+                $promotion_title = t($promotion_info["cd_val"]);
+                // 기간별 가격표 (data_helper::getPromotionPlanTable — PC/관리자와 같은 표)
+                $promo_table = getPromotionPlanTable();
+                $promo_plan_list = isset($promo_table[$type]) ? $promo_table[$type] : array();
+                $promo_first_plan = reset($promo_plan_list);
+                $mm_point = (int)($mem_info["mm_point"] ?? 0);
+            ?>
+            <div class="np-pn">
+                <?php if($type=="C001" || $type=="C002" || $type=="C003" || $type=="C004") : ?>
+                <div>
+                    <div class="np-h"><h2><?=$promotion_title?></h2><span class="np-have"><?= t('보유') ?> <b><?= number_format($mm_point) ?>P</b></span></div>
+                    <?php if($type=="C001") : ?>
+                        <?php
+                        // 숫자가 문장 중간에 끼는 안내문: 사전 키에 {days} 자리표시를 두고 통째로 번역한 뒤,
+                        // 그 자리에 JS가 숫자를 바꿔 넣는 <span class="js-days">를 끼워 넣는다 (중국어는 숫자 위치가 달라 조각내서 번역할 수 없음)
+                        $promo_days_span = '<span class="js-days">' . ($promo_first_plan ? $promo_first_plan["days"] : 0) . '</span>';
+                        ?>
+                        <p class="np-note"><?= str_replace('{days}', $promo_days_span, t('지정한 광고지역, 공고, 등록시작일부터 {days}일간 추천공고로 표시됩니다.')) ?></p>
+                    <?php elseif($type=="C002" || $type=="C003") : ?>
+                        <p class="np-note"><?= t('등록하신 채용공고를 상위목록으로 노출시킬 수 있습니다.') ?><br/><?= t('점프업은 광고구매하기 기준으로 업데이트 됩니다.') ?></p>
+                    <?php elseif($type=="C004") : ?>
+                        <?php // 위와 같은 방식: {days} 자리에 숫자 span 을 끼워 넣는다 ?>
+                        <p class="np-note"><?= str_replace('{days}', '<span class="js-days">' . ($promo_first_plan ? $promo_first_plan["days"] : 0) . '</span>', t('지정한 등록시작일 부터 {days}일간 지금뜨는 업체로 표시됩니다.')) ?></p>
+                    <?php endif; ?>
 
-                                    <script>
+                    <div class="np-form">
+                        <?php if($type!="C004") : ?>
+                        <div class="np-row">
+                            <label class="lb" for="npRcSel"><?= t('공고선택') ?></label>
+                            <select id="npRcSel" name="rc_idx" class="np-in" aria-required="true" onchange="fAddrSet(this.value);">
+                                <option value="" selected><?= t('공고선택') ?></option>
+                                <?php foreach($recruit_list as $row) : ?>
+                                <option value="<?=$row["rc_idx"]?>" style="" data-ad_addr="<?=trim($row["ad_addr"])?>" ><?=$row["rc_name"]?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="np-row">
+                            <p class="lb"><?= t('광고지역') ?></p>
+                            <div class="np-pick" onclick="window.openPanel(document.getElementById('changeArea'));">
+                                <input type="text" id="pm_addr" name="pm_addr" placeholder="<?= t('지역을 선택해주세요') ?>" autocomplete="off" aria-required="true" required="" class="np-in" readonly inputmode="none" tabindex="-1" onfocus="this.blur();">
+                            </div>
+                            <p class="np-note"><?= t('공고를 고르면 공고 지역이 먼저 들어가요. 눌러서 다른 지역으로 바꿀 수 있어요.') ?></p>
+                        </div>
+                        <?php endif; ?>
+                        <div class="np-row">
+                            <p class="lb"><?= t('광고시작') ?></p>
+                            <div class="np-date">
+                                <span class="sr-text"><?= t('등록시작일 선택') ?></span>
+                                <input type="text" name="pm_sdate" value="" aria-required="true" required readonly class="form-text js-datepicker">
+                            </div>
+                            <script>
                                         //달력생성
                                         (function () {
                                             function chgMonth (instance) {
@@ -161,45 +121,56 @@
                                             });
                                         }());
                                     </script>
-                                </div>
-                                <?php if($type!="C004") : ?>
-                                <div class="form-row">
-                                    <!-- 20221107 수정 -->
-                                    <div class="inline-group">
-                                        <div class="label">
-                                            <p class="form-label"><?= t('광고지역') ?></p>
-                                        </div>
-                                        <div class="col">
-                                          <div class="form-selectbox search-input" onclick="window.openPanel(document.getElementById('changeArea'));">
-                                            <input type="text" id="pm_addr" name="pm_addr" placeholder="<?= t('지역을 선택해주세요') ?>" autocomplete="off" aria-required="true" required="" class="form-text" readonly inputmode="none" tabindex="-1" onfocus="this.blur();"> 
-                                          </div>
-                                          <!--
-                                            <label class="form-selectbox">
-                                              changeArea
+                        </div>
+                        <div class="np-row">
+                            <p class="lb"><?= t('광고기간') ?></p>
+                            <div class="np-hide">
+                                <select name="pm_duration_sel" aria-required="true" tabindex="-1">
+                                    <?php foreach ($promo_plan_list as $promo_duration => $promo_plan_row) : ?>
+                                    <option value="<?=$promo_duration?>"><?=$promo_duration?><?= t('일') ?> (<?= t('추가혜택') ?> <?=$promo_plan_row["bonus"]?><?= t('일') ?>)</option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="np-days">
+                                <?php $np_i = 0; foreach ($promo_plan_list as $promo_duration => $promo_plan_row) : ?>
+                                <label class="np-opt">
+                                    <input type="radio" name="np_dur" value="<?=$promo_duration?>"<?= $np_i++ == 0 ? ' checked' : '' ?>>
+                                    <span class="np-card">
+                                        <span class="np-top"><b class="d"><?=$promo_duration?><?= t('일') ?></b><span class="np-ck"></span></span>
+                                        <?php if ($promo_plan_row["bonus"] > 0) : ?><span class="np-pill">+<?=$promo_plan_row["bonus"]?><?= t('일') ?></span><?php endif; ?>
+                                        <span class="np-bot"><b><?= number_format($promo_plan_row["point"]) ?>P</b></span>
+                                    </span>
+                                </label>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    </div>
 
-                                                <span class="sr-text">광고지역 선택</span>
-                                                <select name="pm_addr" aria-required="true">
-                                                    <option value="" selected>지역선택</opion>
-                                                    <?php foreach($addr_list as $ad_addr) : ?>
-                                                    <option value="<?=$ad_addr?>" ><?=$ad_addr?></option>
-                                                    <?php endforeach; ?>
-                                                </select>
-                                                <span class="liner"></span>
-                                            </label>
-                                          -->
-                                        </div>
-                                    </div>
-                                </div>
-								                <?php endif; ?>
-                                <div class="sticky-bottom view-footer">
-                                    <button type="button" id="btnNext" aria-haspopup="dialog" class="btn btn-primary"><?= t('광고구매하기') ?></button>
-                                </div>
-	                        </div>
-	                    </div>
-	                <?php endif; ?>
+                    <div class="np-ads">
+                        <div class="np-sum ad">
+                            <h4><?= t('결제 정보') ?></h4>
+                            <div class="np-ad1"><b><?=$promotion_title?></b><p id="npRc"><?= $type=="C004" ? t('업체 전체 노출') : t('공고를 선택해주세요') ?></p></div>
+                            <div class="np-tl"><div class="l"><div><span><?= t('시작') ?></span><b id="npS">-</b><small>00:00</small></div><i></i><div class="r"><span><?= t('종료') ?></span><b id="npE">-</b><small>23:59</small></div></div><p class="dd" id="npDays"></p></div>
+                            <dl>
+                                <?php if($type!="C004") : ?><div><dt><?= t('광고지역') ?></dt><dd id="npArea">-</dd></div><?php endif; ?>
+                                <div><dt><?= t('보유 포인트') ?></dt><dd><?= number_format($mm_point) ?>P</dd></div>
+                                <div><dt><?= t('구매 후 포인트') ?></dt><dd id="npAfter">-</dd></div>
+                                <div class="tot"><dt><?= t('결제 포인트') ?></dt><dd><em class="js-point-txt"><?=$promo_first_plan ? number_format($promo_first_plan["point"]) : 0?></em>P</dd></div>
+                            </dl>
+                        </div>
+                        <p class="np-help">· <?= t('광고가 시작되면 환불·취소할 수 없어요.') ?> <?= t('메인배너 광고건은 나우잡 고객센터 032-833-0018 에 문의바랍니다') ?></p>
+                    </div>
                 </div>
+                <?php endif; ?>
             </div>
         </div>
+        <?php if($type=="C001" || $type=="C002" || $type=="C003" || $type=="C004") : ?>
+        <!-- 아래 고정 버튼 -->
+        <div class="np-bar">
+            <p class="np-meta" id="npMeta"></p>
+            <button type="button" id="btnNext" aria-haspopup="dialog" class="np-go"><?= t('광고구매하기') ?></button>
+        </div>
+        <?php endif; ?>
     </div>
 </div>
 <input type="hidden" name="code" value="<?=$promotion_info["cd_key"]?>" />
@@ -410,3 +381,31 @@ function selectAddrInfo(zipcode,doro,jibun,addr,x,y){
 }
 </script>
 <?php include_once (get_base_url() . '/application/shop/views/mobile/_layout/addr_popup.php'); ?>
+
+<script>
+// 기간 카드 ↔ 기간 선택, 결제 정보 요약 갱신
+$(document).ready(function(){
+	var myPoint = parseInt($("[name=mm_point]").val(), 10) || 0, WK = ['일','월','화','수','목','금','토'];
+	function ymd(d){ return String(d.getFullYear()).slice(2) + "." + ("0" + (d.getMonth() + 1)).slice(-2) + "." + ("0" + d.getDate()).slice(-2); }
+	function npSum(){
+		var plan = getSelectedPlan(), sd = $("[name=pm_sdate]").val(), pt = plan ? parseInt(plan.point, 10) : 0;
+		if (plan && sd) {
+			var p = sd.split("-"), s = new Date(+p[0], p[1] - 1, +p[2]), e = new Date(+p[0], p[1] - 1, +p[2] + plan.days - 1);
+			$("#npS").text(ymd(s) + "(" + WK[s.getDay()] + ")");
+			$("#npE").text(ymd(e) + "(" + WK[e.getDay()] + ")");
+			$("#npDays").html(t("기본") + " " + $("[name=pm_duration_sel]").val() + t("일") + (plan.bonus > 0 ? " <em>+ " + plan.bonus + t("일") + "</em>" : "") + " = " + t("총") + " <b>" + plan.days + t("일") + "</b> " + t("노출"));
+		}
+		var rc = $("[name=rc_idx]").val();
+		if ($("[name=rc_idx]").length) $("#npRc").text(rc ? $("[name=rc_idx] option:checked").text() : t("공고를 선택해주세요"));
+		$("#npArea").text($("#pm_addr").val() || "-");
+		$("#npAfter").text(myPoint - pt < 0 ? "-" : (myPoint - pt).format() + "P");
+		$("#npMeta").html("<span>" + (plan ? plan.days + t("일") + " " + t("노출") : "") + "</span>" + (pt > myPoint ? '<span class="r">' + t("포인트가 부족해요") + "</span>" : "<b>" + pt.format() + "P</b>"));
+	}
+	$("[name=np_dur]").change(function(){
+		$("[name=pm_duration_sel]").val($(this).val()).trigger("change");
+	});
+	$(document).on("click change", function(){ setTimeout(npSum, 0); });
+	$(document).ajaxComplete(npSum);
+	setTimeout(npSum, 0);
+});
+</script>

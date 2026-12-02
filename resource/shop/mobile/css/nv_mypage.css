@@ -1,0 +1,105 @@
+/* 마이페이지 홈 + 회원정보 관리 (모바일) */
+.nv-mypage{min-height:100vh;padding-bottom:110px;background:#fff;color:#222;font-family:Pretendard,'Noto Sans KR',sans-serif;-webkit-font-smoothing:antialiased}
+.nv-mypage *{box-sizing:border-box}
+.nv-mypage a{color:inherit;text-decoration:none}
+.nv-mypage p{margin:0}
+.nv-mypage.is-home{background:#F4F6F5}
+.nv-mypage svg{display:block}
+
+/* 초록 띠 */
+.nv-mypage .nm-band{position:relative;padding:22px 20px;background:#1B9D7D;color:#fff}
+.nv-mypage .nm-band .gear{position:absolute;top:10px;right:8px;display:flex;width:44px;height:44px;align-items:center;justify-content:center;border-radius:12px;color:#fff}
+.nv-mypage .nm-band .gear svg{width:26px;height:26px}
+.nv-mypage .nm-top{display:flex;align-items:center;gap:14px;padding-right:40px}
+.nv-mypage .nm-lg{position:relative;flex:none;display:block;width:64px;height:64px;margin:0;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+.nv-mypage .nm-top > form,.nv-mypage .nm-top > #frm{flex:none;position:static;top:auto;margin:0}
+.nv-mypage .nm-lg input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.nv-mypage .nm-lg img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.nv-mypage .nm-lg.is-logo img{padding:8px;object-fit:contain}
+.nv-mypage .nm-lg .no{display:flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:50%;background:#E6F5EF;color:#1B9D7D}
+.nv-mypage .nm-lg .no svg{width:30px;height:30px}
+.nv-mypage .nm-who{min-width:0}
+.nv-mypage .nm-name{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:21px;font-weight:700;letter-spacing:-.4px;line-height:1.3}
+.nv-mypage .nm-name small{margin-left:-4px;font-size:15px;font-weight:500;opacity:.85}
+.nv-mypage .nm-ok{display:inline-flex;align-items:center;gap:2px;height:22px;padding:0 7px;border-radius:11px;background:rgba(255,255,255,.2);font-size:12px;font-weight:700;letter-spacing:0}
+.nv-mypage .nm-ok svg{width:11px;height:11px}
+.nv-mypage .nm-ph{margin-top:4px;font-size:15px;opacity:.88}
+
+/* 흰 판: 포인트 + 숫자 */
+.nv-mypage .nm-pt{display:flex;line-height:1.3;align-items:center;justify-content:space-between;margin-top:18px;padding:16px 18px;border-radius:14px 14px 0 0;background:#fff;color:#222}
+.nv-mypage .nm-pt span{font-size:15px;color:#6B7773}
+.nv-mypage .nm-pt b{display:flex;align-items:center;gap:2px;font-size:21px;font-weight:700;color:#11654E}
+.nv-mypage .nm-pt b svg{width:20px;height:20px}
+.nv-mypage .nm-pt:active{background:#F4FAF8}
+.nv-mypage .nm-stats{display:grid;grid-template-columns:repeat(var(--n,3),1fr);border-top:1px solid #EEF1F0;border-radius:0 0 14px 14px;background:#fff;color:#222;box-shadow:0 4px 12px rgba(27,157,125,.07)}
+.nv-mypage .nm-stats > a{display:block;padding:20px 12px;text-align:center}
+.nv-mypage .nm-stats > a + a{border-left:1px solid #EEF1F0}
+.nv-mypage .nm-stats span{display:block;line-height:1.3;font-size:15px;color:#8A9591}
+.nv-mypage .nm-stats b{display:block;line-height:1.25;margin-top:6px;font-size:21px;font-weight:700;color:#222}
+.nv-mypage .nm-stats b small{font-size:15px;font-weight:600}
+
+/* 메뉴 목록 */
+.nv-mypage .nm-menus{margin:0;padding:0;border-top:1px solid #EEF1F0;list-style:none}
+.nv-mypage .nm-menus a{display:flex;align-items:center;gap:14px;min-height:64px;padding:0 20px;border-bottom:1px solid #EEF1F0;background:#fff}
+.nv-mypage .nm-menus a:active{background:#F4FAF8}
+.nv-mypage .nm-menus b{flex:1;min-width:0;font-size:19px;font-weight:700}
+.nv-mypage .nm-cnt{flex:none;min-width:24px;height:24px;padding:0 8px;border-radius:12px;background:#E6F5EF;color:#11654E;font-size:13px;font-weight:700;line-height:24px;text-align:center}
+.nv-mypage .ar{flex:none;width:18px;height:18px;color:#B5C0BB}
+
+/* 회원정보 관리 */
+.nv-mypage .card{position:relative;overflow:hidden;background:#fff;border-bottom:1px solid #EEF1F0}
+.nv-mypage .card.me{margin:16px 20px 8px;border:1px solid #DCE3E0;border-radius:14px;box-shadow:0 4px 12px rgba(27,157,125,.06)}
+.nv-mypage .card.me + .card.me{margin-top:13px}
+.nv-mypage .card.me + .card:not(.me){margin-top:20px}
+.nv-mypage .card.help{margin-top:26px}
+.nv-mypage .card-h{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 6px;font-size:15px;font-weight:700;color:#8A9591}
+.nv-mypage .card.me .card-h{padding-left:18px;padding-right:18px;color:#1B9D7D}
+.nv-mypage .chip{display:inline-flex;align-items:center;gap:2px;height:24px;margin:-3px 0;padding:0 9px;border-radius:12px;background:#E6F5EF;color:#11654E;font-size:12px;font-weight:700}
+.nv-mypage .chip svg{width:11px;height:11px}
+.nv-mypage .row{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:54px;margin:0;padding:0 20px;border:0;border-top:1px solid #EEF1F0;background:#fff;font:inherit;color:#222;text-align:left}
+.nv-mypage .card-h + .row{border-top:0}
+.nv-mypage a.row:active,.nv-mypage button.row:active{background:#F4FAF8}
+.nv-mypage .card.me .row{padding:0 18px;border-top:0}
+.nv-mypage .card.me .row + .row::before,.nv-mypage .card.me .rsx + .row::before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:#EEF1F0}
+.nv-mypage .row .k{flex:none;width:104px;font-size:15px;color:#6B7773}
+.nv-mypage .row .v{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:1;min-width:0;font-size:16px;font-weight:600;text-align:right;word-break:break-all}
+.nv-mypage .row .v.muted{font-weight:500;color:#999}
+.nv-mypage .row .t{flex:1;font-size:16px;font-weight:600}
+.nv-mypage .row .t small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:#8A9591}
+.nv-mypage .row .t small.opt{display:inline;margin:0}
+.nv-mypage .row.rsag{min-height:68px}
+.nv-mypage .kk{display:inline-flex;flex:none;width:20px;height:20px;align-items:center;justify-content:center;border-radius:50%;background:#FEE500}
+.nv-mypage .kk svg{width:12px;height:12px}
+.nv-mypage .rsx{padding:6px 18px 16px}
+.nv-mypage .rsx .ti{font-size:17px;font-weight:700;line-height:1.4;word-break:break-all}
+.nv-mypage .rsx .cd{margin-top:8px;font-size:15px;color:#6B7773}
+.nv-mypage .rsx .empty{font-size:15px;color:#888}
+.nv-mypage .edit{display:flex;justify-content:flex-end;gap:8px;padding:4px 18px 16px}
+.nv-mypage .mini{display:inline-flex;height:36px;padding:0 16px;align-items:center;border:1px solid #C5CFCB;border-radius:8px;background:#fff;font:inherit;font-size:15px;font-weight:600;color:#333}
+.nv-mypage .mini.g{border-color:#1B9D7D;color:#1B9D7D}
+.nv-mypage .sw{position:relative;flex:none;display:block;width:52px;height:30px;margin:0}
+.nv-mypage .sw input{position:absolute;width:1px;height:1px;opacity:0}
+.nv-mypage .sw span{position:absolute;inset:0;border-radius:15px;background:#C9D2CE;transition:background 160ms}
+.nv-mypage .sw span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform 160ms}
+.nv-mypage .sw input:checked + span{background:#1B9D7D}
+.nv-mypage .sw input:checked + span::after{transform:translateX(22px)}
+.nv-mypage .out{display:block;width:calc(100% - 40px);height:56px;margin:24px 20px 0;border:1px solid #DCE3E0;border-radius:12px;background:#fff;font:inherit;font-size:17px;font-weight:700;color:#444}
+.nv-mypage .foot{display:flex;align-items:center;justify-content:flex-end;margin:14px 24px 24px;font-size:13px;color:#8A9591}
+.nv-mypage .foot a{text-decoration:underline;text-underline-offset:3px}
+
+/* 위 막대: 흰 바탕 (공용 top_bar.php) */
+/* 띠 사진 카메라 표시 */
+.nv-mypage .nm-lg{overflow:visible}
+.nv-mypage .nm-lg .nm-cam{position:absolute;right:-4px;bottom:-4px;display:flex;width:26px;height:26px;align-items:center;justify-content:center;border:2px solid #1B9D7D;border-radius:50%;background:#fff;color:#1B9D7D;box-shadow:0 2px 6px rgba(0,40,30,.2)}
+.nv-mypage .nm-lg .nm-cam svg{width:14px;height:14px}
+/* 상단 바 (모바일 공통: 제목 왼쪽) */
+.nv-mypage .top-bar{position:relative;display:flex;align-items:center;justify-content:flex-start;height:56px;padding:0 20px 0 8px;border-bottom:1px solid #EEF1F0;background:#fff;color:#222}
+.nv-mypage .top-bar .btn-back,.nv-mypage .top-bar .btn-replace{position:static;flex:none;float:none;display:flex;align-items:center;width:44px;height:44px;margin:0;padding:0 0 0 9px;color:#222;background:url("../img/ic_back_dark.svg") no-repeat 12px 50%;background-size:auto 18px}
+.nv-mypage .top-bar .title{position:static;top:auto;left:auto;flex:1;min-width:0;max-width:none;margin:0 0 0 4px;font-size:19px;font-weight:700;line-height:1.3;color:#222;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 프로필 사진 변경·삭제 선택창 */
+.nm-sheet{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
+.nm-sheet[hidden]{display:none}
+.nm-sheet .in{width:100%;max-width:640px;padding:12px 20px 24px;border-radius:20px 20px 0 0;background:#fff}
+.nm-sheet button{display:block;width:100%;height:56px;border:0;border-bottom:1px solid #EEF1F0;background:none;font-family:Pretendard,'Noto Sans KR',sans-serif;font-size:17px;font-weight:600;color:#222}
+.nm-sheet button.del{color:#D2483B}
+.nm-sheet button.x{margin-top:10px;border:0;border-radius:12px;background:#F1F3F2;color:#555}

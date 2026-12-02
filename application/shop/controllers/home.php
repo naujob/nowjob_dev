@@ -394,10 +394,8 @@ class Home extends CI_Controller
 	# PC 약관4
 	function site_terms5()
 	{
-		$data = [];
-		$info = $this->setting_model->getSettingInfo(["st_group" => "이용약관", "st_key" => "adv_pc"]);
-		$data["info"] = $info;
-		$this->layout->shop('/home/site_terms5', $data);
+		// 광고성 정보 수신 동의는 개인정보 수집 및 이용 동의 문서로 합침
+		redirect("/home/site_terms2");
 	}
 
 	# PC 약관4

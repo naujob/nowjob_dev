@@ -260,14 +260,15 @@
         justify-content: center;
     }
 </style>
-<div id="content" class="page page-login">
-    <main class="page-content">
-
-        <div class="container">
-            <div class="login-form">
-                <h1 class="title-logo"><img src="/resource/shop/web/img/login_logo.svg" alt="NOW JOB"></h1>
-                <div class="form-container">
-                    <?php
+<?= getCachCss(RES_PATH . "/css/nv_login.css") ?>
+<div id="content" class="page lg">
+  <div class="lg-card">
+    <div class="lg-vis">
+      <h2><?= t('지금 나우잡에서') ?><br><?= t('일자리를 찾아보세요') ?></h2>
+      <p><?= t('알바부터 정직원까지') ?></p>
+    </div>
+    <div class="lg-form">
+      <?php
                     $app_base_url = rtrim($this->config->item('app_base_url') ?: base_url(), '/');
                     // 카카오 로그인 설정
                     $kakao_redirect = urlencode($app_base_url . "/member/kakao_login_callback");
@@ -308,60 +309,26 @@
                     $wechat_app_id = isset($wechat_setting["WEB_APP_ID"]) ? $wechat_setting["WEB_APP_ID"] : "";
                     $wechat_login = !empty($wechat_app_id) ? ($app_base_url . "/member/wechat_login") : "";
                     ?>
-                    <form action="/">
-
-                        <button type="button" id="btnPhoneLogin" class="btn-primary" data-state="idle" data-recent="<?= isset($recent_login_type) && $recent_login_type === 'WEB' ? 'true' : 'false' ?>"><?= t('로그인') ?><?php if (isset($recent_login_type) && $recent_login_type === 'WEB') : ?><span class="recent-badge"><?= t('최근') ?></span><?php endif; ?></button>
-
-                        <ul class="account-menu" style="margin-top: 30px;">
-                            <li><a href="/member/join_start"><?= t('회원가입') ?></a></li>
-                        </ul>
-
-                        <div class="vendor-login">
-                            <h2 class="title"><?= t('간편로그인') ?></h2>
-                            <div class="social-login-buttons">
-                                <!-- 1행: 카카오 + 위챗 -->
-                                <a href="<?= $kakao_login ?>" id="btnKakao" data-recent="<?= isset($recent_login_type) && $recent_login_type === 'KAKAO' ? 'true' : 'false' ?>">
-                                    <img src="/resource/shop/web/img/ic-kakao-login.png" alt="<?= t('카카오 로그인') ?>">
-                                    <?php if (isset($recent_login_type) && $recent_login_type === 'KAKAO') : ?>
-                                        <span class="recent-badge"><?= t('최근') ?></span>
-                                    <?php endif; ?>
-                                </a>
-                                <?php if (!empty($wechat_login)) : ?>
-                                    <a href="<?= $wechat_login ?>" id="btnWechat" data-recent="<?= isset($recent_login_type) && $recent_login_type === 'WECHAT' ? 'true' : 'false' ?>">
-                                        <img src="/resource/shop/web/img/ic-wechat-login.png" alt="<?= t('WeChat 로그인') ?>">
-                                        <?php if (isset($recent_login_type) && $recent_login_type === 'WECHAT') : ?>
-                                            <span class="recent-badge"><?= t('최근') ?></span>
-                                        <?php endif; ?>
-                                    </a>
-                                <?php else : ?>
-                                    <a href="javascript:void(0);" id="btnWechat" data-recent="false"><img src="/resource/shop/web/img/ic-wechat-login.png" alt="<?= t('WeChat 로그인') ?>"></a>
-                                <?php endif; ?>
-                                <!-- 2행: 네이버 + 구글 -->
-                                <?php if (!empty($naver_login)) : ?>
-                                    <a href="<?= $naver_login ?>" id="btnNaver" data-recent="<?= isset($recent_login_type) && $recent_login_type === 'NAVER' ? 'true' : 'false' ?>">
-                                        <img src="/resource/shop/web/img/ic-naver-login.png" alt="<?= t('네이버 로그인') ?>">
-                                        <?php if (isset($recent_login_type) && $recent_login_type === 'NAVER') : ?>
-                                            <span class="recent-badge"><?= t('최근') ?></span>
-                                        <?php endif; ?>
-                                    </a>
-                                <?php else : ?>
-                                    <a href="javascript:void(0);" id="btnNaver" data-recent="false"><img src="/resource/shop/web/img/ic-naver-login.png" alt="<?= t('네이버 로그인') ?>"></a>
-                                <?php endif; ?>
-                                <a href="javascript:void(0);" id="btnGoogle" data-recent="<?= isset($recent_login_type) && $recent_login_type === 'GOOGLE' ? 'true' : 'false' ?>">
-                                    <img src="/resource/shop/web/img/ic-google-login.png" alt="<?= t('Google 로그인') ?>">
-                                    <?php if (isset($recent_login_type) && $recent_login_type === 'GOOGLE') : ?>
-                                        <span class="recent-badge"><?= t('최근') ?></span>
-                                    <?php endif; ?>
-                                </a>
-                            </div>
-                            <!--a href="#" class="btn vendor-type2">Apple 로그인</a-->
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-
-    </main><!-- //page-content -->
+      <h1><?= t('로그인') ?></h1>
+      <p class="sub"><?= t('휴대폰 번호로 인증하면 바로 시작해요.') ?></p>
+      <label class="lg-lb" for="lgPhone"><?= t('휴대폰 번호') ?></label>
+      <div class="lg-in"><input id="lgPhone" type="tel" inputmode="numeric" placeholder="<?= t('휴대폰번호를 입력해 주세요') ?>" maxlength="13" autocomplete="tel"><button type="button" id="lgReq" disabled><?= t('인증 요청') ?></button></div>
+      <div class="lg-code" id="lgCodeBox">
+        <label class="lg-lb" for="lgCode"><?= t('인증번호') ?></label>
+        <div class="lg-in"><input id="lgCode" type="text" inputmode="numeric" placeholder="<?= t('인증번호 6자리') ?>" maxlength="6" autocomplete="one-time-code"><span class="lg-time" id="lgTime">03:00</span><button type="button" id="lgResend"><?= t('재발송') ?></button></div>
+        <p class="lg-msg" id="lgMsg"></p>
+      </div>
+      <button type="button" class="lg-go" id="lgGo" disabled><?= t('로그인') ?><?php if (isset($recent_login_type) && $recent_login_type === 'WEB') : ?><span class="recent"><?= t('최근') ?></span><?php endif; ?></button>
+      <p class="lg-or"><?= t('간편로그인') ?></p>
+      <div class="sns">
+        <a href="<?= $kakao_login ?>" id="btnKakao" class="kakao" data-recent="<?= isset($recent_login_type) && $recent_login_type === 'KAKAO' ? 'true' : 'false' ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 4C7 4 3 7.1 3 11c0 2.5 1.7 4.7 4.2 6l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.3 0 .7.1 1 .1 5 0 9-3.1 9-7S17 4 12 4z"/></svg><?= t('카카오로 시작하기') ?><?php if (isset($recent_login_type) && $recent_login_type === 'KAKAO') : ?><span class="recent"><?= t('최근') ?></span><?php endif; ?></a>
+        <a href="<?= !empty($naver_login) ? $naver_login : 'javascript:void(0);' ?>" id="btnNaver" class="naver" data-recent="<?= isset($recent_login_type) && $recent_login_type === 'NAVER' ? 'true' : 'false' ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M15.6 12.7L8.1 2H2v20h6.4V11.3L15.9 22H22V2h-6.4z" transform="scale(.8) translate(3 3)"/></svg><?= t('네이버로 시작하기') ?><?php if (isset($recent_login_type) && $recent_login_type === 'NAVER') : ?><span class="recent"><?= t('최근') ?></span><?php endif; ?></a>
+        <a href="javascript:void(0);" id="btnGoogle" class="google" data-recent="<?= isset($recent_login_type) && $recent_login_type === 'GOOGLE' ? 'true' : 'false' ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9c-.3 1.4-1 2.5-2.2 3.3v2.8h3.6c2-1.9 3.2-4.7 3.2-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.9C3.9 20.6 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.8 14.1c-.2-.7-.4-1.4-.4-2.1s.1-1.4.4-2.1V7H2.1C1.4 8.5 1 10.2 1 12s.4 3.5 1.1 5l3.7-2.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2C17.5 2.1 15 1 12 1 7.7 1 3.9 3.4 2.1 7l3.7 2.9C6.7 7.3 9.1 5.4 12 5.4z"/></svg><?= t('Google로 시작하기') ?><?php if (isset($recent_login_type) && $recent_login_type === 'GOOGLE') : ?><span class="recent"><?= t('최근') ?></span><?php endif; ?></a>
+        <a href="<?= !empty($wechat_login) ? $wechat_login : 'javascript:void(0);' ?>" id="btnWechat" class="wechat" data-recent="<?= isset($recent_login_type) && $recent_login_type === 'WECHAT' ? 'true' : 'false' ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#07C160" d="M9 4C5.1 4 2 6.6 2 9.8c0 1.8 1 3.4 2.6 4.5L4 16.5l2.5-1.3c.8.2 1.6.4 2.5.4h.6c-.2-.6-.3-1.2-.3-1.8 0-3.3 3.1-5.9 7-5.9h.5C16.1 5.9 12.9 4 9 4zm7.3 5c-3.3 0-6 2.2-6 4.9s2.7 4.9 6 4.9c.7 0 1.4-.1 2-.3l2 1.1-.5-1.8c1.4-.9 2.4-2.3 2.4-3.9.1-2.7-2.6-4.9-5.9-4.9z"/></svg><?= t('WeChat으로 시작하기') ?><?php if (isset($recent_login_type) && $recent_login_type === 'WECHAT') : ?><span class="recent"><?= t('최근') ?></span><?php endif; ?></a>
+      </div>
+      <p class="lg-join"><?= t('아직 나우잡 회원이 아니세요?') ?><a href="/member/join_start"><?= t('회원가입') ?></a></p>
+    </div>
+  </div>
 </div><!-- //page -->
 
 <!-- Kakao SDK 제거됨: OAuth 콜백 방식으로 통일 -->
@@ -1212,4 +1179,80 @@
     $('#sns-phone-btn-close, #sns-phone-btn-x').click(function() {
         closeSnsPhonePopup();
     });
+</script>
+<script>
+  // 휴대폰 번호 로그인: 화면에서 바로 인증 (서버 주소·응답 처리는 팝업 방식과 같음)
+  $(function() {
+    var ph = document.getElementById('lgPhone'), req = document.getElementById('lgReq'), box = document.getElementById('lgCodeBox'),
+      code = document.getElementById('lgCode'), go = document.getElementById('lgGo'), tm = document.getElementById('lgTime'),
+      msg = document.getElementById('lgMsg'), rs = document.getElementById('lgResend'), timer = null, left = 180, sent = false, fail = 0, busy = false;
+    function digits() { return ph.value.replace(/[^0-9]/g, ''); }
+    function fmt(v) { v = v.replace(/[^0-9]/g, '').slice(0, 11); return v.length > 7 ? v.slice(0, 3) + '-' + v.slice(3, 7) + '-' + v.slice(7) : v.length > 3 ? v.slice(0, 3) + '-' + v.slice(3) : v; }
+    function ok11() { return digits().length === 11; }
+    function reset() {
+      sent = false; clearInterval(timer); ph.disabled = false; req.textContent = t('인증 요청'); req.disabled = !ok11();
+      box.classList.remove('on'); code.value = ''; go.disabled = true; msg.textContent = ''; fail = 0;
+    }
+    function tick() {
+      left--;
+      var l = Math.max(left, 0);
+      tm.textContent = ('0' + Math.floor(l / 60)).slice(-2) + ':' + ('0' + l % 60).slice(-2);
+      if (left === 120) rs.disabled = false;
+      if (left <= 0) { clearInterval(timer); msg.textContent = t('인증 시간이 지났어요. 재발송을 눌러 주세요.'); go.disabled = true; rs.disabled = false; }
+    }
+    function send() {
+      if (busy) return;
+      busy = true;
+      comAjax('/member_proc/check_phone_login', { mm_phone: digits() }, function(ret) {
+        busy = false;
+        if (ret.code == '00' && ret.data && ret.data.skip_auth) {
+          sessionStorage.removeItem('chat_user_connect');
+          location.replace('/');
+          return;
+        }
+        if (ret.code == '00') {
+          sent = true; ph.disabled = true; req.textContent = t('번호 변경'); req.disabled = false; box.classList.add('on');
+          left = 181; clearInterval(timer); rs.disabled = true; tick(); timer = setInterval(tick, 1000);
+          msg.textContent = '';
+          code.value = ''; go.disabled = true; fail = 0; code.focus();
+        } else {
+          commonAlert(ret.msg || (ret.code == '90' ? t('회원가입이 필요합니다.') : t('오류가 발생했습니다.')), function() {});
+        }
+      });
+    }
+    function login() {
+      if (go.disabled || busy) return;
+      busy = true;
+      var phone = digits();
+      comAjax('/member_proc/check_phone_login_auth', { mm_phone: phone, auth: code.value }, function(ret) {
+        busy = false;
+        if (ret.code == '00') {
+          clearInterval(timer);
+          sessionStorage.removeItem('chat_user_connect');
+          comAjax('/member_proc/set_last_login_type', { login_type: 'WEB' }, function() { location.replace('/'); });
+        } else if (ret.code == '90') {
+          clearInterval(timer);
+          location.href = '/member/join_start?phone=' + encodeURIComponent(phone);
+        } else if (ret.code == '92') {
+          fail++;
+          if (fail >= 3) {
+            reset();
+            commonAlert(t('인증번호 입력이 3회 이상 실패했습니다.\n처음부터 다시 진행해주세요.'), function() {});
+            return;
+          }
+          msg.textContent = t('인증번호가 일치하지 않습니다. (') + (3 - fail) + t('회 남음)');
+          code.value = ''; go.disabled = true; code.focus();
+        } else {
+          commonAlert(ret.msg || t('오류가 발생했습니다. 다시 시도해주세요.'), function() {});
+        }
+      });
+    }
+    ph.addEventListener('input', function() { ph.value = fmt(ph.value); req.disabled = !ok11(); });
+    ph.addEventListener('keydown', function(e) { if (e.key === 'Enter' && !req.disabled && !sent) send(); });
+    req.addEventListener('click', function() { if (sent) { reset(); ph.focus(); } else send(); });
+    rs.addEventListener('click', send);
+    code.addEventListener('input', function() { code.value = code.value.replace(/[^0-9]/g, ''); go.disabled = code.value.length < 6 || left <= 0; });
+    code.addEventListener('keydown', function(e) { if (e.key === 'Enter') login(); });
+    go.addEventListener('click', login);
+  });
 </script>

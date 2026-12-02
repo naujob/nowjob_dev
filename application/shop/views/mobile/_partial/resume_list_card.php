@@ -10,7 +10,11 @@
  * ru_work_img / ru_week / ru_work_type / ru_price_type / ru_recom_badge 는 서버 헬퍼가 만든 HTML이라 그대로 출력한다
  */
 $card_list = (isset($card_list) && is_array($card_list)) ? $card_list : array();
+// 광고 칸 간격: 목록 화면(hr_list)에서만 10 이상 값을 넘긴다. 0(기본)이면 광고 없이 카드만 그린다 (지도·북마크·매칭 등 다른 화면 보호)
+$card_ad_every = isset($card_ad_every) ? (int) $card_ad_every : 0;
+$card_index = 0;
 foreach ($card_list as $row) :
+  $card_index++;
   $card_is_recomm = !empty($row['pm_idx']);
   $card_chat_rm_idx = isset($row['chat_rm_idx']) ? $row['chat_rm_idx'] : '';
   $card_chat_type = isset($row['chat_type']) ? $row['chat_type'] : '';
@@ -40,4 +44,11 @@ foreach ($card_list as $row) :
     </div>
   </div>
 </li>
+<?php if ($card_ad_every > 0 && $card_index % $card_ad_every === 0) : ?>
+<li class="list-item ad-item-adsense">
+  <div class="adsense-wrapper">
+    <ins class="adsbygoogle" style="display:block" data-ad-format="fluid" data-ad-layout-key="-hd+j-2v-68+mb" data-ad-client="ca-pub-7573726661605583" data-ad-slot="9872127954"></ins>
+  </div>
+</li>
+<?php endif; ?>
 <?php endforeach; ?>

@@ -1,59 +1,78 @@
- <div class="page page-mypage-view">
-     <div class="top-bar">
-         <a href="#" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
-         <h1 class="title"><?= t('포인트 충전 · 광고 구매 / 관리') ?></h1>
-     </div><!-- //top-bar -->
+<?= getCachCss(RES_PATH . "/css/nv_head.css") ?>
+<?= getCachCss(RES_PATH . "/css/nv_point.css") ?>
+<div class="page page-mypage-view nv-point nv-head nv-head-tabs">
+    <div class="top-bar">
+        <a href="#" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
+        <h1 class="title"><?= t('포인트 충전 · 광고 구매 / 관리') ?></h1>
+    </div><!-- //top-bar -->
 
-     <div class="page-content">
-         <?php $tab_on = "tab1"; ?>
-         <?php include_once(get_base_url() . '/application/shop/views/mobile/mypage/top_line.php'); ?>
-         <div role="tabpanel" class="tab-panel">
+    <div class="page-content">
+        <?php $tab_on = "tab1"; ?>
+        <?php include_once(get_base_url() . '/application/shop/views/mobile/mypage/top_line.php'); ?>
+        <?php
+        $mm_point = (int)($mem_info["mm_point"] ?? 0);
+        $is_join_today = substr((string)($mem_info["reg_dt"] ?? ""), 0, 10) == date('Y-m-d');
+        $event_codes = $event_codes ?? [];
+        ?>
+        <div role="tabpanel" class="tab-panel">
+            <div class="np-pn point-charge step1">
+                <div class="np-mine"><div><span><?= t('보유 포인트') ?></span><b><?= number_format($mm_point) ?>P</b></div></div>
+                <div class="np-h">
+                    <h2><?= t('포인트 충전') ?></h2>
+                    <?php if ($is_join_today) : ?><p class="np-today"><?= t('회원가입 이벤트 - 오늘 하루동안 30% 추가 할인') ?></p><?php endif; ?>
+                </div>
+                <form action="/">
+                    <div class="np-pk">
+                        <?php foreach ($point_list as $row) : ?>
+                            <?php
+                            $pk_point = (int)$row["cd_val2"];
+                            $pk_price = (int)$row["cd_val"];
+                            $pk_off = ($pk_point > 0 && $pk_point != $pk_price) ? round((($pk_point - $pk_price) / $pk_point) * 100) : 0;
+                            ?>
+                            <label class="np-opt">
+                                <input type="radio" name="point" data-point_key="<?= ($row["cd_key"]) ?>" data-pt="<?= $pk_point ?>" value="<?= ($row["cd_val"]) ?>">
+                                <span class="np-card">
+                                    <span class="np-top">
+                                        <?php if ($pk_off > 0) : ?><span class="np-pill"><?= $pk_off ?><?= t('%할인') ?></span><?php elseif (in_array($row["cd_key"], $event_codes, true)) : ?><span class="np-pill g"><?= t('이벤트') ?></span><?php else : ?><span></span><?php endif; ?>
+                                        <span class="np-ck"></span>
+                                    </span>
+                                    <span class="np-pt"><?= number_format($pk_point) ?><small>P</small></span>
+                                    <span class="np-bot">
+                                        <?php if ($pk_off > 0) : ?><del><?= number_format($pk_point) ?><?= t('원') ?></del><?php endif; ?>
+                                        <b><?= number_format($pk_price) ?><?= t('원') ?></b>
+                                    </span>
+                                </span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                </form>
+                <div class="np-notes">
+                    <details><summary><?= t('취소/환불 규정') ?></summary><div class="np-bd">· <?= t('판매상품 내 서비스 제공기간 : 1년') ?><br>· <?= t('서비스 이용기간 및 정책에 대한 내용은 이용약관을 참고하여 주시기 바랍니다.') ?></div></details>
+                    <details><summary><?= t('판매자 정보') ?></summary><div class="np-bd"><?= t('(주)나우디앤아이는 통신판매중개자이며, 통신판매의 당사자가 아닙니다. 전자상거래 등에서의 소비자보호에 관한 법률 등 관련 법령 및 (주)나우디앤아이의 약관에 따라 상품, 상품정보, 거래에 관한 책임은 개별 판매자에게 귀속하고, (주)나우디앤아이는 원칙적으로 회원간 거래에 대하여 책임을 지지 않습니다. 다만, (주)나우디앤아이가 직접 판매하는 상품에 대한 책임은 (주)나우디앤아이에게 있습니다.') ?><br><?= t('연락처') ?> : 032-833-0018</div></details>
+                </div>
+            </div>
+        </div>
+        <!-- 아래 고정 버튼 -->
+        <div class="np-bar">
+            <p class="np-meta" id="npMeta"></p>
+            <button id="btnNext" type="button" class="np-go"><?= t('충전하기') ?></button>
+        </div>
+    </div><!-- //page-content -->
+</div>
 
-             <div class="section point-charge step1">
-                 <h2 class="sr-text"><?= t('포인트충전') ?></h3>
-                     <div class="container">
-                         <form action="/">
-
-                             <div class="total-mypoint">
-                                 <table>
-                                     <caption><span class="sr-text"><?= t('내포인트정보') ?></span></caption>
-                                     <colgroup>
-                                         <col>
-                                         <col>
-                                     </colgroup>
-                                     <tbody>
-                                         <tr>
-                                             <td class="label"><?= t('나의 포인트') ?></td>
-                                             <td class="value"><em><?= number_format($mem_info["mm_point"]) ?></em>P</td>
-                                         </tr>
-                                     </tbody>
-                                 </table>
-                             </div>
-                             <div class="form-toggle-group card-group">
-                                 <?php foreach ($point_list as $row) : ?>
-                                     <label class="form-toggle-btn card">
-                                         <input type="radio" name="point" data-point_key="<?= ($row["cd_key"]) ?>" value="<?= ($row["cd_val"]) ?>">
-                                         <span class="card-body">
-                                             <span class="ico"></span>
-                                             <span class="point"><em><?= number_format($row["cd_val2"]) ?></em>P</span>
-                                             <?php if ($row["cd_val2"] != $row["cd_val"]) : ?>
-                                                 <span class="discount"><?= (round((($row["cd_val2"] - $row["cd_val"]) / $row["cd_val2"]) * 100) - 0) ?><?= t('%할인') ?></span>
-                                             <?php endif; ?>
-                                         </span>
-                                         <span class="card-footer">￦<em><?= number_format($row["cd_val"]) ?></em></span>
-                                     </label>
-                                 <?php endforeach; ?>
-
-                             </div>
-                             <div class="sticky-bottom view-footer">
-                                 <button id="btnNext" type="button" class="btn btn-primary"><?= t('충전하기') ?></button>
-                             </div>
-                         </form>
-                     </div>
-             </div>
-         </div>
-     </div><!-- //page-content -->
- </div>
+<script>
+    // 고른 포인트에 맞춰 아래 버튼 문구 바꾸기
+    window.addEventListener('DOMContentLoaded', function() {
+        var myPoint = <?= $mm_point ?>;
+        $("[name=point]").change(function() {
+            var pt = parseInt($(this).attr("data-pt"), 10) || 0, pay = parseInt($(this).val(), 10) || 0;
+            var meta = '<span><b>' + pt.format() + 'P</b> ' + t('충전') + '</span>';
+            meta += pt > pay ? '<span class="r">-' + (pt - pay).format() + t('원') + ' ' + t('할인') + '</span>' : '<span>' + t('충전 후') + ' ' + (myPoint + pt).format() + 'P</span>';
+            $("#npMeta").html(meta);
+            $("#btnNext").text(pay.format() + t('원') + ' ' + t('결제하기'));
+        });
+    });
+</script>
 
  <script>
      window.addEventListener('DOMContentLoaded', function() {
