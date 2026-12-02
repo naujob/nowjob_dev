@@ -45,6 +45,7 @@
         </div>
     </form>
     <div class="search-result">
+        <span class="total-count">전체 <strong><?=number_format($result_count)?></strong>건</span>
         <div class="btn-table inline-wrap">
             <div class="right">
                 <button type="button" class="btn-xs btn-type10 w100" onclick="location.href='./member_reg?type=COMP';" style="float: left;">

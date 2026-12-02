@@ -42,6 +42,7 @@
     </form>
     <div class="search-result">
 
+        <span class="total-count">전체 <strong><?=number_format($result_count)?></strong>건</span>
         <table class="table-type2">
             <colgroup>
                 <col width="50" />

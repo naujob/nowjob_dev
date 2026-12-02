@@ -5174,7 +5174,7 @@ class memberModel extends MY_Model
 			if ($params["show_yn"] == "H") {
 				$where[] = 	" and (bb.ru_status in('HY','HN'))";
 			} else {
-				$where[] = 	" and (bb.ru_show_yn = '" . $this->inject($params["show_yn"]) . "') and ru_status <> 'H' ";
+				$where[] = 	" and (bb.ru_show_yn = '" . $this->inject($params["show_yn"]) . "') and ru_status not in ('HY','HN') ";
 			}
 		}
 
