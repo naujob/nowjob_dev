@@ -16,13 +16,13 @@
 .nf-info.on{max-height:120px;margin:14px 0 0;padding:14px 18px;opacity:1}
 .nf-info p{font-size:15px;line-height:1.8;color:#9AA19E}
 .nf-info i{display:inline-block;width:1px;height:11px;margin:0 12px;background:#3E4241;vertical-align:-1px}
-.nf-menu{display:flex;flex-wrap:wrap;align-items:center;margin:22px 0 0}
+.nf .nf-menu{display:flex;flex-wrap:wrap;align-items:center;margin:22px 0 0}
 .nf-menu li{display:flex;align-items:center}
 .nf-menu li + li::before{content:"";width:1px;height:12px;margin:0 14px;background:#4A4E4C}
 .nf-menu a{font-size:15px;color:#C9CFCC}
 .nf-menu a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
 .nf-menu a.em{font-weight:700;color:#fff}
-.nf-copy{margin:10px 0 0;font-size:15px;color:#7E8582}
+.nf .nf-copy{margin:10px 0 0;font-size:15px;color:#7E8582}
 .nf-r{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;text-align:right}
 .nf-cs{display:flex;align-items:baseline;gap:10px}
 .nf-cs span{font-size:15px;color:#A6ADAA}

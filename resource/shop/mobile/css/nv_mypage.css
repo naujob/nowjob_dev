@@ -12,7 +12,7 @@
 .nv-mypage .nm-band .gear svg{width:26px;height:26px}
 .nv-mypage .nm-top{display:flex;align-items:center;gap:14px;padding-right:40px}
 .nv-mypage .nm-lg{position:relative;flex:none;display:block;width:64px;height:64px;margin:0;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
-.nv-mypage .nm-lg form{margin:0}
+.nv-mypage .nm-top > form,.nv-mypage .nm-top > #frm{flex:none;position:static;top:auto;margin:0}
 .nv-mypage .nm-lg input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .nv-mypage .nm-lg img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
 .nv-mypage .nm-lg.is-logo img{padding:8px;object-fit:contain}
@@ -96,3 +96,10 @@
 .nv-mypage .top-bar{position:relative;display:flex;align-items:center;justify-content:flex-start;height:56px;padding:0 20px 0 8px;border-bottom:1px solid #EEF1F0;background:#fff;color:#222}
 .nv-mypage .top-bar .btn-back,.nv-mypage .top-bar .btn-replace{position:static;flex:none;float:none;display:flex;align-items:center;width:44px;height:44px;margin:0;padding:0 0 0 9px;color:#222;background:url("../img/ic_back_dark.svg") no-repeat 12px 50%;background-size:auto 18px}
 .nv-mypage .top-bar .title{position:static;top:auto;left:auto;flex:1;min-width:0;max-width:none;margin:0 0 0 4px;font-size:19px;font-weight:700;line-height:1.3;color:#222;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 프로필 사진 변경·삭제 선택창 */
+.nm-sheet{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
+.nm-sheet[hidden]{display:none}
+.nm-sheet .in{width:100%;max-width:640px;padding:12px 20px 24px;border-radius:20px 20px 0 0;background:#fff}
+.nm-sheet button{display:block;width:100%;height:56px;border:0;border-bottom:1px solid #EEF1F0;background:none;font-family:Pretendard,'Noto Sans KR',sans-serif;font-size:17px;font-weight:600;color:#222}
+.nm-sheet button.del{color:#D2483B}
+.nm-sheet button.x{margin-top:10px;border:0;border-radius:12px;background:#F1F3F2;color:#555}

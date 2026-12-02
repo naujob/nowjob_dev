@@ -39,6 +39,7 @@ $mb_ic_me = '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 
         <?php endif; ?>
         <span class="no"<?= $mb_thumb !== '' ? ' style="display:none"' : '' ?>><?= $mb_svg($mb_kind === 'c' ? $mb_ic_biz : $mb_ic_me, '1.8') ?></span>
         <label class="cam" title="<?= $mb_kind === 'c' ? t('기업 로고 바꾸기') : t('프로필 사진 바꾸기') ?>"><input type="file" id="mbPhoto" accept="image/*" data-kind="<?= $mb_kind ?>"><?= $mb_svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', '2') ?></label>
+        <span class="cam-menu" hidden><button type="button" data-a="change"><?= t('사진 변경') ?></button><button type="button" data-a="del" class="del"><?= t('사진 삭제') ?></button></span>
     </span>
     <div class="who">
         <p class="nm" onclick="location.href='<?= $mb_base ?>/mypage'"><?= htmlspecialchars($mb_name, ENT_QUOTES) ?><?php if ($mb_name !== '') : ?><small><?= t('님') ?></small><?php endif; ?><?php if ($mb_cert) : ?><span class="ok"><?= $mb_svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', '3.2') ?><?= t('사업자 인증') ?></span><?php endif; ?></p>
@@ -70,6 +71,32 @@ $mb_ic_me = '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 
             location.reload();
         });
     }
+    // 사진이 있으면 변경·삭제 고르기
+    var lg = input.closest('.lg'), menu = lg.querySelector('.cam-menu'), cam = lg.querySelector('.cam');
+    function has() { var im = lg.querySelector('img'); return im && im.style.display !== 'none' && im.getAttribute('src'); }
+    cam.addEventListener('click', function (e) {
+        if (e.target === input || !has()) return;
+        e.preventDefault();
+        e.stopPropagation();
+        menu.hidden = !menu.hidden;
+    });
+    document.addEventListener('click', function (e) { if (!menu.contains(e.target)) menu.hidden = true; });
+    menu.addEventListener('click', function (e) {
+        var a = e.target.getAttribute('data-a');
+        menu.hidden = true;
+        if (a === 'change') input.click();
+        if (a === 'del') {
+            openPopup('confirm', {
+                content: t('프로필 사진을 삭제할까요?'),
+                secondCallback: function () {
+                    comAjax('/common_proc/delete_img', {}, function (ret) {
+                        if (ret.code != '00') { commonAlert(ret.msg, function () {}); return; }
+                        location.reload();
+                    });
+                }
+            });
+        }
+    });
     input.addEventListener('change', function () {
         var file = this.files && this.files[0];
         this.value = '';
