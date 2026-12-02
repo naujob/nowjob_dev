@@ -98,10 +98,10 @@ body {
 
 /* 슬라이더 슬라이드: 전체 너비 */
 .recomm-slider.person .keen-slider__slide {
-  flex: 0 0 100% !important;
-  width: 100% !important;
+  flex: 0 0 100%;
+  width: 100%;
   min-width: 0;
-  padding-bottom: 10px !important;
+  padding-bottom: 10px;
 }
 
 /* 슬라이드 내 2x2 — flexbox wrap 방식 */
@@ -206,7 +206,7 @@ body {
 .recomm-slider.person .person-card .tag {
   font-size: 16px;
   color: #fff;
-  text-align: center !important;
+  text-align: center;
 }
 
 /* 카드 스타일 */

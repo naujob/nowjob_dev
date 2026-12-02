@@ -1,11 +1,8 @@
 /* 회원가입 시작 (회원가입시작_모바일_변경안): 회원 유형 카드 고르기 → 가입하기 */
 .page.nv-js{min-height:100vh;padding:0 0 170px;background:#fff;font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;-webkit-font-smoothing:antialiased}
 .nv-js *{box-sizing:border-box}
-.nv-js .nj-tb{position:sticky;top:0;z-index:10;display:flex;align-items:center;height:56px;padding:0 8px;background:#fff}
-.nv-js .nj-tb a{display:flex;width:44px;height:44px;align-items:center;justify-content:center;color:#222}
-.nv-js .nj-tb svg{width:24px;height:24px}
 .nv-js .container{padding:0}
-.nv-js .nj-in{padding:12px 20px 0}
+.nv-js .nj-in{padding:40px 20px 0}
 .nv-js .nj-h{margin:0;font-size:28px;font-weight:700;line-height:1.38;letter-spacing:-.6px}
 .nv-js .nj-lead{margin:6px 0 0;font-size:17px;color:#6B7773}
 .nv-js .nj-tys{display:grid;gap:12px;margin-top:24px}

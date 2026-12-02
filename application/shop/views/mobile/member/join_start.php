@@ -1,6 +1,5 @@
 <?= getCachCss(RES_PATH . "/css/nv_join.css") ?>
 <div class="page nv-js">
-	<div class="nj-tb"><a href="javascript:void(0);" class="btnX" id="btnX" aria-label="<?= t('닫기') ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a></div>
 	<div class="container">
 		<div class="nj-in">
 			<form action="/" onsubmit="return false">
