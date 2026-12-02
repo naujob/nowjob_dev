@@ -803,6 +803,7 @@
     function fSetRecruitDel(rc_idx) {
         openPopup('confirm', {
             content: '<p>' + t('삭제 처리 하시겠습니까?') + '</p>',
+            danger: true,
             firstButton: t('취소'),
             secondButton: t('삭제'),
             secondCallback: function() {

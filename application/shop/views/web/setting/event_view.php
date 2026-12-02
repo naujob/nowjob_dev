@@ -131,10 +131,11 @@
                 id:'ReportWriter',
                 title: t('신고하기'),
                 content: content,
-                firstButton: t('확인'),
+                firstButton: t('취소'),
+                secondButton: t('신고하기'),
                 removeClose : false,
                 clickOnce : false,
-                firstCallback: function () {
+                secondCallback: function () {
                     if($("[name=br_desc]").val()==""){
                         commonAlert(t("내용을 입력해주세요."),function(){
                             $("[name=br_desc]").focus();

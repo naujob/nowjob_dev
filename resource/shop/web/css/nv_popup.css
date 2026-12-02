@@ -33,3 +33,9 @@
 /* 내용 팝업: 넓게, 왼쪽 정렬 */
 .layer-popup .popup-container.nv-pop.nv-modal{width:480px;text-align:left}
 .layer-popup .nv-pop.nv-modal .popup-content{max-height:calc(100vh - 220px);overflow-y:auto}
+
+/* 신고하기 팝업 내용 */
+.layer-popup .nv-pop.nv-modal .popup-content .alert-msg{width:auto;padding:0;font-size:17px;font-weight:400;line-height:1.6;color:#333;text-align:left}
+.layer-popup .nv-pop.nv-modal .alert-msg .report-form{margin:16px 0 0}
+.layer-popup .nv-pop.nv-modal .alert-msg .report-form textarea{display:block;width:100%;min-height:110px;padding:14px 16px;border:1px solid #D3DCD8;border-radius:12px;background:#fff;font-family:inherit;font-size:17px;line-height:1.5;color:#222;resize:vertical}
+.layer-popup .nv-pop.nv-modal .alert-msg .report-form textarea:focus{border-color:#1B9D7D;outline:0;box-shadow:none}

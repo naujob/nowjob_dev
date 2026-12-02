@@ -102,6 +102,7 @@ $(document).ready(function(){
 
 		openPopup('confirm', {
             content: '<span>“'+pm_name+'”</span>'+t('건')+'<br> <em>'+t('광고 취소')+'</em> '+t('하시겠습니까?'),
+            danger: true,
             secondCallback: function () {
                 var params = {};
 		        params["pm_idx"] = pm_idx;

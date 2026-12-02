@@ -3929,7 +3929,7 @@
                 if (items[i].type.indexOf('image') !== -1) {
                   e.preventDefault();
                   console.warn('이미지 붙여넣기는 허용되지 않습니다.');
-                  alert(t('이미지 붙여넣기는 허용되지 않습니다.'));
+                  commonAlert(t('이미지 붙여넣기는 허용되지 않습니다.'), function() {});
                   return;
                 }
               }
@@ -4128,11 +4128,11 @@
             console.log("SmartEditor2 not available, showing URL in desc");
           }
         } else {
-          alert(file.name + t(' 업로드에 실패했습니다.'));
+          commonAlert(file.name + t(' 업로드에 실패했습니다.'), function() {});
         }
       },
       error: function() {
-        alert(file.name + t(' 업로드 중 오류가 발생했습니다.'));
+        commonAlert(file.name + t(' 업로드 중 오류가 발생했습니다.'), function() {});
       }
     });
   });

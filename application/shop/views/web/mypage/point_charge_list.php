@@ -94,6 +94,7 @@ $(document).ready(function(){
 		}
         openPopup('confirm', {
 	        content: '<span>“'+date+'”</span>' + t('건') + ' <em>'+point.format()+'P</em> ' + t('환불하시겠습니까?'),
+	        danger: true,
 	        secondCallback: function () {
 	        	var params = {};
 		        params["o_num"] = o_num;

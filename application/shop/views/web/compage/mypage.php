@@ -115,7 +115,7 @@ $mi_arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
       if (!file) return;
 
       if (!file.type.match('image.*')) {
-        alert(t('이미지 파일만 업로드 가능합니다.'));
+        commonAlert(t('이미지 파일만 업로드 가능합니다.'), function() {});
         return;
       }
 
@@ -136,7 +136,7 @@ $mi_arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
           const newProfile = profileCanvas.toDataURL('image/png');
           profileCanvas.toBlob(function(blob) {
             if (!blob) {
-              alert(t('이미지 생성 실패. 다시 시도해주세요.'));
+              commonAlert(t('이미지 생성 실패. 다시 시도해주세요.'), function() {});
               return;
             }
             fLogoSave(blob, function() {
@@ -184,6 +184,7 @@ $mi_arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
   function fThumbDel() {
     openPopup('confirm', {
       content: t("삭제 하시겠습니까?"),
+      danger: true,
       firstButton: t('취소'),
       secondButton: t('확인'),
       firstCallback: function() {},

@@ -122,7 +122,7 @@
 
     function fnPopup() {
         if ($("[name=EncodeData]").val() == "") {
-            alert(t("본인인증 모듈생성에 문제가 있습니다. 관리자에 문의해주세요."));
+            commonAlert(t("본인인증 모듈생성에 문제가 있습니다. 관리자에 문의해주세요."), function() {});
             return;
         }
         window.open('', 'popupChk', 'width=500, height=550, top=100, left=100, fullscreen=no, menubar=no, status=no, toolbar=no, titlebar=yes, location=no, scrollbar=no');

@@ -567,13 +567,13 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
             // 주소 선택 팝업에서 선택된 주소를 받아 자동 이력서 저장 실행
             var areaList = (payload && Array.isArray(payload.searchArea)) ? payload.searchArea : []; // 주소 팝업에서 선택된 지역 목록
             if (areaList.length === 0 || !areaList[0] || !areaList[0].addr) {
-                alert(t("주소를 선택해 주세요."));
+                commonAlert(t("주소를 선택해 주세요."), function() {});
                 return true;
             }
             // addr 고덕동
             var addr = String(areaList[0].addr || "").trim(); // 선택된 첫 번째 지역 문자열(예: "서울특별시 강동구 고덕동")
             if (!addr) {
-                alert(t("주소를 선택해 주세요."));
+                commonAlert(t("주소를 선택해 주세요."), function() {});
                 return true;
             }
 
@@ -583,16 +583,18 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
 
             var geocoderAvailable = (window.kakao && kakao.maps && kakao.maps.services && kakao.maps.services.Geocoder); // 카카오 지오코더 사용 가능 여부
             if (!geocoderAvailable) {
-                alert(t("주소 좌표 변환에 실패했습니다. 다시 시도해 주세요."));
-                location.reload();
+                commonAlert(t("주소 좌표 변환에 실패했습니다. 다시 시도해 주세요."), function() {
+                    location.reload();
+                });
                 return true;
             }
             // 주소 -> 좌표 / addr 고덕동
             var geocoder = new kakao.maps.services.Geocoder();
             geocoder.addressSearch(addr, function(result, status) {
                 if (status !== kakao.maps.services.Status.OK || !result || !result[0] || !result[0].x || !result[0].y) {
-                    alert(t("주소 좌표 변환에 실패했습니다. 다시 시도해 주세요."));
-                    location.reload();
+                    commonAlert(t("주소 좌표 변환에 실패했습니다. 다시 시도해 주세요."), function() {
+                        location.reload();
+                    });
                     return;
                 }
 

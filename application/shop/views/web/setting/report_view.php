@@ -78,6 +78,8 @@
 			}
 			openPopup('confirm', {
                 content:t('문의하신 내용을<br> 삭제하시겠습니까?'),
+                danger: true,
+                secondButton: t('삭제'),
                 secondCallback: function () {
                     var params = {};
     				params["bd_idx"] = $("[name=bd_idx]").val();
