@@ -93,7 +93,7 @@
 .nv-mypage .nm-lg .nm-cam{position:absolute;right:-4px;bottom:-4px;display:flex;width:26px;height:26px;align-items:center;justify-content:center;border:2px solid #1B9D7D;border-radius:50%;background:#fff;color:#1B9D7D;box-shadow:0 2px 6px rgba(0,40,30,.2)}
 .nv-mypage .nm-lg .nm-cam svg{width:14px;height:14px}
 /* 상단 바 (모바일 공통: 제목 왼쪽) */
-.nv-mypage .top-bar{position:relative;display:flex;align-items:center;justify-content:flex-start;height:56px;padding:0 20px 0 8px;border-bottom:1px solid #EEF1F0;background:#fff;color:#222}
+.nv-mypage .top-bar{position:sticky;top:0;z-index:100;flex:none;display:flex;align-items:center;justify-content:flex-start;height:56px;padding:0 20px 0 8px;border-bottom:1px solid #EEF1F0;background:#fff;color:#222}
 .nv-mypage .top-bar .btn-back,.nv-mypage .top-bar .btn-replace{position:static;flex:none;float:none;display:flex;align-items:center;width:44px;height:44px;margin:0;padding:0 0 0 9px;color:#222;background:url("../img/ic_back_dark.svg") no-repeat 12px 50%;background-size:auto 18px}
 .nv-mypage .top-bar .title{position:static;top:auto;left:auto;flex:1;min-width:0;max-width:none;margin:0 0 0 4px;font-size:19px;font-weight:700;line-height:1.3;color:#222;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 프로필 사진 변경·삭제 선택창 */
