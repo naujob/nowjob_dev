@@ -87,12 +87,7 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                 }
             ]
         </script>
-        <?php
-        // 공고 목록·인재 목록은 AdSense 자동 광고가 카드 사이에 끼어들지 않도록 스크립트를 불러오지 않는다
-        $is_ad_free_list = (strpos($_SERVER['REQUEST_URI'], '/recruit/job_list') !== false)
-            || (strpos($_SERVER['REQUEST_URI'], '/resume/hr_list') !== false);
-        ?>
-        <?php if ($is_nowjob_domain && !$is_ad_free_list) : ?>
+        <?php if ($is_nowjob_domain) : ?>
         <!-- Google AdSense - 광고 수익화를 위한 AdSense 스크립트 (운영 도메인에서만 로드, 개발 서버에서는 로드하지 않음) -->
         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7573726661605583"
             crossorigin="anonymous"></script>
@@ -1005,8 +1000,6 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
         '/member/', // 로그인 페이지
         '/compage/recruit_write', // 마이페이지
         '/mypage/resume_write', // 기업 페이지
-        '/recruit/job_list', // 공고 목록: 카드 사이 자동 광고를 막기 위해 페이지 하단 광고도 숨김
-        '/resume/hr_list', // 인재 목록: 같은 이유로 하단 광고도 숨김
     );
 
     $current_uri = $_SERVER['REQUEST_URI'];
