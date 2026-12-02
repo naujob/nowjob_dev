@@ -1,33 +1,33 @@
 /* PC 헤더: 마이페이지 드롭다운 카드 · A.I 매칭 동의 팝업 (마이페이지메뉴_PC_변경안) */
 .rt .account-menu #memberPanel{padding-top:14px}
-.mm{position:relative;width:340px;padding:6px;border:1px solid #DCE3E0;border-radius:16px;background:#fff;box-shadow:0 18px 40px rgba(17,60,45,.16);font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;text-align:left;white-space:normal}
+.mm{position:relative;width:272px;padding:4px;border:1px solid #DCE3E0;border-radius:14px;background:#fff;box-shadow:0 18px 40px rgba(17,60,45,.16);font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;text-align:left;white-space:normal}
 .mm::before{content:"";position:absolute;top:-7px;left:var(--cx,40px);width:12px;height:12px;border-left:1px solid #DCE3E0;border-top:1px solid #DCE3E0;background:#fff;transform:rotate(45deg)}
 .mm a{color:inherit;text-decoration:none}
 .rt .account-menu .mm{line-height:1.4;font-weight:400;letter-spacing:-.2px}
 .rt .account-menu .mm li{float:none;display:block;min-height:0}
 .rt .account-menu .mm a:hover,.rt .account-menu .mm a:focus{text-decoration:none}
 .mm p,.mm ul{margin:0;padding:0;list-style:none}
-.mm-me{display:flex;align-items:center;gap:14px;padding:16px 14px 14px}
-.mm-av{display:block;flex:none;width:56px;height:56px;overflow:hidden;border-radius:50%;background:#E6F5EF}
-.mm-av.logo{border-radius:14px;background:#F4F6F5}
+.mm-me{display:flex;align-items:center;gap:10px;padding:12px 10px 10px}
+.mm-av{display:block;flex:none;width:40px;height:40px;overflow:hidden;border-radius:50%;background:#E6F5EF}
+.mm-av.logo{border-radius:10px;background:#F4F6F5}
 .mm-av img{display:block;width:100%;height:100%;object-fit:cover}
 .mm-who{min-width:0}
-.mm-who .nm{display:flex;align-items:center;gap:6px;font-size:19px;font-weight:700}
-.mm-who .nm small{font-size:15px;font-weight:500;color:#6B7773}
-.mm-who .tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:11px;background:#E6F5EF;color:#11654E;font-size:13px;font-weight:700}
-.mm-who .ph{margin-top:4px;font-size:15px;color:#6B7773}
-.mm-pt{display:flex;align-items:center;justify-content:space-between;margin:0 8px 6px;padding:12px 14px;border-radius:12px;background:#F2F8F5}
-.mm-pt span{font-size:15px;color:#555}
-.mm-pt b{margin-left:8px;font-size:19px;font-weight:800;color:#11654E}
-.mm-pt a{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:16px;background:#1B9D7D;color:#fff;font-size:15px;font-weight:700}
-.mm-list{padding:6px 0;border-top:1px solid #EEF1F0}
-.mm-list a{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:10px;font-size:17px;font-weight:600;color:#222;transition:background .12s}
+.mm-who .nm{display:flex;align-items:center;gap:5px;font-size:17px;font-weight:700}
+.mm-who .nm small{font-size:13px;font-weight:500;color:#6B7773}
+.mm-who .tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:10px;background:#E6F5EF;color:#11654E;font-size:13px;font-weight:700}
+.mm-who .ph{margin-top:2px;font-size:13px;color:#6B7773}
+.mm-pt{display:flex;align-items:center;justify-content:space-between;margin:0 6px 4px;padding:8px 10px 8px 12px;border-radius:12px;background:#F2F8F5}
+.mm-pt span{font-size:13px;color:#555}
+.mm-pt b{margin-left:6px;font-size:17px;font-weight:800;color:#11654E}
+.mm-pt a{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:14px;background:#1B9D7D;color:#fff;font-size:13px;font-weight:700}
+.mm-list{padding:4px 0;border-top:1px solid #EEF1F0}
+.mm-list a{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;border-radius:8px;font-size:15px;font-weight:600;color:#222;transition:background .12s}
 .mm-list a:hover{background:#F2F8F5;color:#11654E}
 .mm-list a span{flex:1}
-.mm-list a svg{flex:none;width:18px;height:18px;color:#B5C0BB}
+.mm-list a svg{flex:none;width:16px;height:16px;color:#B5C0BB}
 .mm-list a:hover svg{color:#1B9D7D}
 .mm-ft{display:flex;border-top:1px solid #EEF1F0}
-.mm-ft a{flex:1;display:flex;align-items:center;justify-content:center;height:48px;font-size:15px;font-weight:600;color:#6B7773}
+.mm-ft a{flex:1;display:flex;align-items:center;justify-content:center;height:40px;font-size:13px;font-weight:600;color:#6B7773}
 .mm-ft a + a{border-left:1px solid #EEF1F0}
 .mm-ft a:hover{color:#222}
 

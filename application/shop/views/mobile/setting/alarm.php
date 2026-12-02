@@ -1,181 +1,93 @@
-<div class="page page-settings-view">
+<?= getCachCss(RES_PATH . "/css/nv_head.css") ?>
+<?= getCachCss(RES_PATH . "/css/nv_alarm.css") ?>
+<div class="page page-settings-view nv-head nv-al">
     <div class="top-bar">
         <?php // 화면 문구는 t()로 번역. 체크박스 value(서버로 보내는 값)는 한국어 그대로 둔다 ?>
         <a href="#" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
-        <h1 class="title"><?= t('알림') ?></h1>
+        <h1 class="title"><?= t('알림 설정') ?></h1>
     </div><!-- //top-bar -->
     <div class="page-content">
         <form id="frm" onsubmit="return false">
-            <div class="options-wrap">
+            <div class="al">
 
-                <div class="section">
-                    <div class="container">
-                        <!-- 옵션 목록 -->
-                        <div class="options-list">
-                            <div class="top">
-                                <span class="label">
-                                    <strong><?= t('알림') ?></strong>
-                                    <small><?= t('전체푸시 알림을 받습니다.') ?></small>
-                                </span>
-                                <span class="value">
-                                    <label class="btn-toggle">
-                                        <input type="checkbox" name="alarm_all" value="1" data-controls="pushOpt" class="js-toggle-list" <?=$alarm_all_checked?>>
-                                        <span class="btn"></span>
-                                    </label>
-                                </span>
-                            </div>
-
-                            <!-- 하위 옵션 목록 -->
-                            <ul id="pushOpt" class="options-list" <?=$alarm_all_checked=="checked" ? "":"hidden"?>>
-                                <li>
-                                    <span class="label"><?= t('채팅') ?></span>
-                                    <span class="value">
-                                        <label class="btn-toggle">
-                                            <input type="checkbox" name="alarm_chat" value="Y" <?=$mem_info["alarm_chat"]=="Y" ? "checked":""?>>
-                                            <span class="btn"></span>
-                                        </label>
-                                    </span>
-                                </li>
-                                <!-- 관심등록 알림 - 사용 안함 (주석처리)
-                                <li>
-                                    <span class="label">관심등록 알림</span>
-                                    <span class="value">
-                                        <label class="btn-toggle">
-                                            <input type="checkbox" name="alarm_fav" value="Y" <?=$mem_info["alarm_fav"]=="Y" ? "checked":""?>>
-                                            <span class="btn"></span>
-                                        </label>
-                                    </span>
-                                </li>
-                                -->
-                                <?php if($mem_info["mm_type"] == "COMP") : ?>
-                                <li>
-                                    <span class="label"><?= t('개인회원 지원 알림') ?></span>
-                                    <span class="value">
-                                        <label class="btn-toggle">
-                                            <input type="checkbox" name="alarm_apply" value="Y" <?=$mem_info["alarm_apply"]=="Y" ? "checked":""?>>
-                                            <span class="btn"></span>
-                                        </label>
-                                    </span>
-                                </li>
-                                <li>
-                                    <span class="label"><?= t('추천인재알림') ?></span>
-                                    <span class="value">
-                                        <label class="btn-toggle">
-                                            <input type="checkbox" name="alarm_adv" value="Y" <?=$mem_info["alarm_adv"]=="Y" ? "checked":""?>>
-                                            <span class="btn"></span>
-                                        </label>
-                                    </span>
-                                </li>
-                                <?php else : ?> <!-- 개인회원 -->
-                                <li>
-                                    <span class="label"><?= t('기업회원 제안 알림') ?></span>
-                                    <span class="value">
-                                        <label class="btn-toggle">
-                                            <input type="checkbox" name="alarm_apply" value="Y" <?=$mem_info["alarm_apply"]=="Y" ? "checked":""?>>
-                                            <span class="btn"></span>
-                                        </label>
-                                    </span>
-                                </li>
-                                <?php endif; ?>
-                            </ul>
-                        </div>
-                        <!-- //옵션목록 -->
-
-                        <!-- AI 매칭 독립 옵션 -->
-                        <div class="options-list">
-                            <div class="top">
-                                <span class="label">
-                                    <strong><?= t('AI 매칭') ?></strong>
-                                    <small><?= t('AI 추천 매칭 알림을 받습니다.') ?></small>
-                                </span>
-                                <span class="value">
-                                    <label class="btn-toggle">
-                                        <input type="checkbox" name="alarm_resume" value="Y" <?=$mem_info["alarm_resume"]=="Y" ? "checked":""?>>
-                                        <span class="btn"></span>
-                                    </label>
-                                </span>
-                            </div>
-                        </div>
-                        <!-- //AI 매칭 -->
-
+                <div class="al-card">
+                    <div class="al-row">
+                        <div class="al-tx"><b><?= t('푸시 알림') ?></b><small><?= t('나우잡 앱 알림을 받아요') ?></small></div>
+                        <label class="al-sw"><input type="checkbox" name="alarm_all" value="1" data-controls="pushOpt" class="js-toggle-list" <?=$alarm_all_checked?>><i></i></label>
                     </div>
-                </div>
-                <div class="section">
-                    <div class="container">
-
-                        <div class="options-list">
-                            <div class="top">
-                                <span class="label">
-                                    <strong><?= t('방해금지 시간대 설정') ?></strong>
-                                    <small><?= t('설정한 시간동안은 알림을 받지 않습니다') ?></small>
-                                </span>
-                                <span class="value">
-                                    <label class="btn-toggle">
-                                        <input type="checkbox" name="alarm_deny_yn" value="Y" data-controls="dndModeOpt" class="js-toggle-list" <?=$mem_info["alarm_deny_yn"]=="Y" ? "checked":""?>>
-                                        <span class="btn"></span>
-                                    </label>
-                                </span>
-                            </div>
-
-                            <!-- 하위 옵션 목록 -->
-                            <ul id="dndModeOpt" class="options-list" <?=$mem_info["alarm_deny_yn"]=="Y" ? "":"hidden"?>>
-                                <li>
-                                    <div class="form-toggle-group align-justify">
-                                        <?php foreach($alarm_yoil_list as $yoil) : ?>
-                                        <label class="form-toggle-btn2">
-                                            <input type="checkbox" name="alarm_deny_yoil[]" value="<?=$yoil?>"  <?=in_array_return($yoil,$alarm_deny_yoil_array,"check")?>>
-                                            <span class="btn"><?= t($yoil) ?></span>
-                                        </label>
-                                        <?php endforeach;?>
-                                    </div>
-                                </li>
-                                <li>
-                                    <!-- 20221022 수정 -->
-                                    <div class="inline-group">
-                                        <div class="col">
-                                            <label>
-                                                <span class="form-label"><?= t('시작시간') ?></span>
-                                                <input type="text" name="alarm_deny_stime" id="alarm_deny_stime" value="<?=$mem_info["alarm_deny_stime"]?>" placeholder="00:00" readonly maxlength="5" required class="form-text js-time">
-                                            </label>
-                                        </div>
-                                        <span class="entity">~</span>
-                                        <div class="col">
-                                            <label>
-                                                <span class="form-label"><?= t('종료시간') ?></span>
-                                                <input type="text" name="alarm_deny_etime" id="alarm_deny_etime" value="<?=$mem_info["alarm_deny_etime"]?>" placeholder="00:00" readonly required class="form-text js-time">
-                                            </label>
-                                        </div>
-                                    </div>
-
-                                    <script>
-                                        //20221022 수정
-                                        /* 시간설정 팝업표시 */
-                                        window.addEventListener('DOMContentLoaded', function () {
-                                            if (typeof Rolldate == 'undefined') return;
-                                            new Rolldate({
-                                                el: '#alarm_deny_stime',
-                                                format: 'hh:mm',
-                                                hour12: true,
-                                                lang: { title: t('시작시간'), description: t('시작시간을 설정해주세요'), cancel: t('취소'), confirm: t('확인'), hour: '', min: '', sec: '', am: t('오전'), pm: t('오후'), }
-                                            });
-                                            new Rolldate({
-                                                el: '#alarm_deny_etime',
-                                                format: 'hh:mm',
-                                                hour12: true,
-                                                lang: { title: t('종료시간'), description: t('종료시간을 설정해주세요'), cancel: t('취소'), confirm: t('확인'), hour: '', min: '', sec: '', am: t('오전'), pm: t('오후'), }
-                                            });
-                                        });
-                                    </script>
-                                </li>
-                            </ul>
+                    <input type="checkbox" name="alarm_chat" value="Y" hidden <?=$mem_info["alarm_chat"]=="Y" ? "checked":""?>>
+                    <div id="pushOpt" <?=$alarm_all_checked=="checked" ? "":"hidden"?>>
+                        <?php if($mem_info["mm_type"] == "COMP") : ?>
+                        <div class="al-row al-sub">
+                            <div class="al-tx"><b><?= t('지원 알림') ?></b><small><?= t('개인회원이 내 공고에 지원하면 알려 드려요') ?></small></div>
+                            <label class="al-sw"><input type="checkbox" name="alarm_apply" value="Y" <?=$mem_info["alarm_apply"]=="Y" ? "checked":""?>><i></i></label>
                         </div>
-
+                        <div class="al-row al-sub">
+                            <div class="al-tx"><b><?= t('추천 인재 알림') ?></b><small><?= t('내 공고에 맞는 인재를 추천해 드려요') ?></small></div>
+                            <label class="al-sw"><input type="checkbox" name="alarm_adv" value="Y" <?=$mem_info["alarm_adv"]=="Y" ? "checked":""?>><i></i></label>
+                        </div>
+                        <?php else : ?>
+                        <div class="al-row al-sub">
+                            <div class="al-tx"><b><?= t('제안 알림') ?></b><small><?= t('기업이 나에게 일자리를 제안하면 알려 드려요') ?></small></div>
+                            <label class="al-sw"><input type="checkbox" name="alarm_apply" value="Y" <?=$mem_info["alarm_apply"]=="Y" ? "checked":""?>><i></i></label>
+                        </div>
+                        <?php endif; ?>
                     </div>
                 </div>
 
+                <div class="al-card">
+                    <div class="al-row">
+                        <div class="al-tx"><b><?= t('A.I 매칭 알림') ?></b><small><?= $mem_info["mm_type"] == "COMP" ? t('나와 잘 맞는 인재를 찾으면 알려 드려요') : t('나와 잘 맞는 공고를 찾으면 알려 드려요') ?></small></div>
+                        <label class="al-sw"><input type="checkbox" name="alarm_resume" value="Y" <?=$mem_info["alarm_resume"]=="Y" ? "checked":""?>><i></i></label>
+                    </div>
+                </div>
+
+                <div class="al-card">
+                    <div class="al-row">
+                        <div class="al-tx"><b><?= t('방해 금지 시간') ?></b><small><?= t('정한 요일·시간에는 알림이 오지 않아요') ?></small></div>
+                        <label class="al-sw"><input type="checkbox" name="alarm_deny_yn" value="Y" data-controls="dndModeOpt" class="js-toggle-list" <?=$mem_info["alarm_deny_yn"]=="Y" ? "checked":""?>><i></i></label>
+                    </div>
+                    <div id="dndModeOpt" class="al-dnd" <?=$mem_info["alarm_deny_yn"]=="Y" ? "":"hidden"?>>
+                        <p class="al-lb"><?= t('요일') ?></p>
+                        <div class="al-days">
+                            <?php foreach($alarm_yoil_list as $yoil) : ?>
+                            <label class="<?= $yoil == '일' ? 'sun' : ($yoil == '토' ? 'sat' : '') ?>">
+                                <input type="checkbox" name="alarm_deny_yoil[]" value="<?=$yoil?>" <?=in_array_return($yoil,$alarm_deny_yoil_array,"check")?>>
+                                <span><?= t($yoil) ?></span>
+                            </label>
+                            <?php endforeach;?>
+                        </div>
+                        <p class="al-lb"><?= t('시간') ?></p>
+                        <div class="al-time">
+                            <label><small><?= t('시작') ?></small><input type="text" name="alarm_deny_stime" id="alarm_deny_stime" value="<?=$mem_info["alarm_deny_stime"]?>" placeholder="00:00" readonly maxlength="5" required></label>
+                            <i>~</i>
+                            <label><small><?= t('종료') ?></small><input type="text" name="alarm_deny_etime" id="alarm_deny_etime" value="<?=$mem_info["alarm_deny_etime"]?>" placeholder="00:00" readonly required></label>
+                        </div>
+                        <script>
+                            /* 시간설정 팝업표시 */
+                            window.addEventListener('DOMContentLoaded', function () {
+                                if (typeof Rolldate == 'undefined') return;
+                                new Rolldate({
+                                    el: '#alarm_deny_stime',
+                                    format: 'hh:mm',
+                                    hour12: true,
+                                    lang: { title: t('시작시간'), description: t('시작시간을 설정해주세요'), cancel: t('취소'), confirm: t('확인'), hour: '', min: '', sec: '', am: t('오전'), pm: t('오후'), }
+                                });
+                                new Rolldate({
+                                    el: '#alarm_deny_etime',
+                                    format: 'hh:mm',
+                                    hour12: true,
+                                    lang: { title: t('종료시간'), description: t('종료시간을 설정해주세요'), cancel: t('취소'), confirm: t('확인'), hour: '', min: '', sec: '', am: t('오전'), pm: t('오후'), }
+                                });
+                            });
+                        </script>
+                    </div>
+                </div>
+
+                <p class="al-note"><?= t('광고성 정보 수신 동의는 회원정보 관리에서 바꿀 수 있어요.') ?></p>
             </div>
-            <div class="sticky-bottom view-footer">
-                <button type="button" id="btnSave" class="btn btn-primary"><?= t('설정') ?></button>
+            <div class="al-foot">
+                <button type="button" id="btnSave"><?= t('저장하기') ?></button>
             </div>
         </form>
     </div><!-- //page-content -->

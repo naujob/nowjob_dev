@@ -1,0 +1,46 @@
+/* 알림 설정 (알림설정_모바일_변경안): 카드형 스위치 목록 · 방해 금지 요일/시간 · 아래 저장 버튼 */
+.page.nv-al{min-height:100vh;background:#F5F7F6;font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;letter-spacing:-.2px;-webkit-font-smoothing:antialiased}
+.page.nv-al .page-content{padding-bottom:92px;background:#F5F7F6}
+.nv-al .al{padding:16px 20px 24px}
+.nv-al .al *{box-sizing:border-box}
+:where(.nv-al .al) p{margin:0}
+.nv-al .al-card{margin-top:12px;overflow:hidden;border-radius:16px;background:#fff}
+.nv-al .al-card:first-child{margin-top:0}
+.nv-al .al-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:14px 18px}
+.nv-al .al-row + .al-row,.nv-al #pushOpt .al-row{border-top:1px solid #F0F2F1}
+.nv-al .al-tx{flex:1;min-width:0}
+.nv-al .al-tx b{display:block;font-size:17px;font-weight:700;line-height:1.4}
+.nv-al .al-tx small{display:block;margin-top:3px;font-size:15px;line-height:1.4;color:#6B7773}
+.nv-al .al-sub{padding-left:18px}
+.nv-al .al-sub .al-tx b{font-weight:600;color:#333}
+.nv-al .al [hidden]{display:none}
+
+/* 스위치 */
+.nv-al .al-sw{position:relative;flex:none;width:50px;height:30px;margin:0}
+.nv-al .al-sw input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.nv-al .al-sw i{position:absolute;inset:0;border-radius:15px;background:#D3DCD8;transition:background .2s}
+.nv-al .al-sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.nv-al .al-sw input:checked + i{background:#1B9D7D}
+.nv-al .al-sw input:checked + i::after{transform:translateX(20px)}
+
+/* 방해 금지 요일·시간 */
+.nv-al .al-dnd{padding:4px 18px 18px}
+.nv-al .al-lb{margin:12px 0 10px;font-size:15px;font-weight:700;color:#444}
+.nv-al .al-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.nv-al .al-days label{position:relative;display:block;margin:0;aspect-ratio:1}
+.nv-al .al-days input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.nv-al .al-days span{display:flex;width:100%;height:100%;align-items:center;justify-content:center;border:1px solid #DCE3E0;border-radius:12px;background:#fff;font-size:17px;font-weight:600;color:#555}
+.nv-al .al-days .sun span{color:#D2483B}
+.nv-al .al-days .sat span{color:#2F6FE0}
+.nv-al .al-days input:checked + span{border-color:#1B9D7D;background:#1B9D7D;color:#fff}
+.nv-al .al-time{display:flex;align-items:center;gap:10px}
+.nv-al .al-time label{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px;height:64px;margin:0;padding:0 16px;border:1px solid #DCE3E0;border-radius:12px;background:#fff}
+.nv-al .al-time small{font-size:15px;color:#8A9591}
+.nv-al .al-time input{width:100%;height:auto;padding:0;border:0;background:none;font-family:inherit;font-size:19px;font-weight:700;color:#222;outline:0}
+.nv-al .al-time input::placeholder{color:#B5C0BB}
+.nv-al .al-time i{font-style:normal;font-size:17px;color:#8A9591}
+.nv-al .al-note{margin:16px 4px 0;font-size:15px;line-height:1.6;color:#8A9591}
+
+/* 저장 버튼 */
+.nv-al .al-foot{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:12px 20px 24px;background:#fff;box-shadow:0 -4px 12px rgba(0,0,0,.05)}
+.nv-al .al-foot button{display:block;width:100%;height:56px;border:0;border-radius:12px;background:#1B9D7D;font-family:inherit;font-size:17px;font-weight:700;color:#fff;cursor:pointer}
