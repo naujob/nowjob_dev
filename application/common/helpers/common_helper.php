@@ -14,6 +14,18 @@ function get_mongo_db_name()
 	return isset($CI->config->config['mongo_db']) ? $CI->config->config['mongo_db'] : 'chat';
 }
 
+# 모바일 이니시스 Hash Key 선택 (P_CHKFAKE 계산용)
+# 웹 SIGN KEY(sp_shop_key, sp_test_key)와 다른 값이라 별도 컬럼을 쓴다
+# 테스트/실제 판별은 웹 키 선택과 같은 조건(sp_test_yn == 'N' → 테스트)을 따른다
+function get_pg_mobile_hash_key($pg_info)
+{
+	$is_test = (isset($pg_info["sp_test_yn"]) && $pg_info["sp_test_yn"] == "N");
+	$column = $is_test ? "sp_mobile_test_hash_key" : "sp_mobile_shop_hash_key";
+	$hash_key = isset($pg_info[$column]) ? (string) $pg_info[$column] : "";
+
+	return $hash_key;
+}
+
 # 배열 확인 리턴
 function in_array_return($taraget, $arr, $format = "bool")
 {
