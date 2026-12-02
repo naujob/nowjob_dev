@@ -168,8 +168,7 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
   }
 </style>
 <div id="keywordSearchPopup" role="dialog" aria-modal="true" aria-labelledby="kwPopTitle" aria-hidden="true"
-     data-msg-empty="<?= htmlspecialchars(t('최근 검색 기록이 없습니다.'), ENT_QUOTES, 'UTF-8') ?>"
-     data-msg-blank="<?= htmlspecialchars(t('검색어를 입력해주세요.'), ENT_QUOTES, 'UTF-8') ?>">
+     >
   <div class="kw-head">
     <button type="button" class="kw-back" id="kwBack" aria-label="<?= htmlspecialchars(t('닫기'), ENT_QUOTES, 'UTF-8') ?>">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
@@ -178,6 +177,8 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
   </div>
 
   <div class="kw-body">
+    <?php /* 빈 검색어 안내 문구: 화면에는 안 보이고 JS가 읽는다. 언어 전환 때 글자를 옮기려면 텍스트 노드로 있어야 한다 (data-* 속성은 옮기지 않음) */ ?>
+    <span id="kwMsgBlank" hidden><?= t('검색어를 입력해주세요.') ?></span>
     <form class="kw-form" id="kwForm" autocomplete="off">
       <label class="kw-sr" for="kwInput"><?= t('검색어 입력') ?></label>
       <input type="search" id="kwInput" name="g_keyword" maxlength="50" placeholder="<?= htmlspecialchars(t('내 주변 지금 뜨는, 좋은 일자리'), ENT_QUOTES, 'UTF-8') ?>">
@@ -191,7 +192,7 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
         <h3 id="kwRecentTitle"><?= t('최근 검색어') ?></h3>
         <button type="button" class="kw-clear" id="kwClear"><?= t('전체 삭제') ?></button>
       </div>
-      <div class="kw-chips" id="kwRecent"></div>
+      <div class="kw-chips" id="kwRecent" data-lang-skip>
       <p class="kw-empty" id="kwRecentEmpty"><?= t('최근 검색 기록이 없습니다.') ?></p>
     </section>
 
@@ -257,7 +258,7 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     var kw = (keyword || '').trim();
     if (kw === '') {
       if (typeof commonAlert === 'function') {
-        commonAlert(pop.getAttribute('data-msg-blank'), function () { input.focus(); });
+        commonAlert(document.getElementById('kwMsgBlank').textContent, function () { input.focus(); });
       } else {
         input.focus();
       }

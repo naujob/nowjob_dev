@@ -452,7 +452,7 @@ $list_v2 = true;
     var recoSeedEl = document.getElementById("recommSection");
     var recoSeedQuery = (recoSeedEl && recoSeedEl.getAttribute("data-reco-seed")) ? "reco_seed=" + recoSeedEl.getAttribute("data-reco-seed") : "";
     var fragmentsDone = (typeof window.refreshTextFragments === "function")
-      ? window.refreshTextFragments(["#resumeStatusBanner", "#recommSection", ".main-visual", ".bottom-nav", ".search-option", "#advancedSearch"], null, recoSeedQuery)
+      ? window.refreshTextFragments(["#resumeStatusBanner", "#recommSection", ".main-visual", ".bottom-nav", ".search-option", "#advancedSearch", "a.sch-open", "#keywordSearchPopup"], null, recoSeedQuery)
       : null;
     // 자리 복원은 위 글자가 모두 바뀐 뒤에 한다 (나중에 바뀌면 그만큼 아래로 밀린다)
     // 맨 위에 있던 경우는 카드 기준이 아니라 맨 위(0)로 고정한다
