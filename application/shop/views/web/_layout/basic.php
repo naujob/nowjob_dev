@@ -1062,7 +1062,7 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                 <p class="nf-copy">&copy; NOW D&amp;I Co., Ltd. All rights reserved.</p>
             </div>
             <div class="nf-r">
-                <p class="nf-cs"><span><?= t('고객센터') ?></span><a href="tel:0328330018">032-833-0018</a></p>
+                <p class="nf-cs"><a href="tel:0328330018" aria-label="<?= t('고객센터') ?> 032-833-0018">032-833-0018</a></p>
                 <p class="nf-slogan"><?= t('지금 뜨는, 좋은 일자리') ?> <em><?= t('나우잡') ?></em></p>
                 <ul class="nf-sns">
                     <li><a class="blog" href="https://blog.naver.com/nowjobofficial" target="_blank" rel="noopener" aria-label="<?= t('블로그 바로가기') ?>"></a></li>

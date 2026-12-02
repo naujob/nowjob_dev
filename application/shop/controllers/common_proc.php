@@ -1804,6 +1804,21 @@ class Common_proc extends CI_Controller
 		}
 	}
 
+	# 프로필 사진 삭제
+	function delete_img()
+	{
+		if ($this->user->isLogin() == false) {
+			json_return("99", "로그인이 필요합니다.");
+		}
+		$mm_idx = $this->user->getUserIdx();
+		$mem_info = $this->member_model->getMember(["mm_idx" => $mm_idx]);
+		if (!empty($mem_info["mm_thumb"])) {
+			file_remove($mem_info["mm_thumb"]);
+		}
+		$result = $this->member_model->updateMember(["mm_thumb" => "", "mm_img1" => ""], ["mm_idx" => $mm_idx]);
+		json_return($result["code"], $result["msg"]);
+	}
+
 	function send_sms($phone, $msg)
 	{
 		exit;

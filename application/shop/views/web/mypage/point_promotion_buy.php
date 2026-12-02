@@ -24,9 +24,9 @@
       }
       $ab_resumes = is_array($resume_list ?? null) ? $resume_list : [];
       $ab_items = [
-        ["code" => "M001", "info" => "adinfo1", "no" => "1", "rc" => "ad_resume1", "addr" => "", "fn" => "fMakeDuration", "use" => "usepoint1", "name" => t('추천인재등록'), "desc" => t('인재정보 상단 추천인재란에 노출돼요.'), "img" => "ad_img1.png"],
-        ["code" => "M002", "info" => "adinfo2", "no" => "2", "rc" => "ad_resume2", "addr" => "", "fn" => "fMakeDuration2", "use" => "usepoint2", "name" => t('점프업(4시간)'), "desc" => t('4시간마다 인재정보 목록 위로 올려줘요.'), "img" => "ad_img2.png"],
-        ["code" => "M003", "info" => "adinfo3", "no" => "3", "rc" => "ad_resume3", "addr" => "", "fn" => "fMakeDuration3", "use" => "usepoint3", "name" => t('점프업(8시간)'), "desc" => t('8시간마다 인재정보 목록 위로 올려줘요.'), "img" => "ad_img2.png"],
+        ["code" => "M001", "badge" => "BEST", "badge_cls" => "", "info" => "adinfo1", "no" => "1", "rc" => "ad_resume1", "addr" => "", "fn" => "fMakeDuration", "use" => "usepoint1", "name" => t('추천인재등록'), "desc" => t('인재정보 상단 추천인재란에 노출돼요.'), "img" => "ad_img1.png"],
+        ["code" => "M002", "badge" => t('추천'), "badge_cls" => "is-tag", "info" => "adinfo2", "no" => "2", "rc" => "ad_resume2", "addr" => "", "fn" => "fMakeDuration2", "use" => "usepoint2", "name" => t('점프업(4시간)'), "desc" => t('4시간마다 인재정보 목록 위로 올려줘요.'), "img" => "ad_img2.png"],
+        ["code" => "M003", "badge" => "", "badge_cls" => "", "info" => "adinfo3", "no" => "3", "rc" => "ad_resume3", "addr" => "", "fn" => "fMakeDuration3", "use" => "usepoint3", "name" => t('점프업(8시간)'), "desc" => t('8시간마다 인재정보 목록 위로 올려줘요.'), "img" => "ad_img2.png"],
       ];
       ?>
       <div class="tab-panel on">
@@ -37,7 +37,7 @@
               <?php $ab_rows = $ab_plan[$it["code"]]; $ab_first = reset($ab_rows); ?>
               <li>
                 <div class="promo-card ad-card<?= $ab_i == 0 ? " active" : "" ?>" data-info=".<?= $it["info"] ?>">
-                  <span class="top"><span></span><span class="chk"></span></span>
+                  <span class="top"><?php if ($it["badge"] != "") : ?><span class="ad-best <?= $it["badge_cls"] ?>"><?= $it["badge"] ?></span><?php else : ?><span></span><?php endif; ?><span class="chk"></span></span>
                   <p class="nm"><?= $it["name"] ?></p>
                   <p class="ds"><?= $it["desc"] ?></p>
                   <p class="fr"><span><?= str_replace("{N}", (string)key($ab_rows), t('{N}일부터')) ?></span><b><?= number_format((int)$ab_first["point"]) ?>P</b></p>
@@ -292,7 +292,7 @@
                   </div>
                   <div class="ad-row is-top">
                     <span><?= t('노출위치') ?></span>
-                    <div class="ad-prev"><img src="/resource/shop/web/img/<?= $it["img"] ?>" alt="<?= $it["name"] ?>"></div>
+                    <div class="ad-prev" data-code="<?= $it["code"] ?>"></div>
                   </div>
                 </div>
 
@@ -930,10 +930,11 @@
   })();
 </script>
 <?= getCashJs(RES_PATH . "/js/nv_adpick.js") ?>
+<?= getCashJs(RES_PATH . "/js/nv_adprev.js") ?>
 <script>
   // 광고구매 입력 부품 연결: 달력·시간표·이력서 목록
   $(function() {
-    var ITEMS = <?= json_encode(array_map(function ($it) { return ["no" => $it["no"], "rc" => $it["rc"]]; }, $ab_items)) ?>;
+    var ITEMS = <?= json_encode(array_map(function ($it) { return ["code" => $it["code"], "no" => $it["no"], "rc" => $it["rc"]]; }, $ab_items)) ?>;
     ITEMS.forEach(function(it) {
       var dt = document.getElementById('ad_startdate' + it.no), hr = document.getElementById('ad_starthour' + it.no);
       if (dt) NvAdPick.date(dt);
@@ -943,6 +944,12 @@
         head: function(n) { return t('내 이력서') + ' ' + n + t('개'); },
         empty: t('등록한 이력서가 없어요.')
       });
+      var prev = document.querySelector('.ad-prev[data-code="' + it.code + '"]');
+      function paintPrev() {
+        if (prev) NvAdPrev.render(prev, { code: it.code, title: sel && sel.value ? sel.options[sel.selectedIndex].text : '' });
+      }
+      if (sel) sel.addEventListener('change', paintPrev);
+      paintPrev();
       $(dt).trigger('change');
     });
   });

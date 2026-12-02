@@ -15,8 +15,6 @@
  */
 ?>
 <?= getCachCss(RES_PATH . "/css/nv_point.css") ?>
-<!-- Swiper CSS -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.css" />
 
 <div id="content" class="page page-mypage">
   <main class="page-content">
@@ -389,21 +387,7 @@
                   </div>
                   <div class="ad-row is-top">
                     <span><?= t('노출위치') ?></span>
-                    <div class="ad-prev">
-                      <?php if ($it["code"] == "C001") : ?>
-                        <div class="swiper-container">
-                          <div class="swiper-wrapper">
-                            <div class="swiper-slide"><img src="/resource/shop/web/img/ad_reco2.png" alt="<?= t('추천공고등록') ?>"></div>
-                            <div class="swiper-slide"><img src="/resource/shop/web/img/ad_reco1.png" alt="<?= t('추천공고등록 이미지 2') ?>"></div>
-                          </div>
-                          <div class="swiper-pagination"></div>
-                        </div>
-                      <?php elseif ($it["code"] == "C004") : ?>
-                        <img src="/resource/shop/web/img/ad_img_comp1.png" alt="<?= t('지금뜨는 업체') ?>">
-                      <?php else : ?>
-                        <img src="/resource/shop/web/img/ad_reco1_re.png" alt="<?= $it["name"] ?>">
-                      <?php endif; ?>
-                    </div>
+                    <div class="ad-prev" data-code="<?= $it["code"] ?>"></div>
                   </div>
                 </div>
 
@@ -449,39 +433,6 @@
 
 <script>
   $(document).ready(function() {
-    // adinfo1 Swiper 초기화 - 자동넘김 활성화
-    var swiper1 = new Swiper('.adinfo1 .swiper-container', {
-      loop: true,
-      speed: 500,
-      autoplay: {
-        delay: 3000, // 3초마다 자동 슬라이드
-        disableOnInteraction: false, // 사용자 상호작용 후에도 자동재생 유지
-        pauseOnMouseEnter: true, // 마우스 호버 시 일시정지
-      },
-      // 네비게이션 버튼 비활성화
-      // navigation: {
-      //   nextEl: '.adinfo1 .swiper-button-next',
-      //   prevEl: '.adinfo1 .swiper-button-prev',
-      // },
-      pagination: {
-        el: '.adinfo1 .swiper-pagination',
-        clickable: true,
-        dynamicBullets: true,
-      },
-      // 자동재생이 제대로 시작되도록 보장
-      on: {
-        init: function() {
-          this.autoplay.start();
-        }
-      }
-    });
-
-    // 슬라이드 클릭 시 해당 슬라이드로 이동하는 기능
-    $('.adinfo1 .swiper-slide').on('click', function() {
-      var slideIndex = $(this).index();
-      swiper1.slideTo(slideIndex);
-    });
-
     // 상품 카드를 누르면 그 상품 입력 영역만 보이기
     $('.promo-card').on('click', function() {
       $('.promo-card').removeClass('active');
@@ -889,8 +840,6 @@
   }
 </script>
 
-<!-- Swiper JS -->
-<script src="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.js"></script>
 
 <script>
   // 결제 정보 상자·기간 카드를 기존 입력칸 값과 맞추기
@@ -959,6 +908,7 @@
   })();
 </script>
 <?= getCashJs(RES_PATH . "/js/nv_adpick.js") ?>
+<?= getCashJs(RES_PATH . "/js/nv_adprev.js") ?>
 <script>
   // 광고구매 입력 부품 연결: 달력·시간표·공고 목록·지역 3단 (점프업 지역은 공고 지역으로 잠금)
   $(function() {
@@ -978,6 +928,14 @@
         empty: t('등록한 채용공고가 없어요.')
       });
       var inp = it.addr ? document.getElementById(it.addr) : null;
+      var prev = document.querySelector('.ad-prev[data-code="' + it.code + '"]');
+      function paintPrev() {
+        if (!prev) return;
+        NvAdPrev.render(prev, { code: it.code, title: sel && sel.value ? sel.options[sel.selectedIndex].text : '', area: inp ? inp.value : '' });
+      }
+      if (sel) sel.addEventListener('change', paintPrev);
+      if (inp) inp.addEventListener('change', paintPrev);
+      paintPrev();
       if (!inp) { $(dt).trigger('change'); return; }
       var reco = it.code === 'C001', pick = NvAdPick.area(inp);
       var note = document.createElement('p');
