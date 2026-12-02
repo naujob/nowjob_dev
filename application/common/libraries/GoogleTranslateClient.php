@@ -226,6 +226,8 @@ class GoogleTranslateClient
         curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-Type: application/x-www-form-urlencoded; charset=utf-8'));
         curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, $this->connect_timeout);
         curl_setopt($ch, CURLOPT_TIMEOUT, $this->timeout);
+        // IPv4로만 호출한다. 서버의 IPv6 출발지는 키의 IP 허용 목록에 없어 403이 난다 (2026-12-02 확인)
+        curl_setopt($ch, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4);
         $response = curl_exec($ch);
         $http_code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curl_err = curl_error($ch);
