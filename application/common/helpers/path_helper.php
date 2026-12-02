@@ -40,6 +40,11 @@ function get_app_os_type(){
 
 # 앱 WebView 광고 허용 여부: 운영 도메인에서 열린 앱(안드로이드·iOS)일 때만 true
 function is_app_ad_enabled(){
+    // 임시 스위치: false면 앱 광고(목록 광고 칸, 모바일 AdSense 로더)를 모두 끈다. 다시 켜려면 true로 바꾼다
+    $app_ad_switch = false;
+    if (!$app_ad_switch) {
+        return false;
+    }
     if (get_app_os_type() === '') {
         return false;
     }
