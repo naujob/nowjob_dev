@@ -120,6 +120,12 @@
       .done(function (r) { var list = (r && r.code === '00' && r.data) ? r.data : []; cache[k] = list; done(list); })
       .fail(function () { done([]); });
   }
+  // 시·도 순서: 서울·경기·인천부터 (이름 앞부분으로 맞춤, 목록에 없는 이름은 뒤로)
+  var SIDO_ORDER = ['서울', '경기', '인천', '강원', '대전', '세종', '충청남', '충남', '충청북', '충북', '부산', '울산', '경상남', '경남', '경상북', '경북', '대구', '전남광주', '광주', '전라남', '전남', '전북', '전라북', '제주'];
+  function sidoRank(n) {
+    for (var i = 0; i < SIDO_ORDER.length; i++) if (String(n).indexOf(SIDO_ORDER[i]) === 0) return i;
+    return 99;
+  }
   function short(v) { return typeof window.fRemoveBigAdrJS === 'function' ? window.fRemoveBigAdrJS(v) : v; }
 
   // 광고지역: 시·도 → 시·군·구 → 읍·면·동으로 고르거나 검색, 잠기면(점프업) 공고 지역 그대로
@@ -147,6 +153,7 @@
       };
       loc({ step: 1 }, function (sidos) {
         if (my !== seq) return;
+        sidos = sidos.slice().sort(function (x, y) { return sidoRank(x.sido_name) - sidoRank(y.sido_name); });
         var c1 = sidos.map(function (r) { return li(r.sido_name, 'data-s="' + esc(r.sido_name) + '"', r.sido_name === vs); }).join('');
         var hint = function (t) { return '<p class="nv-rg-none sm">' + t + '</p>'; };
         if (!vs) { body.innerHTML = html(c1, '', hint(tr('시·도를 고르세요'))); bind(); return; }
