@@ -334,11 +334,12 @@
 .nv-point .nv-rg-cols{display:grid;grid-template-columns:1fr 1.2fr 1.2fr}
 .nv-point .nv-rg-cols > div + div{border-left:1px solid #EEF1F0}
 .nv-point .nv-rg-cols .nv-dd-head{padding:10px 14px 4px}
-.nv-point .nv-rg-c{position:relative;height:280px;overflow:auto;padding:0 6px 8px}
+.nv-point .nv-rg-c{position:relative;height:280px;overflow:auto;padding:0 6px 8px;scrollbar-width:none}
+.nv-point .nv-rg-c::-webkit-scrollbar,.nv-point .nv-rg-res::-webkit-scrollbar{display:none}
 .nv-point .nv-rg-i{display:flex;align-items:center;width:100%;min-height:38px;padding:0 10px;border:0;border-radius:8px;background:none;font:inherit;font-size:15px;color:#333;text-align:left;cursor:pointer}
 .nv-point .nv-rg-i:hover{background:#F2F8F5}
 .nv-point .nv-rg-i.on{background:#E6F5EF;color:#11654E;font-weight:700}
-.nv-point .nv-rg-res{max-height:340px;overflow:auto;padding:0 6px 8px}
+.nv-point .nv-rg-res{max-height:340px;overflow:auto;padding:0 6px 8px;scrollbar-width:none}
 .nv-point .nv-rg-res .nv-dd-head{padding:10px 10px 4px}
 .nv-point .nv-rg-none{margin:0;padding:24px 10px;font-size:15px;color:#8A9591;text-align:center}
 .nv-point .nv-rg-none.sm{padding:16px 10px}

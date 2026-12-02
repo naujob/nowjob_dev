@@ -38,7 +38,6 @@ $wd_reasons = ["이용이 불편해요 (오류·장애)", "포인트가 비싸�
         </ul>
         <p class="wd-sec"><?= t('탈퇴 대신 이런 방법도 있어요') ?></p>
         <div class="wd-alt">
-            <a class="wd-alt-i" href="/setting/alarm"><span><b><?= t('알림만 끄기') ?></b><?= t('앱 알림·문자를 받지 않게 바꿔요') ?></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a>
             <?php if ($wd_type == "COMP") : ?>
             <a class="wd-alt-i" href="/compage/recruit_list"><span><b><?= t('채용공고 내리기') ?></b><?= t('공고를 비공개로 바꾸고 계정은 남겨요') ?></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a>
             <?php elseif ($wd_type == "MEM") : ?>

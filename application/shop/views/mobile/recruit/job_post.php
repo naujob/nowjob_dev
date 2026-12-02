@@ -640,12 +640,13 @@ if (!$isLogin) {
             <script>
                 // 지도 초기화 함수 (SDK 로드 완료 후 호출됨)
                 window.initKakaoMap = function() {
-                    var mapContainer = document.getElementById('jsMap');
+                    // 지도 화면 팝업에서도 바깥 지도(#jsMap)를 건드리지 않게 상세 안에서만 찾음
+                    var mapContainer = document.querySelector('.jd-page .jd-map .js-map');
                     if (!mapContainer) return;
                     // 이미 지도가 그려진 컨테이너면 다시 만들지 않는다 (언어 전환 시 기존 지도 노드를 그대로 쓰므로 타일을 다시 받지 않게 함)
                     if (mapContainer.getAttribute('data-map-ready') === 'true') return;
 
-                    var geocoder = document.getElementById('geocoder').value;
+                    var geocoder = document.querySelector('.jd-page .jd-map #geocoder').value;
                     var coords, map, marker;
 
                     if (!geocoder) {

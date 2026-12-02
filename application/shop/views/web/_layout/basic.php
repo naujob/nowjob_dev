@@ -145,6 +145,7 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
     <?= getCachCss(RES_PATH . "/css/main.css") ?>
     <?= getCachCss(RES_PATH . "/js/lib/preview/magnific-popup.css") ?>
     <?= getCachCss(RES_PATH . "/css/add.css") ?>
+    <?= getCachCss(RES_PATH . "/css/nv_header.css") ?>
 
 
 
@@ -625,37 +626,20 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                                         <a href="#memberPanel" role="button" aria-expanded="false" aria-controls="memberPanel" class="js-toggle-dropdown"><?= t('마이페이지') ?></a>
                                         <span style="display:none;"><?= $this->user->getUserIdx() ?></span>
                                         <div role="dialog" id="memberPanel" tabindex="-1" class="dropdown" hidden>
-                                            <div class="member-card">
-                                                <!-- 프로필 카드 영역 -->
-                                                <div class="card-body">
-                                                    <div class="thumb">
-                                                        <img src="<?= getResumeImg($this->user->getUser()) ?>" alt="">
-                                                    </div>
-                                                    <div class="profile-meta" style="cursor:pointer;" onclick="location.href='/mypage/point_charge_step1';">
-                                                        <p class="name"><em><?= $display_comp_name ?></em><?= t('님') ?></p>
-                                                        <p class="email"><?= $this->user->getUserPhone() ?></p>
-                                                        <p class="point txt-color1"><em><?= number_format($this->user->getUserPoint()) ?><?php /* =number_format($this->user->getUserPoint()) */ ?></em>P</p>
-                                                    </div>
+                                            <div class="mm">
+                                                <div class="mm-me">
+                                                    <span class="mm-av"><img src="<?= getResumeImg($this->user->getUser()) ?>" alt=""></span>
+                                                    <div class="mm-who"><p class="nm"><?= $display_comp_name ?><small><?= t('님') ?></small><span class="tag"><?= t('개인') ?></span></p><p class="ph"><?= $this->user->getUserPhone() ?></p></div>
                                                 </div>
-                                                <!-- 회원정보·로그아웃 (2단 footer) -->
-                                                <div class="card-footer">
-                                                    <?php if (in_array($this->user->getJoinType(), ["WEB", "PASS"])) : ?>
-                                                        <a href="/mypage"><?= t('회원정보 확인·수정') ?></a>
-                                                    <?php endif; ?>
-                                                    <?php if (!in_array($this->user->getJoinType(), ["WEB", "PASS"])) : ?>
-                                                        <a href="/mypage"><?= t('회원정보 확인·수정') ?></a>
-                                                    <?php endif; ?>
-                                                    <a href="javascript:void(0);" id="btnLogout"><?= t('로그아웃') ?></a>
-                                                </div>
-                                                <!-- 마이페이지 바로가기 링크 목록 -->
-                                                <div style="font-size: 14px; width: max-content;">
-                                                    <a href="/mypage/point_charge_step1" style="display:block; padding: 12px;"><?= t('포인트 충전 · 광고 구매 / 관리') ?></a>
-                                                    <a href="/mypage/resume_list" style="display:block; padding: 0 12px 12px 12px;"><?= t('이력서 등록 및 관리') ?></a>
-                                                    <a href="/mypage/bookmark_recruit1" style="display:block; padding: 0 12px 12px 12px;"><?= t('관심공고 관리') ?></a>
-                                                    <a href="/mypage/coupon_list" style="display:block; padding: 0 12px 12px 12px;"><?= t('쿠폰관리') ?></a>
-                                                    <!-- a href="/mypage/trade_list" style="display:block; padding: 0 12px 12px 12px;color:#ccc;" onclick="return false;">중고거래 관리</a -->
-                                                    <a href="/mypage/qna_list" style="display:block; padding: 0 12px 12px 12px;"><?= t('고객센터') ?></a>
-                                                </div>
+                                                <div class="mm-pt"><p><span><?= t('보유 포인트') ?></span><b><?= number_format($this->user->getUserPoint()) ?>P</b></p><a href="/mypage/point_charge_step1"><?= t('충전') ?></a></div>
+                                                <ul class="mm-list">
+                                                    <li><a href="/mypage/point_charge_step1"><span><?= t('포인트 충전 · 광고 구매 / 관리') ?></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+                                                    <li><a href="/mypage/resume_list"><span><?= t('이력서 등록 및 관리') ?></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+                                                    <li><a href="/mypage/bookmark_recruit1"><span><?= t('관심공고 관리') ?></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+                                                    <li><a href="/mypage/coupon_list"><span><?= t('쿠폰관리') ?></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+                                                    <li><a href="/mypage/qna_list"><span><?= t('고객센터') ?></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+                                                </ul>
+                                                <div class="mm-ft"><a href="/mypage/mypage"><?= t('회원정보 관리') ?></a><a href="javascript:void(0);" id="btnLogout"><?= t('로그아웃') ?></a></div>
                                             </div>
                                         </div>
                                     </div>
@@ -675,34 +659,20 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                                         <a href="#memberPanel" role="button" aria-expanded="false" aria-controls="memberPanel" class="js-toggle-dropdown"><?= t('마이페이지') ?></a>
                                         <span style="display:none;"><?= $this->user->getUserIdx() ?></span>
                                         <div role="dialog" id="memberPanel" tabindex="-1" class="dropdown" hidden>
-                                            <div class="member-card">
-                                                <!-- 프로필 카드 영역 -->
-                                                <div class="card-body">
-                                                    <div class="thumb">
-                                                        <img src="<?= getResumeImg($this->user->getUser()) ?>" alt="">
-                                                    </div>
-                                                    <div class="profile-meta" style="cursor:pointer;" onclick="location.href='/compage/point_charge_step1';">
-                                                        <p class="name"><em><?= $display_comp_name ?></em><?= t('님') ?></p>
-                                                        <p class="email"><?= $this->user->getUserPhone() ?></p>
-                                                        <p class="point txt-color1"><em><?= number_format($this->user->getUserPoint()) ?><?php /* =number_format($this->user->getUserPoint()) */ ?></em>P</p>
-                                                    </div>
+                                            <div class="mm">
+                                                <div class="mm-me">
+                                                    <span class="mm-av logo"><img src="<?= getResumeImg($this->user->getUser()) ?>" alt=""></span>
+                                                    <div class="mm-who"><p class="nm"><?= $display_comp_name ?><small><?= t('님') ?></small><span class="tag"><?= t('기업') ?></span></p><p class="ph"><?= $this->user->getUserPhone() ?></p></div>
                                                 </div>
-                                                <!-- 회원정보·로그아웃 (2단 footer) -->
-                                                <div class="card-footer">
-                                                    <?php if (in_array($this->user->getJoinType(), ["WEB", "PASS"])) : ?>
-                                                        <a href="/compage/mypage"><?= t('회원정보 확인·수정') ?></a>
-                                                    <?php endif; ?>
-                                                    <?php if (!in_array($this->user->getJoinType(), ["WEB", "PASS"])) : ?>
-                                                        <a href="/compage/mypage"><?= t('회원정보 확인·수정') ?></a>
-                                                    <?php endif; ?>
-                                                    <a href="javascript:void(0);" id="btnLogout"><?= t('로그아웃') ?></a>
-                                                </div>
-                                                <!-- 마이페이지 바로가기 링크 목록 (회원정보 확인·수정 제거) -->
-                                                <div style="font-size: 14px; width: max-content;">
-                                                    <a href="/compage/recruit_list" style="display:block; padding: 12px;"><?= t('공고 등록 및 관리') ?></a>
-                                                    <a href="/compage/point_charge_step1" style="display:block; padding: 0 12px 12px 12px;"><?= t('포인트 충전 · 광고 구매 / 관리') ?></a>
-                                                    <a href="/compage/qna_list" style="display:block; padding: 0 12px 12px 12px;"><?= t('고객센터') ?></a>
-                                                </div>
+                                                <div class="mm-pt"><p><span><?= t('보유 포인트') ?></span><b><?= number_format($this->user->getUserPoint()) ?>P</b></p><a href="/compage/point_charge_step1"><?= t('충전') ?></a></div>
+                                                <ul class="mm-list">
+                                                    <li><a href="/compage/point_charge_step1"><span><?= t('포인트 충전 · 광고 구매 / 관리') ?></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+                                                    <li><a href="/compage/recruit_list"><span><?= t('채용공고 등록 및 관리') ?></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+                                                    <li><a href="/compage/bookmark_person1"><span><?= t('관심인재 관리') ?></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+                                                    <li><a href="/compage/coupon_list"><span><?= t('쿠폰관리') ?></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+                                                    <li><a href="/compage/qna_list"><span><?= t('고객센터') ?></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+                                                </ul>
+                                                <div class="mm-ft"><a href="/compage/mypage"><?= t('회원정보 관리') ?></a><a href="javascript:void(0);" id="btnLogout"><?= t('로그아웃') ?></a></div>
                                             </div>
                                         </div>
                                     </div>
@@ -745,159 +715,42 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
         };
     </script>
     <!-- A.I 매칭 광고성 정보 수신 동의 다이얼로그 (웹 버전) -->
-    <style>
-        #webAdConsentModal {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
-            z-index: 9999;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            visibility: hidden;
-            pointer-events: none;
-            transition: opacity 0.3s, visibility 0.3s;
-        }
-
-        #webAdConsentModal.on {
-            display: flex;
-            opacity: 1;
-            visibility: visible;
-            pointer-events: all;
-        }
-
-        #webAdConsentModal .panel-container {
-            position: static;
-            max-width: 400px;
-            background: #fff;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-            width: 100%;
-        }
-
-        #webAdConsentModal .panel-header {
-            padding: 16px 20px;
-            border-bottom: 1px solid #eee;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        #webAdConsentModal .panel-title {
-            margin: 0;
-            font-size: 25px;
-            font-weight: 600;
-        }
-
-        #webAdConsentModal .btn-close-popup {
-            background: none;
-            border: none;
-            font-size: 24px;
-            cursor: pointer;
-            padding: 0;
-        }
-
-        #webAdConsentModal .panel-body {
-            padding: 20px;
-        }
-
-        #webAdConsentModal .panel-body p {
-            margin-bottom: 20px;
-            color: #666;
-            line-height: 1.5;
-            font-size: 14px;
-        }
-
-        #webAdConsentModal .ai-match-agree-label {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 15px;
-            cursor: pointer;
-        }
-
-        #webAdConsentModal .ai-match-agree-label input[type="checkbox"] {
-            cursor: pointer;
-            width: 16px;
-            height: 16px;
-        }
-
-        #webAdConsentModal .ai-match-agree-label span {
-            cursor: pointer;
-            flex: 1;
-            font-size: 14px;
-        }
-
-        #webAdConsentModal .panel-footer {
-            padding: 16px 20px;
-            border-top: 1px solid #eee;
-            display: flex;
-            gap: 10px;
-        }
-
-        #webAdConsentModal .panel-footer button {
-            flex: 1;
-            padding: 14px 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            border: none;
-            font-size: 25px;
-            font-weight: 500;
-            transition: opacity 0.2s;
-        }
-
-        #webAdConsentModal .panel-footer button:active {
-            opacity: 0.85;
-        }
-
-        #webAdConsentModal .btn-secondary {
-            background: #f5f5f5;
-            color: #333;
-            border: 1px solid #e0e0e0;
-        }
-
-        #webAdConsentModal .btn-primary {
-            background: #17B890;
-            color: #fff;
-        }
-
-        #webAdConsentModal .panel-body p {
-            font-size: 20px;
-        }
-
-        #webAdConsentModal .ai-match-agree-label input[type="checkbox"] {
-            width: 25px;
-            height: 25px;
-            margin: 0;
-            accent-color: #17B890;
-        }
-
-        #webAdConsentModal .ai-match-agree-label span {
-            font-size: 20px;
-        }
-    </style>
+    <script>
+        // 마이페이지 드롭다운: 오른쪽 끝을 [ㅇㅇ 등록] 오른쪽 끝에, 꼬리는 [마이페이지] 가운데에
+        document.addEventListener('DOMContentLoaded', function() {
+            var wrap = document.querySelector('.account-menu .dropdown-wrap');
+            var chk = document.getElementById('rd_agree_ad_web'), go = document.getElementById('aiPopGo');
+            if (chk && go) chk.addEventListener('change', function() { go.disabled = !chk.checked; });
+            if (!wrap) return;
+            var panel = wrap.querySelector('#memberPanel'), link = wrap.querySelector('.js-toggle-dropdown');
+            function place() {
+                var li = wrap.closest('li'), next = li && li.nextElementSibling, card = panel.querySelector('.mm');
+                if (!next || !card) return;
+                var base = (panel.offsetParent || wrap).getBoundingClientRect(), r = next.getBoundingClientRect(), l = link.getBoundingClientRect();
+                var left = r.right - base.left - card.offsetWidth;
+                panel.style.left = left + 'px';
+                panel.style.right = 'auto';
+                card.style.setProperty('--cx', Math.round((l.left + l.width / 2) - (base.left + left) - 6) + 'px');
+            }
+            wrap.addEventListener('mouseenter', function() { requestAnimationFrame(place); });
+            window.addEventListener('resize', place);
+        });
+    </script>
+    <?php $ai_c = $this->user->getUserType() == 'COMP'; ?>
     <div id="webAdConsentModal" class="layer-panel card-type" tabindex="-1" hidden>
-        <div class="panel-container">
-            <div class="panel-header">
-                <h2 class="panel-title"><?= t('A.I 매칭') ?></h2>
-                <button type="button" class="btn-close-popup" onclick="typeof closePanel === 'function' ? closePanel(document.getElementById('webAdConsentModal')) : document.getElementById('webAdConsentModal').classList.remove('on');">×</button>
+        <div class="ai-pop" role="dialog" aria-labelledby="aiPopT">
+            <button type="button" class="ai-x" aria-label="<?= t('닫기') ?>" onclick="typeof closePanel === 'function' ? closePanel(document.getElementById('webAdConsentModal')) : document.getElementById('webAdConsentModal').classList.remove('on');"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <div class="ai-body">
+                <span class="ai-chip"><?= t('A.I 매칭') ?></span>
+                <h3 id="aiPopT"><?= $ai_c ? t('내 공고와 잘 맞는 인재를 찾아 드릴까요?') : t('내 이력서와 잘 맞는 공고를 찾아 드릴까요?') ?></h3>
+                <p class="ds"><?= $ai_c ? t('A.I가 조건을 비교해서 잘 맞는 인재를 골라 알려 드려요.') : t('A.I가 조건을 비교해서 잘 맞는 공고를 골라 알려 드려요.') ?></p>
+                <ul class="ai-pts"><li><?= $ai_c ? t('새 인재가 올라오면 바로 알림') : t('새 공고가 올라오면 바로 알림') ?></li><li><?= t('지역·업종·근무형태가 맞는 순서로 추천') ?></li></ul>
+                <label class="ai-ok"><input type="checkbox" id="rd_agree_ad_web" name="rd_agree_ad_web" value="1"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span><?= t('광고성 정보 알림 수신 동의') ?><small><?= t('(선택)') ?></small></span></label>
+                <p class="ai-help"><?= t('A.I 매칭 알림은 이 동의가 있어야 보내 드릴 수 있어요. 회원정보 관리에서 언제든 끌 수 있어요.') ?></p>
             </div>
-            <div class="panel-body">
-                <p><?= t('서비스 이용을 위해 동의해 주세요.') ?><br><?= t('A.I매칭 서비스를 위해 고객 동의가 필요합니다.') ?></p>
-                <label class="ai-match-agree-label">
-                    <input type="checkbox" id="rd_agree_ad_web" name="rd_agree_ad_web" value="1">
-                    <span><?= t('광고성 정보 알림 수신 동의') ?></span>
-                </label>
-            </div>
-            <div class="panel-footer">
-                <button type="button" class="btn btn-secondary" onclick="typeof closePanel === 'function' ? closePanel(document.getElementById('webAdConsentModal')) : document.getElementById('webAdConsentModal').classList.remove('on');"><?= t('닫기') ?></button>
-                <button type="button" class="btn btn-primary" onclick="submitWebAdAgree();"><?= t('동의하기') ?></button>
+            <div class="ai-btns">
+                <button type="button" class="no" onclick="typeof closePanel === 'function' ? closePanel(document.getElementById('webAdConsentModal')) : document.getElementById('webAdConsentModal').classList.remove('on');"><?= t('닫기') ?></button>
+                <button type="button" class="go" id="aiPopGo" disabled onclick="submitWebAdAgree();"><?= t('동의하고 시작하기') ?></button>
             </div>
         </div>
     </div>
@@ -922,7 +775,8 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                     var modal = document.getElementById('webAdConsentModal');
                     if (modal && typeof openPanel === 'function') {
                         openPanel(modal);
-                        document.getElementById('rd_agree_ad_web').checked = true; // 체크박스 기본 체크
+                        document.getElementById('rd_agree_ad_web').checked = false;
+                        document.getElementById('aiPopGo').disabled = true;
                         console.log('동의 팝업 오픈 완료');
                     }
                 });
