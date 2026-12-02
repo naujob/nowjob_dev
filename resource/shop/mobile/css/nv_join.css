@@ -1,0 +1,31 @@
+/* 회원가입 시작 (회원가입시작_모바일_변경안): 회원 유형 카드 고르기 → 가입하기 */
+.page.nv-js{min-height:100vh;padding:0 0 170px;background:#fff;font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;-webkit-font-smoothing:antialiased}
+.nv-js *{box-sizing:border-box}
+.nv-js .nj-tb{position:sticky;top:0;z-index:10;display:flex;align-items:center;height:56px;padding:0 8px;background:#fff}
+.nv-js .nj-tb a{display:flex;width:44px;height:44px;align-items:center;justify-content:center;color:#222}
+.nv-js .nj-tb svg{width:24px;height:24px}
+.nv-js .container{padding:0}
+.nv-js .nj-in{padding:12px 20px 0}
+.nv-js .nj-h{margin:0;font-size:28px;font-weight:700;line-height:1.38;letter-spacing:-.6px}
+.nv-js .nj-lead{margin:6px 0 0;font-size:17px;color:#6B7773}
+.nv-js .nj-tys{display:grid;gap:12px;margin-top:24px}
+.nv-js .nj-ty{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:22px 20px;border:1px solid #D9E0DD;border-radius:16px;background:#fff;cursor:pointer;transition:border-color 120ms,background-color 120ms}
+.nv-js .nj-ty input{position:absolute;width:1px;height:1px;margin:0;opacity:0}
+.nv-js .nj-ty:focus-within{outline:3px solid #11654E;outline-offset:2px}
+.nv-js .nj-ty.on{border-color:#1B9D7D;background:#F3FAF7;box-shadow:inset 0 0 0 1px #1B9D7D}
+.nv-js .nj-rd{position:absolute;top:20px;right:20px;width:24px;height:24px;border:2px solid #C5CFCB;border-radius:50%;background:#fff;transition:border 120ms}
+.nv-js .nj-ty.on .nj-rd{border:7px solid #1B9D7D}
+.nv-js .nj-ic{display:block;width:34px;height:34px;color:#1B9D7D}
+.nv-js .nj-ic svg{display:block;width:100%;height:100%}
+.nv-js .nj-nm{margin-top:14px;font-size:21px;font-weight:700;letter-spacing:-.4px}
+.nv-js .nj-ds{margin-top:2px;font-size:17px;color:#555}
+.nv-js .nj-ul{margin-top:12px}
+.nv-js .nj-ul span{position:relative;display:block;padding-left:12px;font-size:15px;line-height:1.85;color:#6B7773}
+.nv-js .nj-ul span::before{content:"";position:absolute;left:0;top:12px;width:4px;height:4px;border-radius:50%;background:#9AA6A1}
+.nv-js .nj-wn{margin:14px 0 0;font-size:15px;color:#6B7773}
+.nv-js .nj-wn b{font-weight:700;color:#C2412F}
+.nv-js .nj-bb{position:fixed;bottom:0;left:0;right:0;z-index:20;padding:14px 20px 24px;border-top:1px solid #EEF1F0;background:#fff}
+.nv-js .nj-go{display:block;width:100%;height:56px;border:0;border-radius:12px;background:#1B9D7D;color:#fff;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.nv-js .nj-go:disabled{background:#D5DCD9;cursor:default}
+.nv-js .nj-lg{margin:0 0 14px;font-size:15px;color:#6B7773;text-align:center}
+.nv-js .nj-lg a{margin-left:8px;font-weight:700;color:#222;text-decoration:underline;text-underline-offset:3px}

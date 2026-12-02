@@ -1,0 +1,29 @@
+/* 회원가입 시작 (회원가입시작_PC_변경안): 회원 유형 카드 고르기 → 가입하기 */
+.page.nv-js{display:flex;min-height:calc(100vh - 157px);align-items:center;padding:60px 0 80px;font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;-webkit-font-smoothing:antialiased}
+.nv-js *{box-sizing:border-box}
+.nv-js .page-content{width:100%}
+.nv-js .nj-in{width:640px;margin:0 auto}
+.nv-js .nj-h{margin:0;font-size:28px;font-weight:700;line-height:1.38;letter-spacing:-.6px}
+.nv-js .nj-lead{margin:6px 0 0;font-size:17px;color:#6B7773}
+.nv-js .nj-tys{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:28px}
+.nv-js .nj-ty{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:28px 24px 26px;border:1px solid #D9E0DD;border-radius:16px;background:#fff;cursor:pointer;transition:border-color 120ms,background-color 120ms}
+.nv-js .nj-ty:hover{border-color:#A9CFC2}
+.nv-js .nj-ty input{position:absolute;width:1px;height:1px;margin:0;opacity:0}
+.nv-js .nj-ty:focus-within{outline:3px solid #11654E;outline-offset:2px}
+.nv-js .nj-ty.on{border-color:#1B9D7D;background:#F3FAF7;box-shadow:inset 0 0 0 1px #1B9D7D}
+.nv-js .nj-rd{position:absolute;top:24px;right:24px;width:24px;height:24px;border:2px solid #C5CFCB;border-radius:50%;background:#fff;transition:border 120ms}
+.nv-js .nj-ty.on .nj-rd{border:7px solid #1B9D7D}
+.nv-js .nj-ic{display:block;width:40px;height:40px;color:#1B9D7D}
+.nv-js .nj-ic svg{display:block;width:100%;height:100%}
+.nv-js .nj-nm{margin-top:18px;font-size:21px;font-weight:700;letter-spacing:-.4px}
+.nv-js .nj-ds{margin-top:2px;font-size:17px;color:#555}
+.nv-js .nj-ul{margin-top:16px}
+.nv-js .nj-ul span{position:relative;display:block;padding-left:12px;font-size:15px;line-height:1.85;color:#6B7773}
+.nv-js .nj-ul span::before{content:"";position:absolute;left:0;top:12px;width:4px;height:4px;border-radius:50%;background:#9AA6A1}
+.nv-js .nj-wn{margin:16px 0 0;font-size:15px;color:#6B7773}
+.nv-js .nj-wn b{font-weight:700;color:#C2412F}
+.nv-js .nj-go{display:block;width:100%;height:56px;margin-top:32px;border:0;border-radius:12px;background:#1B9D7D;color:#fff;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.nv-js .nj-go:hover{background:#178A6E}
+.nv-js .nj-go:disabled{background:#D5DCD9;cursor:default}
+.nv-js .nj-lg{margin:20px 0 0;font-size:15px;color:#6B7773;text-align:center}
+.nv-js .nj-lg a{margin-left:8px;font-weight:700;color:#222;text-decoration:underline;text-underline-offset:3px}
