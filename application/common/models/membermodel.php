@@ -3691,6 +3691,10 @@ class memberModel extends MY_Model
 				$where[] = 	" and (bb.rc_status = '" . $this->inject($params["show_yn"]) . "')";
 			} else {
 				$where[] = 	" and (bb.rc_show_yn = '" . $this->inject($params["show_yn"]) . "') and rc_status <> 'H' ";
+					if ($params["show_yn"] == "Y") {
+						// 채용 목록(노출)과 같은 기준: 회원 정상 + 게재 기간 안
+						$where[] = 	" and aa.mm_status = 'Y' and bb.rc_sdate <= now() and bb.rc_edate >= now() ";
+					}
 			}
 		}
 
@@ -5126,7 +5130,6 @@ class memberModel extends MY_Model
 			"aa.mm_name",
 			"aa.mm_nation",
 			"aa.mm_sex",
-			"mi.ma_age",
 		];
 
 		$add_addr = "";
@@ -5134,8 +5137,6 @@ class memberModel extends MY_Model
 		//바디
 		$body = "
 			st_member aa
-      inner join st_member_info mi
-                on aa.mm_idx = mi.mm_idx
 			inner join st_resume bb
 				on aa.mm_idx = bb.mm_idx
 			left join st_address cc
