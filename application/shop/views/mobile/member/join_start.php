@@ -28,50 +28,6 @@
 					<p class="nj-lg"><?= t('이미 회원이신가요?') ?><a href="/member/login"><?= t('로그인') ?></a></p>
 					<button type="button" class="nj-go" id="joinGo" disabled><?= t('회원 유형을 골라 주세요') ?></button>
 				</div>
-
-				<!-- 기업회원 동의내용 -->
-				<?php // 이 동의 안내(agreement) 영역은 번역하지 않는다 — 한국어 원문 그대로 보여 준다 (사용자 요청) ?>
-				<template id="agreement">
-					<h2 class="title">불건전, 부적절한 회원은<br> <em>신고 및 영구정지</em> 됩니다.</h2>
-					<div class="agreement-form">
-						<p class="headline"><strong>나우잡은 불법행위에 대해 수사기관에<br> 적극 협조하고 있습니다</strong></p>
-						<p>불건전한 공고를 올리거나 타 대화 채널로<br> 유도하는 경우 경고 없이 이용이 제환됩니다.<br><span class="txt-red">(이용제한 업종 : 유흥업소, 인터넷방송, 다단계, 구매대행 등)</span></p>
-						<ul class="terms-list">
-							<li>
-								<a href="#termsPopup" role="button" aria-haspopup="dialog" aria-controls="termsPopup" class="js-open-popup">공고 등록 제한 규정</a>
-								<!-- 규정내용 -->
-								<template id="terms5Temp">
-									<div class="terms-wrap">
-										<p class="terms-title">공고 등록 제한 규정</p>
-										<p><strong>제 1 조 (목적)</strong></p>
-										<p>본 약관은 (주)나우디앤아이 유한책임회사(이하 "회사")가 운영하는 "서비스"를 이용함에 있어 "회사"와 회원간의 이용 조건 및 제반 절차, 권리, 의무 및 책임사항, 기타 필요한 사항을 규정함을 목적으로 한다.</p>
-										<br>
-										<p><strong>제 2 조 (용어의 정의)</strong></p>
-										<p>이 약관에서 사용하는 용어의 정의는 아래와 같다.</p>
-										<br>
-										<p>①"사이트"라 함은 회사가 서비스를 "회원"에게 제공하기 위하여 컴퓨터 등 정보통신설비를 이용하여 설정한 가상의 영업장 또는 회사가 운영하는 웹사이트, 모바일웹, 앱 등의 서비스를 제공하는 모든 매체를 통칭하며, 통합된 하나의 회원 계정(아이디 및 비밀번호) 을 이용하여 서비스를 제공받을 수 있는 아래의 사이트를 말한다.</p>
-									</div>
-								</template>
-							</li>
-							<li>
-								<a href="#termsPopup" role="button" aria-haspopup="dialog" aria-controls="termsPopup" class="js-open-popup">계정 이용 정지 규정</a>
-								<!-- 규정내용 -->
-								<template id="terms6Temp">
-									<div class="terms-wrap">
-										<p class="terms-title">계정 이용 정지 규정</p>
-										<p><strong>제 1 조 (목적)</strong></p>
-										<p>본 약관은 (주)나우디앤아이 유한책임회사(이하 "회사")가 운영하는 "서비스"를 이용함에 있어 "회사"와 회원간의 이용 조건 및 제반 절차, 권리, 의무 및 책임사항, 기타 필요한 사항을 규정함을 목적으로 한다.</p>
-										<br>
-										<p><strong>제 2 조 (용어의 정의)</strong></p>
-										<p>이 약관에서 사용하는 용어의 정의는 아래와 같다.</p>
-										<br>
-										<p>①"사이트"라 함은 회사가 서비스를 "회원"에게 제공하기 위하여 컴퓨터 등 정보통신설비를 이용하여 설정한 가상의 영업장 또는 회사가 운영하는 웹사이트, 모바일웹, 앱 등의 서비스를 제공하는 모든 매체를 통칭하며, 통합된 하나의 회원 계정(아이디 및 비밀번호) 을 이용하여 서비스를 제공받을 수 있는 아래의 사이트를 말한다.</p>
-									</div>
-								</template>
-							</li>
-						</ul>
-					</div>
-				</template>
 			</form>
 		</div>
 	</div>
@@ -102,108 +58,6 @@
 		position: absolute;
 		width: 100%;
 		height: 100%;
-	}
-
-	/* 웹 버전과 동일한 동의 팝업 스타일 */
-	.layer-popup[id*=agreementPopup] .popup-container {
-		width: 90%;
-		max-width: 500px;
-	}
-
-	.layer-popup[id*=agreementPopup] .popup-content {
-		padding: 60px 42px 32px;
-	}
-
-	.layer-popup[id*=agreementPopup] .title {
-		margin: 0 0 30px;
-		font-size: 20px;
-		text-align: center;
-	}
-
-	.layer-popup[id*=agreementPopup] .title em {
-		font-style: normal;
-		color: #57CCAF;
-	}
-
-	.agreement-form {
-		padding: 182px 0 0;
-		line-height: 1.5625;
-		text-align: center;
-		background: url("/resource/shop/web/img/join_unlegal.svg") no-repeat 50% 0;
-		background-size: auto 150px;
-	}
-
-	.agreement-form .headline {
-		margin: 0 0 10px;
-		font-size: 18px;
-		font-weight: 700;
-		line-height: 1.3888888889;
-	}
-
-	.agreement-form .terms-list {
-		display: -webkit-box;
-		display: -ms-flexbox;
-		display: flex;
-		margin: 32px 0 0;
-		padding: 0;
-		list-style: none;
-		font-size: 18px;
-		font-weight: 700;
-		line-height: 1.1;
-		-webkit-box-pack: center;
-		-ms-flex-pack: center;
-		justify-content: center;
-		text-decoration: underline;
-	}
-
-	.agreement-form .terms-list li {
-		float: left;
-	}
-
-	.agreement-form .terms-list li+li {
-		margin-left: 20px;
-	}
-
-	.agreement-form .terms-list a {
-		text-decoration: underline;
-	}
-
-	/* 약관 상세 내용 스타일 */
-	.terms-wrap {
-		position: relative;
-		line-height: 1.875;
-		word-break: keep-all;
-		overflow: hidden;
-		padding: 20px;
-		background: #fff;
-		border-radius: 8px;
-		max-height: 400px;
-		overflow-y: auto;
-	}
-
-	.terms-wrap .terms-title {
-		font-size: 16px;
-		font-weight: bold;
-		margin-bottom: 15px;
-		color: #2c3e50;
-		text-align: center;
-	}
-
-	.terms-wrap p {
-		font-size: 13px;
-		line-height: 1.6;
-		margin-bottom: 10px;
-		color: #555;
-	}
-
-	.terms-wrap p strong {
-		color: #2c3e50;
-		font-weight: bold;
-	}
-
-	.terms-wrap a:hover,
-	.terms-wrap a:focus {
-		text-decoration: underline;
 	}
 </style>
 <script>
@@ -277,68 +131,8 @@
 		console.log('getUrlParameter(' + name + ') = ' + value); // 디버깅 로그
 		return value;
 	};
-	// 약관 상세 팝업 이벤트 바인딩 공통 함수
-	function bindTermsPopupEvents() {
-		setTimeout(function() {
-			document.querySelectorAll('.js-open-popup').forEach(function(btn) {
-				// 이미 이벤트가 바인딩되어 있는지 확인 (중복 방지)
-				if (btn.hasAttribute('data-terms-bound')) {
-					return;
-				}
-				btn.setAttribute('data-terms-bound', 'true');
-
-				btn.addEventListener('click', function(e) {
-					e.preventDefault();
-					var id = this.getAttribute('aria-controls');
-					var title = this.textContent;
-					var content = this.parentNode.querySelector('template').innerHTML;
-					openPopup('modal', {
-						id: id,
-						title: title,
-						content: content,
-						firstButton: t('확인'),
-						firstCallback: function() {
-							closePopup(document.getElementById(id));
-						}
-					});
-				});
-			});
-		}, 100);
-	}
-
 	//$(document).ready(function(){
 	window.addEventListener('DOMContentLoaded', function() {
-		// [기업회원] 본인인증 완료 후 동의 팝업 자동 표시 (SNS 회원가입 경로)
-		// 주석처리: 기업회원 SNS는 NICE 본인인증을 하지 않으므로 이 코드는 실행되지 않음
-		/*
-		if (getUrlParameter('show_agreement') === 'comp' && getUrlParameter('join_type') === 'sns') {
-			console.log('본인인증 완료 후 동의 팝업 자동 표시'); // 디버깅 로그
-			// 기업회원 라디오 버튼 자동 선택
-			$("[id=memberType2]").prop('checked', true);
-			// 동의 팝업 표시
-			var content = document.getElementById('agreement').innerHTML;
-			openPopup('modal', {
-				id: 'agreementPopup',
-				content: content,
-				firstButton: t('동의합니다'),
-				firstCallback: function() {
-					// SNS 회원가입 경로: 동의 정보 저장 후 바로 다음 단계로 이동
-					var params = {};
-					comAjax("/member_proc/join_comp_step1", params, function(ret) {
-						if (ret.code == "00") {
-							// 동의 정보 저장 완료 후 바로 다음 단계로 이동
-							location.href = './join_comp_step3';
-						} else {
-							commonAlert(ret.msg, function() {});
-						}
-					});
-				}
-			});
-			// 약관 상세 팝업 이벤트 바인딩
-			bindTermsPopupEvents();
-		}
-		*/
-
 		// [개인회원] 개인회원 라디오 버튼 클릭 이벤트
 		function joinStartMem() {
 			// [개인회원] SNS 간편로그인 경로인 경우 PASS 인증 없이 바로 회원가입 진행
@@ -373,56 +167,31 @@
 
 		// [기업회원] 기업회원 라디오 버튼 클릭 이벤트
 		function joinStartComp() {
-
 			// [기업회원] SNS 간편로그인 경로인 경우 PASS 인증 없이 바로 회원가입 진행
-		
 			if (getUrlParameter('join_type') === 'sns') {
-			
-				// 동의 팝업 표시 (PASS 인증 없이)
-				var content = document.getElementById('agreement').innerHTML;
-				openPopup('modal', {
-					id: 'agreementPopup',
-					content: content,
-					firstButton: t('동의합니다'),
-					firstCallback: function() {
-						var params = {};
-						params["type"] = "COMP"; // 기업회원 타입
-						comAjax("/member_proc/join_auth", params, function(ret) {
-							if (ret.code == "00") {
-								// PASS 인증 없이 바로 다음 단계로 이동 (모바일용 경로)
-								location.href = './join_comp_step3';
-							} else {
-								commonAlert(ret.msg, function() {});
-							}
-						});
+				var params = {};
+				params["type"] = "COMP"; // 기업회원 타입
+				comAjax("/member_proc/join_auth", params, function(ret) {
+					if (ret.code == "00") {
+						// PASS 인증 없이 바로 다음 단계로 이동 (모바일용 경로)
+						location.href = './join_comp_step3';
+					} else {
+						commonAlert(ret.msg, function() {});
 					}
 				});
-				// 약관 상세 팝업 이벤트 바인딩
-				bindTermsPopupEvents();
 				return;
 			}
 
-			// [기업회원] 일반 회원가입 경로 - 동의 팝업 표시 후 PASS 인증
-		
-			var content = document.getElementById('agreement').innerHTML;
-			openPopup('modal', {
-				id: 'agreementPopup',
-				content: content,
-				firstButton: t('동의합니다'),
-				firstCallback: function() {
-					var params = {};
-					params["type"] = "COMP"; // 기업회원 타입
-					comAjax("/member_proc/join_auth", params, function(ret) {
-						if (ret.code == "00") {
-							//	document.frm2.action = './join_comp_step1';
-							fnPopup();
-						} else {
-							commonAlert(ret.msg, function() {});
-						}
-					});
+			// [기업회원] 일반 회원가입 경로 - NICE 본인인증 팝업 호출
+			var params = {};
+			params["type"] = "COMP"; // 기업회원 타입
+			comAjax("/member_proc/join_auth", params, function(ret) {
+				if (ret.code == "00") {
+					fnPopup();
+				} else {
+					commonAlert(ret.msg, function() {});
 				}
 			});
-			bindTermsPopupEvents();
 		}
 
 		// 회원 유형 카드 선택 → [가입하기] 버튼으로 진행

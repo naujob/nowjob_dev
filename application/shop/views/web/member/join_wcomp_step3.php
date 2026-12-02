@@ -8,7 +8,6 @@ $jn_ck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
         <div class="jn-card">
             <div class="jh">
                 <p class="jn-kind"><?= t('기업회원 가입') ?></p>
-                <button type="button" class="jx js-jn-quit" aria-label="<?= t('가입 그만두기') ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             </div>
             <ol class="stp" style="--p:.5">
                 <li class="fin"><span class="dot"><?= $jn_ck ?></span><span class="nm"><?= t('본인인증') ?></span></li>
@@ -24,6 +23,29 @@ $jn_ck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
                     <span class="t"><b><?= t('약관 전체 동의하기') ?></b><small><?= t('선택 항목을 포함해 모두 동의해요') ?></small></span>
                 </label>
                 <div class="list">
+                    <div class="it">
+                        <label class="lb"><input type="checkbox" id="agree6" name="agreement" aria-required="true" required value="6" class="hide-input"><span class="ck"><?= $jn_ck ?></span><span><em>[<?= t('필수') ?>]</em><?= t('불건전 이용자 신고 및 영구정지 동의') ?></span></label>
+                        <button type="button" class="see" data-idx="6" data-title="<?= t('불건전 이용자 신고 및 영구정지 동의') ?>"><?= t('보기') ?></button>
+                        <template id="terms6Temp"><div class="terms-wrap">
+                            <p><strong>불건전, 부적절한 회원은 신고 및 영구정지 됩니다.</strong></p>
+                            <p><strong>나우잡은 불법행위에 대해 수사기관에 적극 협조하고 있습니다</strong></p>
+                            <p>불건전한 공고를 올리거나 타 대화 채널로 유도하는 경우 경고 없이 이용이 제한됩니다.<br><span class="txt-red">(이용제한 업종 : 유흥업소, 인터넷방송, 다단계, 구매대행 등)</span></p>
+                            <br>
+                            <p><strong>[공고 등록 제한 규정]</strong></p>
+                            <p><strong>제 1 조 (목적)</strong></p>
+                            <p>본 약관은 (주)나우디앤아이 유한책임회사(이하 “회사”)가 운영하는 “서비스”를 이용함에 있어 “회사”와 회원간의 이용 조건 및 제반 절차, 권리, 의무 및 책임사항, 기타 필요한 사항을 규정함을 목적으로 한다.</p>
+                            <p><strong>제 2 조 (용어의 정의)</strong></p>
+                            <p>이 약관에서 사용하는 용어의 정의는 아래와 같다.</p>
+                            <p>①”사이트”라 함은 회사가 서비스를 “회원”에게 제공하기 위하여 컴퓨터 등 정보통신설비를 이용하여 설정한 가상의 영업장 또는 회사가 운영하는 웹사이트, 모바일웹, 앱 등의 서비스를 제공하는 모든 매체를 통칭하며, 통합된 하나의 회원 계정(아이디 및 비밀번호) 을 이용하여 서비스를 제공받을 수 있는 아래의 사이트를 말한다.</p>
+                            <br>
+                            <p><strong>[계정 이용 정지 규정]</strong></p>
+                            <p><strong>제 1 조 (목적)</strong></p>
+                            <p>본 약관은 (주)나우디앤아이 유한책임회사(이하 “회사”)가 운영하는 “서비스”를 이용함에 있어 “회사”와 회원간의 이용 조건 및 제반 절차, 권리, 의무 및 책임사항, 기타 필요한 사항을 규정함을 목적으로 한다.</p>
+                            <p><strong>제 2 조 (용어의 정의)</strong></p>
+                            <p>이 약관에서 사용하는 용어의 정의는 아래와 같다.</p>
+                            <p>①”사이트”라 함은 회사가 서비스를 “회원”에게 제공하기 위하여 컴퓨터 등 정보통신설비를 이용하여 설정한 가상의 영업장 또는 회사가 운영하는 웹사이트, 모바일웹, 앱 등의 서비스를 제공하는 모든 매체를 통칭하며, 통합된 하나의 회원 계정(아이디 및 비밀번호) 을 이용하여 서비스를 제공받을 수 있는 아래의 사이트를 말한다.</p>
+                        </div></template>
+                    </div>
                     <div class="it">
                         <label class="lb"><input type="checkbox" id="agree1" name="agreement" aria-required="true" required value="1" class="hide-input"><span class="ck"><?= $jn_ck ?></span><span><em>[<?= t('필수') ?>]</em><?= t('서비스 이용약관') ?></span></label>
                         <button type="button" class="see" data-idx="1" data-title="<?= t('서비스 이용약관') ?>"><?= t('보기') ?></button>
@@ -138,6 +160,10 @@ $(document).ready(function(){
 		var agree4 = $("#agree4").is(":checked") ? 'Y' : 'N';
 		var agree5 = $("#agree5").is(":checked") ? 'Y' : 'N';
 
+		if (!$("#agree6").is(":checked")) {
+			commonAlert('불건전 이용자 신고 및 영구정지(필수)에 동의해주세요.', function(){ $("#agree6").focus(); });
+			return;
+		}
 		if (agree1 != 'Y') {
 			commonAlert('서비스 이용약관(필수)에 동의해주세요.', function(){ $("#agree1").focus(); });
 			return;

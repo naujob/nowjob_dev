@@ -85,6 +85,7 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
   </div>
 
   <?php if ($join_pending === 'Y'): ?>
+  <div id="jnQuickStep">
   <ol class="jn-stp" style="--p:.667" aria-label="<?= t('가입 단계') ?>">
     <li class="fin"><span class="dot"><?= $jn_chk ?></span><span class="nm"><?= t('본인인증') ?></span></li>
     <li class="fin"><span class="dot"><?= $jn_chk ?></span><span class="nm"><?= t('약관 동의') ?></span></li>
@@ -95,7 +96,10 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
     <h2 class="jn-h"><?= t('거의 다 왔어요!') ?></h2>
     <p class="jn-lead"><?= t('5초만 더 입력하면') ?><br><?= t('나에게 딱 맞는 공고를 찾아드려요.') ?></p>
   </div>
-  <?php else: ?>
+  </div>
+  <?php endif; ?>
+  <!-- 가입 완료 (가입 대기 상태는 적용하기 성공 후 표시) -->
+  <div id="jnDoneStep"<?= $join_pending === 'Y' ? ' hidden' : '' ?>>
   <ol class="jn-stp" style="--p:1" aria-label="<?= t('가입 단계') ?>">
     <li class="fin"><span class="dot"><?= $jn_chk ?></span><span class="nm"><?= t('본인인증') ?></span></li>
     <li class="fin"><span class="dot"><?= $jn_chk ?></span><span class="nm"><?= t('약관 동의') ?></span></li>
@@ -115,17 +119,18 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
       </ul>
     </div>
   </div>
-  <?php endif; ?>
+  </div>
   <div class="form-action-wrap" id="non_mem_last_cont" style="display:none;"></div>
 
   <div class="jn-foot">
     <?php if ($join_pending === 'Y'): ?>
     <!-- 바텀시트를 닫았을 때 다시 열기 위한 버튼 (가입 완료 전이므로 메인 이동 버튼은 노출하지 않는다) -->
     <button type="button" id="btnReopenQuickInfo" class="jn-go on"><?= t('추가 정보 입력하기') ?></button>
-    <?php else: ?>
-    <a href="/mypage/resume_write1" class="jn-go on"><?= t('이력서 등록하기') ?></a>
-    <a href="/recruit/job_list" class="jn-go jn-sub"><?= t('메인으로 바로가기') ?></a>
     <?php endif; ?>
+    <div id="jnDoneAct"<?= $join_pending === 'Y' ? ' hidden' : '' ?>>
+      <a href="/mypage/resume_write1" class="jn-go on"><?= t('이력서 등록하기') ?></a>
+      <a href="/recruit/job_list" class="jn-go jn-sub"><?= t('메인으로 바로가기') ?></a>
+    </div>
   </div>
 </div>
 <script>
@@ -398,13 +403,40 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
               localStorage.setItem('nowjob_resume_registered_id', ret.data.ru_idx);
             }
           } catch (e) {}
-          location.href = "/recruit/job_list";
+          showJoinDone();
         } else {
           commonAlert((ret && ret.msg) ? ret.msg : t("자동이력서 생성에 실패했습니다."), function() {});
         }
       });
     }
 
+
+    // 가입 완료 화면 표시 (4단계)
+    function showJoinDone() {
+      var done = document.getElementById('jnDoneStep');
+      if (!done) {
+        location.href = "/recruit/job_list";
+        return;
+      }
+      window.__jnJoinDone = true;
+      window.__quickInfoSubmitting = true;
+      ['changeArea', 'quickInfoPanel'].forEach(function(id) {
+        var panel = document.getElementById(id);
+        if (panel && panel.classList.contains('on') && typeof closePanel === 'function') closePanel(panel);
+      });
+      ['jnQuickStep', 'btnReopenQuickInfo'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+      var bk = document.querySelector('.nv-jn .jn-tb .jn-bk');
+      if (bk) {
+        bk.style.display = 'none';
+        bk.parentNode.classList.remove('has-bk');
+      }
+      done.hidden = false;
+      document.getElementById('jnDoneAct').hidden = false;
+      window.scrollTo(0, 0);
+    }
 
     // - getQuickInfoSelections: DOM에서 국적/성별/나이 선택값을 읽음
     // - applyQuickInfoToPayload: 선택값을 주소 payload에 합침
@@ -590,6 +622,7 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
     }
 
     function openGuidePanelByPermission() {
+      if (window.__jnJoinDone) return;
       var storedPermission = (typeof window.getLocationPermissionStatus === 'function') ?
         window.getLocationPermissionStatus() :
         null;

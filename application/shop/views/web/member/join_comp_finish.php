@@ -1,7 +1,3 @@
-<script>
-    // 기업회원 가입 완료 시 완료 페이지에 머물지 않고 바로 메인으로 이동한다 (replace: 뒤로가기로 이 페이지가 남지 않게)
-    location.replace("/");
-</script>
 <?php
 $jn_ck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 ?>

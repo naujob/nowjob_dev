@@ -38,9 +38,6 @@
 .nv-jn .jn-card{width:640px;margin:0 auto;padding:40px 48px 44px;border:1px solid #E3E8E6;border-radius:20px;background:#fff;box-shadow:0 4px 12px rgba(27,157,125,.07)}
 .nv-jn .jh{display:flex;align-items:center;justify-content:space-between;min-height:40px}
 .nv-jn .jn-kind{margin:0;font-size:17px;font-weight:700;color:#222}
-.nv-jn .jx{display:flex;width:40px;height:40px;align-items:center;justify-content:center;margin-right:-10px;padding:0;border:0;background:none;color:#555}
-.nv-jn .jx svg{width:24px;height:24px}
-.nv-jn .jx:hover{color:#222}
 .nv-jn .stp{position:relative;display:flex;justify-content:space-between;margin:22px 0 0;padding:0;list-style:none}
 .nv-jn .stp::before{content:"";position:absolute;left:32px;right:32px;top:15px;height:2px;background:#E3E8E6}
 .nv-jn .stp::after{content:"";position:absolute;left:32px;top:15px;width:calc((100% - 64px) * var(--p));height:2px;background:#1B9D7D}

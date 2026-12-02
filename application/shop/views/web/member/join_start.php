@@ -30,49 +30,6 @@
                     <button type="button" class="nj-go" id="joinGo" disabled><?= t('회원 유형을 골라 주세요') ?></button>
                     <p class="nj-lg"><?= t('이미 회원이신가요?') ?><a href="/member/login"><?= t('로그인') ?></a></p>
 
-                    <!-- 기업회원 동의내용 -->
-                    <template id="agreement">
-                        <h2 class="title">불건전, 부적절한 회원은<br> <em>신고 및 영구정지</em> 됩니다.</h2>
-                        <div class="agreement-form">
-                            <p class="headline"><strong>나우잡은 불법행위에 대해 수사기관에<br> 적극 협조하고 있습니다</strong></p>
-                            <p>불건전한 공고를 올리거나 타 대화 채널로<br> 유도하는 경우 경고 없이 이용이 제환됩니다.<br><span class="txt-red">(이용제한 업종 : 유흥업소, 인터넷방송, 다단계, 구매대행 등)</span></p>
-                            <ul class="terms-list">
-                                <li>
-                                    <a href="#termsPopup" role="button" aria-haspopup="dialog" aria-controls="termsPopup" class="js-open-popup">공고 등록 제한 규정</a>
-                                    <!-- 규정내용 -->
-                                    <template id="terms5Temp">
-                                        <div class="terms-wrap">
-                                            <p class="terms-title">공고 등록 제한 규정</p>
-                                            <p><strong>제 1 조 (목적)</strong></p>
-                                            <p>본 약관은 (주)나우디앤아이 유한책임회사(이하 “회사”)가 운영하는 “서비스”를 이용함에 있어 “회사”와 회원간의 이용 조건 및 제반 절차, 권리, 의무 및 책임사항, 기타 필요한 사항을 규정함을 목적으로 한다.</p>
-                                            <br>
-                                            <p><strong>제 2 조 (용어의 정의)</strong></p>
-                                            <p>이 약관에서 사용하는 용어의 정의는 아래와 같다.</p>
-                                            <br>
-                                            <p>①”사이트”라 함은 회사가 서비스를 “회원”에게 제공하기 위하여 컴퓨터 등 정보통신설비를 이용하여 설정한 가상의 영업장 또는 회사가 운영하는 웹사이트, 모바일웹, 앱 등의 서비스를 제공하는 모든 매체를 통칭하며, 통합된 하나의 회원 계정(아이디 및 비밀번호) 을 이용하여 서비스를 제공받을 수 있는 아래의 사이트를 말한다.</p>
-                                        </div>
-                                    </template>
-                                </li>
-                                <li>
-                                    <a href="#termsPopup" role="button" aria-haspopup="dialog" aria-controls="termsPopup" class="js-open-popup">계정 이용 정지 규정</a>
-                                    <!-- 규정내용 -->
-                                    <template id="terms6Temp">
-                                        <div class="terms-wrap">
-                                            <p class="terms-title">계정 이용 정지 규정</p>
-                                            <p><strong>제 1 조 (목적)</strong></p>
-                                            <p>본 약관은 (주)나우디앤아이 유한책임회사(이하 “회사”)가 운영하는 “서비스”를 이용함에 있어 “회사”와 회원간의 이용 조건 및 제반 절차, 권리, 의무 및 책임사항, 기타 필요한 사항을 규정함을 목적으로 한다.</p>
-                                            <br>
-                                            <p><strong>제 2 조 (용어의 정의)</strong></p>
-                                            <p>이 약관에서 사용하는 용어의 정의는 아래와 같다.</p>
-                                            <br>
-                                            <p>①”사이트”라 함은 회사가 서비스를 “회원”에게 제공하기 위하여 컴퓨터 등 정보통신설비를 이용하여 설정한 가상의 영업장 또는 회사가 운영하는 웹사이트, 모바일웹, 앱 등의 서비스를 제공하는 모든 매체를 통칭하며, 통합된 하나의 회원 계정(아이디 및 비밀번호) 을 이용하여 서비스를 제공받을 수 있는 아래의 사이트를 말한다.</p>
-                                        </div>
-                                    </template>
-                                </li>
-                            </ul>
-                        </div>
-                    </template>
-
                     <script>
                         // URL 파라미터 가져오는 함수를 전역 스코프로 정의
                         window.getUrlParameter = function(name) {
@@ -85,96 +42,33 @@
                         };
 
                         window.addEventListener('DOMContentLoaded', function() {
-                            /* 기업회원 선택시 동의 팝업 표시 */
+                            /* 기업회원 선택시 가입 인증 진행 */
                             window.joinStartComp = function() {
-
                                 // SNS 간편로그인 경로인 경우 PASS 인증 없이 바로 회원가입 진행
-                                console.log('memberType2 clicked, join_type = ' + getUrlParameter('join_type')); // 디버깅 로그
                                 if (getUrlParameter('join_type') === 'sns') {
-                                    console.log('SNS 간편로그인 경로 - PASS 인증 없이 바로 회원가입 진행'); // 디버깅 로그
-                                    // 동의 팝업 표시 (PASS 인증 없이)
-                                    var content = document.getElementById('agreement').innerHTML;
-                                    openPopup('modal', {
-                                        id: 'agreementPopup',
-                                        content: content,
-                                        firstButton: t('동의합니다'),
-                                        firstCallback: function() {
-                                            var params = {};
-                                            params["type"] = "COMP";
-                                            comAjax("/member_proc/join_auth", params, function(ret) {
-                                                if (ret.code == "00") {
-                                                    // PASS 인증 없이 바로 다음 단계로 이동 (웹용 경로)
-                                                    location.href = './join_wcomp_step2';
-                                                } else {
-                                                    commonAlert(ret.msg, function() {});
-                                                }
-                                            });
+                                    var params = {};
+                                    params["type"] = "COMP";
+                                    comAjax("/member_proc/join_auth", params, function(ret) {
+                                        if (ret.code == "00") {
+                                            location.href = './join_wcomp_step2';
+                                        } else {
+                                            commonAlert(ret.msg, function() {});
                                         }
                                     });
-                                    // 약관 팝업 이벤트 설정
-                                    setTimeout(function() {
-                                        document.querySelectorAll('.js-open-popup').forEach(function(btn) {
-                                            btn.addEventListener('click', function(e) {
-                                                e.preventDefault();
-                                                var id = this.getAttribute('aria-controls');
-                                                var title = this.textContent;
-                                                var content = this.parentNode.querySelector('template').innerHTML;
-                                                openPopup('modal', {
-                                                    id: id,
-                                                    title: title,
-                                                    content: content,
-                                                    firstButton: t('확인'),
-                                                    firstCallback: function() {
-                                                        closePopup(document.getElementById(id));
-                                                    }
-                                                });
-                                            });
-                                        });
-                                    }, 100);
                                     return;
                                 }
 
-                                // 일반 회원가입 경로 - 동의 팝업 표시 후 PASS 인증
-                                console.log('일반 회원가입 경로 - 동의 팝업 표시'); // 디버깅 로그
-                                var content = document.getElementById('agreement').innerHTML;
-                                openPopup('modal', {
-                                    id: 'agreementPopup',
-                                    content: content,
-                                    firstButton: t('동의합니다'),
-                                    firstCallback: function() {
-                                        var params = {};
-                                        params["type"] = "COMP";
-                                        comAjax("/member_proc/join_auth", params, function(ret) {
-                                            if (ret.code == "00") {
-                                                document.frm2.action = './join_wcomp_step2';
-                                                fnPopup();
-                                            } else {
-                                                commonAlert(ret.msg, function() {});
-                                            }
-                                        });
+                                // 일반 회원가입 경로 - NICE 본인인증 팝업 호출
+                                var params = {};
+                                params["type"] = "COMP";
+                                comAjax("/member_proc/join_auth", params, function(ret) {
+                                    if (ret.code == "00") {
+                                        document.frm2.action = './join_wcomp_step2';
+                                        fnPopup();
+                                    } else {
+                                        commonAlert(ret.msg, function() {});
                                     }
                                 });
-
-                                // 약관 팝업 이벤트 설정
-                                setTimeout(function() {
-                                    document.querySelectorAll('.js-open-popup').forEach(function(btn) {
-                                        btn.addEventListener('click', function(e) {
-                                            e.preventDefault();
-                                            var id = this.getAttribute('aria-controls');
-                                            var title = this.textContent;
-                                            var content = this.parentNode.querySelector('template').innerHTML;
-                                            openPopup('modal', {
-                                                id: id,
-                                                title: title,
-                                                content: content,
-                                                firstButton: t('확인'),
-                                                firstCallback: function() {
-                                                    closePopup(document.getElementById(id));
-                                                }
-                                            });
-                                        });
-                                    });
-                                }, 100);
                             };
 
                         });

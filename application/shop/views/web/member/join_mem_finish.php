@@ -52,9 +52,9 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
     <main class="page-content">
         <div class="jn-card">
             <?php if ($join_pending === 'Y'): ?>
+            <div id="jnQuickStep">
                 <div class="jh">
                     <p class="jn-kind"><?= t('개인회원 가입') ?></p>
-                    <button type="button" class="jx js-jn-quit" aria-label="<?= t('가입 그만두기') ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
                 </div>
                 <ol class="stp" style="--p:.667">
                     <li class="fin"><span class="dot"><?= $jn_ck ?></span><span class="nm"><?= t('본인인증') ?></span></li>
@@ -132,7 +132,10 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
                     <button type="button" id="btnQuickInfoReset"><?= t('초기화') ?></button>
                     <button type="button" class="go" id="btnQuickInfoApply"><?= t('적용하기') ?></button>
                 </div>
-            <?php else: ?>
+            </div>
+            <?php endif; ?>
+            <!-- 가입 완료 (가입 대기 상태는 적용하기 성공 후 표시) -->
+            <div id="jnDoneStep"<?= $join_pending === 'Y' ? ' hidden' : '' ?>>
                 <div class="jh">
                     <p class="jn-kind"><?= t('개인회원 가입') ?></p>
                 </div>
@@ -156,20 +159,11 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
                     </div>
                 </div>
                 <div class="act">
-                    <a href="/"><?= t('메인으로 가기') ?></a>
+                    <a href="/recruit/job_list"><?= t('메인으로 가기') ?></a>
                     <a href="/mypage/resume_write" class="go"><?= t('이력서 등록하기') ?></a>
                 </div>
-            <?php endif; ?>
-            <div class="form-action-wrap" id="non_mem_last_cont" style="display:none;"></div>
-        </div>
-
-        <!-- 가입 그만두기 확인 -->
-        <div class="mdim" id="jnQuit" role="dialog" aria-modal="true">
-            <div class="cdlg">
-                <p><?= t('가입을 그만두시겠어요?') ?></p>
-                <small><?= t('지금 나가시면 처음부터 다시 해야 해요.') ?></small>
-                <div class="bt"><button type="button" class="no" id="jnQuitNo"><?= t('계속 가입하기') ?></button><button type="button" class="yes" id="jnQuitYes"><?= t('그만두기') ?></button></div>
             </div>
+            <div class="form-action-wrap" id="non_mem_last_cont" style="display:none;"></div>
         </div>
     </main><!-- //page-content -->
 </div><!-- //page -->
@@ -270,15 +264,6 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
         [].forEach.call(document.querySelectorAll('.js-q-back'), function(b) {
             b.addEventListener('click', function() { qv('qMain'); });
         });
-
-        var quit = document.getElementById('jnQuit');
-        [].forEach.call(document.querySelectorAll('.js-jn-quit'), function(b) {
-            b.addEventListener('click', function() { quit.classList.add('on'); });
-        });
-        if (quit) {
-            document.getElementById('jnQuitNo').addEventListener('click', function() { quit.classList.remove('on'); });
-            document.getElementById('jnQuitYes').addEventListener('click', function() { location.replace('/member/login'); });
-        }
 
         var dl = document.getElementById('birthYearWheel');
         var hidden = document.getElementById('quickinfoBirthYear');
@@ -551,12 +536,26 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
                 window.__quickInfoSubmitting = false;
                 hideAutoResumeLoading();
                 if (ret && ret.code === "00") {
-                    // replace: 가입 완료 페이지를 히스토리에서 교체해 홈에서 뒤로가기 시 이 페이지가 열리지 않게 한다
-                    location.replace("/recruit/job_list");
+                    showJoinDone();
                 } else {
                     commonAlert((ret && ret.msg) ? ret.msg : t("자동이력서 생성에 실패했습니다."), function() {});
                 }
             });
+        }
+
+        // 가입 완료 화면 표시 (4단계)
+        function showJoinDone() {
+            var quick = document.getElementById('jnQuickStep');
+            var done = document.getElementById('jnDoneStep');
+            if (!done) {
+                location.replace("/recruit/job_list");
+                return;
+            }
+            window.__jnJoinDone = true;
+            window.__quickInfoSubmitting = true;
+            if (quick) quick.hidden = true;
+            done.hidden = false;
+            window.scrollTo(0, 0);
         }
 
         // autoSaveResume / buildResumeTitle / getRegionName / safeCommonAlert 는 제거되었다.
@@ -834,17 +833,15 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
         if (JOIN_PENDING_PANEL) {
             history.pushState(null, '', location.href);
             window.addEventListener('popstate', function() {
+                if (window.__jnJoinDone) {
+                    location.replace('/recruit/job_list');
+                    return;
+                }
                 var area = document.getElementById('changeArea');
                 if (area && area.classList.contains('on')) {
                     if (typeof closePanel === 'function') closePanel(area);
                     window.__disableChangeAreaClose = false;
                     history.pushState(null, '', location.href); // 소비한 항목 복구
-                    return;
-                }
-                var quit = document.getElementById('jnQuit');
-                if (quit && quit.classList.contains('on')) {
-                    quit.classList.remove('on');
-                    history.pushState(null, '', location.href);
                     return;
                 }
                 var yr = document.getElementById('qYrV');

@@ -8,7 +8,6 @@ $jn_ck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
         <div class="jn-card">
             <div class="jh">
                 <p class="jn-kind"><?= t('개인회원 가입') ?></p>
-                <button type="button" class="jx js-jn-quit" aria-label="<?= t('가입 그만두기') ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             </div>
             <ol class="stp" style="--p:.333">
                 <li class="fin"><span class="dot"><?= $jn_ck ?></span><span class="nm"><?= t('본인인증') ?></span></li>
