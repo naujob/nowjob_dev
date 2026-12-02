@@ -201,3 +201,40 @@ $nm_ar = '<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" 
     }
   });
 </script>
+<script>
+  // 프로필 사진: 사진이 있으면 변경·삭제 고르기
+  $(function() {
+    var $img = $('#profilePhoto');
+    var $sh = $('<div class="nm-sheet" hidden><div class="in">' +
+      '<button type="button" data-a="change">' + t('사진 변경') + '</button>' +
+      '<button type="button" data-a="del" class="del">' + t('사진 삭제') + '</button>' +
+      '<button type="button" data-a="x" class="x">' + t('취소') + '</button></div></div>').appendTo('body');
+    function has() { return $img.attr('src') && $img.css('display') !== 'none'; }
+    $('.nm-lg').on('click', function(e) {
+      if (e.target.id === 'newProfile' || !has()) return;
+      e.preventDefault();
+      $sh.prop('hidden', false);
+    });
+    $sh.on('click', function(e) {
+      var a = $(e.target).closest('[data-a]').attr('data-a');
+      if (e.target !== this && !a) return;
+      $sh.prop('hidden', true);
+      if (a === 'change') {
+        document.getElementById('newProfile').click();
+      } else if (a === 'del') {
+        openPopup('confirm', {
+          content: t('프로필 사진을 삭제할까요?'),
+          secondCallback: function() {
+            comAjax('/common_proc/delete_img', {}, function(ret) {
+              if (ret.code == '00') {
+                $img.attr('src', '').hide().next('.no').css('display', 'flex');
+              } else {
+                commonAlert(ret.msg, function() {});
+              }
+            });
+          }
+        });
+      }
+    });
+  });
+</script>
