@@ -6,6 +6,7 @@
  */
 
 // 인기 검색어 (고정값; 필요하면 설정값으로 옮긴다)
+// 값은 한국어 검색어(검색에 그대로 쓴다), 화면 글자는 중국어 페이지에서 t()로 사전 번역한다
 $kw_popular = array('야간', '주간', '당일지급', '재택근무');
 ?>
 <style>
@@ -200,7 +201,7 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
       <h3 id="kwPopularTitle"><?= t('인기 검색어') ?></h3>
       <div class="kw-chips">
         <?php foreach ($kw_popular as $kw) : ?>
-          <button type="button" class="kw-chip is-pop" data-kw="<?= htmlspecialchars($kw, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($kw, ENT_QUOTES, 'UTF-8') ?></button>
+          <button type="button" class="kw-chip is-pop" data-kw="<?= htmlspecialchars($kw, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(t($kw), ENT_QUOTES, 'UTF-8') ?></button>
         <?php endforeach; ?>
       </div>
     </section>
