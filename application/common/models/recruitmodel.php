@@ -683,7 +683,7 @@ class recruitModel extends MY_Model
 		}
 		$escaped = array();
 		foreach (array_unique($gugun_names) as $name) {
-			$escaped[] = "'" . addslashes($name) . "'";
+			$escaped[] = $this->db->escape($name);
 		}
 		$sql = "SELECT gugun_name FROM location_data
 				WHERE step = 2 AND gugun_name IN (" . implode(",", $escaped) . ")
@@ -697,7 +697,16 @@ class recruitModel extends MY_Model
 		}
 		return $set;
 	}
-	// "시 + 구" 시군구(예: 화성시 만세구)에 속한 읍면동을 "시 + 동" 형태로 찾는 조건 목록을 만든다.
+	// LIKE 조건용 리터럴 생성: 값의 %, _, ! 를 '!' 이스케이프하고 양끝에 와일드카드를 붙인 뒤 따옴표로 감싼다.
+// 반환값 뒤에 ESCAPE '!'가 함께 붙어 있어 "LIKE {반환값}" 형태로만 쓰면 된다.
+// @param string $value LIKE 패턴 안에 들어갈 원문 값 (와일드카드 제외)
+// @return string "'%값%' ESCAPE '!'" 형태의 SQL 조각
+private function _likeLiteral($value)
+{
+	return "'%" . $this->db->escape_like_str((string) $value) . "%' ESCAPE '!'";
+}
+
+// "시 + 구" 시군구(예: 화성시 만세구)에 속한 읍면동을 "시 + 동" 형태로 찾는 조건 목록을 만든다.
 	// 구가 새로 생긴 시는 그 전에 저장된 주소에 구가 없다 ("경기 화성시 남양읍 ..." — 운영 기준 화성시 주소의 약 1/3).
 	// "화성시 만세구" 조건만으로는 이런 주소가 빠지므로, 그 구의 동네마다 "화성시 남양읍"으로도 찾는다.
 	// 한 단어 시군구(시흥시)는 빈 배열을 돌려준다 (기존 조건으로 충분).
@@ -711,19 +720,19 @@ class recruitModel extends MY_Model
 			return array();
 		}
 		$sql = "SELECT DISTINCT b_dong_name FROM location_data
-				WHERE step = 3 AND sido_name = '" . addslashes($sido_name) . "'
-				AND gugun_name = '" . addslashes(implode(" ", $gugun_words)) . "'";
+				WHERE step = 3 AND sido_name = " . $this->db->escape($sido_name) . "
+				AND gugun_name = " . $this->db->escape(implode(" ", $gugun_words));
 		$rows = $this->_locQuery($sql);
 		if (!is_array($rows)) {
 			return array();
 		}
-		$city = addslashes($gugun_words[0]);
+		$city = $gugun_words[0];
 		$conditions = array();
 		foreach ($rows as $row) {
 			if (trim($row['b_dong_name']) === '') {
 				continue;
 			}
-			$conditions[] = "$column LIKE '%{$city} " . addslashes($row['b_dong_name']) . "%'";
+			$conditions[] = "$column LIKE " . $this->_likeLiteral($city . " " . $row['b_dong_name']);
 		}
 		return $conditions;
 	}
@@ -762,12 +771,12 @@ class recruitModel extends MY_Model
 
 		foreach ($addr_array as $idx => $addr) {
 			$step = isset($step_array[$idx]) ? intval($step_array[$idx]) : 3;
-			$escaped_addr = addslashes($addr);
+			$addr = (string) $addr;
 
 			// step=1 (시도): 해당 시도의 모든 시군구+읍면동 검색
 			if ($step == 1 && $sido_simple) {
 				// 정식 시도명 하나로만 찾는다 (축약 시도명 "경기"는 2026-11-04 데이터 정리로 남아 있지 않음)
-				$conditions[] = "($column LIKE '%{$escaped_addr}%')";
+				$conditions[] = "($column LIKE " . $this->_likeLiteral($addr) . ")";
 			}
 			else if ($step == 1) {
 				$temp_conditions = [];
@@ -777,7 +786,7 @@ class recruitModel extends MY_Model
 				// "시도 시군구 동"을 포함하는 주소는 반드시 "시도 시군구"도 포함하므로 동 단위 조건은 결과에 영향이 없어 제거했다.
 				// 동 데이터(step=3)에만 있는 시군구도 빠지지 않도록 step 2·3 양쪽에서 시군구를 모은다.
 				$sql = "SELECT DISTINCT gugun_name, step FROM location_data
-						WHERE sido_name = '{$escaped_addr}' AND step IN (2, 3)";
+						WHERE sido_name = " . $this->db->escape($addr) . " AND step IN (2, 3)";
 				$gugun_result = $this->_locQuery($sql);
 				if (is_array($gugun_result) && !empty($gugun_result)) {
 					$full_gugun_set = array(); // 시도+시군구 매칭 대상 (step 2·3, 중복 제거)
@@ -793,20 +802,20 @@ class recruitModel extends MY_Model
 
 					foreach (array_keys($full_gugun_set) as $gugun_name) {
 						$gugun_name = (string) $gugun_name;
-						$full_gugun = addslashes($addr . ' ' . $gugun_name);
-						$temp_conditions[] = "$column LIKE '%{$full_gugun}%'";
+						$full_gugun = $addr . ' ' . $gugun_name;
+						$temp_conditions[] = "$column LIKE " . $this->_likeLiteral($full_gugun);
 					}
 
 					// 부분주소 처리: gugun_name만 저장된 경우도 매칭
 					// 단, 그 시군구명이 한 시도에만 속할 때만 추가 (cross-region 방지)
 					foreach (array_unique($step2_gugun_names) as $gugun_name) {
 						if (isset($unique_guguns[$gugun_name])) {
-							$temp_conditions[] = "$column LIKE '%" . addslashes($gugun_name) . "%'";
+							$temp_conditions[] = "$column LIKE " . $this->_likeLiteral($gugun_name);
 						}
 					}
 				} else {
 					// 시군구 조회 실패/0건이면 시도명 단독 매칭으로 대체
-					$temp_conditions[] = "$column LIKE '%{$escaped_addr}%'";
+					$temp_conditions[] = "$column LIKE " . $this->_likeLiteral($addr);
 				}
 
 				if (!empty($temp_conditions)) {
@@ -821,21 +830,21 @@ class recruitModel extends MY_Model
 					// 예전에는 두 번째 단어만 써서 "고양시 덕양구"를 골라도 고양시 전체가 검색됐다.
 					$gugun_words = array_slice($addr_parts, 1);
 					$gugun_name = implode(" ", $gugun_words);
-					$sido = addslashes($addr_parts[0]);
-					$gugun = addslashes($gugun_name);
+					$sido = $addr_parts[0];
+					$gugun = $gugun_name;
 					$temp_conditions = [];
 
 					// 1. 시도+시군구 매칭 (경기도 시흥시 / 경기도 고양시 덕양구)
 					// 예전에는 이 앞에 시군구의 모든 읍면동마다 "경기도 시흥시 정왕동" LIKE를 붙였으나,
 					// 그 주소들은 모두 이 조건에 이미 걸리므로 결과는 같고 비용만 커서 제거했다.
 					$full_gugun = $sido . ' ' . $gugun;
-					$temp_conditions[] = "$column LIKE '%{$full_gugun}%'";
+					$temp_conditions[] = "$column LIKE " . $this->_likeLiteral($full_gugun);
 
 					// 2. 부분주소 매칭: gugun_name만 저장된 경우 (시흥시)
 					// 단, 그 시군구명이 한 시도에만 속할 때만 추가 (cross-region 방지)
 					$unique_guguns = $this->_getUniqueGugunSet(array($gugun_name));
 					if (isset($unique_guguns[$gugun_name])) {
-						$temp_conditions[] = "$column LIKE '%{$gugun}%'";
+						$temp_conditions[] = "$column LIKE " . $this->_likeLiteral($gugun);
 					}
 
 					// 3. "시 + 구" 시군구(화성시 만세구)는 구가 생기기 전에 등록된 주소("화성시 남양읍")도 찾는다
@@ -854,18 +863,18 @@ class recruitModel extends MY_Model
 				$temp_conditions = [];
 
 				// 1. 원본 전체 문자열 매칭 (예: "강원특별자치도 강릉시 강동면")
-				$temp_conditions[] = "$column LIKE '%{$escaped_addr}%'";
+				$temp_conditions[] = "$column LIKE " . $this->_likeLiteral($addr);
 
 				// 2. 시/도 축약명 버전 (예: "강원 강릉시 강동면")
 				if (count($addr_parts) >= 3) {
 					// 첫 번째 요소(시/도)를 축약명으로 변환
-					$full_sido = addslashes($addr_parts[0]);
+					$full_sido = $addr_parts[0];
 					if (isset($sido_abbr_map[$full_sido])) {
 						$abbr_sido = $sido_abbr_map[$full_sido];
 						// 축약된 시/도 + 나머지 주소 부분
 						$rest_addr = implode(" ", array_slice($addr_parts, 1));
-						$abbr_addr = addslashes($abbr_sido . ' ' . $rest_addr);
-						$temp_conditions[] = "$column LIKE '%{$abbr_addr}%'";
+						$abbr_addr = $abbr_sido . ' ' . $rest_addr;
+						$temp_conditions[] = "$column LIKE " . $this->_likeLiteral($abbr_addr);
 					}
 				}
 
@@ -873,20 +882,20 @@ class recruitModel extends MY_Model
 				if (count($addr_parts) >= 3) {
 					// 시/도를 제외한 나머지 부분 (시/군/구 + 읍/면/동)
 					$without_sido = implode(" ", array_slice($addr_parts, 1));
-					$without_sido_escaped = addslashes($without_sido);
-					$temp_conditions[] = "$column LIKE '%{$without_sido_escaped}%'";
+					$without_sido_escaped = $this->_likeLiteral($without_sido);
+					$temp_conditions[] = "$column LIKE {$without_sido_escaped}";
 				}
 
 				// 4. 읍/면/동 단독 매칭 (예: "강동면")
 				// 단, 전국에서 유일한 동명인 경우에만 (cross-region 방지)
 				if (count($addr_parts) >= 1) {
-					$dong_name = addslashes($addr_parts[count($addr_parts) - 1]);
+					$dong_name = $addr_parts[count($addr_parts) - 1];
 					$check_sql = "SELECT COUNT(DISTINCT gugun_name) as gugun_count FROM location_data
-								  WHERE b_dong_name = '{$dong_name}' AND step = 3";
+								  WHERE b_dong_name = " . $this->db->escape($dong_name) . " AND step = 3";
 					$check_result = $this->_locQuery($check_sql);
 					// 동명이 1곳의 시/군/구에만 속하면 단독 매칭 추가 (유일함)
 					if (is_array($check_result) && !empty($check_result) && $check_result[0]['gugun_count'] == 1) {
-						$temp_conditions[] = "$column LIKE '%{$dong_name}%'";
+						$temp_conditions[] = "$column LIKE " . $this->_likeLiteral($dong_name);
 					}
 				}
 
@@ -914,15 +923,15 @@ class recruitModel extends MY_Model
 			// 2. 모든 선택지가 다 포함된 경우도 무조건 포함 (like '%월%' AND ... )
 			$all_included = [];
 			foreach ($arr_category as $val) {
-				$escaped = addslashes(trim($val));
-				$all_included[] = "{$col_name} like '%{$escaped}%'";
+				$escaped = $this->_likeLiteral(trim($val));
+				$all_included[] = "{$col_name} like {$escaped}";
 			}
 			$where_category .= " or (" . implode(" AND ", $all_included) . ")";
 
 			// 3. 일부만 포함되더라도 포함
 			foreach ($arr_category as $val) {
-				$escaped = addslashes(trim($val));
-				$where_category .= " or {$col_name} like '%{$escaped}%'";
+				$escaped = $this->_likeLiteral(trim($val));
+				$where_category .= " or {$col_name} like {$escaped}";
 			}
 
 			$where_category .= " )";
