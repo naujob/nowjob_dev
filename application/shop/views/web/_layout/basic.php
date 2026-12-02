@@ -144,6 +144,7 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
     <?= getCachCss(RES_PATH . "/js/lib/preview/magnific-popup.css") ?>
     <?= getCachCss(RES_PATH . "/css/add.css") ?>
     <?= getCachCss(RES_PATH . "/css/nv_header.css") ?>
+    <?= getCachCss(RES_PATH . "/css/nv_popup.css") ?>
 
 
 

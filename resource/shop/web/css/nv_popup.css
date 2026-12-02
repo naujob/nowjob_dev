@@ -1,0 +1,35 @@
+/* PC 공용 팝업(openPopup) 새 모양 (팝업_PC_변경안): 알림·확인·경고·버튼 3개·내용 팝업 */
+.layer-popup .popup-container.nv-pop{width:400px;max-width:calc(100% - 40px);padding:36px 28px 24px;border-radius:20px;background:#fff;box-shadow:0 24px 60px rgba(0,0,0,.22);font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;letter-spacing:-.2px;-webkit-font-smoothing:antialiased}
+.layer-popup .popup-container.nv-pop.nv-wide{width:480px}
+.layer-popup .nv-pop .popup-content{padding:0;background:none;overflow:visible}
+.layer-popup .nv-pop .popup-content .msg{font-size:17px;font-weight:400;line-height:1.6;color:#333;text-align:center}
+.layer-popup .nv-pop .popup-content .msg strong,.layer-popup .nv-pop .popup-content .msg b{font-weight:700;color:#222}
+.layer-popup .nv-pop .popup-content .msg small{font-size:15px;line-height:1.6;color:#6B7773}
+.layer-popup .nv-pop .nv-pt{display:block;margin-bottom:8px;font-size:19px;font-weight:700;line-height:1.45;color:#222;text-align:center}
+.layer-popup .nv-pop .nv-pt + .msg{color:#6B7773}
+.layer-popup .nv-pop .nv-ic{display:flex;width:52px;height:52px;margin:0 auto 16px;align-items:center;justify-content:center;border-radius:50%;background:#FDECEA;color:#D2483B}
+.layer-popup .nv-pop .nv-ic svg{width:26px;height:26px}
+
+/* X 닫기: 취소·닫기 버튼이 없을 때만 남김 */
+.layer-popup .nv-pop .btn-close-popup{top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:url("../img/ic_alert_close.svg") no-repeat 50% 50%;background-size:16px 16px}
+.layer-popup .nv-pop .btn-close-popup:hover{background-color:#F2F5F4}
+
+/* 버튼: 높이 56 · 둥글기 12 · 사이 10, 확인 초록 / 취소 흰 바탕 */
+.layer-popup .nv-pop .popup-footer{gap:10px;margin-top:28px}
+.layer-popup .nv-pop .popup-footer .btn,.layer-popup .nv-pop .popup-footer .btn:is(:only-child,:last-child,:nth-child(2):not(:last-child)){min-height:56px;height:56px;margin:0;padding:0 12px;border:0;border-radius:12px;background:#1B9D7D;font-family:inherit;font-size:17px;font-weight:700;color:#fff;transition:background-color 120ms}
+.layer-popup .nv-pop .popup-footer .btn:is(:hover,:focus-visible){background:#178A6E}
+.layer-popup .nv-pop .popup-footer .btn.btn-secondary,.layer-popup .nv-pop .popup-footer .btn.btn-secondary:is(:last-child,:nth-child(2):not(:last-child)){border:1px solid #D3DCD8;background:#fff;color:#444}
+.layer-popup .nv-pop .popup-footer .btn.btn-secondary:is(:hover,:focus-visible){background:#F6F8F7}
+.layer-popup .nv-pop.nv-danger .popup-footer .btn.btn-primary{background:#D2483B}
+.layer-popup .nv-pop.nv-danger .popup-footer .btn.btn-primary:is(:hover,:focus-visible){background:#BC3D31}
+
+/* 버튼 3개: 세로로, 세 번째(주 답)를 맨 위 초록 */
+.layer-popup .nv-pop.nv-three .popup-footer{flex-direction:column-reverse}
+.layer-popup .nv-pop.nv-three .popup-footer .btn{flex:none}
+.layer-popup .nv-pop.nv-three .popup-footer .btn.btn-primary,.layer-popup .nv-pop.nv-three .popup-footer .btn.btn-primary:is(:nth-child(2):not(:last-child)){border:1px solid #D3DCD8;background:#fff;color:#444}
+.layer-popup .nv-pop.nv-three .popup-footer .btn.btn-tertiary{background:#1B9D7D;color:#fff}
+.layer-popup .nv-pop.nv-three .msg{padding:0 24px}
+
+/* 내용 팝업: 넓게, 왼쪽 정렬 */
+.layer-popup .popup-container.nv-pop.nv-modal{width:480px;text-align:left}
+.layer-popup .nv-pop.nv-modal .popup-content{max-height:calc(100vh - 220px);overflow-y:auto}
