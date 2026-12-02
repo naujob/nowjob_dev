@@ -264,7 +264,6 @@
 <div id="content" class="page lg">
   <div class="lg-card">
     <div class="lg-vis">
-      <img src="/resource/shop/mobile/img/member/ic-nowjob-logo.svg" alt="NOW JOB">
       <h2><?= t('지금 나우잡에서') ?><br><?= t('일자리를 찾아보세요') ?></h2>
       <p><?= t('알바부터 정직원까지') ?></p>
     </div>
