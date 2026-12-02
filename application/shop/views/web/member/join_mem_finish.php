@@ -4,36 +4,171 @@ $join_pending = (isset($join_pending) && $join_pending === "Y") ? "Y" : "N";
 
 // Kakao Maps SDK 키 로드 (지오코딩 사용)
 $kakao_key = $this->setting_model->getSettingInfo(["st_group" => "카카오", "st_key" => "인증키"]);
-// 구글 가입자용 QuickInfo 바텀시트 로드
-require_once __DIR__ . '/../../mobile/_partial/bottom_sheet_template.php';
-require_once __DIR__ . '/../../mobile/_partial/bottom_sheet_helpers.php';
-require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
+
+$jn_ck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+$jn_arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+$jn_back = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+$jn_lock = '<span class="lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg></span>';
+
+// 간편 정보 미리 선택값 (가입 때 확보한 값은 잠그고, 없으면 내국인/남성 기본·출생연도는 직접 선택)
+$qi_prefill = (isset($quickinfo_prefill) && is_array($quickinfo_prefill)) ? $quickinfo_prefill : [];
+$qi_nation_locked = !empty($qi_prefill["nation"]);
+$qi_gender_locked = !empty($qi_prefill["gender"]);
+$qi_birth_locked = !empty($qi_prefill["birth_year"]);
+$qi_nation = $qi_nation_locked ? $qi_prefill["nation"] : "domestic";
+$qi_gender = $qi_gender_locked ? $qi_prefill["gender"] : "male";
+$qi_birth_year = $qi_birth_locked ? (string)$qi_prefill["birth_year"] : "";
+$qi_source_map = ["KAKAO" => "카카오", "NAVER" => "네이버", "APPLE" => "애플", "GOOGLE" => "구글", "WECHAT" => "위챗", "WEB" => "본인인증"];
+$qi_source_key = isset($join_type) ? (string)$join_type : "";
+$qi_source_name = isset($qi_source_map[$qi_source_key]) ? t($qi_source_map[$qi_source_key]) : t("회원");
+$qi_any_locked = ($qi_nation_locked || $qi_gender_locked || $qi_birth_locked);
+
+// 출생연도 다이얼: 올해-90년 ~ 올해-21년 (만 20세 이하는 간편 입력 대상 제외)
+$qi_birth_now = (int)date("Y");
+$qi_birth_seed = $qi_birth_now - 30;
+
+// 업종(희망업무): 코드테이블 값만 쓰고, 시안 순서대로 앞에 둔다 (매장관리·디자인 제외)
+$qi_work_exclude = ["매장관리", "디자인"];
+$qi_work_order = ["생산", "사무직", "운전배달", "물류", "식당", "서비스", "상담", "건설", "기타"];
+$qi_work_label = ["운전배달" => "운전직"];
+$qi_work_all = (isset($ru_wrok_list) && is_array($ru_wrok_list)) ? $ru_wrok_list : [];
+$qi_work_vals = [];
+foreach ($qi_work_all as $work_row) {
+    $work_val = isset($work_row["cd_val"]) ? trim($work_row["cd_val"]) : "";
+    if ($work_val != "" && !in_array($work_val, $qi_work_exclude, true) && !in_array($work_val, $qi_work_vals, true)) {
+        $qi_work_vals[] = $work_val;
+    }
+}
+usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
+    $ia = array_search($a, $qi_work_order, true);
+    $ib = array_search($b, $qi_work_order, true);
+    return ($ia === false ? 99 : $ia) <=> ($ib === false ? 99 : $ib);
+});
 ?>
-<script type="text/javascript" src="//dapi.kakao.com/v2/maps/sdk.js?appkey=<?= $kakao_key["인증키"] ?>&libraries=services"></script>
+<?= getCachCss(RES_PATH . "/css/nv_join.css") ?>
+<script type="text/javascript" src="//dapi.kakao.com/v2/maps/sdk.js?appkey=<?= $kakao_key["인증키"] ?? '' ?>&libraries=services"></script>
 
-<div id="content" class="page page-join page-member-type1">
+<div id="content" class="page nv-jn">
     <main class="page-content">
-        <div class="container">
+        <div class="jn-card">
+            <?php if ($join_pending === 'Y'): ?>
+                <div class="jh">
+                    <p class="jn-kind"><?= t('개인회원 가입') ?></p>
+                    <button type="button" class="jx js-jn-quit" aria-label="<?= t('가입 그만두기') ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                </div>
+                <ol class="stp" style="--p:.667">
+                    <li class="fin"><span class="dot"><?= $jn_ck ?></span><span class="nm"><?= t('본인인증') ?></span></li>
+                    <li class="fin"><span class="dot"><?= $jn_ck ?></span><span class="nm"><?= t('약관 동의') ?></span></li>
+                    <li class="now"><span class="dot">3</span><span class="nm"><?= t('간편 정보') ?></span></li>
+                    <li><span class="dot">4</span><span class="nm"><?= t('가입 완료') ?></span></li>
+                </ol>
+                <h2><?= t('거의 다 왔어요!') ?></h2>
+                <p class="lead"><?= t('5초만 더 입력하면 나에게 딱 맞는 공고를 찾아드려요.') ?></p>
 
-            <div class="join-welcome">
-                <?php if ($join_pending === 'Y'): ?>
-                    <h2 class="primary-title"><?= t('거의 다 왔어요!') ?></h2>
-                    <p><?= t('추가 정보를 입력하시면') ?><br> <?= t('회원가입이 완료됩니다.') ?></p>
-                <?php else: ?>
-                    <h2 class="primary-title"><?= t('가입 축하드립니다') ?></h2>
-                    <p><?= t('나우잡의 제공하는 채용정보및 다양한혜택을') ?><br> <?= t('이용하실 수 있습니다.') ?></p>
-                <?php endif; ?>
-                <div class="form-action-wrap" id="non_mem_last_cont" style="display:none;">
+                <div class="qp" data-quickinfo-sheet="true">
+                    <div class="qv on" id="qMain">
+                        <div class="qh">
+                            <h3><?= t('5초 간편 정보 입력') ?></h3>
+                            <p><?= t('입력한 정보로 나에게 맞는 공고를 찾아드려요.') ?></p>
+                        </div>
+                        <?php if ($qi_any_locked): ?>
+                            <p class="qsrc<?= $qi_source_key === 'KAKAO' ? ' kk' : '' ?>">
+                                <?php if ($qi_source_key === 'KAKAO'): ?><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 4C7 4 3 7.1 3 11c0 2.5 1.7 4.7 4.2 6l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.3 0 .7.1 1 .1 5 0 9-3.1 9-7S17 4 12 4z"/></svg><?php else: ?><?= $jn_ck ?><?php endif; ?>
+                                <?= $qi_source_name ?> <?= t('정보로 자동 입력했어요') ?>
+                            </p>
+                        <?php endif; ?>
+                        <div class="qb">
+                            <div class="qf">
+                                <p class="ql lr"><?= t('근무 지역') ?><button type="button" class="gpsb" id="btnQuickInfoGps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><?= t('현재 위치로 찾기') ?></button></p>
+                                <button type="button" class="sel quickinfo-region-field"><span class="quickinfo-region-text ph"><?= t('일하고 싶은 동네를 골라 주세요') ?></span><i class="me quickinfo-region-me" hidden><?= t('내 위치') ?></i><?= $jn_arrow ?></button>
+                            </div>
+                            <div class="qrow">
+                                <div class="qf">
+                                    <p class="ql"><?= t('국적') ?><?= $qi_nation_locked ? $jn_lock : '' ?></p>
+                                    <div class="seg2">
+                                        <label><input type="radio" name="quickinfo_nation" value="domestic" class="hide-input"<?= $qi_nation === 'domestic' ? ' checked' : '' ?><?= $qi_nation_locked ? ' disabled' : '' ?>><span><?= t('내국인') ?></span></label>
+                                        <label><input type="radio" name="quickinfo_nation" value="foreign" class="hide-input"<?= $qi_nation === 'foreign' ? ' checked' : '' ?><?= $qi_nation_locked ? ' disabled' : '' ?>><span><?= t('외국인') ?></span></label>
+                                    </div>
+                                </div>
+                                <div class="qf">
+                                    <p class="ql"><?= t('성별') ?><?= $qi_gender_locked ? $jn_lock : '' ?></p>
+                                    <div class="seg2">
+                                        <label><input type="radio" name="quickinfo_gender" value="male" class="hide-input"<?= $qi_gender === 'male' ? ' checked' : '' ?><?= $qi_gender_locked ? ' disabled' : '' ?>><span><?= t('남성') ?></span></label>
+                                        <label><input type="radio" name="quickinfo_gender" value="female" class="hide-input"<?= $qi_gender === 'female' ? ' checked' : '' ?><?= $qi_gender_locked ? ' disabled' : '' ?>><span><?= t('여성') ?></span></label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="qf">
+                                <p class="ql"><?= t('출생연도') ?><?= $qi_birth_locked ? $jn_lock : '' ?></p>
+                                <input type="hidden" name="quickinfo_birth_year" id="quickinfoBirthYear" value="<?= htmlspecialchars($qi_birth_year, ENT_QUOTES, 'UTF-8') ?>">
+                                <button type="button" id="btnQuickInfoBirthYear" class="sel quickinfo-birth-trigger<?= $qi_birth_year != '' ? ' has-value on' : '' ?>"<?= $qi_birth_locked ? ' disabled' : '' ?>><span class="date-display<?= $qi_birth_year != '' ? '' : ' ph' ?>"><?= $qi_birth_year != '' ? htmlspecialchars($qi_birth_year, ENT_QUOTES, 'UTF-8') . t('년생') : t('태어난 해를 골라 주세요') ?></span><?= $qi_birth_locked ? '' : $jn_arrow ?></button>
+                            </div>
+                            <div class="qf">
+                                <p class="ql"><?= t('관심 업종') ?> <small><?= t('최대 2개') ?></small></p>
+                                <div class="chips">
+                                    <?php foreach ($qi_work_vals as $work_val): ?>
+                                        <label class="chip2"><input type="checkbox" name="quickinfo_work[]" data-select-limit="2" value="<?= htmlspecialchars($work_val, ENT_QUOTES, 'UTF-8') ?>" class="hide-input"><span><?= htmlspecialchars(t($qi_work_label[$work_val] ?? $work_val), ENT_QUOTES, 'UTF-8') ?></span></label>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="qv" id="qYrV">
+                        <div class="qsub"><button type="button" class="qback js-q-back" aria-label="<?= t('뒤로') ?>"><?= $jn_back ?></button><h3><?= t('출생연도') ?></h3></div>
+                        <div class="dial">
+                            <div class="dial-box">
+                                <ul class="dial-ul" id="birthYearWheel">
+                                    <?php for ($qi_by = $qi_birth_now - 90; $qi_by <= $qi_birth_now - 21; $qi_by++): ?>
+                                        <li data-val="<?= $qi_by ?>"><?= $qi_by ?></li>
+                                    <?php endfor; ?>
+                                </ul>
+                                <span class="dial-u"><?= t('년생') ?></span>
+                            </div>
+                        </div>
+                        <div class="yok"><button type="button" class="go" id="btnBirthYearConfirm"><?= t('선택하기') ?></button></div>
+                    </div>
                 </div>
-                <div class="form-action-wrap">
-                    <?php if ($join_pending === 'Y'): ?>
-                        <!-- 가입 완료 전이므로 메인 이동 버튼은 노출하지 않는다 -->
-                        <button type="button" id="btnReopenQuickInfo" class="btn-round btn-tertiary"><?= t('추가 정보 입력하기') ?></button>
-                        <a href="/member/login" id="btnCancelJoin" class="btn-round btn-tertiary" style="margin-left:20px;"><?= t('취소하고 돌아가기') ?></a>
-                    <?php else: ?>
-                        <a href="/" class="btn-round btn-tertiary"><?= t('메인으로 바로가기') ?></a>
-                    <?php endif; ?>
+                <div class="act" id="jnQuickAct">
+                    <button type="button" id="btnQuickInfoReset"><?= t('초기화') ?></button>
+                    <button type="button" class="go" id="btnQuickInfoApply"><?= t('적용하기') ?></button>
                 </div>
+            <?php else: ?>
+                <div class="jh">
+                    <p class="jn-kind"><?= t('개인회원 가입') ?></p>
+                </div>
+                <ol class="stp" style="--p:1">
+                    <li class="fin"><span class="dot"><?= $jn_ck ?></span><span class="nm"><?= t('본인인증') ?></span></li>
+                    <li class="fin"><span class="dot"><?= $jn_ck ?></span><span class="nm"><?= t('약관 동의') ?></span></li>
+                    <li class="fin"><span class="dot"><?= $jn_ck ?></span><span class="nm"><?= t('간편 정보') ?></span></li>
+                    <li class="now"><span class="dot">4</span><span class="nm"><?= t('가입 완료') ?></span></li>
+                </ol>
+                <div class="done">
+                    <span class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                    <h2><?= t('가입을 축하드려요!') ?></h2>
+                    <p class="lead"><?= t('나우잡의 채용정보와 다양한 혜택을 지금 바로 이용할 수 있어요.') ?></p>
+                    <div class="next">
+                        <b><?= t('이제 이렇게 시작해 보세요') ?></b>
+                        <ol>
+                            <li><i>1</i><?= t('이력서 등록하기') ?></li>
+                            <li><i>2</i><?= t('내 주변 일자리 보기') ?></li>
+                            <li><i>3</i><?= t('기업 제안 확인하기') ?></li>
+                        </ol>
+                    </div>
+                </div>
+                <div class="act">
+                    <a href="/"><?= t('메인으로 가기') ?></a>
+                    <a href="/mypage/resume_write" class="go"><?= t('이력서 등록하기') ?></a>
+                </div>
+            <?php endif; ?>
+            <div class="form-action-wrap" id="non_mem_last_cont" style="display:none;"></div>
+        </div>
+
+        <!-- 가입 그만두기 확인 -->
+        <div class="mdim" id="jnQuit" role="dialog" aria-modal="true">
+            <div class="cdlg">
+                <p><?= t('가입을 그만두시겠어요?') ?></p>
+                <small><?= t('지금 나가시면 처음부터 다시 해야 해요.') ?></small>
+                <div class="bt"><button type="button" class="no" id="jnQuitNo"><?= t('계속 가입하기') ?></button><button type="button" class="yes" id="jnQuitYes"><?= t('그만두기') ?></button></div>
             </div>
         </div>
     </main><!-- //page-content -->
@@ -90,128 +225,9 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
     })();
 </script>
 
-<?php include_once(get_base_url() . '/application/shop/views/mobile/_layout/addr_popup2025_new.php'); ?>
-
-<style>
-    /* join_mem_finish에서만 주소 팝업 크기 축소 */
-    #changeArea .panel-container {
-        max-width: 720px;
-        width: 90vw;
-        max-height: 88vh;
-        top: 50% !important;
-        left: 50% !important;
-        transform: translate(-50%, -50%) !important;
-    }
-
-    #changeArea .panel-body {
-        max-height: calc(86vh - 64px);
-        overflow: auto;
-    }
-
-    /* 경고/확인 팝업(commonAlert)이 QuickInfo 바텀시트(9998)·주소 팝업 뒤로 가려지지 않도록 최상단 처리 */
-    .layer-popup {
-        z-index: 100000;
-    }
-
-    /* PC용 QuickInfo 바텀시트 레이아웃 보정 */
-    .layer-panel {
-        display: none;
-    }
-
-    .layer-panel.on {
-        display: block;
-    }
-
-    .layer-panel.card-type {
-        position: fixed;
-        inset: 0;
-        z-index: 9998;
-    }
-
-    .layer-panel.card-type::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.4);
-        opacity: 0;
-        transition: opacity 0.2s ease;
-    }
-
-    .layer-panel.card-type.on::before {
-        opacity: 1;
-    }
-
-    .layer-panel.card-type .bottom-sheet-container {
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        width: 420px;
-        max-width: 92vw;
-        background: #fff;
-        
-        transform: translate(-50%, calc(-50% + 24px));
-        opacity: 0;
-        transition: transform 0.25s ease, opacity 0.25s ease;
-        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.2);
-    }
-
-    .layer-panel.card-type.on .bottom-sheet-container {
-        transform: translate(-50%, -50%);
-        opacity: 1;
-    }
-
-    .bottom-sheet-content-container {
-        background: #fff;
-    }
-
-    .bottom-sheet-content-body {
-        padding: 0 24px 16px;
-    }
-
-    .bottom-sheet-actions--split {
-        display: flex;
-        gap: 12px;
-        padding: 12px 24px 20px;
-    }
-
-    .bottom-sheet-action {
-        flex: 1;
-        height: 56px;
-        border-radius: 28px;
-        font-weight: 700;
-        border: 0;
-        cursor: pointer;
-    }
-
-    .bottom-sheet-action.btn-bottom-sheet-secondary {
-        background: #fff;
-        border: 1px solid #1B9D7D;
-        color: #1B9D7D;
-    }
-
-    .bottom-sheet-action.btn-bottom-sheet-primary {
-        background: #1B9D7D;
-        color: #fff;
-    }
-
-    .bottom-sheet-handlebar {
-        width: 100%;
-        padding: 10px 0 4px;
-    }
-
-    .bottom-sheet-handlebar::before {
-        content: "";
-        display: block;
-        width: 44px;
-        height: 4px;
-        background: #d9d9d9;
-        border-radius: 2px;
-        margin: 0 auto;
-    }
-#quickInfoPanel .bottom-sheet-container{
-    height: 749px;
-}
-</style>
+<div class="nv-jn-pop">
+    <?php include_once(get_base_url() . '/application/shop/views/mobile/_layout/addr_popup2025_new.php'); ?>
+</div>
 
 <script>
     if (getCookie("non_mem_last_cont") != '' && getCookie("non_mem_last_cont") != 'null') {
@@ -221,6 +237,98 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
         $('#non_mem_last_cont').show();
         setCookie('non_mem_last_cont', '', 1);
     }
+</script>
+
+<script>
+    // 간편 정보 화면 전환·출생연도 다이얼
+    var JN_TXT = {
+        regionPh: <?= json_encode(t('일하고 싶은 동네를 골라 주세요'), JSON_UNESCAPED_UNICODE) ?>,
+        locating: <?= json_encode(t('위치 확인 중...'), JSON_UNESCAPED_UNICODE) ?>,
+        birthPh: <?= json_encode(t('태어난 해를 골라 주세요'), JSON_UNESCAPED_UNICODE) ?>,
+        yearUnit: <?= json_encode(t('년생'), JSON_UNESCAPED_UNICODE) ?>,
+        gpsFail: <?= json_encode(t('현재 위치를 찾지 못했어요. 근무 지역을 직접 골라 주세요.'), JSON_UNESCAPED_UNICODE) ?>
+    };
+    (function() {
+        function qv(id) {
+            var p = document.querySelector('.nv-jn .qp');
+            if (p) p.style.height = (id !== 'qMain') ? p.offsetHeight + 'px' : '';
+            [].forEach.call(document.querySelectorAll('.nv-jn .qv'), function(v) {
+                v.classList.toggle('on', v.id === id);
+            });
+            var act = document.getElementById('jnQuickAct');
+            if (act) act.classList.toggle('off', id !== 'qMain');
+        }
+        window.jnQuickView = qv;
+
+        // 주소 팝업 '적용하기' 뒤 돌아올 때 호출된다 (addr_popup의 __returnToQuickInfo)
+        window.openQuickInfoPanel = function() {
+            document.body.style.overflow = '';
+            document.body.classList.remove('panel-open');
+            qv('qMain');
+        };
+
+        [].forEach.call(document.querySelectorAll('.js-q-back'), function(b) {
+            b.addEventListener('click', function() { qv('qMain'); });
+        });
+
+        var quit = document.getElementById('jnQuit');
+        [].forEach.call(document.querySelectorAll('.js-jn-quit'), function(b) {
+            b.addEventListener('click', function() { quit.classList.add('on'); });
+        });
+        if (quit) {
+            document.getElementById('jnQuitNo').addEventListener('click', function() { quit.classList.remove('on'); });
+            document.getElementById('jnQuitYes').addEventListener('click', function() { location.replace('/member/login'); });
+        }
+
+        var dl = document.getElementById('birthYearWheel');
+        var hidden = document.getElementById('quickinfoBirthYear');
+        var trig = document.getElementById('btnQuickInfoBirthYear');
+        if (!dl || !hidden || !trig) return;
+        var IH = 44, timer = null;
+
+        function paint() {
+            var n = dl.children.length;
+            var i = Math.max(0, Math.min(n - 1, Math.round(dl.scrollTop / IH)));
+            [].forEach.call(dl.children, function(li, k) { li.classList.toggle('on', k === i); });
+            return dl.children[i];
+        }
+        function goTo(val) {
+            var li = dl.querySelector('li[data-val="' + val + '"]') || dl.children[0];
+            dl.scrollTop = [].indexOf.call(dl.children, li) * IH;
+            paint();
+        }
+        dl.addEventListener('scroll', function() {
+            paint();
+            clearTimeout(timer);
+            timer = setTimeout(paint, 40);
+        });
+        dl.addEventListener('click', function(e) {
+            var li = e.target.closest('li');
+            if (li) dl.scrollTo({ top: [].indexOf.call(dl.children, li) * IH, behavior: 'smooth' });
+        });
+        // 마우스 휠은 한 칸(44px)씩만 움직인다
+        dl.addEventListener('wheel', function(e) {
+            e.preventDefault();
+            dl.scrollTop = Math.round(dl.scrollTop / IH) * IH + (e.deltaY > 0 ? IH : -IH);
+        }, { passive: false });
+
+        trig.addEventListener('click', function() {
+            if (trig.disabled) return;
+            qv('qYrV');
+            goTo(hidden.value || '<?= $qi_birth_seed ?>');
+        });
+        document.getElementById('btnBirthYearConfirm').addEventListener('click', function() {
+            var li = paint();
+            if (li) {
+                hidden.value = li.getAttribute('data-val');
+                trig.classList.add('has-value', 'on');
+                var txt = trig.querySelector('.date-display');
+                txt.textContent = hidden.value + JN_TXT.yearUnit;
+                txt.classList.remove('ph');
+            }
+            qv('qMain');
+        });
+    })();
 </script>
 
 <script>
@@ -236,8 +344,6 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
         // join_complete_proc에 넘길 SNS 식별값
         var JOIN_KEY = "<?= isset($join_key) ? $join_key : '' ?>";
         var JOIN_UUID = "<?= isset($uuid) ? $uuid : '' ?>";
-        // QuickInfo 바텀시트 노출 대상: SNS 가입자 4종 (모바일 SHOW_QUICKINFO와 동일)
-        var SHOW_QUICKINFO = (["GOOGLE", "WECHAT", "KAKAO", "NAVER"].indexOf(String(JOIN_TYPE || "").toUpperCase()) !== -1);
         // QuickInfo 상태 플래그
         window.__quickInfoExpectLocation = false; // 위치 확인 플로우 진행 중 여부 (true면 위치 확인 UI를 기대)
         window.__quickInfoApplyFlow = false; // QuickInfo '적용하기'로 제출하는 흐름인지 여부
@@ -294,10 +400,17 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
             }
         }
 
-        // QuickInfo 영역에 표시되는 지역 텍스트 업데이트
-        function setQuickInfoRegionText(text) {
+        // 근무 지역 칸 문구 갱신 (안내 문구면 흐린 글씨, 현재 위치로 채웠으면 '내 위치' 표시)
+        function setQuickInfoRegionText(text, isGps) {
             var el = document.querySelector('.quickinfo-region-text');
-            if (el) el.textContent = text;
+            if (!el) return;
+            el.textContent = text;
+            var empty = (text === JN_TXT.regionPh || text === JN_TXT.locating);
+            el.classList.toggle('ph', empty);
+            var field = el.closest('.quickinfo-region-field');
+            if (field) field.classList.toggle('on', !empty);
+            var me = document.querySelector('.quickinfo-region-me');
+            if (me) me.hidden = !(isGps === true && !empty);
         }
 
         // QuickInfo에서 선택된 값(국적/성별/출생연도/업종)을 수집
@@ -433,7 +546,7 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
             if (params.ad_gps_x && !Array.isArray(params.ad_gps_x)) params.ad_gps_x = [params.ad_gps_x];
             if (params.ad_gps_y && !Array.isArray(params.ad_gps_y)) params.ad_gps_y = [params.ad_gps_y];
 
-          
+
             comAjax("/mypage_proc/resume_autofill_quick", params, function(ret) {
                 window.__quickInfoSubmitting = false;
                 hideAutoResumeLoading();
@@ -502,10 +615,7 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
                 if (window.__quickInfoManualAddrMode) {
                     window.__quickInfoManualAddrMode = false;
                     window.__quickInfoManualAddr = addrPayload;
-                    var regionEl = document.querySelector('.quickinfo-region-text');
-                    if (regionEl) {
-                        regionEl.textContent = (typeof fRemoveBigAdrJS === 'function' ? (fRemoveBigAdrJS(addr) || addr) : addr);
-                    }
+                    setQuickInfoRegionText(displayAddr);
                     return;
                 }
 
@@ -516,69 +626,76 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
             return true;
         };
 
-        // requestLocationAndStart 는 제거되었다 - QuickInfo 바텀시트가 위치 수집을 담당한다.
-        // QuickInfo 바텀시트 오픈 + 위치 자동 채우기
-        // SNS/비SNS 구분 없이 항상 바텀시트를 연다 (가입 완료의 유일한 진행길)
-        function startAutoResumeFlowIfNeeded() {
-                if (typeof window.openQuickInfoPanel === 'function') {
-                    window.openQuickInfoPanel();
+        // 현재 위치로 근무 지역 채우기 (fromUser: '현재 위치로 찾기'를 직접 누른 경우 수동 선택을 덮어쓴다)
+        function locateQuickInfo(fromUser) {
+            if (fromUser) {
+                window.__quickInfoManualAddr = null;
+                window.__quickInfoManualAddrMode = false;
+            }
+            setQuickInfoRegionText(JN_TXT.locating);
+            function fail() {
+                if (!window.__quickInfoManualAddr && !window.__quickInfoManualAddrMode) {
+                    setQuickInfoRegionText(JN_TXT.regionPh);
+                    if (fromUser) commonAlert(JN_TXT.gpsFail, function() {});
                 }
-                // 위치 텍스트 업데이트 시도
-                setQuickInfoRegionText(t("위치 확인 중..."));
-                if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(function(position) {
-                        var lat = position.coords.latitude;
-                        var lng = position.coords.longitude;
-                        comAjax("/common_proc/get_gps_address", {
-                            x: lng,
-                            y: lat
-                        }, function(ret) {
-                            // 사용자가 이미 수동으로 주소를 선택했으면 GPS 결과로 덮어쓰지 않음
-                            if (window.__quickInfoManualAddr || window.__quickInfoManualAddrMode) {
-                                return;
-                            }
-                            if (ret.code === "00" && ret.data) {
-                                var parts = String(ret.data).split("^");
-                                var fullAddr = (parts[0] || "").trim(); // 시/도 풀네임이 포함된 정식 주소 (ad_jibun용)
-                                var frontPart = fullAddr; // 화면 표시/ad_addr용 축약 주소
-                                if (typeof fRemoveBigAdrJS === 'function') {
-                                    frontPart = fRemoveBigAdrJS(fullAddr) || fullAddr;
-                                }
-                                setQuickInfoRegionText(frontPart || t("근무 지역 선택"));
-                                window.__quickInfoManualAddr = {
-                                    ru_name_seed_addr: frontPart,
-                                    ad_zipcode: "",
-                                    ad_jibun: fullAddr,
-                                    ad_doro: "",
-                                    ad_addr: frontPart,
-                                    ad_detail: "",
-                                    ad_gps_x: lng,
-                                    ad_gps_y: lat
-                                };
-                            } else {
-                                // 수동 선택이 없을 때만 기본값으로 복원
-                                if (!window.__quickInfoManualAddr && !window.__quickInfoManualAddrMode) {
-                                    setQuickInfoRegionText(t("근무 지역 선택"));
-                                }
-                            }
-                        });
-                    }, function() {
-                        if (!window.__quickInfoManualAddr && !window.__quickInfoManualAddrMode) {
-                            setQuickInfoRegionText(t("근무 지역 선택"));
-                        }
-                    }, {
-                        enableHighAccuracy: false,
-                        maximumAge: 0,
-                        timeout: 6000
-                    });
-                } else {
-                    if (!window.__quickInfoManualAddr && !window.__quickInfoManualAddrMode) {
-                        setQuickInfoRegionText(t("근무 지역 선택"));
+            }
+            if (!navigator.geolocation) {
+                fail();
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(function(position) {
+                var lat = position.coords.latitude;
+                var lng = position.coords.longitude;
+                comAjax("/common_proc/get_gps_address", {
+                    x: lng,
+                    y: lat
+                }, function(ret) {
+                    // 사용자가 이미 수동으로 주소를 선택했으면 GPS 결과로 덮어쓰지 않음
+                    if (window.__quickInfoManualAddr || window.__quickInfoManualAddrMode) {
+                        return;
                     }
-                }
+                    if (ret.code === "00" && ret.data) {
+                        var parts = String(ret.data).split("^");
+                        var fullAddr = (parts[0] || "").trim(); // 시/도 풀네임이 포함된 정식 주소 (ad_jibun용)
+                        var frontPart = fullAddr; // 화면 표시/ad_addr용 축약 주소
+                        if (typeof fRemoveBigAdrJS === 'function') {
+                            frontPart = fRemoveBigAdrJS(fullAddr) || fullAddr;
+                        }
+                        if (!frontPart) {
+                            fail();
+                            return;
+                        }
+                        setQuickInfoRegionText(frontPart, true);
+                        window.__quickInfoManualAddr = {
+                            ru_name_seed_addr: frontPart,
+                            ad_zipcode: "",
+                            ad_jibun: fullAddr,
+                            ad_doro: "",
+                            ad_addr: frontPart,
+                            ad_detail: "",
+                            ad_gps_x: lng,
+                            ad_gps_y: lat
+                        };
+                    } else {
+                        fail();
+                    }
+                });
+            }, fail, {
+                enableHighAccuracy: false,
+                maximumAge: 0,
+                timeout: 6000
+            });
         }
 
-        document.addEventListener('DOMContentLoaded', startAutoResumeFlowIfNeeded);
+        // 페이지가 열리면 현재 위치로 근무 지역을 먼저 채운다
+        document.addEventListener('DOMContentLoaded', function() {
+            locateQuickInfo(false);
+        });
+
+        $(document).on('click', '#btnQuickInfoGps', function(e) {
+            e.preventDefault();
+            locateQuickInfo(true);
+        });
 
         // QuickInfo 지역 선택 클릭 시 주소 팝업 오픈
         $(document).on('click', '.quickinfo-region-field', function(e) {
@@ -591,7 +708,6 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
             openManualAddressPopup();
         });
 
-        // QuickInfo 적용하기
         // QuickInfo "적용하기" 클릭 핸들러
         window.handleQuickInfoApplyClick = function() {
             if (window.__quickInfoApplyClickLock) return;
@@ -605,23 +721,11 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
             var regionEl = document.querySelector('.quickinfo-region-text'); // 지역 텍스트가 표시되는 DOM
             var regionText = regionEl ? regionEl.textContent.trim() : ""; // 현재 화면에 보이는 지역 문자열
 
-            // t()로 표시했던 것과 같은 함수로 비교해야 중국어 페이지에서도 일치함(표시 텍스트가 번역되어 있으므로)
-            if (!regionText || regionText === t("근무 지역 선택") || regionText === t("위치 확인 중...")) {
+            if (!regionText || regionText === JN_TXT.regionPh || regionText === JN_TXT.locating) {
                 // 안내 팝업 없이 바로 주소 선택 팝업 오픈 (가장 단순하고 확실)
                 window.__quickInfoManualAddrMode = true;
                 window.__returnToQuickInfo = true;
-                if (typeof openManualAddressPopup === 'function') {
-                    openManualAddressPopup();
-                } else {
-                    var panel = document.getElementById("changeArea");
-                    if (panel) {
-                        panel.classList.add("on");
-                        panel.hidden = false;
-                        document.body.style.overflow = 'hidden';
-                    } else {
-                        $('.quickinfo-region-field').trigger('click');
-                    }
-                }
+                openManualAddressPopup();
                 return;
             }
             if (!selections.nation) {
@@ -652,7 +756,6 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
             $('.quickinfo-region-field').trigger('click');
         };
 
-        // inline onclick이 막히는 환경 대비용 핸들러 (중복 호출은 lock으로 방지)
         $(document).on('click', '#btnQuickInfoApply', function(e) {
             e.preventDefault();
             if (typeof window.handleQuickInfoApplyClick === 'function') {
@@ -687,12 +790,15 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
             if (birthBtn && !birthBtn.disabled) {
                 var birthHidden = document.getElementById('quickinfoBirthYear');
                 if (birthHidden) birthHidden.value = '';
-                birthBtn.classList.remove('has-value');
+                birthBtn.classList.remove('has-value', 'on');
                 var birthTxt = birthBtn.querySelector('.date-display');
-                if (birthTxt) birthTxt.textContent = t('출생연도를 선택해주세요');
+                if (birthTxt) {
+                    birthTxt.textContent = JN_TXT.birthPh;
+                    birthTxt.classList.add('ph');
+                }
             }
 
-            setQuickInfoRegionText(t("근무 지역 선택"));
+            setQuickInfoRegionText(JN_TXT.regionPh);
             window.__quickInfoSelections = null;
             window.__quickInfoManualAddrMode = false;
             window.__quickInfoManualAddr = null;
@@ -704,19 +810,16 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
 </script>
 
 <script>
-    // join_mem_finish: 바텀시트 닫기 / 뒤로가기 처리
+    // join_mem_finish: 주소 팝업 닫기 / 뒤로가기 처리
     (function() {
         var JOIN_PENDING_PANEL = ("<?= $join_pending ?>" === "Y");
 
         function initPanelExit() {
-            // 배경 클릭·ESC로는 닫히지 않게 유지한다 (핸들바 탭만 허용)
-            var ids = ['quickInfoPanel', 'changeArea'];
-            for (var i = 0; i < ids.length; i++) {
-                var el = document.getElementById(ids[i]);
-                if (el) {
-                    el.setAttribute('data-disable-bg-close', 'true');
-                    el.setAttribute('data-disable-esc-close', 'true');
-                }
+            // 배경 클릭·ESC로는 닫히지 않게 유지한다
+            var el = document.getElementById('changeArea');
+            if (el) {
+                el.setAttribute('data-disable-bg-close', 'true');
+                el.setAttribute('data-disable-esc-close', 'true');
             }
         }
 
@@ -726,22 +829,7 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
             initPanelExit();
         }
 
-        // 핸들바를 탭하면 바텀시트를 닫는다 (템플릿에 닫기 버튼이 없다)
-        $(document).on('click', '#quickInfoPanel .bottom-sheet-handlebar', function() {
-            var panel = document.getElementById('quickInfoPanel');
-            if (panel && typeof closePanel === 'function') {
-                closePanel(panel);
-            }
-        });
-
-        // 하단 '추가 정보 입력하기' 버튼: 닫은 바텀시트를 다시 연다
-        $(document).on('click', '#btnReopenQuickInfo', function() {
-            if (typeof window.openQuickInfoPanel === 'function') {
-                window.openQuickInfoPanel();
-            }
-        });
-
-        // 브라우저 뒤로가기: 1차는 열린 시트 닫기, 다시 누르면 가입을 취소하고 로그인 화면으로
+        // 브라우저 뒤로가기: 1차는 열린 팝업·연도 선택 닫기, 다시 누르면 가입을 취소하고 로그인 화면으로
         // 가입 대기 상태에서만 건다 - 이미 가입이 끝난 사용자의 뒤로가기는 막지 않는다.
         if (JOIN_PENDING_PANEL) {
             history.pushState(null, '', location.href);
@@ -749,12 +837,19 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
                 var area = document.getElementById('changeArea');
                 if (area && area.classList.contains('on')) {
                     if (typeof closePanel === 'function') closePanel(area);
+                    window.__disableChangeAreaClose = false;
                     history.pushState(null, '', location.href); // 소비한 항목 복구
                     return;
                 }
-                var panel = document.getElementById('quickInfoPanel');
-                if (panel && panel.classList.contains('on')) {
-                    if (typeof closePanel === 'function') closePanel(panel);
+                var quit = document.getElementById('jnQuit');
+                if (quit && quit.classList.contains('on')) {
+                    quit.classList.remove('on');
+                    history.pushState(null, '', location.href);
+                    return;
+                }
+                var yr = document.getElementById('qYrV');
+                if (yr && yr.classList.contains('on') && typeof window.jnQuickView === 'function') {
+                    window.jnQuickView('qMain');
                     history.pushState(null, '', location.href);
                     return;
                 }
@@ -763,5 +858,3 @@ require_once __DIR__ . '/../../mobile/_partial/join_quickinfo_bottom_sheet.php';
         }
     })();
 </script>
-
-<?= getCashJs("/resource/shop/mobile/js/member/join_quickinfo_bottom_sheet.js") ?>

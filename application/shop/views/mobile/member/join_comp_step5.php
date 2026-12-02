@@ -1,213 +1,165 @@
-<div class="page page-join member-type2">
-   <div class="top-bar">
-       <!-- 가입 취소: 히스토리를 교체해 이전 가입 단계로 되돌아가지 않도록 한다 -->
-       <a href="/member/login" class="btn-back" onclick="location.replace('/member/login'); return false;"><span class="sr-text">이전으로</span></a>
-       <h1 class="title"><?= t('기업 회원가입') ?></h1>
-   </div><!-- //top-bar -->
+<?= getCachCss(RES_PATH . "/css/nv_join.css") ?>
+<?php
+$jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+$jn_ar = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+?>
+<div class="page nv-jn">
+    <div class="jn-tb has-bk">
+        <!-- 가입 취소: 히스토리를 교체해 이전 가입 단계로 되돌아가지 않도록 한다 -->
+        <a href="/member/login" class="jn-bk" onclick="location.replace('/member/login'); return false;" aria-label="<?= t('이전으로') ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+        <h1><?= t('기업 회원가입') ?></h1>
+    </div>
 
-   <div class="page-content">
+    <ol class="jn-stp" style="--p:.5" aria-label="<?= t('가입 단계') ?>">
+        <li class="fin"><span class="dot"><?= $jn_chk ?></span><span class="nm"><?= t('본인인증') ?></span></li>
+        <li class="now" aria-current="step"><span class="dot">2</span><span class="nm"><?= t('약관 동의') ?></span></li>
+        <li><span class="dot">3</span><span class="nm"><?= t('가입 완료') ?></span></li>
+    </ol>
 
-       <h2 class="primary-title align-center"><?= t('이용약관 동의') ?></h2>
+    <div class="jn-in">
+        <h2 class="jn-h"><?= t('나우잡 이용약관에') ?><br><?= t('동의해 주세요') ?></h2>
 
-       <div class="terms-list">
-           <ul class="list">
-                 <li class="selectable-item">
-                   <label class="form-checkbox">
-                       <input type="checkbox" name="rd_agree1" value="1" onclick="fClickChk();">
-                       <span class="label"></span>
-                       <span class="sr-text">선택</span>
-                   </label>
-                    <a href="#terms1Panel" role="button" aria-haspopup="dialog" aria-controls="terms1Panel" class="angle-link js-toggle-panel">서비스 이용약관(필수)</a>
-                </li>
-                <li class="selectable-item">
-                  <label class="form-checkbox">
-                      <input type="checkbox" name="rd_agree2" value="2" onclick="fClickChk();">
-                      <span class="label"></span>
-                      <span class="sr-text">선택</span>
-                  </label>
-                    <a href="#terms2Panel" role="button" aria-haspopup="dialog" aria-controls="terms2Panel" class="angle-link js-toggle-panel">개인정보 처리방침(필수)</a>
-                </li>
-                <li class="selectable-item">
-                  <label class="form-checkbox">
-                      <input type="checkbox" name="rd_agree3" value="3" onclick="fClickChk();">
-                      <span class="label"></span>
-                      <span class="sr-text">선택</span>
-                  </label>
-                    <a href="#terms3Panel" role="button" aria-haspopup="dialog" aria-controls="terms3Panel" class="angle-link js-toggle-panel">위치 서비스 이용약관(필수)</a>
-                </li>
-                <li class="selectable-item">
-                  <label class="form-checkbox">
-                      <input type="checkbox" name="rd_agree4" value="4" onclick="fClickChk();">
-                      <span class="label"></span>
-                      <span class="sr-text">선택</span>
-                  </label>
-                    <a href="#terms4Panel" role="button" aria-haspopup="dialog" aria-controls="terms4Panel" class="angle-link js-toggle-panel">개인정보 수집 및 이용 동의(선택)</a>
-                </li>
-                <li class="selectable-item">
-                  <label class="form-checkbox">
-                      <input type="checkbox" name="rd_agree5" value="5" onclick="fClickChk();">
-                      <span class="label"></span>
-                      <span class="sr-text">선택</span>
-                  </label>
-                    <a href="#terms5Panel" role="button" aria-haspopup="dialog" aria-controls="terms5Panel" class="angle-link js-toggle-panel">맞춤형 서비스/광고 개인정보 수집 및 이용 동의(선택)
-                    	<br/><span style="color:#999;font-weight:normal;">(AI매칭 등 다양한 혜택 알림 제공)</span></a>
-                </li>
-                <li class="selectable-item" style="border-bottom: none;">
-                  <label class="form-checkbox">
-                      <input type="checkbox" name="rd_agree0" value="0" onclick="toggleAll(this);">
-                      <span class="label"></span>
-                      <span class="sr-text">선택</span>
-                  </label>
-                  <span style="height: 60px; display: block; line-height: 54px; margin-left: 67px; font-weight: 600;"><?= t('모두 동의하고 시작') ?></span>
-                </li>
-            </ul>
-       </div>
+        <label class="jn-all">
+            <input type="checkbox" name="rd_agree0" value="0" onclick="toggleAll(this);">
+            <span class="jn-allbg"></span>
+            <span class="jn-ck"><?= $jn_chk ?></span>
+            <span class="jn-t"><b><?= t('약관 전체 동의하기') ?></b><small><?= t('선택 항목을 포함해 모두 동의해요') ?></small></span>
+        </label>
 
-       <div class="sticky-bottom view-footer">
-           <button type="button" id="btnStep" class="btn btn-primary" style="background-color:#ccc;"><?= t('다음') ?></button>
-       </div>
+        <ul class="jn-list">
+            <li class="jn-it">
+                <label class="jn-lb"><input type="checkbox" name="rd_agree1" value="1" onclick="fClickChk();"><span class="jn-ic"><?= $jn_chk ?></span><span class="jn-tx"><em><?= t('[필수]') ?></em><?= t('서비스 이용약관') ?></span></label>
+                <a href="#terms1Panel" role="button" aria-haspopup="dialog" aria-controls="terms1Panel" class="jn-see js-toggle-panel" aria-label="<?= t('내용 보기') ?>"><?= $jn_ar ?></a>
+            </li>
+            <li class="jn-it">
+                <label class="jn-lb"><input type="checkbox" name="rd_agree2" value="2" onclick="fClickChk();"><span class="jn-ic"><?= $jn_chk ?></span><span class="jn-tx"><em><?= t('[필수]') ?></em><?= t('개인정보 처리방침') ?></span></label>
+                <a href="#terms2Panel" role="button" aria-haspopup="dialog" aria-controls="terms2Panel" class="jn-see js-toggle-panel" aria-label="<?= t('내용 보기') ?>"><?= $jn_ar ?></a>
+            </li>
+            <li class="jn-it">
+                <label class="jn-lb"><input type="checkbox" name="rd_agree3" value="3" onclick="fClickChk();"><span class="jn-ic"><?= $jn_chk ?></span><span class="jn-tx"><em><?= t('[필수]') ?></em><?= t('위치기반서비스 이용약관') ?></span></label>
+                <a href="#terms3Panel" role="button" aria-haspopup="dialog" aria-controls="terms3Panel" class="jn-see js-toggle-panel" aria-label="<?= t('내용 보기') ?>"><?= $jn_ar ?></a>
+            </li>
+            <li class="jn-it">
+                <label class="jn-lb"><input type="checkbox" name="rd_agree4" value="4" onclick="fClickChk();"><span class="jn-ic"><?= $jn_chk ?></span><span class="jn-tx"><em class="opt"><?= t('[선택]') ?></em><?= t('개인정보 수집 및 이용 동의') ?></span></label>
+                <a href="#terms4Panel" role="button" aria-haspopup="dialog" aria-controls="terms4Panel" class="jn-see js-toggle-panel" aria-label="<?= t('내용 보기') ?>"><?= $jn_ar ?></a>
+            </li>
+            <li class="jn-it">
+                <label class="jn-lb"><input type="checkbox" name="rd_agree5" value="5" onclick="fClickChk();"><span class="jn-ic"><?= $jn_chk ?></span><span class="jn-tx"><em class="opt"><?= t('[선택]') ?></em><?= t('맞춤형 서비스·광고 수신 동의') ?><small><?= t('A.I 매칭 등 나에게 맞는 혜택 알림을 받아요') ?></small></span></label>
+                <a href="#terms5Panel" role="button" aria-haspopup="dialog" aria-controls="terms5Panel" class="jn-see js-toggle-panel" aria-label="<?= t('내용 보기') ?>"><?= $jn_ar ?></a>
+            </li>
+        </ul>
+    </div>
 
-   </div><!-- //page-content -->
+    <div class="jn-foot">
+        <button type="button" id="btnStep" class="jn-go"><?= t('동의하고 가입하기') ?></button>
+    </div>
 
 </div>
 
 <!-- 서비스 이용약관 -->
-<div id="terms1Panel" class="layer-panel card-type" tabindex="-1">
+<div id="terms1Panel" class="layer-panel card-type jn-sh" tabindex="-1">
     <div class="panel-container">
         <div class="panel-header">
-            <!-- 약관제목 -->
-            <h2 class="panel-title">서비스 이용약관(필수)</h2>
+            <h2 class="panel-title"><?= t('서비스 이용약관') ?></h2>
+            <button type="button" class="jn-shx js-toggle-panel" aria-controls="terms1Panel" aria-label="<?= t('닫기') ?>">&times;</button>
         </div>
         <div class="panel-body">
             <div class="panel-content">
-
-                <!-- 약관내용 -->
                 <div class="terms-wrap">
-                    <?=$policy1["policy2_m"]?>
+                    <?= $policy1["policy2_m"] ?? "" ?>
                 </div>
-                <!-- //약관내용 -->
-
             </div>
         </div>
         <div class="panel-footer">
-            <div class="sticky-bottom view-footer">
-                <button type="button" aria-controls="terms1Panel" class="btn btn-primary js-toggle-panel" onclick="checkContent(1);">확인</button>
-            </div>
+            <button type="button" aria-controls="terms1Panel" class="jn-go js-toggle-panel" onclick="checkContent(1);"><?= t('동의하기') ?></button>
         </div>
     </div>
 </div>
 <!-- //서비스 이용약관 -->
 
 <!-- 개인정보 처리방침 -->
-<div id="terms2Panel" class="layer-panel card-type" tabindex="-1">
+<div id="terms2Panel" class="layer-panel card-type jn-sh" tabindex="-1">
     <div class="panel-container">
         <div class="panel-header">
-            <!-- 약관제목 -->
-            <h2 class="panel-title">개인정보 처리방침(필수)</h2>
+            <h2 class="panel-title"><?= t('개인정보 처리방침') ?></h2>
+            <button type="button" class="jn-shx js-toggle-panel" aria-controls="terms2Panel" aria-label="<?= t('닫기') ?>">&times;</button>
         </div>
         <div class="panel-body">
             <div class="panel-content">
-
-                <!-- 약관내용 -->
                 <div class="terms-wrap">
-                    <?=$policy2["privacy_m"]?>
+                    <?= $policy2["privacy_m"] ?? "" ?>
                 </div>
-                <!-- //약관내용 -->
-
             </div>
         </div>
         <div class="panel-footer">
-            <div class="sticky-bottom view-footer">
-                <button type="button" aria-controls="terms2Panel" class="btn btn-primary js-toggle-panel" onclick="checkContent(2);">확인</button>
-            </div>
+            <button type="button" aria-controls="terms2Panel" class="jn-go js-toggle-panel" onclick="checkContent(2);"><?= t('동의하기') ?></button>
         </div>
     </div>
 </div>
 <!-- //개인정보 처리방침 -->
 
-<!-- 제3자 개인정보 수집동의 -->
-<div id="terms3Panel" class="layer-panel card-type" tabindex="-1">
+<!-- 위치기반서비스 이용약관 -->
+<div id="terms3Panel" class="layer-panel card-type jn-sh" tabindex="-1">
     <div class="panel-container">
         <div class="panel-header">
-            <!-- 약관제목 -->
-            <h2 class="panel-title">위치 서비스 이용약관(필수)</h2>
+            <h2 class="panel-title"><?= t('위치기반서비스 이용약관') ?></h2>
+            <button type="button" class="jn-shx js-toggle-panel" aria-controls="terms3Panel" aria-label="<?= t('닫기') ?>">&times;</button>
         </div>
         <div class="panel-body">
             <div class="panel-content">
-
-                <!-- 약관내용 -->
                 <div class="terms-wrap">
-                    <?=$policy3["location_m"]?>
+                    <?= $policy3["location_m"] ?? "" ?>
                 </div>
-                <!-- //약관내용 -->
-
             </div>
         </div>
         <div class="panel-footer">
-            <div class="sticky-bottom view-footer">
-                <button type="button" aria-controls="terms3Panel" class="btn btn-primary js-toggle-panel" onclick="checkContent(3);">확인</button>
-            </div>
+            <button type="button" aria-controls="terms3Panel" class="jn-go js-toggle-panel" onclick="checkContent(3);"><?= t('동의하기') ?></button>
         </div>
     </div>
 </div>
-<!-- //제3자 개인정보 수집동의 -->
+<!-- //위치기반서비스 이용약관 -->
 
-<!-- 위치정보이용 -->
-<div id="terms4Panel" class="layer-panel card-type" tabindex="-1">
+<!-- 개인정보 수집 및 이용 동의 -->
+<div id="terms4Panel" class="layer-panel card-type jn-sh" tabindex="-1">
     <div class="panel-container">
         <div class="panel-header">
-            <!-- 약관제목 -->
-            <h2 class="panel-title">개인정보 수집 및 이용 동의(선택)</h2>
+            <h2 class="panel-title"><?= t('개인정보 수집 및 이용 동의') ?></h2>
+            <button type="button" class="jn-shx js-toggle-panel" aria-controls="terms4Panel" aria-label="<?= t('닫기') ?>">&times;</button>
         </div>
         <div class="panel-body">
             <div class="panel-content">
-
-                <!-- 약관내용 -->
                 <div class="terms-wrap">
-                    <?=$policy4["privacy3_m"]?>
+                    <?= $policy4["privacy3_m"] ?? "" ?>
                 </div>
-                <!-- //약관내용 -->
-
             </div>
         </div>
         <div class="panel-footer">
-            <div class="sticky-bottom view-footer">
-                <button type="button" aria-controls="terms4Panel" class="btn btn-primary js-toggle-panel" onclick="checkContent(4);">확인</button>
-            </div>
+            <button type="button" aria-controls="terms4Panel" class="jn-go js-toggle-panel" onclick="checkContent(4);"><?= t('동의하기') ?></button>
         </div>
     </div>
 </div>
-<!-- //위치정보이용 -->
+<!-- //개인정보 수집 및 이용 동의 -->
 
-
-<!-- 위치정보이용 -->
-<div id="terms5Panel" class="layer-panel card-type" tabindex="-1">
+<!-- 맞춤형 서비스·광고 수신 동의 -->
+<div id="terms5Panel" class="layer-panel card-type jn-sh" tabindex="-1">
     <div class="panel-container">
         <div class="panel-header">
-            <!-- 약관제목 -->
-            <h2 class="panel-title">개인정보 수집 및 이용 동의(선택)</h2>
+            <h2 class="panel-title"><?= t('맞춤형 서비스·광고 수신 동의') ?></h2>
+            <button type="button" class="jn-shx js-toggle-panel" aria-controls="terms5Panel" aria-label="<?= t('닫기') ?>">&times;</button>
         </div>
         <div class="panel-body">
             <div class="panel-content">
-
-                <!-- 약관내용 -->
                 <div class="terms-wrap">
-                     <?=$policy5["adv_m"]?>
+                    <?= $policy5["adv_m"] ?? "" ?>
                 </div>
-                <!-- //약관내용 -->
-
             </div>
         </div>
         <div class="panel-footer">
-            <div class="sticky-bottom view-footer">
-                <button type="button" aria-controls="terms5Panel" class="btn btn-primary js-toggle-panel" onclick="checkContent(5);">확인</button>
-            </div>
+            <button type="button" aria-controls="terms5Panel" class="jn-go js-toggle-panel" onclick="checkContent(5);"><?= t('동의하기') ?></button>
         </div>
     </div>
 </div>
-<!-- //위치정보이용 -->
-
-<!-- //계정 이용 정지 규정 -->
+<!-- //맞춤형 서비스·광고 수신 동의 -->
 <script>
 	//$(document).ready(function(){
   window.addEventListener('load', function(){
@@ -280,14 +232,11 @@
           $('input[name="rd_agree0"]').prop('checked', false); // 0번 체크 비활성화
       }
 
-      //check
-      if($('input[name="rd_agree1"]').prop('checked') &&
-         $('input[name="rd_agree2"]').prop('checked') &&
-         $('input[name="rd_agree3"]').prop('checked')){
-           $('#btnStep').css('background-color', '#57CCAF'); // 버튼 활성화 색상 변경
-      }else{
-           $('#btnStep').css('background-color', '#ccc'); // 버튼 비활성화 색상 변경
-      }
+      // 필수 3개가 모두 체크되면 버튼을 초록색으로
+      $('#btnStep').toggleClass('on',
+        $('input[name="rd_agree1"]').prop('checked') &&
+        $('input[name="rd_agree2"]').prop('checked') &&
+        $('input[name="rd_agree3"]').prop('checked'));
 
   }
 

@@ -8,12 +8,16 @@ $kakao_key = $this->setting_model->getSettingInfo(["st_group" => "카카오", "s
 require_once __DIR__ . '/../_partial/bottom_sheet_template.php';
 // 바텀시트 공통 함수(initPanelSwipe) 로드
 include_once(get_base_url() . '/application/shop/views/mobile/_partial/bottom_sheet_helpers.php');
-// 가입 완료 페이지 전용 바텀시트 로드
-require_once __DIR__ . '/../_partial/join_quickinfo_bottom_sheet.php';
 
 // 비SNS 전용이던 resumeGuidePanel / locationConsentPanel은 제거되었다.
 // 이제 SNS/비SNS 모두 QuickInfo 바텀시트 하나로 통일된다.
+$jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 ?>
+<!-- 가입 완료 페이지 전용 바텀시트 (.nv-jnq: 새 디자인 범위) -->
+<div class="nv-jnq">
+<?php require_once __DIR__ . '/../_partial/join_quickinfo_bottom_sheet.php'; ?>
+</div>
+<?= getCachCss(RES_PATH . "/css/nv_join.css") ?>
 
 <script type="text/javascript" src="//dapi.kakao.com/v2/maps/sdk.js?appkey=<?= $kakao_key["인증키"] ?>&libraries=services"></script>
 
@@ -71,42 +75,58 @@ require_once __DIR__ . '/../_partial/join_quickinfo_bottom_sheet.php';
   </div>
 </div>
 
-<div class="page page-join member-type1">
-<?php
-// 가입 대기 상태에서는 가입을 취소하고 로그인 화면으로 돌아갈 수 있어야 한다
-// back_type='replace' → 히스토리 항목을 교체하므로 뒤로가기로 이 페이지에 되돌아오지 않는다
-$top_bar = array(
-  'title'     => t('개인회원 회원가입'),
-  'back_type' => ($join_pending === 'Y') ? 'replace' : 'none',
-  'back_href' => '/member/login'
-);
-include(get_base_url() . '/application/shop/views/mobile/_partial/top_bar.php');
-?>
-  <div class="page-content">
+<div class="page nv-jn">
+  <div class="jn-tb<?= ($join_pending === 'Y') ? ' has-bk' : '' ?>">
+    <?php if ($join_pending === 'Y'): ?>
+    <!-- 가입 대기 상태에서는 가입을 취소하고 로그인 화면으로 돌아갈 수 있어야 한다 (btn-replace: 히스토리 교체) -->
+    <a href="/member/login" data-url="/member/login" class="btn-replace jn-bk" aria-label="<?= t('이전으로') ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <?php endif; ?>
+    <h1><?= t('개인회원 회원가입') ?></h1>
+  </div>
 
-    <div class="join-welcome">
-      <div class="container">
-        <?php if ($join_pending === 'Y'): ?>
-        <h2 class="primary-title"><?= t('거의 다 왔어요!') ?></h2>
-        <p><?= t('추가 정보를 입력하시면') ?><br> <?= t('회원가입이 완료됩니다.') ?></p>
-        <?php else: ?>
-        <h2 class="primary-title"><?= t('가입을 축하드립니다') ?></h2>
-        <p><?= t('나우잡이 제공하는 채용정보 및 다양한 혜택을') ?><br> <?= t('이용하실 수 있습니다.') ?></p>
-        <?php endif; ?>
-      </div>
+  <?php if ($join_pending === 'Y'): ?>
+  <ol class="jn-stp" style="--p:.667" aria-label="<?= t('가입 단계') ?>">
+    <li class="fin"><span class="dot"><?= $jn_chk ?></span><span class="nm"><?= t('본인인증') ?></span></li>
+    <li class="fin"><span class="dot"><?= $jn_chk ?></span><span class="nm"><?= t('약관 동의') ?></span></li>
+    <li class="now" aria-current="step"><span class="dot">3</span><span class="nm"><?= t('간편 정보') ?></span></li>
+    <li><span class="dot">4</span><span class="nm"><?= t('가입 완료') ?></span></li>
+  </ol>
+  <div class="jn-in jn-qbg">
+    <h2 class="jn-h"><?= t('거의 다 왔어요!') ?></h2>
+    <p class="jn-lead"><?= t('5초만 더 입력하면') ?><br><?= t('나에게 딱 맞는 공고를 찾아드려요.') ?></p>
+  </div>
+  <?php else: ?>
+  <ol class="jn-stp" style="--p:1" aria-label="<?= t('가입 단계') ?>">
+    <li class="fin"><span class="dot"><?= $jn_chk ?></span><span class="nm"><?= t('본인인증') ?></span></li>
+    <li class="fin"><span class="dot"><?= $jn_chk ?></span><span class="nm"><?= t('약관 동의') ?></span></li>
+    <li class="fin"><span class="dot"><?= $jn_chk ?></span><span class="nm"><?= t('간편 정보') ?></span></li>
+    <li class="now" aria-current="step"><span class="dot">4</span><span class="nm"><?= t('가입 완료') ?></span></li>
+  </ol>
+  <div class="jn-done">
+    <span class="jn-big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    <h2><?= t('가입을 축하드려요!') ?></h2>
+    <p><?= t('나우잡의 채용정보와 다양한 혜택을') ?><br><?= t('지금 바로 이용할 수 있어요.') ?></p>
+    <div class="jn-next">
+      <b><?= t('이제 이렇게 시작해 보세요') ?></b>
+      <ul>
+        <li><i>1</i><?= t('이력서 등록하기') ?></li>
+        <li><i>2</i><?= t('내 주변 일자리 둘러보기') ?></li>
+        <li><i>3</i><?= t('기업에서 온 제안 확인하기') ?></li>
+      </ul>
     </div>
-    <div class="form-action-wrap" id="non_mem_last_cont" style="text-align: center;display:none;">
-      <!-- <a href="/mypage/resume_list" class="btn-round btn-tertiary" style="">이력서 등록하러 가기</a> -->
-    </div>
-    <div class="sticky-bottom view-footer">
-      <?php if ($join_pending === 'Y'): ?>
-      <!-- 바텀시트를 닫았을 때 다시 열기 위한 버튼 (가입 완료 전이므로 메인 이동 버튼은 노출하지 않는다) -->
-      <button type="button" id="btnReopenQuickInfo" class="btn btn-primary"><?= t('추가 정보 입력하기') ?></button>
-      <?php else: ?>
-      <a href="/recruit/job_list" class="btn btn-primary"><?= t('메인으로 바로가기') ?></a>
-      <?php endif; ?>
-    </div>
-  </div><!-- //page-content -->
+  </div>
+  <?php endif; ?>
+  <div class="form-action-wrap" id="non_mem_last_cont" style="display:none;"></div>
+
+  <div class="jn-foot">
+    <?php if ($join_pending === 'Y'): ?>
+    <!-- 바텀시트를 닫았을 때 다시 열기 위한 버튼 (가입 완료 전이므로 메인 이동 버튼은 노출하지 않는다) -->
+    <button type="button" id="btnReopenQuickInfo" class="jn-go on"><?= t('추가 정보 입력하기') ?></button>
+    <?php else: ?>
+    <a href="/mypage/resume_write1" class="jn-go on"><?= t('이력서 등록하기') ?></a>
+    <a href="/recruit/job_list" class="jn-go jn-sub"><?= t('메인으로 바로가기') ?></a>
+    <?php endif; ?>
+  </div>
 </div>
 <script>
   if (getCookie("non_mem_last_cont") != '') {
@@ -855,6 +875,27 @@ include(get_base_url() . '/application/shop/views/mobile/_partial/top_bar.php');
         window.openQuickInfoPanel();
       }
     });
+
+    // 근무 지역 선택 표시: 안내 문구가 아닌 지역명이 들어오면 칸을 선택된 모양으로
+    function syncRegionField() {
+      var field = document.querySelector('#quickInfoPanel .quickinfo-region-field');
+      var txt = field ? field.querySelector('.quickinfo-region-text') : null;
+      if (!txt) return;
+      var v = txt.textContent.trim();
+      var empty = ["근무 지역 선택", "위치 확인 중...", t("근무 지역 선택"), t("위치 확인 중...")];
+      field.classList.toggle('is-set', v !== '' && empty.indexOf(v) === -1);
+    }
+    function watchRegionField() {
+      var txt = document.querySelector('#quickInfoPanel .quickinfo-region-text');
+      if (!txt || typeof MutationObserver === 'undefined') return;
+      new MutationObserver(syncRegionField).observe(txt, { childList: true, characterData: true, subtree: true });
+      syncRegionField();
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', watchRegionField);
+    } else {
+      watchRegionField();
+    }
 
     // 물리 뒤로가기는 add.js의 공용 핸들러(customBack / handleAndroidBack)가 처리한다.
     // 1차: closeOpenLayerPanel()이 열린 바텀시트(quickInfoPanel, changeArea)를 닫고
