@@ -414,11 +414,11 @@
   /* 위치 사용 안내창: 브라우저 권한 팝업 전에 목적을 설명한다 */
   .location-consent[hidden] { display: none; }
   .location-consent { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45); }
-  .location-consent-box { width: calc(100% - 32px); max-width: 360px; padding: 24px; border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); }
-  .location-consent-title { margin: 0 0 8px; font-size: 17px; font-weight: 700; color: #222; }
-  .location-consent-desc { margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: #666; }
-  .location-consent-actions { display: flex; gap: 8px; justify-content: flex-end; }
-  .location-consent-btn { min-width: 96px; height: 40px; padding: 0 16px; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #333; font-size: 14px; cursor: pointer; }
+  .location-consent-box { width: calc(100% - 32px); max-width: 440px; padding: 30px 28px; border-radius: 14px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); }
+  .location-consent-title { margin: 0 0 12px; font-size: 21px; font-weight: 700; line-height: 1.4; color: #222; }
+  .location-consent-desc { margin: 0 0 28px; font-size: 16px; line-height: 1.6; color: #555; }
+  .location-consent-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .location-consent-btn { min-width: 120px; height: 48px; padding: 0 20px; border: 1px solid #ddd; border-radius: 10px; background: #fff; color: #333; font-size: 16px; font-weight: 600; cursor: pointer; }
   .location-consent-btn.primary { border-color: #1b9d7d; background: #1b9d7d; color: #fff; }
 </style>
 <div id="content" class="page page-map">
