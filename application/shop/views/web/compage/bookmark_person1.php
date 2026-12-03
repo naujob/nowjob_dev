@@ -40,7 +40,7 @@ if (isset($recruit_list) && is_array($recruit_list)) {
 <div class="nc-dim" id="proposeDim">
   <div class="nc-md" role="dialog" aria-modal="true" aria-labelledby="proposeTitle">
     <h3 id="proposeTitle"><?= t('어떤 공고로 제안할까요?') ?></h3>
-    <p class="nc-md-sub"><b id="proposeName"></b> <?= t('인재에게 이 공고로 제안해요.') ?></p>
+    <p class="nc-md-sub"><b id="proposeName"></b> <?= t('인재에게 제안해요.') ?></p>
     <?php if (!empty($my_recruits)) : ?>
       <?php foreach ($my_recruits as $i => $row) : ?>
         <label class="nc-rc<?= $i === 0 ? ' is-on' : '' ?>">
