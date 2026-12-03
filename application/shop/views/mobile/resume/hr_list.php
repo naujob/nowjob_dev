@@ -178,7 +178,7 @@ $list_v2 = true;
           <?php
           // 첫 화면 카드도 AJAX 응답과 같은 파셜로 그린다 (_partial/resume_list_card.php)
           $card_list = ($use_server_render && isset($initial_resumes) && is_array($initial_resumes)) ? $initial_resumes : array();
-          $card_ad_every = is_app_ad_enabled() ? 10 : 0; // 카드 10개마다 광고 칸 (광고 허용 조건이 아니면 0)
+          $card_ad_every = is_app_ad_enabled() ? 20 : 0; // 카드 20개마다 광고 칸 (광고 허용 조건이 아니면 0)
           include(APPPATH . 'views/mobile/_partial/resume_list_card.php');
           ?>
         </ol>
