@@ -12,7 +12,7 @@
 .mm-av.logo{border-radius:10px;background:#F4F6F5}
 .mm-av img{display:block;width:100%;height:100%;object-fit:cover}
 .mm-who{flex:1;min-width:0}
-.mm-who .nm .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mm-who .nm .n{display:-webkit-box;min-width:0;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
 .mm-who .nm small,.mm-who .nm .tag{flex:none;white-space:nowrap}
 .mm-who .ph{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mm-who .nm{display:flex;align-items:center;gap:5px;font-size:17px;font-weight:700}
