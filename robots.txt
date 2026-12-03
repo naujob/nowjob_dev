@@ -1,4 +1,24 @@
 User-agent: *
 Allow: /
 
+# 관리자·DB 도구·내부 설정
+Disallow: /phpmyadmin/
+Disallow: /resource/admin/
+Disallow: /system/
+Disallow: /outer/phpinfo.php
+
+# 크론·로그·개발 도구·문서
+Disallow: /public/cron/
+Disallow: /logs/
+Disallow: /php_log/
+Disallow: /sql/
+Disallow: /database/
+Disallow: /scripts/
+Disallow: /tools/
+Disallow: /docs/
+Disallow: /md/
+Disallow: /reflect-system/
+Disallow: /.worktrees/
+
+
 Sitemap: https://nowjob.co.kr/sitemap.xml

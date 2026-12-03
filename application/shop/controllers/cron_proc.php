@@ -2191,7 +2191,7 @@ class Cron_proc extends CI_Controller
     }
 
     // 검색엔진 사이트맵 생성 (sitemap.xml 인덱스 + 고정 페이지 + 게재 중 공고)
-    // crontab: 10 * * * * curl -s --resolve nowjob.co.kr:443:127.0.0.1 https://nowjob.co.kr/cron_proc/generate_sitemap > /dev/null 2>&1
+    // crontab: 0 3 * * * curl -s --resolve nowjob.co.kr:443:127.0.0.1 https://nowjob.co.kr/cron_proc/generate_sitemap > /dev/null 2>&1 (매일 새벽 3시 1회)
     public function generate_sitemap()
     {
         $client_ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
