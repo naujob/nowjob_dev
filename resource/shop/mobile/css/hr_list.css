@@ -458,7 +458,7 @@ body {
 /* Google AdSense 인피드 광고 스타일 */
 .ad-item-adsense {
   list-style: none;
-  margin-top: 25px;
+ 
   padding: 0;
   position: relative;
 }
