@@ -107,11 +107,6 @@ $list_v2 = true;
 
 </style>
 
-<!-- Google AdSense 인피드 광고 스크립트 (비활성화) -->
-<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3622369584322145"
-  crossorigin="anonymous"></script> -->
-
-
 <?php include_once(get_base_url() . '/application/shop/views/mobile/_partial/app_intercept_layer.php'); ?>
 <div class="page-recruit">
 

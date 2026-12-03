@@ -74,9 +74,6 @@ $list_v2 = true;
 <?= getCachCss(RES_PATH . "/css/hr_list.css") ?>
 <?= getCachCss(RES_PATH . "/css/m_detail_v2.css") ?>
 <?= getCachCss(RES_PATH . "/css/m_hr_post_v2.css") ?>
-<!-- Google AdSense 인피드 광고 스크립트 (비활성화) -->
-<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3622369584322145"
-  crossorigin="anonymous"></script> -->
   <style>
   /* 페이지 스타일은 job_list.css로 분리됨. 추가/오버라이드가 필요할 때만 여기에 작성 */
 

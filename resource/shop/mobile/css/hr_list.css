@@ -466,7 +466,7 @@ body {
 .ad-item-adsense::before {
   content: "AD";
   position: absolute;
-  top: 8px;
+  top: 30px;
   left: 8px;
   font-size: 10px;
   font-weight: 700;
@@ -477,7 +477,7 @@ body {
 /* 광고 칸을 추천 인재 카드(.result-list-card .content-li.recomm)와 같은 모양으로 맞춤 */
 .ad-item-adsense .adsense-wrapper {
   box-sizing: border-box;
-  min-height: 125px;
+  min-height: 150px;
   margin-bottom: 10px;
   padding: 0;
   border: 1px solid #DC7268;
@@ -488,6 +488,8 @@ body {
 
 .ad-item-adsense ins.adsbygoogle {
   background-color: transparent;
+  position: relative;
+  top: 25px;
 }
 
 /* 인재 상세 팝업 */
