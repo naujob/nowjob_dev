@@ -22,6 +22,8 @@
 /* 목록으로 보기 버튼 (오른쪽, 장 수와 같은 높이) */
 .page-map .map-list-btn{position:absolute;top:3px;right:14px;z-index:3;display:inline-flex;align-items:center;gap:3px;height:30px;padding:0 10px 0 8px;border:0;border-radius:999px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);color:#11654E;font-size:13px;font-weight:700;letter-spacing:-0.2px;cursor:pointer}
 .page-map .map-list-btn svg{width:14px;height:14px}
+/* 목록으로 보기 버튼 잠시 숨김 (다시 보이려면 이 줄 삭제) */
+.page-map .card-slider > .map-list-btn{display:none}
 
 /* 목록 팝업: 아래에서 올라옴 */
 .page-map .map-list-dim{position:fixed;inset:0;z-index:49;background:rgba(0,0,0,.4);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}

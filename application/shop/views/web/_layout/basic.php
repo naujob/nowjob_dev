@@ -146,6 +146,7 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
     <?= getCachCss(RES_PATH . "/js/lib/preview/magnific-popup.css") ?>
     <?= getCachCss(RES_PATH . "/css/add.css") ?>
     <?= getCachCss(RES_PATH . "/css/nv_header.css") ?>
+    <?= getCachCss(RES_PATH . "/css/nv_popup.css") ?>
 
 
 
@@ -629,7 +630,7 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                                             <div class="mm">
                                                 <div class="mm-me">
                                                     <span class="mm-av"><img src="<?= getResumeImg($this->user->getUser()) ?>" alt=""></span>
-                                                    <div class="mm-who"><p class="nm"><?= $display_comp_name ?><small><?= t('님') ?></small><span class="tag"><?= t('개인') ?></span></p><p class="ph"><?= $this->user->getUserPhone() ?></p></div>
+                                                    <div class="mm-who"><p class="nm"><span class="n"><?= $display_comp_name ?></span><small><?= t('님') ?></small><span class="tag"><?= t('개인') ?></span></p><p class="ph"><?= $this->user->getUserPhone() ?></p></div>
                                                 </div>
                                                 <div class="mm-pt"><p><span><?= t('보유 포인트') ?></span><b><?= number_format($this->user->getUserPoint()) ?>P</b></p><a href="/mypage/point_charge_step1"><?= t('충전') ?></a></div>
                                                 <ul class="mm-list">
@@ -662,7 +663,7 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                                             <div class="mm">
                                                 <div class="mm-me">
                                                     <span class="mm-av logo"><img src="<?= getResumeImg($this->user->getUser()) ?>" alt=""></span>
-                                                    <div class="mm-who"><p class="nm"><?= $display_comp_name ?><small><?= t('님') ?></small><span class="tag"><?= t('기업') ?></span></p><p class="ph"><?= $this->user->getUserPhone() ?></p></div>
+                                                    <div class="mm-who"><p class="nm"><span class="n"><?= $display_comp_name ?></span><small><?= t('님') ?></small><span class="tag"><?= t('기업') ?></span></p><p class="ph"><?= $this->user->getUserPhone() ?></p></div>
                                                 </div>
                                                 <div class="mm-pt"><p><span><?= t('보유 포인트') ?></span><b><?= number_format($this->user->getUserPoint()) ?>P</b></p><a href="/compage/point_charge_step1"><?= t('충전') ?></a></div>
                                                 <ul class="mm-list">
@@ -739,7 +740,6 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
     <?php $ai_c = $this->user->getUserType() == 'COMP'; ?>
     <div id="webAdConsentModal" class="layer-panel card-type" tabindex="-1" hidden>
         <div class="ai-pop" role="dialog" aria-labelledby="aiPopT">
-            <button type="button" class="ai-x" aria-label="<?= t('닫기') ?>" onclick="typeof closePanel === 'function' ? closePanel(document.getElementById('webAdConsentModal')) : document.getElementById('webAdConsentModal').classList.remove('on');"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             <div class="ai-body">
                 <span class="ai-chip"><?= t('A.I 매칭') ?></span>
                 <h3 id="aiPopT"><?= $ai_c ? t('내 공고와 잘 맞는 인재를 찾아 드릴까요?') : t('내 이력서와 잘 맞는 공고를 찾아 드릴까요?') ?></h3>
@@ -790,7 +790,7 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
             var chk = document.getElementById('rd_agree_ad_web');
             if (!chk || !chk.checked) {
                 console.log('체크박스 미체크 상태 | 알림 표시');
-                alert(t('광고성 정보 알림 수신에 동의해주세요.'));
+                commonAlert(t('광고성 정보 알림 수신에 동의해주세요.'), function() {});
                 return;
             }
 
@@ -824,21 +824,21 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                             location.href = matchUrl;
                         } else {
                             console.error('동의 저장 실패 | 메시지:', ret.msg);
-                            alert(ret.msg || t('요청 처리 중 오류가 발생했습니다.'));
+                            commonAlert(ret.msg || t('요청 처리 중 오류가 발생했습니다.'), function() {});
                         }
                     } catch (e) {
                         console.error('응답 파싱 오류:', e);
-                        alert(t('요청 처리 중 오류가 발생했습니다.'));
+                        commonAlert(t('요청 처리 중 오류가 발생했습니다.'), function() {});
                     }
                 } else {
                     console.error('HTTP 오류 | 상태:', xhr.status);
-                    alert(t('요청 처리 중 오류가 발생했습니다.'));
+                    commonAlert(t('요청 처리 중 오류가 발생했습니다.'), function() {});
                 }
             };
 
             xhr.onerror = function() {
                 console.error('네트워크 오류');
-                alert(t('요청 처리 중 오류가 발생했습니다.'));
+                commonAlert(t('요청 처리 중 오류가 발생했습니다.'), function() {});
             };
 
             console.log('/setting_proc/agree_ad 요청 전송');
@@ -1052,11 +1052,7 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
             chatBtn.addEventListener('click', function(e) {
                 e.preventDefault();
                 e.stopPropagation();
-                if (typeof commonAlert === 'function') {
-                    commonAlert(t('채팅 서비스는 모바일에서 이용가능한 서비스입니다.'), function() {});
-                } else {
-                    alert(t('채팅 서비스는 모바일에서 이용가능한 서비스입니다.'));
-                }
+                commonAlert(t('채팅 서비스는 모바일에서 이용가능한 서비스입니다.'), function() {});
                 return false;
             });
 

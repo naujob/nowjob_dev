@@ -455,7 +455,7 @@
         $("#btnKakao").click(function(e) {
             <?php if (empty($kakao_rest_api_key)) : ?>
                 e.preventDefault();
-                alert(t("카카오 로그인이 설정되지 않았습니다."));
+                commonAlert(t("카카오 로그인이 설정되지 않았습니다."), function() {});
             <?php endif; ?>
         });
 
@@ -463,7 +463,7 @@
         $("#btnNaver").click(function(e) {
             <?php if (empty($naver_login)) : ?>
                 e.preventDefault();
-                alert(t("네이버 로그인이 설정되지 않았습니다."));
+                commonAlert(t("네이버 로그인이 설정되지 않았습니다."), function() {});
             <?php endif; ?>
         });
 
@@ -472,7 +472,7 @@
             <?php if (empty($wechat_login)) : ?>
                 // 위챗 AppID가 설정되지 않은 경우
                 e.preventDefault();
-                alert(t("위챗 로그인이 설정되지 않았습니다."));
+                commonAlert(t("위챗 로그인이 설정되지 않았습니다."), function() {});
             <?php endif; ?>
         });
         // 카카오/네이버/위챗 - 외부 인증은 팝업 창에서 진행한다 (본창 히스토리에 외부 페이지가 남지 않게)
@@ -490,7 +490,7 @@
             <?php if (!empty($google_login)) : ?>
             openOauthPopup('<?= $google_login ?>');
             <?php else : ?>
-            alert(t("구글 로그인이 설정되지 않았습니다."));
+            commonAlert(t("구글 로그인이 설정되지 않았습니다."), function() {});
             <?php endif; ?>
         });
         //애플 로그인
@@ -501,8 +501,9 @@
 
         //애플 로그인
         $("#btnGuest").click(function() {
-            alert(t("비회원 둘러보기"));
-            location.href = "/";
+            commonAlert(t("비회원 둘러보기"), function() {
+                location.href = "/";
+            });
         });
 
         $('#toggle-password').click(function() {

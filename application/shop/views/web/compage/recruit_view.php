@@ -479,6 +479,7 @@
 			var rc_idx = $("[name=rc_idx]").val();
             openPopup('confirm', {
                 content: '<em>“'+rc_name+'”</em><br>'+t("채용공고를 삭제하시겠습니까?")+'<br> '+t("등록하신 모든 데이터는")+'<br> '+t("삭제됩니다."),
+                danger: true,
                 firstButton: t("취소"),
                 secondButton: t("삭제"),
                 secondCallback: function () {

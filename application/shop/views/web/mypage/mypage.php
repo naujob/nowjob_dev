@@ -331,7 +331,7 @@ function toggleAdAgree() {
         imageSmoothingQuality: 'high',
       });
       if (!profileCanvas) {
-        alert(t('이미지가 생성되지 않았습니다.'));
+        commonAlert(t('이미지가 생성되지 않았습니다.'), function() {});
         return;
       }
       const newProfile = profileCanvas.toDataURL('image/png');
@@ -339,7 +339,7 @@ function toggleAdAgree() {
       profileCanvas.toBlob(function(blob) {
         profileBlob = blob;
         if (!profileBlob) {
-          alert(t('새로운 프로필사진을 확인해주세요.'));
+          commonAlert(t('새로운 프로필사진을 확인해주세요.'), function() {});
           return;
         }
         var params = new FormData($('#frmAll')[0]);
@@ -469,7 +469,7 @@ function toggleAdAgree() {
 
   function fManCheck() {
     if ($("[name=EncodeData]").val() == "") {
-      alert(t("본인인증 모듈생성에 문제가 있습니다. 관리자에 문의해주세요."));
+      commonAlert(t("본인인증 모듈생성에 문제가 있습니다. 관리자에 문의해주세요."), function() {});
       return;
     }
 

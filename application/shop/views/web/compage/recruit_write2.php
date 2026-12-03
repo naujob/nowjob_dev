@@ -785,11 +785,11 @@
 																						var hashInput = '<span style="margin-right:10px; border: none; height: 28px; display: inline-block; line-height: 26px; border-radius: 25px; padding: 0 10px;">#<input type="text" onkeyup="fHashKey(this,event);" style=" min-width: 90px; max-width: 150px;height: 24px; border: none; margin-left: 5px; background-color: transparen;" placeholder="' + t('태그 입력(최대 30개)') + '"><span class="hashdel" style="margin-left: 5px; cursor: pointer;display:none;" onclick="fHashDel(this);">ⓧ</span></span>';
 																						function fHashDel(obj){
 																							if($('#hashbox').find('input').length==1){
-																								alert(t('해시태그 입력란을 삭제 할 수 없습니다.'));
+																								commonAlert(t('해시태그 입력란을 삭제 할 수 없습니다.'), function() {});
 																								return;
 																							}
 																							if($(obj).parent().find('input').first().val()==''){
-																								alert(t('해시태그 입력란을 삭제 할 수 없습니다.'));
+																								commonAlert(t('해시태그 입력란을 삭제 할 수 없습니다.'), function() {});
 																								return;
 																							}
 																							$(obj).parent().remove();
@@ -1769,9 +1769,22 @@
       });
 	});//ready
 
+	function fDelImgConfirm(arg){
+		openPopup('confirm', {
+			content: t('이미지를 삭제하시겠습니까?'),
+			secondButton: t('삭제'),
+			danger: true,
+			secondCallback: function(){
+				$('#rc_img'+arg).val('');
+				$('#rc_img'+arg+'_ori').val('');
+				$('#prev'+arg+' img').hide();
+			}
+		});
+	}
+
 	function fDelbtnAdd(arg){
 
-		var imgHtml = '<a href="javascript:if(confirm(t(\'이미지를 삭제하시겠습니까?\'))){ $(\'#rc_img'+arg+'\').val(\'\'); $(\'#rc_img'+arg+'_ori\').val(\'\'); $(\'#prev'+arg+' img\').hide(); } " id="delimgbtn'+arg+'" style="display:none; position: absolute; top: 5px; right: 5px; overflow: hidden; border-radius: 11px; width: 23px; height: 24px; z-index: 10;">';
+		var imgHtml = '<a href="javascript:fDelImgConfirm('+arg+');" id="delimgbtn'+arg+'" style="display:none; position: absolute; top: 5px; right: 5px; overflow: hidden; border-radius: 11px; width: 23px; height: 24px; z-index: 10;">';
 		imgHtml += '<span style="font-size: 27px; margin-top: -5px; margin-left: -2px; display: block; background-color: #ccc;">ⓧ</span>';
 		imgHtml += '</a>';
 

@@ -88,6 +88,8 @@ $mb_ic_me = '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 
         if (a === 'del') {
             openPopup('confirm', {
                 content: t('프로필 사진을 삭제할까요?'),
+                danger: true,
+                secondButton: t('삭제'),
                 secondCallback: function () {
                     comAjax('/common_proc/delete_img', {}, function (ret) {
                         if (ret.code != '00') { commonAlert(ret.msg, function () {}); return; }

@@ -600,7 +600,7 @@ function fEmailMasking($email){
         imageSmoothingQuality: 'high',
       });
       if (!profileCanvas) {
-        alert('이미지가 생성되지 않았습니다.');
+        commonAlert('이미지가 생성되지 않았습니다.', function() {});
         return;
       }
       const newProfile = profileCanvas.toDataURL('image/png');
@@ -616,7 +616,7 @@ function fEmailMasking($email){
 
     function fManCheck(){
       if($("[name=EncodeData]").val()==""){
-        alert("본인인증 모듈생성에 문제가 있습니다. 관리자에 문의해주세요.");
+        commonAlert("본인인증 모듈생성에 문제가 있습니다. 관리자에 문의해주세요.", function() {});
         return;
       }
 
@@ -665,7 +665,7 @@ function fEmailMasking($email){
 			  var params = new FormData(form[0]);
 
         if (newProfileImageSelected && !profileBlob) {
-          alert('새로운 기업로고를 확인해주세요.');
+          commonAlert('새로운 기업로고를 확인해주세요.', function() {});
           return;
         }
         if (profileBlob) {
@@ -902,7 +902,7 @@ function fEmailMasking($email){
       }
 
       if($("[name=EncodeData]").val()==""){
-        alert("본인인증 모듈생성에 문제가 있습니다. 관리자에 문의해주세요.");
+        commonAlert("본인인증 모듈생성에 문제가 있습니다. 관리자에 문의해주세요.", function() {});
         return;
       }
 

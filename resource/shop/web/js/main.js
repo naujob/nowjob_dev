@@ -255,6 +255,21 @@
 
             $popup.innerHTML = html;
             $popup = $popup.querySelector('.layer-popup');
+
+            // 새 팝업 모양: 종류별 클래스, 제목 표시, 취소·닫기 버튼이 있으면 X 빼기
+            var $box = $popup.querySelector('.popup-container');
+            if ($box && id.indexOf('noticePopup') < 0) {
+                var hasThird = !!thirdButton;
+                var keepX = (type == 'confirm' && hasThird) || (type == 'modal' && !(firstButton && secondButton));
+                $box.classList.add('nv-pop');
+                if (type == 'modal') $box.classList.add('nv-modal');
+                if (hasThird) $box.classList.add('nv-three');
+                if (options.danger) $box.classList.add('nv-danger');
+                if (!keepX && $box.querySelector('.btn-close-popup')) $box.querySelector('.btn-close-popup').remove();
+                var $msg = $box.querySelector('.popup-content .msg');
+                if ($msg && options.title && type != 'modal') $msg.insertAdjacentHTML('beforebegin', '<strong class="nv-pt">' + options.title + '</strong>');
+                if ($msg && options.danger) $box.querySelector('.popup-content').insertAdjacentHTML('afterbegin', '<span class="nv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.3"/></svg></span>');
+            }
             document.body.appendChild($popup);
             document.body.classList.add('has-popup');
             $popup.classList.add('in');

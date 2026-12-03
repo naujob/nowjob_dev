@@ -1,235 +1,148 @@
-<div id="content" class="page page-join page-member-type1">
+<?php
+$jn_ck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+?>
+<?= getCachCss(RES_PATH . "/css/nv_join.css") ?>
+<div id="content" class="page nv-jn">
     <main class="page-content">
 
-        <div class="container">
-            <h2 class="primary-title"><?= t('회원가입') ?></h2>
+        <div class="jn-card">
+            <div class="jh">
+                <p class="jn-kind"><?= t('개인회원 가입') ?></p>
+            </div>
+            <ol class="stp" style="--p:.333">
+                <li class="fin"><span class="dot"><?= $jn_ck ?></span><span class="nm"><?= t('본인인증') ?></span></li>
+                <li class="now"><span class="dot">2</span><span class="nm"><?= t('약관 동의') ?></span></li>
+                <li><span class="dot">3</span><span class="nm"><?= t('간편 정보') ?></span></li>
+                <li><span class="dot">4</span><span class="nm"><?= t('가입 완료') ?></span></li>
+            </ol>
+            <h2><?= t('나우잡 이용약관에 동의해 주세요') ?></h2>
 
-            <div class="join-step2">
-
-                <h3 class="first-title" style="display:none;">위치설정</h3>
-                <div class="section" style="display:none;">
-                    <div class="align-center">
-                        <p class="secondary-title">회원님의 <em>위치를 설정</em>해주세요!</p>
-                    </div>
-                    <div class="find-loc-form">
-                        <form id="frm" onsubmit="return false">
-                            <input type="hidden" id="ad_zipcode" name="ad_zipcode" value="" />
-                            <input type="hidden" id="ad_jibun" name="ad_jibun" value="" />
-                            <input type="hidden" id="ad_doro" name="ad_doro" value="" />
-                            <input type="hidden" id="ad_detail" name="ad_detail" value="" />
-                            <input type="hidden" id="ad_addr" name="ad_addr" value="" />
-                            <input type="hidden" id="ad_gps_x" name="ad_gps_x" value="" />
-                            <input type="hidden" id="ad_gps_y" name="ad_gps_y" value="" />
-
-                            <div class="form-row">
-                                <label>
-                                    <span class="form-label">도로명주소</span>
-                                    <input type="text" id="txt_addr" name="txt_addr" placeholder="예시 : 주흥1길 12, 부산 센텀중앙로 97" autocomplete="off" aria-required="true" required class="form-text">
-                                </label>
-                            </div>
-
-                            <button type="button" id="btnGps" class="btn-primary btn-find-loc">현재 위치로 주소찾기</button>
-
-                            <!-- 검색결과 -->
-                            <div class="result-wrap" style="max-height:300px;overflow:auto;">
-                                <!-- 조회목록 -->
-                                <ol class="post-list">
-                                    <li class="post-item">
-                                        <dl class="post-info">
-                                            현재 위치로 주소찾기및 주소를 검색해주세요.
-                                        </dl>
-                                    </li>
-                                </ol>
-                                <!-- //조회목록 -->
-                            </div>
-                            <!-- //검색결과 -->
-
-                        </form>
-                    </div>
-                </div>
-
-                <h3 class="first-title">이용약관동의</h3>
-                <div class="section">
-                    <div class="terms-list">
-                        <ul class="list">
-                            <li>
-                                <label class="form-checkbox">
-                                    <input type="checkbox" id="agree1" name="agreement" aria-required="true" required value="1">
-                                    <span class="label-red"></span>
-                                    <span class="sr-text">동의</span>
-                                </label>
-                                <a href="#termsPopup" role="button" aria-haspopup="dialog" aria-controls="termsPopup" class="angle-link js-open-Popup" data-idx="1"><span>서비스 이용약관<em>(필수)</em></span></a>
-                                <!-- 약관내용 -->
-                                <template id="terms1Temp">
-                                    <div class="terms-wrap">
-                                        <p class="terms-title">서비스 이용약관(필수)</p>
-                                        <?= $policy1["policy_pc"] ?>
-                                    </div>
-                                </template>
-                            </li>
-                            <li>
-                                <label class="form-checkbox">
-                                    <input type="checkbox" id="agree2" name="agreement" aria-required="true" required value="2">
-                                    <span class="label-red"></span>
-                                    <span class="sr-text">동의</span>
-                                </label>
-                                <a href="#termsPopup" role="button" aria-haspopup="dialog" aria-controls="termsPopup" class="angle-link js-open-Popup" data-idx="2"><span>개인정보 처리방침<em>(필수)</em></span></a>
-                                <!-- 약관내용 -->
-                                <template id="terms2Temp">
-                                    <div class="terms-wrap">
-                                        <p class="terms-title">개인정보 처리방침(필수)</p>
-                                        <?= $policy2["privacy_pc"] ?>
-                                    </div>
-                                </template>
-                            </li>
-                            <li>
-                                <label class="form-checkbox">
-                                    <input type="checkbox" id="agree3" name="agreement" aria-required="true" required value="3">
-                                    <span class="label-red"></span>
-                                    <span class="sr-text">동의</span>
-                                </label>
-                                <a href="#termsPopup" role="button" aria-haspopup="dialog" aria-controls="termsPopup" class="angle-link js-open-Popup" data-idx="3"><span>위치 서비스 이용약관<em>(필수)</em></span></a>
-                                <!-- 약관내용 -->
-                                <template id="terms3Temp">
-                                    <div class="terms-wrap">
-                                        <p class="terms-title">위치 서비스 이용약관<em>(필수)</em></p>
-                                        <?= $policy3["location_pc"] ?>
-                                    </div>
-                                </template>
-                            </li>
-                            <li>
-                                <label class="form-checkbox">
-                                    <input type="checkbox" id="agree4" name="agreement" value="4">
-                                    <span class="label-red"></span>
-                                    <span class="sr-text">동의</span>
-                                </label>
-                                <a href="#termsPopup" role="button" aria-haspopup="dialog" aria-controls="termsPopup" class="angle-link js-open-Popup" data-idx="4"><span>개인정보 수집 및 이용 동의(선택)</span></a>
-                                <!-- 약관내용 -->
-                                <template id="terms4Temp">
-                                    <div class="terms-wrap">
-                                        <p class="terms-title">개인정보 수집 및 이용 동의(선택)</p>
-                                        <?= $policy4["privacy3_pc"] ?>
-                                    </div>
-                                </template>
-                            </li>
-                            <li>
-                                <label class="form-checkbox">
-                                    <input type="checkbox" id="agree5" name="agreement" value="5">
-                                    <span class="label-red"></span>
-                                    <span class="sr-text">동의</span>
-                                </label>
-                                <a href="#termsPopup" role="button" aria-haspopup="dialog" aria-controls="termsPopup" class="angle-link js-open-Popup" data-idx="5">
-                                    <span>광고성 정보 이메일/SMS수신 동의(선택)</span>
-                                    <small>(나우잡 소식 및 광고메일, 휴대폰 알림)</small>
-                                </a>
-                                <!-- 약관내용 -->
-                                <template id="terms5Temp">
-                                    <div class="terms-wrap">
-                                        <p class="terms-title">광고성 정보 이메일/SMS수신 동의(선택)</p>
-                                        <?= $policy5["adv_pc"] ?>
-                                    </div>
-                                </template>
-                            </li>
-                            <li>
-                                <label class="form-checkbox "><!-- class lg -->
-                                    <input type="checkbox" name="AgreementAll" value="all" class="js-check-all">
-                                    <span class="label-red" style="font-size: 16px; font-weight: 600; color: #000;"><?= t('모두 동의하고 시작') ?></span>
-                                </label>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <script>
-                        (function() {
-                            var agreements = document.querySelectorAll('input[name="agreement"]');
-                            var allCheck = document.querySelector('.js-check-all');
-                            var total = 0;
-
-                            allCheck.addEventListener('change', function() {
-                                if (!agreements.length) return;
-
-                                agreements.forEach(function(input) {
-                                    input.checked = allCheck.checked;
-                                    total = allCheck.checked ? agreements.length : 0;
-
-                                    if (allCheck.checked) {
-                                        $('#btnNextMem').css('background-color', '#57CCAF'); // 버튼 활성화 색상 변경
-                                    } else {
-                                        $('#btnNextMem').css('background-color', '#ccc'); // 버튼 비활성화 색상 변경
-                                    }
-
-                                });
-                            });
-
-                            agreements.forEach(function(input) {
-                                if (input.checked) total += 1;
-
-                                input.addEventListener('change', function() {
-                                    if (this.checked) {
-                                        total += 1;
-                                    } else {
-                                        total -= 1;
-                                    }
-
-                                    //console.log('total:'+total);
-                                    //console.log('agree:'+agreements.length);
-                                    if (total == agreements.length) {
-                                        allCheck.checked = true;
-                                    } else {
-                                        allCheck.checked = false;
-                                    }
-
-                                    //check
-                                    if ($('#agree1').prop('checked') &&
-                                        $('#agree2').prop('checked') &&
-                                        $('#agree3').prop('checked')) {
-                                        $('#btnNextMem').css('background-color', '#57CCAF'); // 버튼 활성화 색상 변경
-                                    } else {
-                                        $('#btnNextMem').css('background-color', '#ccc'); // 버튼 비활성화 색상 변경
-                                    }
-
-                                });
-                            });
-
-                            window.addEventListener('DOMContentLoaded', function() {
-                                document.querySelectorAll('.js-open-Popup').forEach(function(btn) {
-                                    btn.addEventListener('click', function(e) {
-                                        e.preventDefault();
-                                        var id = this.getAttribute('aria-controls');
-                                        var title = this.textContent;
-                                        var content = this.parentNode.querySelector('template').innerHTML;
-                                        var agreeidx = $(this).data('idx');
-                                        openPopup('modal', {
-                                            id: id,
-                                            title: title,
-                                            content: content,
-                                            firstButton: '확인',
-                                            firstCallback: function() {
-                                                checkContent(agreeidx);
-                                                closePopup(document.getElementById(id));
-                                            }
-                                        });
-                                    })
-                                });
-                            });
-                        }());
-                    </script>
-                </div>
-
-                <div class="form-action-wrap">
-                    <button type="button" class="btn-round btn-tertiary" id="btnNextMem" style="background-color:#ccc;"><?= t('다음') ?></button>
-                    <!-- 가입 취소: 히스토리를 교체해 이전 가입 단계로 되돌아가지 않도록 한다 -->
-                    <a href="/member/login" class="btn-round btn-tertiary" style="margin-left:12px;background-color:#fff;border:1px solid #ccc;color:#666;" onclick="location.replace('/member/login'); return false;"><?= t('취소') ?></a>
-                </div>
-
+            <div class="find-loc-form" style="display:none;">
+                <form id="frm" onsubmit="return false">
+                    <input type="hidden" id="ad_zipcode" name="ad_zipcode" value="" />
+                    <input type="hidden" id="ad_jibun" name="ad_jibun" value="" />
+                    <input type="hidden" id="ad_doro" name="ad_doro" value="" />
+                    <input type="hidden" id="ad_detail" name="ad_detail" value="" />
+                    <input type="hidden" id="ad_addr" name="ad_addr" value="" />
+                    <input type="hidden" id="ad_gps_x" name="ad_gps_x" value="" />
+                    <input type="hidden" id="ad_gps_y" name="ad_gps_y" value="" />
+                    <input type="text" id="txt_addr" name="txt_addr" autocomplete="off" class="form-text">
+                    <button type="button" id="btnGps"></button>
+                    <ol class="post-list"></ol>
+                </form>
             </div>
 
+            <div class="jn-sec">
+                <label class="all">
+                    <input type="checkbox" name="AgreementAll" value="all" class="js-check-all hide-input">
+                    <span class="ck"><?= $jn_ck ?></span>
+                    <span class="t"><b><?= t('약관 전체 동의하기') ?></b><small><?= t('선택 항목을 포함해 모두 동의해요') ?></small></span>
+                </label>
+                <div class="list">
+                    <div class="it">
+                        <label class="lb"><input type="checkbox" id="agree1" name="agreement" aria-required="true" required value="1" class="hide-input"><span class="ck"><?= $jn_ck ?></span><span><em>[<?= t('필수') ?>]</em><?= t('서비스 이용약관') ?></span></label>
+                        <button type="button" class="see" data-idx="1" data-title="<?= t('서비스 이용약관') ?>"><?= t('보기') ?></button>
+                        <template id="terms1Temp"><div class="terms-wrap"><?= $policy1["policy_pc"] ?? '' ?></div></template>
+                    </div>
+                    <div class="it">
+                        <label class="lb"><input type="checkbox" id="agree2" name="agreement" aria-required="true" required value="2" class="hide-input"><span class="ck"><?= $jn_ck ?></span><span><em>[<?= t('필수') ?>]</em><?= t('개인정보 처리방침') ?></span></label>
+                        <button type="button" class="see" data-idx="2" data-title="<?= t('개인정보 처리방침') ?>"><?= t('보기') ?></button>
+                        <template id="terms2Temp"><div class="terms-wrap"><?= $policy2["privacy_pc"] ?? '' ?></div></template>
+                    </div>
+                    <div class="it">
+                        <label class="lb"><input type="checkbox" id="agree3" name="agreement" aria-required="true" required value="3" class="hide-input"><span class="ck"><?= $jn_ck ?></span><span><em>[<?= t('필수') ?>]</em><?= t('위치기반서비스 이용약관') ?></span></label>
+                        <button type="button" class="see" data-idx="3" data-title="<?= t('위치기반서비스 이용약관') ?>"><?= t('보기') ?></button>
+                        <template id="terms3Temp"><div class="terms-wrap"><?= $policy3["location_pc"] ?? '' ?></div></template>
+                    </div>
+                    <div class="it">
+                        <label class="lb"><input type="checkbox" id="agree4" name="agreement" value="4" class="hide-input"><span class="ck"><?= $jn_ck ?></span><span><em class="opt">[<?= t('선택') ?>]</em><?= t('개인정보 수집 및 이용 동의') ?></span></label>
+                        <button type="button" class="see" data-idx="4" data-title="<?= t('개인정보 수집 및 이용 동의') ?>"><?= t('보기') ?></button>
+                        <template id="terms4Temp"><div class="terms-wrap"><?= $policy4["privacy3_pc"] ?? '' ?></div></template>
+                    </div>
+                    <div class="it">
+                        <label class="lb"><input type="checkbox" id="agree5" name="agreement" value="5" class="hide-input"><span class="ck"><?= $jn_ck ?></span><span><em class="opt">[<?= t('선택') ?>]</em><?= t('맞춤형 서비스·광고 수신 동의') ?><small><?= t('A.I 매칭 등 나에게 맞는 혜택 알림을 받아요') ?></small></span></label>
+                        <button type="button" class="see" data-idx="5" data-title="<?= t('맞춤형 서비스·광고 수신 동의') ?>"><?= t('보기') ?></button>
+                        <template id="terms5Temp"><div class="terms-wrap"><?= $policy5["adv_pc"] ?? '' ?></div></template>
+                    </div>
+                </div>
+            </div>
+
+            <div class="act">
+                <button type="button" class="js-jn-quit"><?= t('취소') ?></button>
+                <button type="button" class="go" id="btnNextMem" disabled><?= t('동의하고 가입하기') ?></button>
+            </div>
+        </div>
+
+        <!-- 약관 보기 -->
+        <div class="mdim" id="jnTerms" role="dialog" aria-modal="true" aria-labelledby="jnTermsT">
+            <div class="modal">
+                <div class="mh"><h3 id="jnTermsT"></h3><button type="button" id="jnTermsX" aria-label="<?= t('닫기') ?>">×</button></div>
+                <div class="mb" id="jnTermsB"></div>
+                <div class="mf"><button type="button" id="jnTermsOk"><?= t('동의하기') ?></button></div>
+            </div>
+        </div>
+
+        <!-- 가입 그만두기 확인 -->
+        <div class="mdim" id="jnQuit" role="dialog" aria-modal="true">
+            <div class="cdlg">
+                <p><?= t('가입을 그만두시겠어요?') ?></p>
+                <small><?= t('지금 나가시면 처음부터 다시 해야 해요.') ?></small>
+                <div class="bt"><button type="button" class="no" id="jnQuitNo"><?= t('계속 가입하기') ?></button><button type="button" class="yes" id="jnQuitYes"><?= t('그만두기') ?></button></div>
+            </div>
         </div>
 
     </main><!-- //page-content -->
 </div><!-- //page -->
 
 <script>
+    // 약관 체크·보기·그만두기
+    (function() {
+        var agreements = [].slice.call(document.querySelectorAll('input[name="agreement"]'));
+        var allCheck = document.querySelector('.js-check-all');
+        var btn = document.getElementById('btnNextMem');
+        var dim = document.getElementById('jnTerms');
+        var quit = document.getElementById('jnQuit');
+        var curIdx = 0;
+
+        function sync() {
+            var all = agreements.every(function(i) { return i.checked; });
+            var req = agreements.every(function(i) { return !i.required || i.checked; });
+            allCheck.checked = all;
+            allCheck.closest('.all').classList.toggle('on', all);
+            btn.disabled = !req;
+        }
+        allCheck.addEventListener('change', function() {
+            agreements.forEach(function(i) { i.checked = allCheck.checked; });
+            sync();
+        });
+        agreements.forEach(function(i) { i.addEventListener('change', sync); });
+        window.jnSyncAgree = sync;
+
+        [].forEach.call(document.querySelectorAll('.nv-jn .see'), function(b) {
+            b.addEventListener('click', function() {
+                curIdx = b.getAttribute('data-idx');
+                document.getElementById('jnTermsT').textContent = b.getAttribute('data-title');
+                document.getElementById('jnTermsB').innerHTML = b.parentNode.querySelector('template').innerHTML;
+                document.getElementById('jnTermsB').scrollTop = 0;
+                dim.classList.add('on');
+            });
+        });
+        document.getElementById('jnTermsX').addEventListener('click', function() { dim.classList.remove('on'); });
+        document.getElementById('jnTermsOk').addEventListener('click', function() {
+            if (curIdx) checkContent(curIdx);
+            dim.classList.remove('on');
+        });
+
+        [].forEach.call(document.querySelectorAll('.js-jn-quit'), function(b) {
+            b.addEventListener('click', function() { quit.classList.add('on'); });
+        });
+        document.getElementById('jnQuitNo').addEventListener('click', function() { quit.classList.remove('on'); });
+        // 가입 취소: 히스토리를 교체해 이전 가입 단계로 되돌아가지 않도록 한다
+        document.getElementById('jnQuitYes').addEventListener('click', function() { location.replace('/member/login'); });
+
+        sync();
+    }());
+
     $(document).ready(function() {
         // 위치 권한 팝업: 위치 서비스 이용약관/모두 동의 체크 시 요청
         var LOCATION_PERMISSION_KEY = "nowjob_location_permission_status";
@@ -291,15 +204,11 @@
             }, 0);
         }
 
-        $(document).on("click", "#agree3, .js-check-all", function(e) {
+        $(document).on("click", "#agree3, .js-check-all, #jnTermsOk", function(e) {
             maybeRequestLocationFromClick(e);
         });
 
-        $(document).on("click", "a.js-open-Popup[data-idx=\"3\"]", function(e) {
-            maybeRequestLocationFromClick(e);
-        });
-
-        $(document).on("click", ".js-check-all + .label-red, .js-check-all ~ .label-red", function(e) {
+        $(document).on("click", ".nv-jn .see[data-idx=\"3\"]", function(e) {
             maybeRequestLocationFromClick(e);
         });
 
@@ -320,13 +229,6 @@
         });
 
         $("#btnNextMem").click(function() {
-            //if($("#ad_zipcode").val()==""){
-            //	commonAlert('주소 검색후 주소를 선택해주세요.',function(){
-            //		$("#txt_addr").focus();
-            //	});
-            //	return;
-            //}
-
             var agree1 = 'N';
             var agree2 = 'N';
             var agree3 = 'N';
@@ -463,7 +365,7 @@
 
     function checkContent(arg) {
         $('#agree' + arg + '').prop('checked', true); // rd_agree1 체크
-        //fClickChk(); // 상태 변경 후 fClickChk 호출
+        if (typeof window.jnSyncAgree === 'function') window.jnSyncAgree();
     }
 
     // 약관 동의 후 가입 완료 페이지로 이동
@@ -499,9 +401,11 @@
     (function() {
         history.pushState(null, '', location.href);
         window.addEventListener('popstate', function() {
+            var openDim = document.querySelector('.nv-jn .mdim.on');
             var openPopupEl = document.querySelector('.layer-popup.in');
-            if (openPopupEl) {
-                if (typeof closePopup === 'function') {
+            if (openDim || openPopupEl) {
+                if (openDim) openDim.classList.remove('on');
+                if (openPopupEl && typeof closePopup === 'function') {
                     closePopup(openPopupEl);
                 }
                 history.pushState(null, '', location.href); // 소비한 항목 복구

@@ -1915,7 +1915,10 @@ class Member extends CI_Controller
 	# 회원가입 완료
 	function join_comp_finish()
 	{
-		$this->guard_join_page();
+		header("Cache-Control: no-store");
+		if (!$this->user->isLogin() || $this->user->getUserType() != "COMP") {
+			redirect("/");
+		}
 
 		$data = [];
 		$this->layout->shop('/member/join_comp_finish', $data);

@@ -96,7 +96,7 @@ function fGoPointPay(cl_price,cl_dan, cl_idx){
   var params = {};
   if(cl_dan=='won'){
     if(cl_price < 0 || cl_price > 999999999){
-      alert(t('금액이 맞지 않습니다.'));
+      commonAlert(t('금액이 맞지 않습니다.'), function() {});
       return;
     }
     if(cl_price < 2000){

@@ -832,7 +832,7 @@
     const matchingPromotionBuyItem = promotionBuyArray.find(item => item.idx === parseInt(addrIdx));
     var rtnPromotionBuyItem = matchingPromotionBuyItem ? true : false;
     if (rtnPromotionBuyItem) {
-      alert('해당공고는 이미 유료광고를 구매한 상태입니다');
+      commonAlert('해당공고는 이미 유료광고를 구매한 상태입니다', function() {});
       return false;
     }
     return true;

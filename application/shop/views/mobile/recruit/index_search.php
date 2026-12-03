@@ -1,3 +1,4 @@
+<?= getCachCss(RES_PATH . "/css/nv_search.css") ?>
  <style>
    /* 근무형태, 급여, 성별 버튼 그룹 스타일 */
    .work-type-group,
@@ -272,7 +273,7 @@
 
    }
  </style>
- <div id="advancedSearch" class="layer-panel" tabindex="-1" data-disable-form-reset="true">
+ <div id="advancedSearch" class="layer-panel nv-search" tabindex="-1" data-disable-form-reset="true">
    <div class="panel-container">
      <div class="panel-header top-bar">
        <?php // 화면 문구는 t()로 번역. 단, 체크박스 value(검색에 쓰는 값)는 한국어 그대로 두고 보이는 글자만 번역한다 ?>
@@ -285,6 +286,8 @@
          </svg>
        </button>
      </div>
+     <!-- 고른 조건 요약 -->
+     <div class="nvs-sum" id="nvsSum" data-empty="<?= t('상세조건') ?>" data-lang-skip></div>
      <div class="panel-body">
        <div class="panel-content">
 
@@ -296,11 +299,11 @@
 
                <div class="region-step-container">
                  <span class="region-label"><?= t('근무지역') ?></span>
-                 <span class="region-counter" id="regionCounter" data-lang-skip><span style="color: #57CCAF;">0</span><span class="separator">/</span><span class="max-count">3</span></span>
+                 <span class="region-counter" id="regionCounter" data-lang-skip><b>0</b><span class="separator"> / </span><span class="max-count">3</span></span>
                </div>
                <button type="button" class="region-select-btn" id="regionSelectBtn">
-                 <span class="add-icon">+</span>
-                 <span class="add-text"><?= t('추가하기') ?></span>
+                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                 <span class="add-text"><?= t('지역 추가하기') ?></span>
                </button>
                <div class="selected-regions-container" id="selectedRegionsContainer" data-lang-skip>
                  <!-- 선택된 지역들이 여기에 동적으로 추가됩니다 -->
@@ -310,7 +313,7 @@
              <div class="form-row">
                <div class="region-step-container" style="margin-bottom: 16px;">
                  <span class="region-label"><?= t('업직종') ?></span>
-                 <span class="region-counter" id="categoryCounter" data-lang-skip><span style="color: #57CCAF;">0</span><span class="separator">/</span><span class="max-count">3</span></span>
+                 <span class="region-counter" id="categoryCounter" data-lang-skip><b>0</b><span class="separator"> / </span><span class="max-count">3</span></span>
                </div>
                <div class="form-toggle-group category-toggle-group option-table-group option-table-cols-3">
                  <?php
@@ -349,7 +352,7 @@
 
                  function updateCategoryCounter() {
                    var checkedCount = $('input[name="category[]"]:checked').length;
-                   $('#categoryCounter').html('<span style="color: #57CCAF;">' + checkedCount + '</span><span class="separator">/</span><span class="max-count">' + maxCategoryCount + '</span>');
+                   $('#categoryCounter').html('<b>' + checkedCount + '</b><span class="separator"> / </span><span class="max-count">' + maxCategoryCount + '</span>');
                  }
 
                  // 초기 카운터 설정 (페이지 로드 시)
@@ -445,6 +448,11 @@
                    <span class="toggle-indicator"></span>
                    <span class="toggle-text"><?= t('전체') ?></span>
                  </label>
+               </div>
+               <!-- 평일·주말 빠른 선택 -->
+               <div class="nvs-week-quick">
+                 <button type="button" data-days="월,화,수,목,금"><?= t('평일') ?></button>
+                 <button type="button" data-days="토,일"><?= t('주말') ?></button>
                </div>
                <div class="form-toggle-group option-table-group option-table-cols-week week-select">
                  <?php
@@ -563,12 +571,39 @@
 
          <div class="panel-footer">
            <div class="sticky-bottom view-footer">
-             <button id="btnReset" type="button" class="btn btn-reset"><?= t('초기화') ?></button>
-             <button id="btnSearch" type="button" class="btn btn-primary btn-search"><?= t('검색') ?></button>
+             <button id="btnReset" type="button" class="btn btn-reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><?= t('초기화') ?></button>
+             <button id="btnSearch" type="button" class="btn btn-primary btn-search"><?= t('검색하기') ?></button>
            </div>
          </div>
        </div>
      </div>
+     <!-- 근무지역 선택 시트 -->
+     <div class="nvs-dim" id="nvsDim"></div>
+     <section class="nvs-sheet" id="nvsSheet" aria-label="<?= t('근무지역 선택') ?>">
+       <div class="nvs-top">
+         <div class="nvs-grab"></div>
+         <h3><?= t('근무지역 선택') ?></h3>
+         <button type="button" class="nvs-x" id="nvsClose" aria-label="<?= t('닫기') ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+       </div>
+       <div class="nvs-find">
+         <input type="search" id="nvsFind" placeholder="<?= t('지역명 검색 예) 정왕동, 남동구') ?>" autocomplete="off">
+         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+       </div>
+       <div class="nvs-cols">
+         <div class="nvs-col" id="nvsCol1"><div class="nvs-col-h"><?= t('시·도') ?></div><div class="nvs-list" data-lang-skip></div></div>
+         <div class="nvs-col" id="nvsCol2"><div class="nvs-col-h"><?= t('시·군·구') ?></div><div class="nvs-list" data-lang-skip></div></div>
+         <div class="nvs-col" id="nvsCol3"><div class="nvs-col-h"><?= t('읍·면·동') ?></div><div class="nvs-list" data-lang-skip></div></div>
+       </div>
+       <div class="nvs-results" id="nvsResults" data-lang-skip></div>
+       <div class="nvs-sel">
+         <div class="nvs-sel-h"><span><?= t('선택한 지역') ?></span><span><b id="nvsCnt">0</b> / 3</span></div>
+         <div class="nvs-chips" id="nvsChips" data-lang-skip></div>
+       </div>
+       <div class="nvs-foot">
+         <button type="button" class="nvs-btn nvs-btn-reset" id="nvsReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><?= t('초기화') ?></button>
+         <button type="button" class="nvs-btn nvs-btn-apply" id="nvsApply"><?= t('적용하기') ?></button>
+       </div>
+     </section>
    </div>
  </div>
 
@@ -991,13 +1026,8 @@
 
    // 지역 선택 버튼 클릭 시 changeArea 팝업 열기
    $("#regionSelectBtn").click(function() {
-     // 플래그 설정: 팝업에서 돌아올 때 .addrName 업데이트 무시
-     window.skipAddrNameUpdate = true;
-
-     // openPanel() 사용: body.panel-open 클래스가 추가되어 bottom-nav 정상 숨김 처리
-     var changeAreaEl = document.getElementById('changeArea');
-     if (changeAreaEl) {
-       openPanel(changeAreaEl);
+     if (typeof window.nvsOpenRegionSheet === 'function') {
+       window.nvsOpenRegionSheet();
      }
    });
 
@@ -1005,7 +1035,10 @@
    function updateRegionCounter() {
      var regions = window.selectedRegions || selectedRegions || [];
      var count = regions.length;
-     $("#regionCounter").html('<span style="color: #57CCAF;">' + count + '</span><span class="separator">/</span><span class="max-count">' + maxRegions + '</span>');
+     $("#regionCounter").html('<b>' + count + '</b><span class="separator"> / </span><span class="max-count">' + maxRegions + '</span>');
+     if (typeof window.nvsDrawRegionField === 'function') {
+       window.nvsDrawRegionField();
+     }
    }
 
    // 선택된 지역 표시 업데이트 함수 (전역 함수로 등록하여 main_visual.php에서 접근 가능)
@@ -1032,7 +1065,7 @@
    // window.selectedRegions / search_addr를 기준으로 addrName, searchAreaStr,
    // addr_popup sessionStorage, (가능하면) .div2 .selbtn DOM까지 재동기화하는 함수
    // - 칩 삭제 직후, 그리고 #btnSearch 클릭 시 안전망으로 호출
-   function syncAddrPopupRegionState() {
+   function syncAddrPopupRegionState(keepAddrNameText) {
      var regions = window.selectedRegions || [];
      var addrs = (typeof search_addr !== 'undefined' && Array.isArray(search_addr)) ? search_addr : [];
 
@@ -1049,7 +1082,7 @@
      } catch (e) {}
      var searchArea = addrs.map(function(addr) {
        var prev = $.grep(prevArea, function(area) { return area && area.addr === addr; })[0];
-       return { addr: addr, step: addr.trim().split(' ').length, no: prev && prev.no ? prev.no : '' };
+       return { addr: addr, step: prev && prev.step ? parseInt(prev.step, 10) : addr.trim().split(' ').length, no: prev && prev.no ? prev.no : '' };
      });
 
      addrName = regions.length > 0 ? regions.join(', ') : '지역을 선택해 주세요';
@@ -1063,7 +1096,9 @@
      sessionStorage.setItem('addrName_' + pageType, addrName);
 
      // .addrName 표시 텍스트도 함께 갱신 (main_visual.php 상단 버튼)
-     $('.addrName').text(addrName).attr('data-selected', regions.length > 0 ? 'true' : 'false');
+     if (!keepAddrNameText) {
+       $('.addrName').text(addrName).attr('data-selected', regions.length > 0 ? 'true' : 'false');
+     }
 
      // .div2가 존재하면(팝업 DOM은 항상 렌더링되어 있음) 항상 완전히 재구성 — 인덱스 매칭 대신 전체 재생성으로
      // "팝업이 닫혀 있어 .div2 .selbtn을 못 찾는" 상황과 무관하게 항상 정확한 상태 보장
@@ -1664,4 +1699,517 @@
        if (typeof restoreBodyScroll === 'function') restoreBodyScroll();
      }, 300);
    });
+ </script>
+ <script>
+   // 근무지역 선택 시트 (옛 지역 팝업과 같은 지역 상태를 쓴다)
+   (function() {
+     var TXT = <?= json_encode([
+       'max' => t('근무지역은 3곳까지 고를 수 있어요'),
+       'all' => t('전체'),
+       'more' => t('외'),
+       'add' => t('지역 추가하기'),
+       'pickGu' => t('왼쪽에서 시·군·구를 고르세요'),
+       'none' => t('찾는 지역이 없어요'),
+       'empty' => t('아직 고른 지역이 없어요'),
+       'apply' => t('적용하기'),
+       'search' => t('검색하기'),
+       'cond' => t('조건'),
+       'weekday' => t('평일'),
+       'weekend' => t('주말'),
+     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+     var SHORT = {
+       "서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천", "대전광역시": "대전",
+       "울산광역시": "울산", "세종특별자치시": "세종", "경기도": "경기", "강원특별자치도": "강원", "충청북도": "충북",
+       "충청남도": "충남", "전북특별자치도": "전북", "전라남도": "전남광주통합특별시", "전남광주통합특별시": "전남광주통합특별시",
+       "경상북도": "경북", "경상남도": "경남", "제주특별자치도": "제주"
+     };
+     var ORDER = ["서울특별시", "경기도", "인천광역시", "강원특별자치도", "대전광역시", "세종특별자치시", "충청남도", "충청북도", "부산광역시", "울산광역시", "경상남도", "경상북도", "대구광역시", "전남광주통합특별시", "전라남도", "광주광역시", "전북특별자치도", "제주특별자치도"];
+     var ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+     var ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+     var ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+     var ICON_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+
+     var $panel = $('#advancedSearch');
+     var $sheet = $('#nvsSheet');
+     var T = [];
+     var sidoRows = null;
+     var guRows = {};
+     var dongRows = {};
+     var cur1 = '';
+     var cur2 = '';
+     var findTimer = null;
+     var findSeq = 0;
+     var lastFind = { q: '', rows: [] };
+
+     function shortSido(s) {
+       return SHORT[s] || s;
+     }
+
+     function esc(s) {
+       return $('<i></i>').text(s).html();
+     }
+
+     function mark(text, q) {
+       var i = q ? text.indexOf(q) : -1;
+       if (i < 0) return esc(text);
+       return esc(text.slice(0, i)) + '<b>' + esc(q) + '</b>' + esc(text.slice(i + q.length));
+     }
+
+     function notify(msg) {
+       if (typeof toastShow === 'function' && typeof ToasterBox === 'function') {
+         toastShow(msg);
+       } else if (typeof commonAlert === 'function') {
+         commonAlert(msg, function() {});
+       } else {
+         alert(msg);
+       }
+     }
+
+     function loc(params, done) {
+       $.ajax({
+         url: params.search_keyword ? '/common_proc/get_location_search' : '/common_proc/get_location_data',
+         type: 'post',
+         data: params,
+         dataType: 'json',
+         success: function(r) {
+           done(r && r.code == '00' && $.isArray(r.data) ? r.data : []);
+         },
+         error: function() {
+           done([]);
+         }
+       });
+     }
+
+     // 지금 고른 지역(selectedRegions·search_addr·searchAreaStr)을 시트용 목록으로
+     function readState() {
+       var regions = window.selectedRegions || [];
+       var addrs = (typeof search_addr !== 'undefined' && $.isArray(search_addr)) ? search_addr : [];
+       var areas = [];
+       try {
+         areas = JSON.parse(searchAreaStr || '[]') || [];
+       } catch (e) {}
+       var out = [];
+       $.each(regions, function(i, name) {
+         var addr = addrs[i] || (areas[i] && areas[i].addr) || '';
+         if (!addr) return;
+         var area = $.grep(areas, function(a) {
+           return a && a.addr === addr;
+         })[0] || {};
+         out.push({ addr: addr, step: parseInt(area.step, 10) || $.trim(addr).split(' ').length, no: area.no || '', label: name });
+       });
+       return out.slice(0, maxRegions);
+     }
+
+     function hasPick(addr) {
+       for (var i = 0; i < T.length; i++) {
+         if (T[i].addr === addr) return true;
+       }
+       return false;
+     }
+
+     function related(a, b) {
+       return a.indexOf(b + ' ') === 0 || b.indexOf(a + ' ') === 0;
+     }
+
+     // 고르기/빼기: 위·아래 단계가 겹치면 바꿔 끼우고, 3곳이 넘으면 막는다
+     function togglePick(r) {
+       if (hasPick(r.addr)) {
+         T = $.grep(T, function(x) {
+           return x.addr !== r.addr;
+         });
+       } else {
+         var rest = $.grep(T, function(x) {
+           return !related(x.addr, r.addr);
+         });
+         if (rest.length >= maxRegions) {
+           notify(TXT.max);
+           return;
+         }
+         rest.push(r);
+         T = rest;
+       }
+       drawSheet();
+     }
+
+     function row(text, cls, onClick) {
+       var $b = $('<button type="button" class="nvs-row"></button>').addClass(cls || '').text(text);
+       $b.on('click', onClick);
+       return $b;
+     }
+
+     function note(text) {
+       return $('<p class="nvs-note"></p>').text(text);
+     }
+
+     function drawCols() {
+       var $c1 = $('#nvsCol1 .nvs-list').empty();
+       var $c2 = $('#nvsCol2 .nvs-list').empty();
+       var $c3 = $('#nvsCol3 .nvs-list').empty();
+
+       $.each(sidoRows || [], function(i, s) {
+         $c1.append(row(s.sido_name === '전남광주통합특별시' ? '전남광주' : shortSido(s.sido_name), s.sido_name === cur1 ? 'on' : '', function() {
+           cur1 = s.sido_name;
+           cur2 = '';
+           drawSheet();
+           $('#nvsCol2').scrollTop(0);
+         }));
+       });
+       if (!cur1) return;
+
+       var sido = $.grep(sidoRows || [], function(s) {
+         return s.sido_name === cur1;
+       })[0] || {};
+       var sidoAll = { addr: cur1, step: 1, no: sido.no || '', label: shortSido(cur1) + ' 전체' };
+       $c2.append(row(shortSido(cur1) + ' ' + TXT.all, 'all' + (hasPick(cur1) ? ' pick' : ''), function() {
+         togglePick(sidoAll);
+       }));
+       if (guRows[cur1] === undefined) {
+         loadGu(cur1);
+         return;
+       }
+       $.each(guRows[cur1] || [], function(i, g) {
+         var addr = cur1 + ' ' + g.gugun_name;
+         $c2.append(row(g.gugun_name, (g.gugun_name === cur2 ? 'on' : '') + (hasPick(addr) ? ' pick' : ''), function() {
+           cur2 = g.gugun_name;
+           drawSheet();
+           $('#nvsCol3').scrollTop(0);
+         }));
+       });
+
+       if (!cur2) {
+         $c3.append(note(TXT.pickGu));
+         return;
+       }
+       var gu = $.grep(guRows[cur1] || [], function(g) {
+         return g.gugun_name === cur2;
+       })[0] || {};
+       var guAddr = cur1 + ' ' + cur2;
+       var guAll = { addr: guAddr, step: 2, no: gu.no || '', label: cur2 + ' 전체' };
+       $c3.append(row(cur2 + ' ' + TXT.all, 'all' + (hasPick(guAddr) ? ' pick' : ''), function() {
+         togglePick(guAll);
+       }));
+       if (dongRows[guAddr] === undefined) {
+         loadDong(cur1, cur2);
+         return;
+       }
+       $.each(dongRows[guAddr] || [], function(i, d) {
+         var r = { addr: guAddr + ' ' + d.b_dong_name, step: 3, no: d.no || '', label: d.b_dong_name };
+         $c3.append(row(d.b_dong_name, hasPick(r.addr) ? 'pick' : '', function() {
+           togglePick(r);
+         }));
+       });
+     }
+
+     function loadSido() {
+       if (sidoRows) {
+         drawSheet();
+         return;
+       }
+       loc({ step: 1 }, function(rows) {
+         rows = $.grep(rows, function(r) {
+           return r && r.sido_name;
+         });
+         rows.sort(function(a, b) {
+           var x = ORDER.indexOf(a.sido_name), y = ORDER.indexOf(b.sido_name);
+           return (x < 0 ? 99 : x) - (y < 0 ? 99 : y);
+         });
+         sidoRows = rows;
+         if (!cur1 || !$.grep(rows, function(r) { return r.sido_name === cur1; }).length) {
+           cur1 = rows.length ? rows[0].sido_name : '';
+           cur2 = '';
+         }
+         drawSheet();
+         scrollToOn();
+       });
+     }
+
+     function loadGu(sido) {
+       guRows[sido] = null;
+       loc({ step: 2, sido_name: sido }, function(rows) {
+         guRows[sido] = $.grep(rows, function(r) {
+           return r && $.trim(r.gugun_name || '') !== '';
+         });
+         drawSheet();
+         scrollToOn();
+       });
+     }
+
+     function loadDong(sido, gugun) {
+       var key = sido + ' ' + gugun;
+       dongRows[key] = null;
+       loc({ step: 3, sido_name: sido, gugun_name: gugun }, function(rows) {
+         dongRows[key] = $.grep(rows, function(r) {
+           return r && $.trim(r.b_dong_name || '') !== '';
+         });
+         drawSheet();
+       });
+     }
+
+     // 열 때 고른 시·도, 시·군·구가 보이게
+     function scrollToOn() {
+       $('#nvsCol1, #nvsCol2').each(function() {
+         var on = $(this).find('.nvs-row.on')[0];
+         if (on && on.offsetTop > this.clientHeight - 60) {
+           this.scrollTop = on.offsetTop - 60;
+         }
+       });
+     }
+
+     function drawResults() {
+       var $box = $('#nvsResults').empty();
+       var q = lastFind.q;
+       if (q.length < 2) return;
+       var count = 0;
+       $.each(lastFind.rows.slice(0, 60), function(i, it) {
+         var addr = $.trim(it.search_b_dong || '');
+         if (!addr) return;
+         var parts = addr.split(' ');
+         var step = parseInt(it.step, 10) || parts.length;
+         var label = step === 1 ? shortSido(parts[0]) + ' 전체' : (step === 2 ? parts.slice(1).join(' ') + ' 전체' : parts[parts.length - 1]);
+         var shown = shortSido(parts[0]) + (parts.length > 1 ? ' ' + parts.slice(1).join(' ') : '') + (step < 3 ? ' ' + TXT.all : '');
+         var r = { addr: addr, step: step, no: (it.alt == 1 ? 's' : '') + (it.no || ''), label: label };
+         var $b = $('<button type="button" class="nvs-row"></button>').toggleClass('pick', hasPick(addr)).append($('<span></span>').html(mark(shown, q)));
+         $b.on('click', function() {
+           togglePick(r);
+         });
+         $box.append($b);
+         count++;
+       });
+       if (!count) $box.append(note(TXT.none));
+     }
+
+     function drawChips() {
+       var $c = $('#nvsChips');
+       var x = $c.scrollLeft();
+       $c.empty();
+       if (!T.length) $c.append($('<span class="nvs-empty"></span>').text(TXT.empty));
+       $.each(T, function(i, r) {
+         var $chip = $('<button type="button" class="nvs-chip"></button>').text(r.label).append(ICON_X);
+         $chip.on('click', function() {
+           togglePick(r);
+         });
+         $c.append($chip);
+       });
+       $c.scrollLeft(x);
+     }
+
+     function drawSheet() {
+       drawCols();
+       drawChips();
+       $('#nvsCnt').text(T.length);
+       $('#nvsApply').html(esc(TXT.apply) + (T.length ? '<small>' + T.length + '</small>' : ''));
+       if ($sheet.hasClass('searching')) drawResults();
+     }
+
+     function openSheet() {
+       T = readState();
+       var last = T[T.length - 1];
+       if (last) {
+         var p = last.addr.split(' ');
+         cur1 = p[0];
+         cur2 = last.step === 1 ? '' : (last.step === 2 ? p.slice(1).join(' ') : p.slice(1, -1).join(' '));
+       }
+       $('#nvsFind').val('');
+       lastFind = { q: '', rows: [] };
+       $sheet.removeClass('searching');
+       $('#nvsResults').empty();
+       $panel.addClass('nvs-open');
+       loadSido();
+       setTimeout(scrollToOn, 0);
+     }
+
+     function closeSheet() {
+       $panel.removeClass('nvs-open');
+       $('#nvsFind').blur();
+     }
+
+     // 적용: 옛 지역 팝업(적용하기)과 같은 순서로 지역 상태를 바꾸고 목록을 다시 불러온다
+     function applySheet() {
+       var regions = [];
+       var addrs = [];
+       var areas = [];
+       $.each(T, function(i, r) {
+         regions.push(r.label);
+         addrs.push(r.addr);
+         areas.push({ addr: r.addr, step: r.step, no: r.no || '' });
+       });
+       window.selectedRegions = regions;
+       selectedRegions = window.selectedRegions;
+       search_addr = addrs;
+       searchAreaStr = JSON.stringify(areas);
+       syncAddrPopupRegionState(true);
+
+       if (typeof window.onRegionSelectionComplete === 'function') {
+         window.onRegionSelectionComplete(regions);
+       }
+       saveSearchStateToStorage();
+       if (typeof window.onChangeAreaApply === 'function') {
+         try {
+           window.onChangeAreaApply({ addrNames: regions, addrNameText: addrName, searchArea: areas, searchAreaStr: searchAreaStr });
+         } catch (e) {}
+       }
+       closeSheet();
+
+       if (typeof list_page !== 'undefined') list_page = 1;
+       if (typeof list_id !== 'undefined' && typeof getBoardList === 'function') {
+         if (!window.__addrPopupKeepListOnApply) {
+           $(list_id).html('');
+         }
+         getBoardList('Y');
+       }
+     }
+
+     window.nvsOpenRegionSheet = openSheet;
+
+     $('#nvsClose, #nvsDim').on('click', closeSheet);
+     $('#nvsReset').on('click', function() {
+       T = [];
+       drawSheet();
+     });
+     $('#nvsApply').on('click', applySheet);
+     $('#nvsFind').on('input', function() {
+       var q = $.trim(this.value);
+       $sheet.toggleClass('searching', q !== '');
+       clearTimeout(findTimer);
+       if (q.length < 2) {
+         lastFind = { q: q, rows: [] };
+         drawResults();
+         return;
+       }
+       var seq = ++findSeq;
+       findTimer = setTimeout(function() {
+         loc({ search_keyword: q }, function(rows) {
+           if (seq !== findSeq) return;
+           lastFind = { q: q, rows: rows };
+           drawResults();
+         });
+       }, 300);
+     });
+
+     // 근무지역 칸: 비었으면 '지역 추가하기', 고르면 한 줄 요약
+     window.nvsDrawRegionField = function() {
+       var regions = window.selectedRegions || [];
+       var $btn = $('#regionSelectBtn');
+       if (!regions.length) {
+         $btn.removeClass('has-region').html(ICON_PLUS + '<span class="add-text"></span>');
+         $btn.find('.add-text').text(TXT.add);
+         return;
+       }
+       var text = regions.length > 2 ? regions.slice(0, 2).join(', ') + ' ' + TXT.more + ' ' + (regions.length - 2) : regions.join(', ');
+       $btn.addClass('has-region').html(ICON_PIN + '<span class="nvs-reg-t" data-lang-skip></span>' + ICON_NEXT);
+       $btn.find('.nvs-reg-t').text(text);
+     };
+
+     function weekKey() {
+       return $('input[name="week[]"]:checked').map(function() {
+         return this.value;
+       }).get().join(',');
+     }
+
+     // 항목을 모두 뺐으면 '전체'를 켠다 (모두 고른 상태는 그대로)
+     function refreshGroups() {
+       $.each([
+         ['work_type', 'work_type_any', updateWorkTypeVisuals],
+         ['week', 'week_any', updateWeekVisuals],
+         ['price_type', 'price_type_any', updatePriceTypeVisuals],
+         ['sex', 'sex_any', updateSexVisuals],
+         ['nationality', 'nationality_any', updateNationalityVisuals]
+       ], function(i, g) {
+         if (!$('input[name="' + g[0] + '[]"]:checked').length) {
+           $('input[name="' + g[1] + '"]').prop('checked', true);
+         }
+         g[2]();
+       });
+       updateCategoryCounter();
+       updateAgeSelectionState();
+     }
+
+     function pushGroup(items, name) {
+       var $all = $('input[name="' + name + '[]"]');
+       var $on = $all.filter(':checked');
+       if (!$on.length || $on.length === $all.length) return;
+       $on.each(function() {
+         var $in = $(this);
+         items.push([$in.siblings('.btn').text(), function() {
+           $in.prop('checked', false).trigger('change');
+         }]);
+       });
+     }
+
+     // 위쪽 조건 요약과 검색 버튼의 조건 개수
+     window.nvsDrawSummary = function() {
+       var items = [];
+       var regions = window.selectedRegions || [];
+       if (regions.length) {
+         items.push([regions.length > 1 ? regions[0] + ' ' + TXT.more + ' ' + (regions.length - 1) : regions[0], function() {
+           window.selectedRegions = [];
+           selectedRegions = window.selectedRegions;
+           search_addr = [];
+           updateSelectedRegionsDisplay();
+         }]);
+       }
+       pushGroup(items, 'category');
+       pushGroup(items, 'work_type');
+       pushGroup(items, 'price_type');
+       var $w = $('input[name="week[]"]');
+       var $wOn = $w.filter(':checked');
+       var wk = weekKey();
+       if ($wOn.length && $wOn.length < $w.length) {
+         var wText = wk === '월,화,수,목,금' ? TXT.weekday : (wk === '토,일' ? TXT.weekend : $wOn.map(function() {
+           return $(this).siblings('.btn').text();
+         }).get().join('·'));
+         items.push([wText, function() {
+           $w.prop('checked', false);
+         }]);
+       }
+       pushGroup(items, 'sex');
+       pushGroup(items, 'nationality');
+       if ($('#ageRangeSelect').val()) {
+         items.push([$('#ageRangeSelect option:selected').text(), function() {
+           $('#ageRangeSelect').val('').trigger('change');
+         }]);
+       }
+
+       var $sum = $('#nvsSum');
+       var x = $sum.scrollLeft();
+       $sum.empty();
+       $.each(items, function(i, it) {
+         var $p = $('<button type="button" class="nvs-pill"></button>').text(it[0]).append(ICON_X);
+         $p.on('click', function() {
+           it[1]();
+           refreshGroups();
+           window.nvsDrawSummary();
+         });
+         $sum.append($p);
+       });
+       $sum.scrollLeft(x);
+       $('#btnSearch').html(esc(TXT.search) + (items.length ? '<small>' + esc(TXT.cond) + ' ' + items.length + '</small>' : ''));
+       $('.nvs-week-quick button').each(function() {
+         $(this).toggleClass('on', String($(this).data('days')) === wk);
+       });
+     };
+
+     $(document).on('click', '.nvs-week-quick button', function() {
+       var days = String($(this).data('days')).split(',');
+       var same = weekKey() === days.join(',');
+       $('input[name="week[]"]').each(function() {
+         $(this).prop('checked', !same && days.indexOf(this.value) > -1);
+       });
+       $('input[name="week_any"]').prop('checked', same);
+       updateWeekVisuals();
+     });
+
+     $panel.on('click change', function() {
+       setTimeout(window.nvsDrawSummary, 0);
+     });
+     $(document).on('click', '.btn-option', function() {
+       closeSheet();
+       setTimeout(window.nvsDrawSummary, 150);
+     });
+     $(document).on('click', '#btnSearch, #btnReset, #advancedSearch .btn-close-panel', closeSheet);
+     $(document).ready(function() {
+       window.nvsDrawRegionField();
+       window.nvsDrawSummary();
+     });
+   })();
  </script>

@@ -826,6 +826,7 @@ $comp_popup_reqgbn = isset($comp_popup_reqgbn) ? $comp_popup_reqgbn : null;
     function fThumbDel() {
         openPopup('confirm', {
             content: "삭제 하시겠습니까?",
+            danger: true,
             firstButton: '취소',
             secondButton: '확인',
             firstCallback: function() {},
