@@ -572,27 +572,25 @@
                 highlightClusterStyle(cluster);
                 selectedCluster = cluster;
                 var latlng = map.getCenter();
-                currentLatitude = latlng.Ma;
-                currentLongitude = latlng.La;
-                searchAddrFromCoords(map.getCenter(), displayCenterInfo);
+                currentLatitude = latlng.getLat();
+                currentLongitude = latlng.getLng();
+                requestCenterInfo(map.getCenter(), true);
                 fetchResumeList();
               });
 
-              function searchAddrFromCoords(coords, callback) {
-                geocoder.coord2RegionCode(coords.getLng(), coords.getLat(), callback);
+              // 좌표 → 동 이름(coord2RegionCode) + 지번·도로명(coord2Address)을 함께 받는다
+              // persist가 true면 서버에 저장하고(지도 클릭), false면 화면 표시만 한다(자동 선택)
+              function requestCenterInfo(coords, persist) {
+                var lng = coords.getLng();
+                var lat = coords.getLat();
+                geocoder.coord2RegionCode(lng, lat, function(regionResult, regionStatus) {
+                  geocoder.coord2Address(lng, lat, function(addrResult, addrStatus) {
+                    applyCenterInfo(regionResult, regionStatus, addrResult, addrStatus, lat, lng, persist);
+                  });
+                });
               }
 
-              // 지도 클릭으로 고른 묶음: 화면 표시 + 서버 저장 (기존 동작)
-              function displayCenterInfo(result, status) {
-                applyCenterInfo(result, status, true);
-              }
-
-              // 자동 선택(브라우저 위치 기반): 화면 표시만 하고 서버에 저장하지 않는다
-              function displayCenterInfoOnly(result, status) {
-                applyCenterInfo(result, status, false);
-              }
-
-              function applyCenterInfo(result, status, persist) {
+              function applyCenterInfo(result, status, addrResult, addrStatus, lat, lng, persist) {
                 if (status === kakao.maps.services.Status.OK) {
                   var centerSearchDiv = document.getElementById('centerSearch');
                   var tmp = "";
@@ -605,10 +603,15 @@
                       break;
                     }
                   }
-                  var jibun = !!result[0].address ? result[0].address.address_name : '';
-                  var doro = !!result[0].road_address ? result[0].road_address.address_name : '';
+                  // 지번·도로명은 coord2Address 응답에서 가져온다 (coord2RegionCode 응답에는 없음)
+                  var jibun = '';
+                  var doro = '';
+                  if (addrStatus === kakao.maps.services.Status.OK && addrResult && addrResult[0]) {
+                    jibun = addrResult[0].address ? addrResult[0].address.address_name : '';
+                    doro = addrResult[0].road_address ? addrResult[0].road_address.address_name : '';
+                  }
                   if (persist) {
-                    updateAddrInfo('', doro, jibun, currentDong, currentLongitude, currentLatitude);
+                    updateAddrInfo('', doro, jibun, currentDong, lng, lat);
                   } else {
                     $('#myLocation').text(fRemoveBigAdrJS(currentDong));
                   }
@@ -675,7 +678,7 @@
                 highlightClusterStyle(matchedCluster);
                 selectedCluster = matchedCluster;
 
-                searchAddrFromCoords(map.getCenter(), displayCenterInfoOnly);
+                requestCenterInfo(map.getCenter(), false);
                 fetchResumeList();
               }
 
