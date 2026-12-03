@@ -450,6 +450,36 @@ $ad_addr = trim($ad_addr);
           var currentLevel = <?= $search_txt["mapLevel"] ? $search_txt["mapLevel"] : 6 ?>;
           var pins = [];
 
+          // 브라우저 위치 권한으로 현재 위치를 한 번 받는다. 저장하지 않고 지도 기준 좌표로만 쓴다.
+          // 허용 → {lat, lng}, 거부·미지원·시간 초과 → null. callback은 어떤 경우에도 한 번만 호출된다.
+          function requestBrowserLocation(callback) {
+            var finished = false;
+            function finish(pos) {
+              if (finished) return;
+              finished = true;
+              callback(pos);
+            }
+            if (!navigator.geolocation) {
+              finish(null);
+              return;
+            }
+            setTimeout(function() {
+              finish(null);
+            }, 15000); // 안전장치: 권한 팝업에 응답이 없어도 15초 뒤에는 목록을 불러온다
+            navigator.geolocation.getCurrentPosition(
+              function(position) {
+                finish({ lat: position.coords.latitude, lng: position.coords.longitude });
+              },
+              function() {
+                finish(null);
+              }, {
+                enableHighAccuracy: false,
+                maximumAge: 0,
+                timeout: 10000
+              }
+            );
+          }
+
           window.addEventListener('DOMContentLoaded', function() {
             kakao.maps.load(function() {
               var map = new kakao.maps.Map(document.getElementById('jsMap'), {
@@ -521,6 +551,16 @@ $ad_addr = trim($ad_addr);
                 content.style.background = 'rgba(255, 70, 70, 0.9)';
                 content.style.boxShadow = '0 0 0 5px rgba(255, 70, 70, 0.4)';
               }
+              // 페이지 로드: 브라우저 위치로 기준 좌표를 맞춘 뒤 공고 목록을 불러온다 (위치는 저장하지 않음)
+              requestBrowserLocation(function(pos) {
+                if (pos) {
+                  currentLatitude = pos.lat;
+                  currentLongitude = pos.lng;
+                  map.setCenter(new kakao.maps.LatLng(pos.lat, pos.lng));
+                }
+                fetchResumePin();
+              });
+
               kakao.maps.event.addListener(map, 'idle', function() {
                 currentLevel = map.getLevel();
               });
@@ -543,7 +583,17 @@ $ad_addr = trim($ad_addr);
                 geocoder.coord2RegionCode(coords.getLng(), coords.getLat(), callback);
               }
 
+              // 지도 클릭으로 고른 묶음: 화면 표시 + 서버 저장 (기존 동작)
               function displayCenterInfo(result, status) {
+                applyCenterInfo(result, status, true);
+              }
+
+              // 자동 선택(브라우저 위치 기반): 화면 표시만 하고 서버에 저장하지 않는다
+              function displayCenterInfoOnly(result, status) {
+                applyCenterInfo(result, status, false);
+              }
+
+              function applyCenterInfo(result, status, persist) {
                 if (status === kakao.maps.services.Status.OK) {
                   var centerSearchDiv = document.getElementById('centerSearch');
                   var tmp = "";
@@ -558,7 +608,11 @@ $ad_addr = trim($ad_addr);
                   }
                   var jibun = !!result[0].address ? result[0].address.address_name : '';
                   var doro = !!result[0].road_address ? result[0].road_address.address_name : '';
-                  updateAddrInfo('', doro, jibun, currentDong, currentLongitude, currentLatitude);
+                  if (persist) {
+                    updateAddrInfo('', doro, jibun, currentDong, currentLongitude, currentLatitude);
+                  } else {
+                    $('#myLocation').text(fRemoveBigAdrJS(currentDong));
+                  }
                 }
               }
 
@@ -622,7 +676,7 @@ $ad_addr = trim($ad_addr);
                 highlightClusterStyle(matchedCluster);
                 selectedCluster = matchedCluster;
 
-                searchAddrFromCoords(map.getCenter(), displayCenterInfo);
+                searchAddrFromCoords(map.getCenter(), displayCenterInfoOnly);
                 fetchResumeList();
               }
 
@@ -958,6 +1012,6 @@ $ad_addr = trim($ad_addr);
   $(document).ready(function() {
     loadInitialAddress();
     getRecoList();
-    fetchResumePin();
+    // 공고 목록(fetchResumePin)은 브라우저 위치 확인 후 kakao 지도 로드 콜백에서 호출한다
   });
 </script>
