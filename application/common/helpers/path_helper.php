@@ -38,6 +38,21 @@ function get_app_os_type(){
 }
 }
 
+# 앱 WebView 광고 허용 여부: 운영 도메인에서 열린 앱(안드로이드·iOS)일 때만 true
+function is_app_ad_enabled(){
+    // 임시 스위치: false면 앱 광고(목록 광고 칸, 모바일 AdSense 로더)를 모두 끈다. 다시 켜려면 true로 바꾼다
+    $app_ad_switch = true;
+    if (!$app_ad_switch) {
+        return false;
+    }
+    if (get_app_os_type() === '') {
+        return false;
+    }
+    // 운영 도메인에서만 (layout/basic.php 의 $is_nowjob_domain 과 같은 기준)
+    $app_base_url = rtrim(get_instance()->config->item('app_base_url') ?: base_url(), '/');
+    return parse_url($app_base_url, PHP_URL_HOST) === 'nowjob.co.kr';
+}
+
 function getDeviceType(){
     // 앱이면 모바일로 판단 (헤더 또는 user-agent 이름표 기준)
     if(get_app_os_type() !== ''){

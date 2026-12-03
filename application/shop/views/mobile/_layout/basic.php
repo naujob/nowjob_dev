@@ -136,6 +136,11 @@ $skip_date_libs = in_array(strtolower($this->router->fetch_class()), array('recr
   </script>
   <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=869026064607445&ev=PageView&noscript=1" /></noscript>
   <!-- End Meta Pixel Code -->
+  <?php if (is_app_ad_enabled()) : ?>
+  <!-- Google AdSense 광고 스크립트: 모바일 앱 WebView 신버전에서만 로드 (목록 광고 칸 채우기는 inline-ads.js) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7573726661605583"
+    crossorigin="anonymous"></script>
+  <?php endif; ?>
 </head>
 
 <body>

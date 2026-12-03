@@ -109,7 +109,8 @@ $list_v2 = !empty($list_v2);
   <div class="current-area">
     <div class="container">
       <?php if ($list_v2) : ?>
-        <a href="#advancedSearch" role="button" aria-haspopup="dialog" aria-controls="advancedSearch" class="btn js-toggle-panel sch-open"><?= t('상세검색') ?></a>
+        <a href="#keywordSearchPopup" role="button" aria-haspopup="dialog" aria-controls="keywordSearchPopup" class="btn sch-open"><?= t('상세검색') ?></a>
+        <?php include(__DIR__ . '/keyword_search_popup.php'); ?>
       <?php endif; ?>
       <?php // 주의: 아래 "지역을 선택해 주세요"는 JS가 '지역 미선택' 판단에 쓰는 값이라 t()로 감싸지 않는다 (새 목록 디자인에서는 화면에 보이지 않음) ?>
       <a href="#changeArea" role="button" aria-haspopup="dialog" aria-controls="changeArea" class="btn js-toggle-panel addrName" data-selected="false" data-lang-skip>지역을 선택해 주세요</a>

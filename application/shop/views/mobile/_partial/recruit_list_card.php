@@ -9,7 +9,11 @@
  * 기업이 입력한 값(공고명/주소 등)은 이스케이프하고, rt_* 값은 서버 헬퍼가 만든 HTML이라 그대로 출력한다
  */
 $card_list = (isset($card_list) && is_array($card_list)) ? $card_list : array();
+// 광고 칸 간격: 목록 화면(job_list)에서만 20 이상 값을 넘긴다. 0(기본)이면 광고 없이 카드만 그린다 (지도·북마크·매칭 등 다른 화면 보호)
+$card_ad_every = isset($card_ad_every) ? (int) $card_ad_every : 0;
+$card_index = 0;
 foreach ($card_list as $row) :
+  $card_index++;
   $card_addr = isset($row['ad_addr']) ? $row['ad_addr'] : '';
   $card_addr = (mb_strlen($card_addr) > 20) ? mb_substr($card_addr, 0, 20) . '...' : $card_addr;
   $card_chat_rm_idx = isset($row['chat_rm_idx']) ? $row['chat_rm_idx'] : '';
@@ -47,4 +51,11 @@ foreach ($card_list as $row) :
     </div>
   </div>
 </li>
+<?php if ($card_ad_every > 0 && $card_index % $card_ad_every === 0) : ?>
+<li class="list-item ad-item-adsense">
+  <div class="adsense-wrapper">
+    <ins class="adsbygoogle" style="display:block" data-ad-format="fluid" data-ad-layout-key="-hd+j-2v-68+mb" data-ad-client="ca-pub-7573726661605583" data-ad-slot="9872127954"></ins>
+  </div>
+</li>
+<?php endif; ?>
 <?php endforeach; ?>

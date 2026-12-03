@@ -474,11 +474,16 @@ body {
   z-index: 1;
 }
 
+/* 광고 칸을 추천 인재 카드(.result-list-card .content-li.recomm)와 같은 모양으로 맞춤 */
 .ad-item-adsense .adsense-wrapper {
-  border-top: 1px solid #e0e0e0;
-  border-bottom: 1px solid #e0e0e0;
+  box-sizing: border-box;
+  min-height: 125px;
+  margin-bottom: 10px;
   padding: 0;
-  background-color: #fafafa;
+  border: 1px solid #DC7268;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
 }
 
 .ad-item-adsense ins.adsbygoogle {

@@ -1612,8 +1612,9 @@ class Common_proc extends CI_Controller
 	// location_data 테이블에서 정확한 시도명 조회
 	private function getFullSidoName($abbr_sido) {
 		try {
-			$escaped = addslashes($abbr_sido);
-			$sql = "SELECT DISTINCT sido_name FROM location_data WHERE sido_name LIKE '{$escaped}%' LIMIT 1";
+			// LIKE 앞부분 검색: 값의 특수문자(% _ !)를 '!'로 이스케이프하고 ESCAPE '!'를 함께 지정
+			$escaped = $this->db->escape_like_str($abbr_sido);
+			$sql = "SELECT DISTINCT sido_name FROM location_data WHERE sido_name LIKE '{$escaped}%' ESCAPE '!' LIMIT 1";
 			$result = $this->db->query($sql)->row_array();
 			return !empty($result['sido_name']) ? $result['sido_name'] : $abbr_sido;
 		} catch (Exception $e) {

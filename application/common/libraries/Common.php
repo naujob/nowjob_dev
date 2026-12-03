@@ -222,7 +222,9 @@ class common
 			// 모바일 타임스탬프는 매뉴얼대로 밀리초 단위(13자리, TimeInMillis)를 쓴다
 			$p_timestamp = (string) round(microtime(true) * 1000);
 			$p_amt = (string) (int) $price;
-			$p_chkfake = base64_encode(hash("sha512", $p_amt . $o_num . $p_timestamp . $signKey, true));
+			// 모바일 전용 Hash Key 사용 (웹 SIGN KEY 아님)
+				$mobile_hash_key = get_pg_mobile_hash_key($info);
+				$p_chkfake = base64_encode(hash("sha512", $p_amt . $o_num . $p_timestamp . $mobile_hash_key, true));
 
 			// 모바일 결제 요청 주소: 테스트 모드(N)는 이니시스 테스트 서버, 운영(Y)은 운영 서버 (매뉴얼 기준)
 			// 테스트 MID를 운영 주소로 보내면 실제 승인이 날 수 있으므로 모드에 따라 주소를 고른다

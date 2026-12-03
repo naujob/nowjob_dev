@@ -281,7 +281,8 @@
 		{
 			$pg = $this->order_model->getPgInfo();
 			$mid = ($pg["sp_test_yn"] == "N" ? $pg["sp_test_id"] : $pg["sp_shop_id"]);
-			$hash_key = ($pg["sp_test_yn"] == "N" ? $pg["sp_test_key"] : $pg["sp_shop_key"]);
+			// 모바일 전용 Hash Key 사용 (웹 SIGN KEY 아님)
+			$hash_key = get_pg_mobile_hash_key($pg);
 
 			// 망취소 주소는 승인 응답의 호스트를 쓴다 (고정 주소 금지). 호스트는 이미 IDC 검사를 통과한 값이다
 			$req_host = parse_url($req_url, PHP_URL_HOST);

@@ -1242,6 +1242,8 @@ function getMemberStatus($yn)
 		return "<span class='status-disable'>탈퇴회원</span>";
 	} else if ($yn == "S") {
 		return "<span class='order-payed' style='color:#f33;border:solid 1px #f33;'>자격정지</span>";
+	} else if ($yn == "H") {
+		return "<span class='status-disable'>비노출</span>";
 	}
 
 	return $str;

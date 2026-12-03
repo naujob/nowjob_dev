@@ -209,7 +209,7 @@
       if (a[j].nodeType === 3) {
         a[j].nodeValue = b[j].nodeValue;
       } else {
-        var attrs = ['aria-label', 'title', 'alt'];
+        var attrs = ['aria-label', 'title', 'alt', 'placeholder']; // 검색 입력란 안내 문구(placeholder)도 같이 옮긴다
         for (var k = 0; k < attrs.length; k++) {
           var v = b[j].getAttribute(attrs[k]);
           if (v !== null) a[j].setAttribute(attrs[k], v);

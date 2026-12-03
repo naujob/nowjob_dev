@@ -229,7 +229,7 @@ $(document).ready(function(){
 						$("#frmInicis").find("[name=P_NOTI_URL]").val(ini_result.data.notiUrl);
 						$("#frmInicis").find("[name=P_CHKFAKE]").val(ini_result.data.p_chkfake);
 						$("#frmInicis").find("[name=P_TIMESTAMP]").val(ini_result.data.p_timestamp);
-						$("#frmInicis").find("[name=P_RESERVED]").val("ismart_use_sign=Y&twotrs_isp=Y&twotrs_isp_noti=N&block_isp=Y&vbank_receipt=Y&bank_receipt=Y&apprun_check=Y&app_scheme=nowjob2://&extension_enable=Y&centerCd=Y"); // [개발 확인용] amt_hash=Y 제거됨: 금액 도장 검사 꺼짐. 모바일 Hash Key 확정 후 복원, 운영 반영 금지
+						$("#frmInicis").find("[name=P_RESERVED]").val("amt_hash=Y&ismart_use_sign=Y&twotrs_isp=Y&twotrs_isp_noti=N&block_isp=Y&vbank_receipt=Y&bank_receipt=Y&apprun_check=Y&app_scheme=nowjob2://&extension_enable=Y&centerCd=Y"); // 금액 도장(P_CHKFAKE) 검사 켬: 이니시스가 금액 위변조 시 거절
 						$("#frmInicis").attr("action", ini_result.data.mobile_pay_url);
 						$("#frmInicis").attr("target","_self");
 						$("#frmInicis").submit();

@@ -24,7 +24,7 @@
                         </td>
                         <th scope="row">회원상태</th>
                         <td class="inline-wrap">
-                            <?= inputRadio("mm_status", "mm_status", ["" => "전체", "Y" => "가입회원", "N" => "탈퇴회원", "S" => "자격정지"], $search["mm_status"]) ?>
+                            <?= inputRadio("mm_status", "mm_status", ["" => "전체", "Y" => "가입회원", "N" => "탈퇴회원", "S" => "자격정지", "H" => "비노출"], $search["mm_status"]) ?>
                         </td>
                     </tr>
                     <tr>
@@ -45,6 +45,7 @@
         </div>
     </form>
     <div class="search-result">
+        <span class="total-count">전체 <strong><?=number_format($result_count)?></strong>건</span>
         <div class="btn-table inline-wrap">
             <div class="right">
                 <button type="button" class="btn-xs btn-type10 w100" onclick="location.href='./member_reg?type=COMP';" style="float: left;">

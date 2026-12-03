@@ -4,7 +4,7 @@
 .nv-event .nv-ev-in{max-width:1400px;margin:0 auto}
 
 /* 머리 띠 */
-.nv-event .nv-ev-hero{margin-top:-30px;background:#F3F8F6;border-bottom:1px solid #E3ECE8}
+.nv-event .nv-ev-hero{background:#F3F8F6;border-bottom:1px solid #E3ECE8}
 .nv-event .nv-ev-hero .nv-ev-in{display:flex;align-items:center;justify-content:space-between;padding:32px 0}
 .nv-event .nv-ev-h{margin:0;font-size:28px;font-weight:800;letter-spacing:-.6px;color:#111}
 .nv-event .nv-ev-desc{margin:6px 0 0;font-size:17px;color:#555}

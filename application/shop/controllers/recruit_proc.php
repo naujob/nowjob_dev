@@ -377,7 +377,9 @@ class Recruit_proc extends CI_Controller
 		// render=html: PC 통합검색은 채용목록과 같은 카드 파셜로 그린 HTML을 받는다
 		if (input_post("render", "") === "html") {
 			$card_list = formatRecruitListRows($result["list"], getTruncateLength());
-			$result["list_html"] = $this->load->view("web/_partial/recruit_list_card", array("card_list" => $card_list, "mm_type" => $this->user->getUserType()), true);
+			// PC/모바일이 같은 기기 판별로 각자 파셜을 고른다 (resume_proc::search_list2025와 같은 방식)
+			$card_partial = (getDeviceType() == "web") ? "web/_partial/recruit_list_card" : "mobile/_partial/recruit_list_card";
+			$result["list_html"] = $this->load->view($card_partial, array("card_list" => $card_list, "mm_type" => $this->user->getUserType()), true);
 			$result["list_count"] = count($card_list);
 			unset($result["list"]);
 			json_return("00", "조회성공", $result);
@@ -565,7 +567,8 @@ class Recruit_proc extends CI_Controller
 			if (input_post("render", "") === "html") {
 				// PC/모바일이 같은 기기 판별로 각자 파셜을 고른다 (PC 첫 화면과 AJAX 응답이 같은 카드)
 			$card_partial = (getDeviceType() == "web") ? "web/_partial/recruit_list_card" : "mobile/_partial/recruit_list_card";
-			$result["list_html"] = $this->load->view($card_partial, array("card_list" => $result["list"], "mm_type" => $this->user->getUserType()), true);
+			// 목록(job_list) AJAX: 카드 20개마다 광고 칸 (광고 허용 조건이 아니면 0 → 광고 없음)
+				$result["list_html"] = $this->load->view($card_partial, array("card_list" => $result["list"], "mm_type" => $this->user->getUserType(), "card_ad_every" => (is_app_ad_enabled() ? 20 : 0)), true);
 				$result["list_count"] = count($result["list"]);
 				unset($result["list"]);
 			}

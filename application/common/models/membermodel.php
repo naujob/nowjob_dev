@@ -29,6 +29,10 @@ class memberModel extends MY_Model
 		$_SESSION["REQ_SEQ"] = $reqseq;
 
 		$reqseq = `$cb_encode_path SEQ $sitecode`;
+		// SEQ 결과가 비면 바이너리 실행 실패(권한/경로)일 가능성이 높아 원인을 로그로 남긴다
+		if (empty(trim((string)$reqseq))) {
+			$this->log_nice_binary_error("SEQ", $cb_encode_path);
+		}
 		$returnurl = $nice_setting["success"];;	// 성공시 이동될 URL
 		$errorurl = $nice_setting["fail"];;		// 실패시 이동될 URL
 
@@ -56,7 +60,32 @@ class memberModel extends MY_Model
 			$enc_data = "";
 		}
 
+		// 빈 값이면 팝업("본인인증 모듈생성에 문제가 있습니다")으로 이어지므로 원인을 로그로 남긴다
+		if (trim((string)$enc_data) === "") {
+			$this->log_nice_binary_error("ENC", $cb_encode_path);
+		}
+
 		return $enc_data;
+	}
+
+	/**
+	 * NICE 암호화 바이너리 실행 실패 원인을 error_log에 남긴다.
+	 * 사이트코드/비밀번호 등 민감값은 기록하지 않고 경로와 권한 상태만 기록한다.
+	 *
+	 * @param string $mode 호출 종류 (SEQ, ENC, DEC, CTS)
+	 * @param string $bin_path 설정에 저장된 바이너리 경로
+	 */
+	function log_nice_binary_error($mode, $bin_path)
+	{
+		$exists = is_file($bin_path) ? "Y" : "N";
+		$executable = is_executable($bin_path) ? "Y" : "N";
+		$current_user = get_current_user();
+		if (function_exists("posix_geteuid") && function_exists("posix_getpwuid")) {
+			$pw = posix_getpwuid(posix_geteuid());
+			$current_user = isset($pw["name"]) ? $pw["name"] : $current_user;
+		}
+
+		error_log("[NICE_BIN_ERROR] mode={$mode} path={$bin_path} exists={$exists} executable={$executable} user={$current_user}");
 	}
 
 	function getNiceReturnData($type = "success")
@@ -1053,7 +1082,12 @@ class memberModel extends MY_Model
 		//조건 어떤 사람만 볼지 정하기 
 		$where = [];
 
-		$where[] = 	" and mm_status in ('Y','N','S','SY','SN','SH')  ";
+		// 기본 조건: 비노출(H)은 제외. include_hidden=true일 때만 포함 (기업회원 목록 등)
+		$status_list = "'Y','N','S','SY','SN','SH'";
+		if (!empty($params["include_hidden"])) {
+			$status_list .= ",'H'";
+		}
+		$where[] = 	" and mm_status in (" . $status_list . ")  ";
 
 		if ($params["search_value"] != "") {
 			if ($params["search_type"] == "") {
@@ -3154,6 +3188,8 @@ class memberModel extends MY_Model
 
 
 		# 검색어 (주소 포함 - RECRUIT + EXPOSE_1 + EXPOSE_2)
+		// 숫자만 입력하면 공고번호(rc_idx)를 정확히 일치시킨다 (LIKE면 12가 112, 120 등에도 걸림)
+		$rc_idx_condition = (isset($params["text"]) && ctype_digit((string)$params["text"])) ? " or aa.rc_idx = " . (int)$params["text"] . " " : "";
 		if ($params["text"] != "") {
 			$text = $this->inject($params["text"]);
 			$where[] = 	" and (
@@ -3164,12 +3200,14 @@ class memberModel extends MY_Model
 					aa.rc_work_type like '%{$text}%' or
 					aa.rc_price_type like '%{$text}%' or
 					aa.rc_hash like '%{$text}%' or
+					aa.mm_comp_name like '%{$text}%' or
 					aa.s_addr like '%{$text}%' or
 					aa.ad_addr like '%{$text}%' or
 					aa.expose_addr1 like '%{$text}%' or
 					aa.expose_s_addr1 like '%{$text}%' or
 					aa.expose_addr2 like '%{$text}%' or
 					aa.expose_s_addr2 like '%{$text}%'
+					{$rc_idx_condition}
 				)";
 		}
 
@@ -3261,7 +3299,7 @@ class memberModel extends MY_Model
 			? array_map([$this, 'inject'], $params["search_addr"])
 			: [];
 		$inClause = implode(',', array_map(function ($v) {
-			return "'" . addslashes($v) . "'";
+			return $this->db->escape((string) $v);
 		}, $params["pins"]));
 		$pagesize = count($params["pins"]);
 
@@ -3653,6 +3691,10 @@ class memberModel extends MY_Model
 				$where[] = 	" and (bb.rc_status = '" . $this->inject($params["show_yn"]) . "')";
 			} else {
 				$where[] = 	" and (bb.rc_show_yn = '" . $this->inject($params["show_yn"]) . "') and rc_status <> 'H' ";
+					if ($params["show_yn"] == "Y") {
+						// 채용 목록(노출)과 같은 기준: 회원 정상 + 게재 기간 안
+						$where[] = 	" and aa.mm_status = 'Y' and bb.rc_sdate <= now() and bb.rc_edate >= now() ";
+					}
 			}
 		}
 
@@ -4580,10 +4622,11 @@ class memberModel extends MY_Model
 			$search_text = $this->inject($params["text"]);
 			$sex_condition = "";
 
-			// 성별 키워드 포함 확인
-			if (strpos($search_text, "여자") !== false || strpos($search_text, "여성") !== false || strpos($search_text, "여") !== false) {
+			// 성별 키워드 확인: 검색어 전체가 성별 단어와 정확히 같을 때만 적용 (강남, 여행 등 단어 일부로 성별 조건이 붙지 않도록)
+			$sex_keyword = trim($params["text"]);
+			if (in_array($sex_keyword, array("여", "여자", "여성"), true)) {
 				$sex_condition = " or aa.mm_sex = '여' ";
-			} elseif (strpos($search_text, "남자") !== false || strpos($search_text, "남성") !== false || strpos($search_text, "남") !== false) {
+			} elseif (in_array($sex_keyword, array("남", "남자", "남성"), true)) {
 				$sex_condition = " or aa.mm_sex = '남' ";
 			}
 
@@ -5087,7 +5130,6 @@ class memberModel extends MY_Model
 			"aa.mm_name",
 			"aa.mm_nation",
 			"aa.mm_sex",
-			"mi.ma_age",
 		];
 
 		$add_addr = "";
@@ -5095,8 +5137,6 @@ class memberModel extends MY_Model
 		//바디
 		$body = "
 			st_member aa
-      inner join st_member_info mi
-                on aa.mm_idx = mi.mm_idx
 			inner join st_resume bb
 				on aa.mm_idx = bb.mm_idx
 			left join st_address cc
@@ -5135,7 +5175,7 @@ class memberModel extends MY_Model
 			if ($params["show_yn"] == "H") {
 				$where[] = 	" and (bb.ru_status in('HY','HN'))";
 			} else {
-				$where[] = 	" and (bb.ru_show_yn = '" . $this->inject($params["show_yn"]) . "') and ru_status <> 'H' ";
+				$where[] = 	" and (bb.ru_show_yn = '" . $this->inject($params["show_yn"]) . "') and ru_status not in ('HY','HN') ";
 			}
 		}
 
@@ -5176,7 +5216,7 @@ class memberModel extends MY_Model
 		}
 		$escaped = array();
 		foreach (array_unique($gugun_names) as $name) {
-			$escaped[] = "'" . addslashes($name) . "'";
+			$escaped[] = $this->db->escape($name);
 		}
 		$sql = "SELECT gugun_name FROM location_data
 				WHERE step = 2 AND gugun_name IN (" . implode(",", $escaped) . ")
@@ -5190,7 +5230,16 @@ class memberModel extends MY_Model
 		return $set;
 	}
 
-	// "시 + 구" 시군구(예: 화성시 만세구)에 속한 읍면동을 "시 + 동" 형태로 찾는 조건 목록을 만든다.
+	// LIKE 조건용 리터럴 생성: 값의 %, _, ! 를 '!' 이스케이프하고 양끝에 와일드카드를 붙인 뒤 따옴표로 감싼다.
+// 반환값 뒤에 ESCAPE '!'가 함께 붙어 있어 "LIKE {반환값}" 형태로만 쓰면 된다.
+// @param string $value LIKE 패턴 안에 들어갈 원문 값 (와일드카드 제외)
+// @return string "'%값%' ESCAPE '!'" 형태의 SQL 조각
+private function _likeLiteral($value)
+{
+	return "'%" . $this->db->escape_like_str((string) $value) . "%' ESCAPE '!'";
+}
+
+// "시 + 구" 시군구(예: 화성시 만세구)에 속한 읍면동을 "시 + 동" 형태로 찾는 조건 목록을 만든다.
 	// 구가 새로 생긴 시는 그 전에 저장된 주소에 구가 없다 ("경기 화성시 남양읍 ..." — 운영 기준 화성시 주소의 약 1/3).
 	// "화성시 만세구" 조건만으로는 이런 주소가 빠지므로, 그 구의 동네마다 "화성시 남양읍"으로도 찾는다.
 	// 한 단어 시군구(시흥시)는 빈 배열을 돌려준다 (기존 조건으로 충분). recruitmodel.php에도 같은 함수가 있다.
@@ -5204,19 +5253,19 @@ class memberModel extends MY_Model
 			return array();
 		}
 		$sql = "SELECT DISTINCT b_dong_name FROM location_data
-				WHERE step = 3 AND sido_name = '" . addslashes($sido_name) . "'
-				AND gugun_name = '" . addslashes(implode(" ", $gugun_words)) . "'";
+				WHERE step = 3 AND sido_name = " . $this->db->escape($sido_name) . "
+				AND gugun_name = " . $this->db->escape(implode(" ", $gugun_words));
 		$rows = $this->_locQuery($sql);
 		if (!is_array($rows)) {
 			return array();
 		}
-		$city = addslashes($gugun_words[0]);
+		$city = $gugun_words[0];
 		$conditions = array();
 		foreach ($rows as $row) {
 			if (trim($row['b_dong_name']) === '') {
 				continue;
 			}
-			$conditions[] = "$column LIKE '%{$city} " . addslashes($row['b_dong_name']) . "%'";
+			$conditions[] = "$column LIKE " . $this->_likeLiteral($city . " " . $row['b_dong_name']);
 		}
 		return $conditions;
 	}
@@ -5252,12 +5301,12 @@ class memberModel extends MY_Model
 
 		foreach ($addr_array as $idx => $addr) {
 			$step = isset($step_array[$idx]) ? intval($step_array[$idx]) : 3;
-			$escaped_addr = addslashes($addr);
+			$addr = (string) $addr;
 
 			// step=1 (시도): 해당 시도의 모든 시군구+읍면동 검색
 			if ($step == 1 && $sido_simple) {
 				// 정식 시도명 하나로만 찾는다 (축약 시도명 "경기"는 2026-11-04 데이터 정리로 남아 있지 않음)
-				$conditions[] = "($column LIKE '%{$escaped_addr}%')";
+				$conditions[] = "($column LIKE " . $this->_likeLiteral($addr) . ")";
 			}
 			else if ($step == 1) {
 				$temp_conditions = [];
@@ -5269,7 +5318,7 @@ class memberModel extends MY_Model
 
 				// 1. 축약 시도+시군구, 시군구 단독 매칭 (계층적 주소 처리)
 				$sql = "SELECT DISTINCT sido_name, gugun_name FROM location_data
-						WHERE sido_name = '{$escaped_addr}' AND step = 2";
+						WHERE sido_name = " . $this->db->escape($addr) . " AND step = 2";
 				try {
 					$gugun_result = $this->_locQuery($sql);
 					if (!empty($gugun_result)) {
@@ -5281,19 +5330,19 @@ class memberModel extends MY_Model
 
 						foreach ($gugun_result as $row) {
 							$gugun_name = $row['gugun_name'];
-							$escaped_gugun = addslashes($gugun_name);
+							$escaped_gugun = $this->_likeLiteral($gugun_name);
 
 							// 축약명 버전도 매칭 (대전광역시 → 대전): "대전 서구"
 							if (isset($sido_abbr_map[$row['sido_name']])) {
 								$abbr_sido = $sido_abbr_map[$row['sido_name']];
-								$abbr_full_gugun = addslashes($abbr_sido . ' ' . $gugun_name);
-								$temp_conditions[] = "$column LIKE '%{$abbr_full_gugun}%'";
+								$abbr_full_gugun = $this->_likeLiteral($abbr_sido . ' ' . $gugun_name);
+								$temp_conditions[] = "$column LIKE {$abbr_full_gugun}";
 							}
 
 							// 부분주소 처리: gugun_name만 저장된 경우도 매칭
 							// 단, 이 gugun_name이 한 시도에만 속할 때만 추가 (cross-region 방지, 묶음 조회 결과 사용)
 							if (isset($unique_guguns[$gugun_name])) {
-								$temp_conditions[] = "$column LIKE '%{$escaped_gugun}%'";
+								$temp_conditions[] = "$column LIKE {$escaped_gugun}";
 							}
 						}
 					}
@@ -5303,13 +5352,13 @@ class memberModel extends MY_Model
 
 				// 2. 시도명 단독 매칭 — 시도+시군구, 읍면동 전체 주소도 모두 여기에 걸린다 (구군 정보 없이 동명만 저장된 경우: "대전 관저동", "대전 용운동")
 				// 공식명 버전 (예: "대전광역시")
-				$temp_conditions[] = "$column LIKE '%{$escaped_addr}%'";
+				$temp_conditions[] = "$column LIKE " . $this->_likeLiteral($addr);
 
 				// 축약명 버전 (예: "대전" 으로도 검색)
-				if (isset($sido_abbr_map[$escaped_addr])) {
-					$abbr_sido = $sido_abbr_map[$escaped_addr];
-					$escaped_abbr_sido = addslashes($abbr_sido);
-					$temp_conditions[] = "$column LIKE '%{$escaped_abbr_sido}%'";
+				if (isset($sido_abbr_map[$addr])) {
+					$abbr_sido = $sido_abbr_map[$addr];
+					$escaped_abbr_sido = $this->_likeLiteral($abbr_sido);
+					$temp_conditions[] = "$column LIKE {$escaped_abbr_sido}";
 				}
 
 				if (!empty($temp_conditions)) {
@@ -5324,28 +5373,28 @@ class memberModel extends MY_Model
 					// 예전에는 두 번째 단어만 써서 "고양시 덕양구"를 골라도 고양시 전체가 검색됐다.
 					$gugun_words = array_slice($addr_parts, 1);
 					$gugun_name = implode(" ", $gugun_words);
-					$sido = addslashes($addr_parts[0]);
-					$gugun = addslashes($gugun_name);
+					$sido = $addr_parts[0];
+					$gugun = $gugun_name;
 					$temp_conditions = [];
 
 					// 1. 시도+시군구 매칭 (경기도 시흥시 / 경기도 고양시 덕양구)
 					// 예전에는 이 앞에 시군구의 모든 읍면동마다 "경기도 시흥시 정왕동" LIKE를 붙였으나,
 					// 그 주소들은 모두 이 조건에 이미 걸리므로 결과는 같고 비용만 커서 제거했다.
 					$full_gugun = $sido . ' ' . $gugun;
-					$temp_conditions[] = "$column LIKE '%{$full_gugun}%'";
+					$temp_conditions[] = "$column LIKE " . $this->_likeLiteral($full_gugun);
 
 					// 축약명 버전: 시도+시군구 매칭 (대전 서구)
 					if (isset($sido_abbr_map[$sido])) {
 						$abbr_sido = $sido_abbr_map[$sido];
-						$abbr_full_gugun = $abbr_sido . ' ' . $gugun;
-						$temp_conditions[] = "$column LIKE '%{$abbr_full_gugun}%'";
+						$abbr_full_gugun = $this->_likeLiteral($abbr_sido . ' ' . $gugun);
+						$temp_conditions[] = "$column LIKE {$abbr_full_gugun}";
 					}
 
 					// 2. 부분주소 매칭: gugun_name만 저장된 경우 (시흥시)
 					// 단, 이 gugun_name이 한 시도에만 속할 때만 추가 (묶음 조회 결과 사용)
 					$unique_guguns = $this->_getUniqueGugunSet(array($gugun_name));
 					if (isset($unique_guguns[$gugun_name])) {
-						$temp_conditions[] = "$column LIKE '%{$gugun}%'";
+						$temp_conditions[] = "$column LIKE " . $this->_likeLiteral($gugun);
 					}
 
 					// 3. "시 + 구" 시군구(화성시 만세구)는 구가 생기기 전에 등록된 주소("화성시 남양읍")도 찾는다
@@ -5360,7 +5409,7 @@ class memberModel extends MY_Model
 			}
 			// step=3 (읍면동): 정확한 읍면동 검색
 			else {
-				$conditions[] = "$column LIKE '%{$escaped_addr}%'";
+				$conditions[] = "$column LIKE " . $this->_likeLiteral($addr);
 			}
 		}
 
@@ -5383,15 +5432,15 @@ class memberModel extends MY_Model
 			// 2. 모든 선택지가 다 포함된 경우도 무조건 포함 (like '%월%' and ... )
 			$all_included = [];
 			foreach ($arr_category as $val) {
-				$escaped = addslashes(trim($val));
-				$all_included[] = "{$col_name} like '%{$escaped}%'";
+				$escaped = $this->_likeLiteral(trim($val));
+				$all_included[] = "{$col_name} like {$escaped}";
 			}
 			$where_category .= " or (" . implode(" and ", $all_included) . ")";
 			/*
         // 3. 일부만 포함되더라도 포함
         foreach ($arr_category as $val) {
-            $escaped = addslashes(trim($val));
-            $where_category .= " or {$col_name} like '%{$escaped}%'";
+            $escaped = $this->_likeLiteral(trim($val));
+            $where_category .= " or {$col_name} like {$escaped}";
         }
 */
 			$where_category .= " )";
@@ -5416,15 +5465,15 @@ class memberModel extends MY_Model
 			// 2. 모든 선택지가 다 포함된 경우도 무조건 포함 (like '%월%' and ... )
 			$all_included = [];
 			foreach ($arr_category as $val) {
-				$escaped = addslashes(trim($val));
-				$all_included[] = "{$col_name} like '%{$escaped}%'";
+				$escaped = $this->_likeLiteral(trim($val));
+				$all_included[] = "{$col_name} like {$escaped}";
 			}
 			$where_category .= " or (" . implode(" and ", $all_included) . ")";
 
 			// 3. 일부만 포함되더라도 포함
 			foreach ($arr_category as $val) {
-				$escaped = addslashes(trim($val));
-				$where_category .= " or {$col_name} like '%{$escaped}%'";
+				$escaped = $this->_likeLiteral(trim($val));
+				$where_category .= " or {$col_name} like {$escaped}";
 			}
 
 			$where_category .= " )";

