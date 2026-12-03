@@ -1,10 +1,10 @@
 <?php
 class Member_proc extends CI_Controller
 {
-    // 심사용 테스트 전화번호 목록 (개발서버 더미 회원 전용 의도)
-    // 주의: 환경(dev/prod) 분기가 없어 이 목록은 운영에서도 동작함 - SMS 인증 생략, 즉시 회원가입/로그인 처리
+    // 심사용 테스트 전화번호 목록 (개발서버 더미 회원 전용)
+    // 개발 도메인(ENVIRONMENT === 'development')에서만 동작하며, 운영에서는 일반 SMS 인증 흐름을 탄다
     // 목록에 실제 사용자 번호가 섞이지 않도록 관리 필요
-    private $test_phone_numbers = ["01033333333","01077777777","01066666666","01055555555", "01011111111","01044444444","01022222222","01011112222","01011114444","01011115555","01011116666","01011117777"];
+    private $test_phone_numbers = ["01000000000","01033333333","01077777777","01066666666","01055555555", "01011111111","01044444444","01022222222","01011112222","01011114444","01011115555","01011116666","01011117777"];
 
     function __construct()
     {
@@ -1653,8 +1653,9 @@ class Member_proc extends CI_Controller
 
         // 심사용 테스트 전화번호(test_phone_numbers): 가입 여부와 무관하게 SMS 인증 생략하고 즉시 로그인/가입 처리
         // 가입된 번호면 기존 회원으로 로그인, 미가입이면 createAndLoginPhoneMember()로 더미 회원 생성
-        // 환경 분기 없음 - 운영 배포 시에도 이 분기가 실행되므로 주의
-        if (in_array($normalized_phone, $this->test_phone_numbers, true)) {
+        // 개발 도메인(ENVIRONMENT === 'development')에서만 실행된다 (index.php에서 dev 호스트일 때 설정)
+        // 운영(production)에서는 이 분기를 건너뛰고 아래 일반 SMS 인증 흐름을 탄다
+        if (defined('ENVIRONMENT') && ENVIRONMENT === 'development' && in_array($normalized_phone, $this->test_phone_numbers, true)) {
             $query = "SELECT * FROM st_member
                       WHERE REPLACE(REPLACE(REPLACE(mm_phone, '-', ''), ' ', ''), '.', '') = '" . $this->db->escape_str($normalized_phone) . "'
                       AND mm_status = 'Y'
