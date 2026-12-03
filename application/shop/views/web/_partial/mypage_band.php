@@ -42,7 +42,7 @@ $mb_ic_me = '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 
         <span class="cam-menu" hidden><button type="button" data-a="change"><?= t('사진 변경') ?></button><button type="button" data-a="del" class="del"><?= t('사진 삭제') ?></button></span>
     </span>
     <div class="who">
-        <p class="nm" onclick="location.href='<?= $mb_base ?>/mypage'"><?= htmlspecialchars($mb_name, ENT_QUOTES) ?><?php if ($mb_name !== '') : ?><small><?= t('님') ?></small><?php endif; ?><?php if ($mb_cert) : ?><span class="ok"><?= $mb_svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', '3.2') ?><?= t('사업자 인증') ?></span><?php endif; ?></p>
+        <p class="nm" onclick="location.href='<?= $mb_base ?>/mypage'"><span class="n"><?= htmlspecialchars($mb_name, ENT_QUOTES) ?></span><?php if ($mb_name !== '') : ?><small><?= t('님') ?></small><?php endif; ?><?php if ($mb_cert) : ?><span class="ok"><?= $mb_svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', '3.2') ?><?= t('사업자 인증') ?></span><?php endif; ?></p>
         <p class="ph"><?= htmlspecialchars($mb_phone, ENT_QUOTES) ?></p>
     </div>
     <div class="st">
