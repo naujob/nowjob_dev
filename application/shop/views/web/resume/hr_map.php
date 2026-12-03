@@ -411,6 +411,15 @@
     visibility: hidden;
   }
 
+  /* 위치 사용 안내창: 브라우저 권한 팝업 전에 목적을 설명한다 */
+  .location-consent[hidden] { display: none; }
+  .location-consent { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45); }
+  .location-consent-box { width: calc(100% - 32px); max-width: 360px; padding: 24px; border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); }
+  .location-consent-title { margin: 0 0 8px; font-size: 17px; font-weight: 700; color: #222; }
+  .location-consent-desc { margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: #666; }
+  .location-consent-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .location-consent-btn { min-width: 96px; height: 40px; padding: 0 16px; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #333; font-size: 14px; cursor: pointer; }
+  .location-consent-btn.primary { border-color: #1b9d7d; background: #1b9d7d; color: #fff; }
 </style>
 <div id="content" class="page page-map">
   <main class="page-content">
@@ -449,14 +458,23 @@
               finished = true;
               callback(pos);
             }
-            if (!navigator.geolocation) {
-              finish(null);
-              return;
+            // 안내창 표시: "위치 사용"을 누르면 브라우저 권한 팝업이 뜬다
+            function showLocationConsent(onAllow) {
+              $('#locationConsent').prop('hidden', false);
+              $('#locationConsentAllow').off('click').on('click', function() {
+                $('#locationConsent').prop('hidden', true);
+                onAllow();
+              });
+              $('#locationConsentLater').off('click').on('click', function() {
+                $('#locationConsent').prop('hidden', true);
+                finish(null);
+              });
             }
-            setTimeout(function() {
-              finish(null);
-            }, 15000); // 안전장치: 권한 팝업에 응답이 없어도 15초 뒤에는 목록을 불러온다
-            navigator.geolocation.getCurrentPosition(
+            function requestPosition() {
+              setTimeout(function() {
+                finish(null);
+              }, 15000); // 안전장치: 권한 팝업에 응답이 없어도 15초 뒤에는 목록을 불러온다
+              navigator.geolocation.getCurrentPosition(
               function(position) {
                 finish({ lat: position.coords.latitude, lng: position.coords.longitude });
               },
@@ -468,6 +486,28 @@
                 timeout: 10000
               }
             );
+            }
+
+            if (!navigator.geolocation) {
+              finish(null);
+              return;
+            }
+            // 이미 허용·거부한 상태면 안내창 없이 진행한다 (권한 조회를 지원하지 않는 브라우저는 안내창을 띄운다)
+            if (navigator.permissions && navigator.permissions.query) {
+              navigator.permissions.query({ name: 'geolocation' }).then(function(status) {
+                if (status.state === 'granted') {
+                  requestPosition();
+                } else if (status.state === 'denied') {
+                  finish(null);
+                } else {
+                  showLocationConsent(requestPosition);
+                }
+              }, function() {
+                showLocationConsent(requestPosition);
+              });
+            } else {
+              showLocationConsent(requestPosition);
+            }
           }
 
           window.addEventListener('DOMContentLoaded', function() {
@@ -701,6 +741,17 @@
 
       </div>
     </div>
+  <!-- 위치 사용 안내창: 브라우저 권한 팝업 전에 목적을 설명한다 -->
+  <div id="locationConsent" class="location-consent" hidden>
+    <div class="location-consent-box" role="dialog" aria-modal="true" aria-labelledby="locationConsentTitle">
+      <p id="locationConsentTitle" class="location-consent-title">내 주변 인재를 먼저 보여드릴까요?</p>
+      <p class="location-consent-desc">지도 화면을 현재 위치 근처로 맞추는 데만 사용합니다. 위치 정보는 저장하지 않습니다.</p>
+      <div class="location-consent-actions">
+        <button type="button" id="locationConsentLater" class="location-consent-btn">나중에 하기</button>
+        <button type="button" id="locationConsentAllow" class="location-consent-btn primary">위치 사용</button>
+      </div>
+    </div>
+  </div>
   </main>
 </div>
 
