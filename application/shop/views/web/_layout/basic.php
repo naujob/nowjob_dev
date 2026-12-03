@@ -628,7 +628,7 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                                             <div class="mm">
                                                 <div class="mm-me">
                                                     <span class="mm-av"><img src="<?= getResumeImg($this->user->getUser()) ?>" alt=""></span>
-                                                    <div class="mm-who"><p class="nm"><?= $display_comp_name ?><small><?= t('님') ?></small><span class="tag"><?= t('개인') ?></span></p><p class="ph"><?= $this->user->getUserPhone() ?></p></div>
+                                                    <div class="mm-who"><p class="nm"><span class="n"><?= $display_comp_name ?></span><small><?= t('님') ?></small><span class="tag"><?= t('개인') ?></span></p><p class="ph"><?= $this->user->getUserPhone() ?></p></div>
                                                 </div>
                                                 <div class="mm-pt"><p><span><?= t('보유 포인트') ?></span><b><?= number_format($this->user->getUserPoint()) ?>P</b></p><a href="/mypage/point_charge_step1"><?= t('충전') ?></a></div>
                                                 <ul class="mm-list">
@@ -661,7 +661,7 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                                             <div class="mm">
                                                 <div class="mm-me">
                                                     <span class="mm-av logo"><img src="<?= getResumeImg($this->user->getUser()) ?>" alt=""></span>
-                                                    <div class="mm-who"><p class="nm"><?= $display_comp_name ?><small><?= t('님') ?></small><span class="tag"><?= t('기업') ?></span></p><p class="ph"><?= $this->user->getUserPhone() ?></p></div>
+                                                    <div class="mm-who"><p class="nm"><span class="n"><?= $display_comp_name ?></span><small><?= t('님') ?></small><span class="tag"><?= t('기업') ?></span></p><p class="ph"><?= $this->user->getUserPhone() ?></p></div>
                                                 </div>
                                                 <div class="mm-pt"><p><span><?= t('보유 포인트') ?></span><b><?= number_format($this->user->getUserPoint()) ?>P</b></p><a href="/compage/point_charge_step1"><?= t('충전') ?></a></div>
                                                 <ul class="mm-list">
