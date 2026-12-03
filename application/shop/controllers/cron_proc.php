@@ -2190,4 +2190,90 @@ class Cron_proc extends CI_Controller
             : "완료 — 더 이상 대상 없음\n";
     }
 
+    // 검색엔진 사이트맵 생성 (sitemap.xml 인덱스 + 고정 페이지 + 게재 중 공고)
+    // crontab: 10 * * * * curl -s --resolve nowjob.co.kr:443:127.0.0.1 https://nowjob.co.kr/cron_proc/generate_sitemap > /dev/null 2>&1
+    public function generate_sitemap()
+    {
+        $client_ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
+        if (!is_cli() && !in_array($client_ip, array('127.0.0.1', '::1'))) {
+            header("HTTP/1.1 403 Forbidden");
+            echo "Forbidden";
+            exit;
+        }
+
+        $base = (ENVIRONMENT === 'production') ? 'https://nowjob.co.kr' : 'https://dev.nowjob.co.kr';
+        $root = FCPATH;
+        $chunk_size = 5000;
+
+        $sql = "SELECT r.rc_idx, r.reg_dt, r.up_dt
+                FROM st_recruit r
+                JOIN st_member m ON m.mm_idx = r.mm_idx
+                WHERE m.mm_status = 'Y'
+                  AND r.rc_show_yn = 'Y' AND r.rc_status = 'Y'
+                  AND r.rc_sdate <= NOW() AND r.rc_edate >= NOW()
+                  AND NOT EXISTS (SELECT 1 FROM st_promotion pm WHERE pm.rc_idx = r.rc_idx AND pm.pm_origin_rc_idx > 0)
+                ORDER BY r.rc_idx DESC";
+        $query = $this->db->query($sql);
+        if (!$query) {
+            echo "[generate_sitemap] 공고 조회 실패, 기존 사이트맵 유지\n";
+            return;
+        }
+        $rows = $query->result_array();
+        if (count($rows) < 10) {
+            echo "[generate_sitemap] 공고 " . count($rows) . "건, 기존 사이트맵 유지\n";
+            return;
+        }
+
+        $now = date('c');
+        $head = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+        $open = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+
+        $static_paths = array(
+            '/', '/recruit/job_list', '/resume/hr_list', '/recruit/job_map', '/resume/hr_map',
+            '/recruit/companies', '/community/event_list', '/community/notice_list', '/community/faq_list', '/home/about',
+        );
+        $xml = $head . $open;
+        foreach ($static_paths as $p) {
+            $xml .= "  <url><loc>{$base}{$p}</loc><lastmod>{$now}</lastmod></url>\n";
+        }
+        $ok = $this->_writeSitemapFile($root . 'sitemap_static.xml', $xml . "</urlset>\n");
+        $files = array('sitemap_static.xml');
+
+        foreach (array_chunk($rows, $chunk_size) as $i => $chunk) {
+            $name = 'sitemap_jobs_' . ($i + 1) . '.xml';
+            $xml = $head . $open;
+            foreach ($chunk as $row) {
+                $dt = ($row['up_dt'] > '2000-01-01') ? $row['up_dt'] : $row['reg_dt'];
+                $ts = strtotime((string)$dt) ?: time();
+                $xml .= "  <url><loc>{$base}/recruit/job_post/" . (int)$row['rc_idx'] . "</loc><lastmod>" . date('c', $ts) . "</lastmod></url>\n";
+            }
+            $ok = $this->_writeSitemapFile($root . $name, $xml . "</urlset>\n") && $ok;
+            $files[] = $name;
+        }
+
+        foreach ((array)glob($root . 'sitemap_jobs_*.xml') as $f) {
+            if (!in_array(basename($f), $files, true)) {
+                @unlink($f);
+            }
+        }
+
+        $xml = $head . '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        foreach ($files as $name) {
+            $xml .= "  <sitemap><loc>{$base}/{$name}</loc><lastmod>{$now}</lastmod></sitemap>\n";
+        }
+        $ok = $this->_writeSitemapFile($root . 'sitemap.xml', $xml . "</sitemapindex>\n") && $ok;
+
+        echo "[generate_sitemap] " . ($ok ? "완료" : "일부 파일 쓰기 실패") . " - 공고 " . count($rows) . "건\n";
+    }
+
+    // 사이트맵 파일 교체 쓰기 (임시 파일에 쓴 뒤 이름 변경)
+    private function _writeSitemapFile($path, $content)
+    {
+        $tmp = $path . '.tmp';
+        if (file_put_contents($tmp, $content) === false) {
+            return false;
+        }
+        return rename($tmp, $path);
+    }
+
 }
