@@ -52,7 +52,7 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
   }
   #keywordSearchPopup .kw-title {
     margin: 0 0 0 4px;
-    font-size: 19px;
+    font-size: 21px;
     font-weight: 700;
     letter-spacing: -0.3px;
     color: #fff;
@@ -86,7 +86,7 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     outline: 0;
     background: none;
     color: #222;
-    font-size: 16px;
+    font-size: 17px;
     -webkit-appearance: none;
     appearance: none;
   }
@@ -114,7 +114,7 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
   }
   #keywordSearchPopup .kw-sec h3 {
     margin: 0;
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 700;
     color: #222;
   }
@@ -125,7 +125,7 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     border: 0;
     background: none;
     color: #888;
-    font-size: 14px;
+    font-size: 16px;
   }
 
   #keywordSearchPopup .kw-chips {
@@ -134,14 +134,14 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     gap: 8px;
   }
   #keywordSearchPopup .kw-chip {
-    height: 36px;
+    height: 40px;
     margin: 0;
-    padding: 0 16px;
+    padding: 0 18px;
     border: 1px solid #BBBBBB;
     border-radius: 999px;
     background: #fff;
     color: #333;
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 500;
     letter-spacing: -0.3px;
     white-space: nowrap;
@@ -153,10 +153,41 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     color: #1B9D7D;
     font-weight: 600;
   }
+  /* 최근 검색어 칩: 검색 버튼(kw-chip)과 삭제 버튼(kw-chip-x)을 하나의 알약 모양 틀로 묶는다 */
+  #keywordSearchPopup .kw-chip-wrap {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    border: 1px solid #BBBBBB;
+    border-radius: 999px;
+    background: #fff;
+  }
+  #keywordSearchPopup .kw-chip-wrap .kw-chip {
+    height: 38px;
+    margin: 0;
+    padding: 0 2px 0 17px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+  }
+  #keywordSearchPopup .kw-chip-wrap .kw-chip:active { background: #EEF9F5; }
+  #keywordSearchPopup .kw-chip-x {
+    flex: none;
+    width: 32px;
+    height: 38px;
+    margin: 0;
+    padding: 0 10px 0 0;
+    border: 0;
+    background: none;
+    color: #999;
+    font-size: 21px;
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+  }
   #keywordSearchPopup .kw-empty {
     margin: 4px 0 0;
     color: #999;
-    font-size: 14px;
+    font-size: 16px;
   }
   #keywordSearchPopup .kw-empty[hidden] { display: none; }
   #keywordSearchPopup .kw-sr {
@@ -180,6 +211,8 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
   <div class="kw-body">
     <?php /* 빈 검색어 안내 문구: 화면에는 안 보이고 JS가 읽는다. 언어 전환 때 글자를 옮기려면 텍스트 노드로 있어야 한다 (data-* 속성은 옮기지 않음) */ ?>
     <span id="kwMsgBlank" hidden><?= t('검색어를 입력해주세요.') ?></span>
+    <?php /* 최근 검색어 삭제 버튼의 읽기용 글자 (aria-label에 쓰며, 화면에는 안 보인다) */ ?>
+    <span id="kwMsgDel" hidden><?= t('삭제') ?></span>
     <form class="kw-form" id="kwForm" autocomplete="off">
       <label class="kw-sr" for="kwInput"><?= t('검색어 입력') ?></label>
       <input type="search" id="kwInput" name="g_keyword" maxlength="50" placeholder="<?= htmlspecialchars(t('내 주변 지금 뜨는, 좋은 일자리'), ENT_QUOTES, 'UTF-8') ?>">
@@ -214,6 +247,7 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
 
   var pop = document.getElementById('keywordSearchPopup');
   var opener = null; // 팝업을 연 링크 (닫을 때 포커스 복귀용)
+  var pushed = false; // 열 때 뒤로가기용 기록(history)을 하나 넣었는지 여부
   if (!pop) return;
 
   // 팝업을 body 바로 아래로 옮겨 페이지 쌓임 맥락(z-index:-1 등)의 영향을 피한다
@@ -240,18 +274,39 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
   }
 
   // 최근 검색어 칩 그리기 (textContent로 넣어 입력값이 HTML로 해석되지 않게 한다)
+  // 칩 하나 = 검색 버튼(kw-chip) + 삭제 버튼(kw-chip-x)을 kw-chip-wrap으로 묶은 것
   function renderRecent() {
     var list = loadRecent();
+    var delLabel = document.getElementById('kwMsgDel').textContent;
     recentBox.textContent = '';
     list.forEach(function (kw) {
+      var wrap = document.createElement('span');
+      wrap.className = 'kw-chip-wrap';
+
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'kw-chip';
       btn.setAttribute('data-kw', kw);
       btn.textContent = kw;
-      recentBox.appendChild(btn);
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'kw-chip-x';
+      del.setAttribute('data-del', kw);
+      del.setAttribute('aria-label', kw + ' ' + delLabel);
+      del.textContent = '×'; // 곱하기 기호(×)
+
+      wrap.appendChild(btn);
+      wrap.appendChild(del);
+      recentBox.appendChild(wrap);
     });
     recentEmpty.hidden = list.length > 0;
+  }
+
+  // 최근 검색어 한 개 삭제 (이 기기 저장값에서만 뺀다)
+  function removeRecent(kw) {
+    saveRecent(loadRecent().filter(function (s) { return s !== kw; }));
+    renderRecent();
   }
 
   // 검색 실행: 최근 검색어 맨 앞에 저장 후 통합검색으로 이동
@@ -276,24 +331,45 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
       return;
     }
 
+    // 다른 페이지로 넘어가기 전에 팝업용 기록을 지운다 (그대로 두면 뒤로가기 때 빈 팝업 기록을 한 번 더 거치게 된다)
+    if (pushed) {
+      history.replaceState(null, '', location.href);
+      pushed = false;
+    }
     var url = '/home/search?text=' + encodeURIComponent(kw);
     location.href = (typeof lang_url === 'function') ? lang_url(url) : url;
   }
 
+  // 팝업 열기: 화면을 띄우고 뒤로가기 기록을 하나 쌓는다 (안드로이드 뒤로가기·iOS 스와이프 뒤로가기가 팝업부터 닫도록)
   function open() {
+    if (pop.classList.contains('on')) return;
     pop.classList.add('on');
     pop.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('kw-pop-open');
     renderRecent();
+    history.pushState({ kwPopup: true }, '', location.href);
+    pushed = true;
     setTimeout(function () { input.focus(); }, 60);
   }
 
-  function close() {
+  // 화면만 닫는다 (기록은 이미 처리된 뒤에 호출한다)
+  function hidePopup() {
+    pushed = false;
     pop.classList.remove('on');
     pop.setAttribute('aria-hidden', 'true');
     document.documentElement.classList.remove('kw-pop-open');
     input.blur();
     if (opener && typeof opener.focus === 'function') opener.focus();
+  }
+
+  // 닫기 요청 (× 버튼, Escape, 뒤로가기): 쌓아 둔 기록이 있으면 history.back()으로 먼저 되돌리고, 실제 닫기는 popstate에서 한다
+  function close() {
+    if (!pop.classList.contains('on')) return;
+    if (pushed) {
+      history.back();
+      return;
+    }
+    hidePopup();
   }
 
   // 돋보기 아이콘(a.sch-open) 클릭 → 팝업 열기 (상세검색 패널 열기 동작은 건드리지 않음)
@@ -312,6 +388,12 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
 
   // 최근 검색어 / 인기 검색어 칩 클릭 → 바로 검색
   pop.addEventListener('click', function (e) {
+    // 최근 검색어 삭제 (×) 버튼: 검색하지 않고 목록에서만 뺀다
+    var del = e.target.closest ? e.target.closest('.kw-chip-x[data-del]') : null;
+    if (del) {
+      removeRecent(del.getAttribute('data-del') || '');
+      return;
+    }
     var chip = e.target.closest ? e.target.closest('.kw-chip[data-kw]') : null;
     if (!chip) return;
     var kw = chip.getAttribute('data-kw') || '';
@@ -329,5 +411,18 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && pop.classList.contains('on')) close();
   });
+
+  // 뒤로가기(popstate)로 기록이 빠졌으면 팝업을 닫는다
+  window.addEventListener('popstate', function () {
+    if (pop.classList.contains('on')) hidePopup();
+  });
+
+  // 공용 뒤로가기 핸들러(add.js customBack / handleAndroidBack, isAnyPopupOpen)에서 쓰는 함수
+  window.isKeywordSearchPopupOpen = function () {
+    return pop.classList.contains('on');
+  };
+  window.closeKeywordSearchPopup = function () {
+    close();
+  };
 })();
 </script>

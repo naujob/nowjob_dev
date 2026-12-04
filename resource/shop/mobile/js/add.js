@@ -218,6 +218,12 @@ function customBack() {
             return;
         }
 
+        // 검색 팝업(최근/인기 검색어)이 열려있으면 먼저 닫기
+        if (typeof window.isKeywordSearchPopupOpen === 'function' && window.isKeywordSearchPopupOpen()) {
+            window.closeKeywordSearchPopup();
+            return;
+        }
+
         // 팝업이 열려있으면 먼저 닫기
         if (window.isJobPostPopupOpen && window.isJobPostPopupOpen()) {
             window.closeJobPostPopup();
@@ -1030,6 +1036,10 @@ window.isAnyPopupOpen = function() {
     if (typeof window.isHrPostPopupOpen === 'function' && window.isHrPostPopupOpen()) {
         return true;
     }
+    // 목록 화면의 최근/인기 검색 팝업 (뒤로가기 시 네이티브가 팝업 닫기를 먼저 호출하도록)
+    if (typeof window.isKeywordSearchPopupOpen === 'function' && window.isKeywordSearchPopupOpen()) {
+        return true;
+    }
 
     return false;
 };
@@ -1056,6 +1066,12 @@ function handleAndroidBack() {
 
         // 열려있는 패널 먼저 확인 및 닫기 (로그인 안내, 길찾기, 공유하기 등)
         if (closeOpenLayerPanel()) {
+            return;
+        }
+
+        // 검색 팝업(최근/인기 검색어)이 열려있으면 먼저 닫기
+        if (typeof window.isKeywordSearchPopupOpen === 'function' && window.isKeywordSearchPopupOpen()) {
+            window.closeKeywordSearchPopup();
             return;
         }
 
