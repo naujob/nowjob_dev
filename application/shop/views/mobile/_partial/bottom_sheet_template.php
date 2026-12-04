@@ -12,6 +12,36 @@
  * @param string $containerClass - 컨테이너 추가 클래스 (선택)
  * @param string $contentClass - 본문 콘텐츠 클래스 (기본: bottom-sheet-text-content)
  */
+/**
+ * 바텀시트 본문(HTML)의 글자를 현재 언어로 번역한다 (중국어 페이지에서만 동작)
+ * 호출하는 쪽이 t()로 감싸지 않은 한국어 문장도 번역되도록, 태그 사이의 글자를 줄 단위로 t()에 넘긴다.
+ * 사전에 없는 문장은 그대로 남는다. 한국어 페이지에서는 원문을 그대로 돌려준다.
+ *
+ * @param string $html 본문 HTML
+ * @return string 번역된 본문 HTML
+ */
+function bottomSheetTranslateContent($html)
+{
+    if (!is_string($html) || $html === '' || site_lang() !== 'zh') {
+        return $html;
+    }
+    // 앞뒤에 꺾쇠를 붙여 맨 앞·맨 뒤 글자도 "태그 사이 글자"로 잡히게 한다
+    $wrapped = preg_replace_callback('/>([^<]+)</u', function ($m) {
+        // 줄바꿈은 그대로 두고, 줄마다 앞뒤 공백을 뺀 글자만 번역한다
+        $parts = preg_split('/(\R)/u', $m[1], -1, PREG_SPLIT_DELIM_CAPTURE);
+        foreach ($parts as $i => $part) {
+            if ($part === '' || preg_match('/^\R$/u', $part)) {
+                continue;
+            }
+            if (preg_match('/^(\s*)(.*?)(\s*)$/us', $part, $p) && $p[2] !== '') {
+                $parts[$i] = $p[1] . t($p[2]) . $p[3];
+            }
+        }
+        return '>' . implode('', $parts) . '<';
+    }, '>' . $html . '<');
+    return substr($wrapped, 1, -1);
+}
+
 function renderBottomSheetBase($id, $title, $content, $buttons, $containerClass = '', $contentClass = 'bottom-sheet-text-content', $footerWrap = true)
 {
     $buttons = is_array($buttons) ? array_values($buttons) : [];
@@ -35,7 +65,7 @@ function renderBottomSheetBase($id, $title, $content, $buttons, $containerClass 
             <div class="bottom-sheet-body">
                 <div class="bottom-sheet-content">
                     <div class="<?php echo $contentClass; ?>">
-                        <?php echo $content; ?>
+                        <?php echo bottomSheetTranslateContent($content); ?>
                     </div>
                 </div>
             </div>

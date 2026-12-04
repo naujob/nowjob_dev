@@ -151,7 +151,11 @@
         return;
       }
       applyJobPostFields(popup, ret.data);
-      if (typeof onDone === 'function') onDone();
+      // 팝업 안의 바텀시트는 JSON 항목에 없으므로, 같은 주소를 언어 재요청(lang_refresh=1)으로 받아 글자만 맞춘다
+      var sheetUrl = url + (url.indexOf('?') === -1 ? '?' : '&') + 'lang_refresh=1';
+      window.refreshSheets(sheetUrl, popup, 'popup', function () {
+        if (typeof onDone === 'function') onDone();
+      });
     }).fail(function () {
       fallback();
     });
@@ -260,6 +264,43 @@
       });
   };
 
+  // 바텀시트(.layer-panel.card-type[id])의 글자만 새 언어로 맞춘다 (새로고침 없이 바뀌는 화면용)
+  // root: 시트를 찾을 영역 (생략하면 문서 전체), url: 그 시트가 들어 있는 서버 페이지 주소
+  // key: 같은 종류 요청끼리만 최신 응답을 고르는 이름 (페이지용·팝업용 따로)
+  // 구조가 달라 옮길 수 없는 시트는 건드리지 않는다. onDone(ok)는 끝난 뒤 한 번 부른다
+  var sheetSeq = {};
+  window.refreshSheets = function (url, root, key, onDone) {
+    var scope = root || document;
+    var sheets = scope.querySelectorAll('.layer-panel.card-type[id]');
+    if (!sheets.length || !window.fetch || !window.DOMParser) {
+      if (onDone) onDone(false);
+      return null;
+    }
+    var ids = [];
+    for (var i = 0; i < sheets.length; i++) ids.push(sheets[i].id);
+    sheetSeq[key] = (sheetSeq[key] || 0) + 1;
+    var seq = sheetSeq[key];
+    return fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('http ' + res.status);
+        return res.text();
+      })
+      .then(function (html) {
+        if (seq !== sheetSeq[key]) return; // 더 나중에 누른 언어가 있으면 이 응답은 버린다
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var ok = true;
+        for (var j = 0; j < ids.length; j++) {
+          var cur = document.getElementById(ids[j]);
+          var fresh = doc.getElementById(ids[j]);
+          if (cur && fresh && !syncTextOnly(cur, fresh)) ok = false;
+        }
+        if (onDone) onDone(ok);
+      })
+      .catch(function () {
+        if (onDone) onDone(false);
+      });
+  };
+
   // 열려 있는 인재·채용 상세 팝업의 내용만 새 언어로 바꾼다 (닫기·열기 없이 그 자리에서)
   // 팝업 HTML은 서버가 쿠키 언어로 그리므로, 열기 함수에 inPlace=true를 넘겨 다시 받아 끼운다
   // 열린 팝업을 갱신했으면 true를 돌려준다
@@ -337,6 +378,9 @@
     // 목록 교체 화면(job_list / hr_list / job_map / hr_map)은 새로고침 없이 카드만 새 언어로 바꾼다
     // 연타를 막지 않는다: 각 onLangSwitch 가 이전 요청을 취소하므로 마지막에 누른 언어가 남는다
     if (typeof window.onLangSwitch === 'function') {
+      // 페이지에 놓인 바텀시트(메뉴·로그인 안내 등)도 새 언어로 맞춘다 (새로고침 없이 바뀌는 화면이라 따로 받아야 한다)
+      var pageSheetUrl = location.pathname + (location.search ? location.search + '&' : '?') + 'lang_refresh=1';
+      window.refreshSheets(pageSheetUrl, document, 'page');
       // 상세 팝업이 열려 있으면 팝업 글자만 새 언어로 받는다 (목록·페이지 조각 요청은 보내지 않음)
       // 목록 갱신은 팝업을 닫을 때 한 번만 한다 (job_list.php 의 __closeJobPostPopupNow 가 __listLangPending 을 본다)
       if (refreshOpenPostPopup()) {
