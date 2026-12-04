@@ -372,7 +372,7 @@ class Resume extends CI_Controller
     }
     if ($search_params !== null) {
       $result = $this->member_model->getResumeSearchList2025(array(
-        "pagesize" => 20,
+        "pagesize" => 30,
         "page" => $page,
         "text" => "",
         "mm_idx" => $this->mm_idx,

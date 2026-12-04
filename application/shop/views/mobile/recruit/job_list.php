@@ -192,7 +192,7 @@ $list_v2 = true;
       <?php
         // 초기 공고 카드 (AJAX 페이지 이동/검색과 같은 파셜로 그림 — recruit_proc::getRecruitList(render=html))
         $card_list = ($use_server_render && isset($initial_recruits['list']) && is_array($initial_recruits['list'])) ? $initial_recruits['list'] : array();
-        $card_ad_every = is_app_ad_enabled() ? 20 : 0; // 카드 20개마다 광고 칸 (광고 허용 조건이 아니면 0)
+        $card_ad_every = is_app_ad_enabled() ? 30 : 0; // 카드 30개마다 광고 칸 (광고 허용 조건이 아니면 0)
         include(APPPATH . 'views/mobile/_partial/recruit_list_card.php');
       ?>
       </ol>
@@ -291,7 +291,7 @@ $list_v2 = true;
   var searchAreaStr = "";
   var addrName = "";
   var loadDataInitialized = false;// 데이터 로드 초기화 여부
-  var ITEMS_PER_PAGE = 20;
+  var ITEMS_PER_PAGE = 30;
   var total_count = 0;
   var search_array = {
     category: "",

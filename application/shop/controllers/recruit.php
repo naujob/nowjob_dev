@@ -415,7 +415,7 @@ class Recruit extends CI_Controller
     $search_area = $this->_parseSearchArea($search_state["searchAreaStr"]);
     $initial_params = [
       'page' => $requested_page,
-      'pagesize' => 20,
+      'pagesize' => 30,
       'mm_idx' => $this->mm_idx,
       'text' => '',
       'category' => implode("^", $search_state["category"]),

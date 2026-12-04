@@ -175,7 +175,7 @@ $list_v2 = true;
           <?php
           // 첫 화면 카드도 AJAX 응답과 같은 파셜로 그린다 (_partial/resume_list_card.php)
           $card_list = ($use_server_render && isset($initial_resumes) && is_array($initial_resumes)) ? $initial_resumes : array();
-          $card_ad_every = is_app_ad_enabled() ? 20 : 0; // 카드 20개마다 광고 칸 (광고 허용 조건이 아니면 0)
+          $card_ad_every = is_app_ad_enabled() ? 30 : 0; // 카드 30개마다 광고 칸 (광고 허용 조건이 아니면 0)
           include(APPPATH . 'views/mobile/_partial/resume_list_card.php');
           ?>
         </ol>
@@ -259,7 +259,7 @@ $list_v2 = true;
   var searchAreaStr = "";
   var addrName = ""; // 현재 선택된 지역 이름 (예: "서울 강남구 역삼동")
   var searchStateLoaded = false; // loadSearchStateFromStorage()에서 설정되는 플래그 (중복 호출 방지)
-  var ITEMS_PER_PAGE = 20; // 한 번에 로드할 아이템 수
+  var ITEMS_PER_PAGE = 30; // 한 번에 로드할 아이템 수
   var total_count = 0; // 전체 아이템 수
   var search_array = { // 검색 조건 객체
     // 등록일 기간 (URL reg 값, 화면 UI는 없고 목록 조회에만 쓴다)
