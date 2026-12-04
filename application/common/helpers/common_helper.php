@@ -1929,3 +1929,42 @@ if (!function_exists('get_draft_recruit_dates')) {
 		return array($rc_sdate, $rc_edate);
 	}
 }
+
+// 대행 공고 등록 계정 회원번호 (st_code 대행공고/계정)
+if (!function_exists('agencyMmIdx')) {
+	function agencyMmIdx()
+	{
+		static $mm_idx = null;
+		if ($mm_idx === null) {
+			$CI = &get_instance();
+			$row = $CI->db->get_where("st_code", ["cd_grp" => "대행공고", "cd_key" => "계정"])->row_array();
+			$mm_idx = $row ? (int) $row["cd_val"] : 0;
+		}
+		return $mm_idx;
+	}
+}
+
+// 대행 공고 등록 계정인지
+if (!function_exists('isAgencyMember')) {
+	function isAgencyMember($mm_idx)
+	{
+		return (int) $mm_idx > 0 && (int) $mm_idx === agencyMmIdx();
+	}
+}
+
+// 대행 공고면 회원 정보의 상호·연락처를 공고에 적힌 업체 것으로 바꿈
+if (!function_exists('agencyMemInfo')) {
+	function agencyMemInfo($mem_info, $info)
+	{
+		if (!is_array($mem_info) || !is_array($info)) {
+			return $mem_info;
+		}
+		if (!empty($info["rc_comp_name"])) {
+			$mem_info["mm_comp_name"] = $info["rc_comp_name"];
+		}
+		if (!empty($info["rc_phone"])) {
+			$mem_info["mm_phone"] = $info["rc_phone"];
+		}
+		return $mem_info;
+	}
+}

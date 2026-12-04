@@ -1576,8 +1576,8 @@ class memberModel extends MY_Model
 					when rc_eage <> '' then concat(rc_eage, '세 이하')
 					else '나이무관' end) as rc_age_nm
 				,(case when dd.bk_idx is not null then 'Y' else 'N' end) as book_yn
-				,aa.mm_phone
-				,aa.mm_comp_name
+				,IF(IFNULL(bb.rc_phone,'')<>'', bb.rc_phone, aa.mm_phone) AS mm_phone
+				,IF(IFNULL(bb.rc_comp_name,'')<>'', bb.rc_comp_name, aa.mm_comp_name) AS mm_comp_name
         ,ifnull(bk.cnt,0) as fav_cnt
         ,aa.mm_id,
         (SELECT pm_idx FROM st_promotion WHERE rc_idx = bb.rc_idx AND pm_code = 'C001' AND pm_status = 'Y' AND pm_sdate <= NOW() AND pm_edate >= NOW() LIMIT 1) AS pm_idx
@@ -2559,7 +2559,7 @@ class memberModel extends MY_Model
                     ,cc.ad_addr
                     ,cc.ad_gps_x
                     ,cc.ad_gps_y
-                    ,aa.mm_comp_name
+                    ,IF(IFNULL(bb.rc_comp_name,'')<>'', bb.rc_comp_name, aa.mm_comp_name) AS mm_comp_name
                 FROM st_member aa
                 inner join st_recruit bb
                     on aa.mm_idx = bb.mm_idx
@@ -2751,7 +2751,7 @@ class memberModel extends MY_Model
                     ,cc.ad_gps_x
                     ,cc.ad_gps_y
                     ,aa.mm_comp_num
-                    ,aa.mm_comp_name
+                    ,IF(IFNULL(bb.rc_comp_name,'')<>'', bb.rc_comp_name, aa.mm_comp_name) AS mm_comp_name
                     ,'99.9' distance
                 FROM st_member aa
                 inner join st_recruit bb
@@ -2940,7 +2940,7 @@ class memberModel extends MY_Model
                     ,cc.ad_gps_x
                     ,cc.ad_gps_y
                     ,aa.mm_comp_num
-                    ,aa.mm_comp_name
+                    ,IF(IFNULL(bb.rc_comp_name,'')<>'', bb.rc_comp_name, aa.mm_comp_name) AS mm_comp_name
                     ,'99.9' distance
                 FROM st_member aa
                 inner join st_recruit bb
@@ -3139,7 +3139,7 @@ class memberModel extends MY_Model
                     ,cc.ad_gps_x
                     ,cc.ad_gps_y
                     ,aa.mm_comp_num
-                    ,aa.mm_comp_name
+                    ,IF(IFNULL(bb.rc_comp_name,'')<>'', bb.rc_comp_name, aa.mm_comp_name) AS mm_comp_name
                     ,ROUND(
                       6371 * acos(
                       cos(radians($currentLongitude)) * cos(radians(cc.ad_gps_x)) * cos(radians(cc.ad_gps_y) - radians($currentLatitude)) +
@@ -3351,7 +3351,7 @@ class memberModel extends MY_Model
 						,cc.ad_gps_x
 						,cc.ad_gps_y
 						,aa.mm_comp_num
-						,aa.mm_comp_name
+						,IF(IFNULL(bb.rc_comp_name,'')<>'', bb.rc_comp_name, aa.mm_comp_name) AS mm_comp_name
 						,ROUND(
 						  6371 * acos(
 							cos(radians($currentLongitude)) * cos(radians(cc.ad_gps_x)) * cos(radians(cc.ad_gps_y) - radians($currentLatitude)) +
@@ -3517,7 +3517,7 @@ class memberModel extends MY_Model
 						,cc.ad_gps_x
 						,cc.ad_gps_y
 						,aa.mm_comp_num
-						,aa.mm_comp_name
+						,IF(IFNULL(bb.rc_comp_name,'')<>'', bb.rc_comp_name, aa.mm_comp_name) AS mm_comp_name
 						,ROUND(
 						  6371 * acos(
 							cos(radians($currentLongitude)) * cos(radians(cc.ad_gps_x)) * cos(radians(cc.ad_gps_y) - radians($currentLatitude)) +
@@ -3638,7 +3638,7 @@ class memberModel extends MY_Model
 		//컬럼
 		$cols = [
 			"bb.*",
-			"aa.mm_name,aa.mm_id,aa.mm_comp_name,aa.mm_type,aa.mm_phone",
+			"aa.mm_name,aa.mm_id,IF(IFNULL(bb.rc_comp_name,'')<>'', bb.rc_comp_name, aa.mm_comp_name) AS mm_comp_name,aa.mm_type,IF(IFNULL(bb.rc_phone,'')<>'', bb.rc_phone, aa.mm_phone) AS mm_phone",
 			"cc.ad_addr",
 			"(case
 				when rc_nation = '내국인,외국인' then '내국인,외국인'
@@ -5706,9 +5706,9 @@ private function _likeLiteral($value)
 			"bk.bk_idx",
 			"bk.reg_dt as bk_reg_dt",
 			"aa.mm_name",
-			"aa.mm_comp_name",
+			"IF(IFNULL(bb.rc_comp_name,'')<>'', bb.rc_comp_name, aa.mm_comp_name) AS mm_comp_name",
 			"aa.mm_id",
-			"aa.mm_phone",
+			"IF(IFNULL(bb.rc_phone,'')<>'', bb.rc_phone, aa.mm_phone) AS mm_phone",
 			"mem.mm_name as mem_mm_name",
 			"mem.mm_comp_name as mem_mm_comp_name",
 			"mem.mm_id as mem_mm_id",
@@ -5786,7 +5786,7 @@ private function _likeLiteral($value)
 			"ee.ad_addr",
 			"dd.mm_name",
 			"dd.mm_id",
-			"dd.mm_phone",
+			"IF(IFNULL(cc.rc_phone,'')<>'', cc.rc_phone, dd.mm_phone) AS mm_phone",
 			"ff.bk_idx",
 			"(case
 				when rc_nation = '내국인,외국인' then '내국인,외국인'
@@ -5853,7 +5853,7 @@ private function _likeLiteral($value)
 			"aa.ru_idx",
 			"dd.mm_name",
 			"dd.mm_id",
-			"dd.mm_phone",
+			"IF(IFNULL(cc.rc_phone,'')<>'', cc.rc_phone, dd.mm_phone) AS mm_phone",
 			"(case
 				when rc_nation = '내국인,외국인' then '내국인,외국인'
 				when rc_nation = '내국인' then '내국인'
@@ -5947,7 +5947,7 @@ private function _likeLiteral($value)
 		$cols = [
 			"bb.*",
       "aa.mm_name as target_name",
-      "rcmm.mm_comp_name as user_name",
+      "IF(IFNULL(rc.rc_comp_name,'')<>'', rc.rc_comp_name, rcmm.mm_comp_name) as user_name",
 			"bb.ru_img1 as target_img",
 			"rc.rc_img1 as user_img",
       "aa.mm_name",
@@ -6008,7 +6008,7 @@ FROM (
  SELECT
                          bb.*,
  aa.mm_name AS target_name,
- rcmm.mm_comp_name AS user_name,
+ IF(IFNULL(rc.rc_comp_name,'')<>'', rc.rc_comp_name, rcmm.mm_comp_name) AS user_name,
  bb.ru_img1 AS target_img,
  rc.rc_img1 AS user_img,
  aa.mm_name,
@@ -6089,7 +6089,7 @@ FROM (
  SELECT
                          bb.*,
  aa.mm_name AS target_name,
- rcmm.mm_comp_name AS user_name,
+ IF(IFNULL(rc.rc_comp_name,'')<>'', rc.rc_comp_name, rcmm.mm_comp_name) AS user_name,
  bb.ru_img1 AS target_img,
  rc.rc_img1 AS user_img,
  aa.mm_name,
@@ -6174,7 +6174,7 @@ order by rm_up_dt desc
       FROM (
           SELECT bb.*,
               aa.mm_name AS target_name,
-              rcmm.mm_comp_name AS user_name,
+              IF(IFNULL(rc.rc_comp_name,'')<>'', rc.rc_comp_name, rcmm.mm_comp_name) AS user_name,
               bb.ru_img1 AS target_img,
               rc.rc_img1 AS user_img,
               aa.mm_name,
@@ -6252,7 +6252,7 @@ order by rm_up_dt desc
       FROM (
           SELECT bb.*,
               aa.mm_name AS target_name,
-              rcmm.mm_comp_name AS user_name,
+              IF(IFNULL(rc.rc_comp_name,'')<>'', rc.rc_comp_name, rcmm.mm_comp_name) AS user_name,
               bb.ru_img1 AS target_img,
               rc.rc_img1 AS user_img,
               aa.mm_name,
@@ -6394,7 +6394,7 @@ function getRequestRecruitList2($params){
 		$cols = [
 			"bb.*",
 			"aa.mm_name as target_name",
-			"rcmm.mm_comp_name as user_name",
+			"IF(IFNULL(rc.rc_comp_name,'')<>'', rc.rc_comp_name, rcmm.mm_comp_name) as user_name",
 			"bb.ru_img1 as target_img",
 			"rc.rc_img1 as user_img",
 			"aa.mm_name",
@@ -6456,7 +6456,7 @@ function getRequestRecruitList2($params){
 		$sql .= " SELECT  ";
 		$sql .= "                         bb.*, ";
 		$sql .= " aa.mm_name AS target_name, ";
-		$sql .= " rcmm.mm_comp_name AS user_name, ";
+		$sql .= " IF(IFNULL(rc.rc_comp_name,'')<>'', rc.rc_comp_name, rcmm.mm_comp_name) AS user_name, ";
 		$sql .= " bb.ru_img1 AS target_img, ";
 		$sql .= " rc.rc_img1 AS user_img, ";
 		$sql .= " aa.mm_name, ";
@@ -6601,7 +6601,7 @@ function getRequestRecruitList2Mem($params){
       "rc.*",
       "mq.reg_dt",
       "aa.mm_name as target_name",
-      "rcmm.mm_comp_name as user_name",
+      "IF(IFNULL(rc.rc_comp_name,'')<>'', rc.rc_comp_name, rcmm.mm_comp_name) as user_name",
       "bb.ru_img1 as target_img",
       "rc.rc_img1 as user_img",
       "aa.mm_name",
@@ -6669,7 +6669,7 @@ SELECT
                          rc.*,
  mq.reg_dt mq_reg_dt,
  aa.mm_name AS target_name,
- rcmm.mm_comp_name AS user_name,
+ IF(IFNULL(rc.rc_comp_name,'')<>'', rc.rc_comp_name, rcmm.mm_comp_name) AS user_name,
  bb.ru_img1 AS target_img,
  rc.rc_img1 AS user_img,
  aa.mm_name,

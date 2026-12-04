@@ -50,6 +50,35 @@
                 </tr>
             </table>
         </div>
+        <?php if (!empty($is_agency)) : ?>
+        <!-- 대행 공고 업체 -->
+        <div class="section">
+            <h3 class="sub-title mb-10">대행 공고 업체</h3>
+            <table class="table-form">
+                <colgroup>
+                    <col width="180px"/>
+                    <col width="600px"/>
+                    <col width="180px"/>
+                    <col width="600px"/>
+                </colgroup>
+                <tbody>
+                <tr>
+                    <th scope="col">업체 상호</th>
+                    <td><div class="input-text"><?=htmlspecialchars((string) getData($info,"rc_comp_name"), ENT_QUOTES, 'UTF-8')?></div></td>
+                    <th scope="col">업체 연락처</th>
+                    <td><div class="input-text"><?=htmlspecialchars((string) getData($info,"rc_phone"), ENT_QUOTES, 'UTF-8')?></div></td>
+                </tr>
+                <tr>
+                    <th scope="col">계정으로 옮기기</th>
+                    <td colspan="3" class="inline-wrap">
+                        <div class="input-text w200"><input type="text" id="move_target" placeholder="기업회원 아이디 또는 휴대폰번호" /></div>
+                        <button type="button" id="btnMove" class="btn-s btn-type6 ml-10">옮기기</button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
         <div class="section">
             <h3 class="sub-title mb-10">채용공고 정보</h3>
             <table class="table-form">
@@ -502,6 +531,29 @@
     			});
 
       });//btnStopRelease
+
+      $("#btnMove").click(function(){
+          var target = $.trim($("#move_target").val());
+          if (target == "") {
+              commonAlert("옮길 계정의 아이디 또는 휴대폰번호를 입력해주세요.",function(){});
+              return;
+          }
+          COMMON.confirm("이 공고를 " + target + " 계정으로 옮기시겠습니까?<br>업체 상호·연락처는 그 계정 정보로 바뀝니다.",function(){
+              var params = {};
+              params["idx"] = '<?=getData($info,"rc_idx")?>';
+              params["proc_mode"] = "move";
+              params["target"] = target;
+              comAjax("/admin/member/recruit_edit_proc",params,function(ret){
+                  if(ret.code=="00"){
+                      COMMON.alert(ret.msg,function(){
+                          location.reload();
+                      });
+                  }else{
+                      commonAlert(ret.msg,function(){});
+                  }
+              });
+          },function(){});
+      });//btnMove
 
   });//ready
 

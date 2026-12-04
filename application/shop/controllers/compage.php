@@ -783,6 +783,16 @@ class Compage extends CI_Controller
 		# 데이터 리스트
 		$data["info"] = $info;
 
+		# 대행 공고 계정: 업체 상호·연락처 입력값
+		$data["agency"] = null;
+		if (isAgencyMember($this->mm_idx)) {
+			$step1 = $this->site_model->getStepData($list, "스텝1");
+			$data["agency"] = [
+				"rc_comp_name" => isset($step1["rc_comp_name"]) ? $step1["rc_comp_name"] : ($recruit_info ? $recruit_info["rc_comp_name"] : ""),
+				"rc_phone" => isset($step1["rc_phone"]) ? $step1["rc_phone"] : ($recruit_info ? $recruit_info["rc_phone"] : ""),
+			];
+		}
+
 		$this->layout->shop('/compage/recruit_write', $data);
 	}
 

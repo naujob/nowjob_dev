@@ -145,7 +145,7 @@ class Recruit extends CI_Controller
     $data["addr"] = $addr_info;
     $data["kakao_key"] = $kakao_key;
     $data["book_yn"] = ($bookmark == null ? "N" : "Y");
-    $data["mem_info"] = $this->member_model->getMember(["mm_idx" => $info["mm_idx"]]);
+    $data["mem_info"] = agencyMemInfo($this->member_model->getMember(["mm_idx" => $info["mm_idx"]]), $info);
     $data["mm_type"] = $this->mm_type;
 
     $this->layout->shop('/recruit/job_post_new', $data);
@@ -1122,7 +1122,7 @@ class Recruit extends CI_Controller
     $data["addr"] = $addr_info;
     $data["kakao_key"] = $kakao_key;
     $data["book_yn"] = ($bookmark == null ? "N" : "Y");
-    $data["mem_info"] = $this->member_model->getMember(["mm_idx" => $info["mm_idx"]]);
+    $data["mem_info"] = agencyMemInfo($this->member_model->getMember(["mm_idx" => $info["mm_idx"]]), $info);
     $data["mm_type"] = $this->mm_type;
     $data["is_popup"] = $is_ajax;
 

@@ -1026,13 +1026,13 @@ class Cron_proc extends CI_Controller
         foreach ($rows as $row) {
             try {
                 $recruit_info = $this->db->query(
-                    "SELECT mm_idx FROM st_recruit WHERE rc_idx = ? AND rc_status = 'Y' AND rc_show_yn = 'Y'",
+                    "SELECT mm_idx, rc_comp_name, rc_phone FROM st_recruit WHERE rc_idx = ? AND rc_status = 'Y' AND rc_show_yn = 'Y'",
                     array($row['rc_idx'])
                 )->row_array();
                 if (!$recruit_info) continue;
 
                 // 공고 주인(받는 기업)이 탈퇴(N/H)·정지 등 정상 회원이 아니면 발송하지 않음
-                $recruit_owner = $this->member_model->getMember(array("mm_idx" => $recruit_info["mm_idx"]));
+                $recruit_owner = agencyMemInfo($this->member_model->getMember(array("mm_idx" => $recruit_info["mm_idx"])), $recruit_info);
                 if (!$recruit_owner || $recruit_owner["mm_status"] != "Y" || empty($recruit_owner["mm_phone"])) continue;
 
                 $company_name = !empty($recruit_owner["mm_comp_name"]) ? $recruit_owner["mm_comp_name"] : "";
