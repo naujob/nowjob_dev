@@ -372,6 +372,9 @@ class Compage_proc extends CI_Controller
 
     //오늘 등록 공고 수 확인
     $count = $this->member_model->getRecruitTodayCnt($this->mm_idx);
+    if (isAgencyMember($this->mm_idx)) {
+      $count = 0;
+    }
 
     if ($count >= 5) {
       $point_info = $this->setting_model->getCodeInfo(["cd_grp" => "사용포인트", "cd_key" => "U010"]);
@@ -1234,6 +1237,10 @@ class Compage_proc extends CI_Controller
         "rc_thumb" => isset($step3["rc_thumb"]) ? $step3["rc_thumb"] : "",
       ];
 
+      if (isAgencyMember($this->mm_idx) && isset($step1["rc_comp_name"])) {
+        $arr_recruit["rc_comp_name"] = $step1["rc_comp_name"];
+        $arr_recruit["rc_phone"] = isset($step1["rc_phone"]) ? $step1["rc_phone"] : "";
+      }
       // 임시 폴더 사진을 정식 폴더로 복사하고 데이터 경로를 바꾼 뒤 저장
       $this->common->promote_recruit_temp_images($arr_recruit, $this->mm_idx);
       $result_recruit = $this->recruit_model->updateRecruit($arr_recruit, ["rc_idx" => $rc_idx]);
@@ -1290,6 +1297,9 @@ class Compage_proc extends CI_Controller
       $use_point = $point_info["cd_val3"];
       $mem_info = $this->member_model->getMember(["mm_idx" => $this->mm_idx]);
       $count = $this->recruit_model->getRecruitTodayCnt($this->mm_idx);
+      if (isAgencyMember($this->mm_idx)) {
+        $count = 0;
+      }
 
       if ($count >= 5) {
         if ($mem_info["mm_point"] < $use_point) {
@@ -1358,6 +1368,10 @@ class Compage_proc extends CI_Controller
         "up_dt" => date("Y-m-d H:i:s")
       ];
 
+      if (isAgencyMember($this->mm_idx) && isset($step1["rc_comp_name"])) {
+        $arr_recruit["rc_comp_name"] = $step1["rc_comp_name"];
+        $arr_recruit["rc_phone"] = isset($step1["rc_phone"]) ? $step1["rc_phone"] : "";
+      }
       // 임시 폴더 사진을 정식 폴더로 복사하고 데이터 경로를 바꾼 뒤 저장
       $this->common->promote_recruit_temp_images($arr_recruit, $this->mm_idx);
       $result_recruit = $this->recruit_model->insertRecruit($arr_recruit);
@@ -1727,6 +1741,15 @@ class Compage_proc extends CI_Controller
       "expose_addr2_gps_x" => $expose_addr2_gps_x,
       "expose_addr2_gps_y" => $expose_addr2_gps_y
     ];
+
+    # 대행 공고 계정: 업체 상호·연락처
+    if (isAgencyMember($this->mm_idx)) {
+      $sl_txt["rc_comp_name"] = trim(input_post("rc_comp_name", ""));
+      $sl_txt["rc_phone"] = preg_replace('/[^0-9]/', '', input_post("rc_phone", ""));
+      if ($sl_txt["rc_comp_name"] == "" || $sl_txt["rc_phone"] == "") {
+        json_return("99", "업체 상호와 연락처를 입력해주세요.");
+      }
+    }
 
     $this->site_model->setSiteLog(
       [
@@ -3048,6 +3071,10 @@ class Compage_proc extends CI_Controller
         "rc_thumb" => isset($step3["rc_thumb"]) ? $step3["rc_thumb"] : (isset($step5["rc_thumb"]) ? $step5["rc_thumb"] : ""),  // 스텝3 우선, 없으면 스텝5
       ];
 
+      if (isAgencyMember($this->mm_idx) && isset($step1["rc_comp_name"])) {
+        $arr_recruit["rc_comp_name"] = $step1["rc_comp_name"];
+        $arr_recruit["rc_phone"] = isset($step1["rc_phone"]) ? $step1["rc_phone"] : "";
+      }
       // 임시 폴더 사진을 정식 폴더로 복사하고 데이터 경로를 바꾼 뒤 저장
       $this->common->promote_recruit_temp_images($arr_recruit, $this->mm_idx);
       $result_recruit = $this->recruit_model->updateRecruit($arr_recruit, ["rc_idx" => $rc_idx]);
@@ -3169,6 +3196,9 @@ class Compage_proc extends CI_Controller
       $use_point = $point_info["cd_val3"];
       $mem_info = $this->member_model->getMember(["mm_idx" => $this->mm_idx]);
       $count = $this->recruit_model->getRecruitTodayCnt($this->mm_idx);
+      if (isAgencyMember($this->mm_idx)) {
+        $count = 0;
+      }
 
       if ($count >= 5) {
         if ($mem_info["mm_point"] < $use_point) {
@@ -3299,6 +3329,10 @@ class Compage_proc extends CI_Controller
         "up_dt" => date("Y-m-d H:i:s")
       ];
 
+      if (isAgencyMember($this->mm_idx) && isset($step1["rc_comp_name"])) {
+        $arr_recruit["rc_comp_name"] = $step1["rc_comp_name"];
+        $arr_recruit["rc_phone"] = isset($step1["rc_phone"]) ? $step1["rc_phone"] : "";
+      }
       // 임시 폴더 사진을 정식 폴더로 복사하고 데이터 경로를 바꾼 뒤 저장
       $this->common->promote_recruit_temp_images($arr_recruit, $this->mm_idx);
       $result_recruit = $this->recruit_model->insertRecruit($arr_recruit);

@@ -1377,6 +1377,9 @@ class Common_proc extends CI_Controller
 			}
 
 			$receiver = $this->member_model->getMember(["mm_idx" => $receiver_mm_idx]);
+			if ($mq_type == "RECRUIT") {
+				$receiver = agencyMemInfo($receiver, $recruit_row);
+			}
 			// 정상 회원 + 연락처 + 알림 설정 ON인 경우만 발송
 			if (!$receiver || $receiver["mm_status"] != "Y" || empty($receiver["mm_phone"])) {
 				return;

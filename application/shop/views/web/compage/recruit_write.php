@@ -1600,6 +1600,22 @@
                 <div class="form-table" id="first-form">
                   <input type="hidden" name="rc_show_yn" value="Y">
 
+                  <?php if (!empty($agency)) : ?>
+                  <!-- 대행 공고: 업체 상호·연락처 -->
+                  <div class="form-row">
+                    <p class="form-label">업체 상호</p>
+                    <div class="value">
+                      <input type="text" name="rc_comp_name" maxlength="50" placeholder="공고에 보일 업체 상호" value="<?= htmlspecialchars((string) $agency["rc_comp_name"], ENT_QUOTES, 'UTF-8') ?>" autocomplete="off" class="form-text input-wide">
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <p class="form-label">업체 연락처</p>
+                    <div class="value">
+                      <input type="tel" name="rc_phone" maxlength="13" placeholder="지원 문자·전화를 받을 번호" value="<?= htmlspecialchars((string) $agency["rc_phone"], ENT_QUOTES, 'UTF-8') ?>" autocomplete="off" class="form-text input-wide">
+                    </div>
+                  </div>
+                  <?php endif; ?>
+
                   <div class="form-row">
                     <p class="form-label"><?= t('공고명') ?></p>
                     <div class="value">

@@ -699,6 +699,7 @@
 				"mem" => $mem,
                 "info" => $info,
                 "resume_list" => $resume_list["list"],
+                "is_agency" => isAgencyMember($info["mm_idx"]),
 			];
 
 			$this->layout->admin('admin/member/recruit_edit',$data);
@@ -725,6 +726,35 @@
   			}else{
     				json_return("90","데이터 처리시 오류가 발생하였습니다.");
   			}
+      }else if($proc_mode=="move"){
+				# 대행 공고를 기업회원 계정으로 옮기기
+				$target = preg_replace('/[^0-9a-zA-Z_]/', '', input_post("target",""));
+				$recruit = $this->db->get_where("st_recruit", ["rc_idx" => $idx])->row_array();
+				if (!$recruit || !isAgencyMember($recruit["mm_idx"])) {
+					json_return("90","대행 공고만 옮길 수 있습니다.");
+				}
+				if ($target == "") {
+					json_return("90","옮길 계정의 아이디 또는 휴대폰번호를 입력해주세요.");
+				}
+				$t = $this->db->escape($target);
+				$members = $this->db->query("SELECT mm_idx, mm_id, mm_comp_name FROM st_member WHERE mm_type = 'COMP' AND mm_status = 'Y' AND (mm_id = {$t} OR mm_phone = {$t})")->result_array();
+				if (count($members) != 1) {
+					json_return("90", count($members) == 0 ? "해당 기업회원을 찾을 수 없습니다." : "같은 번호의 기업회원이 여러 명입니다. 아이디로 입력해주세요.");
+				}
+				$to = $members[0];
+				if (isAgencyMember($to["mm_idx"])) {
+					json_return("90","대행 계정으로는 옮길 수 없습니다.");
+				}
+
+				$this->db->trans_begin();
+				$this->db->update("st_recruit", ["mm_idx" => $to["mm_idx"], "rc_comp_name" => "", "rc_phone" => ""], ["rc_idx" => $idx]);
+				$this->db->where("mm_idx", $recruit["mm_idx"])->where("ad_key", $idx)->where_in("ad_type", ["RECRUIT", "RECRUIT_EXPOSE_1", "RECRUIT_EXPOSE_2"])->update("st_address", ["mm_idx" => $to["mm_idx"]]);
+				if ($this->db->trans_status() === false) {
+					$this->db->trans_rollback();
+					json_return("90","데이터 처리시 오류가 발생하였습니다.");
+				}
+				$this->db->trans_commit();
+				json_return("00", $to["mm_comp_name"] . "(" . $to["mm_id"] . ") 계정으로 옮겼습니다.");
       }else if($proc_mode=="stopcancle"){
 
   				$result = $this->member_model->updateRecruit(["rc_status"=>"Y"],["rc_idx"=>$idx]);
