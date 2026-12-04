@@ -16,6 +16,7 @@
 """
 import json
 import os
+import re
 import sys
 
 try:
@@ -30,6 +31,7 @@ DEFAULT_EXCEL_CANDIDATES = [
     os.path.join(REPO_ROOT, EXCEL_NAME),
 ]
 PHP_OUT = os.path.join(REPO_ROOT, "application", "common", "language", "zh", "ui_dict.php")
+EXTRA_PHP = os.path.join(REPO_ROOT, "application", "common", "language", "zh", "ui_dict_extra.php")
 JS_OUT = os.path.join(REPO_ROOT, "resource", "shop", "web", "js", "i18n", "zh.js")
 
 KO_HEADER = "한국어"
@@ -120,12 +122,33 @@ def write_js(d, path):
         f.write("window.I18N_ZH = " + body + ";\n")
 
 
+def read_extra(path):
+    """엑셀 반영 전 보충분(ui_dict_extra.php)의 한국어→중국어 짝을 읽는다.
+    PHP는 이 파일을 런타임에 합치지만, JS 사전(zh.js)은 엑셀에서만 만들어지므로 여기서 함께 합친다.
+    형식: '한국어' => '중국어',  (작은따옴표 문자열, \\\\ 와 \\' 만 이스케이프)"""
+    if not os.path.exists(path):
+        return {}
+    pair = re.compile(r"^\s*'((?:[^'\\]|\\.)*)'\s*=>\s*'((?:[^'\\]|\\.)*)'\s*,\s*$")
+    unescape = lambda s: re.sub(r"\\(.)", r"\1", s)
+    extra = {}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            m = pair.match(line)
+            if m:
+                extra[unescape(m.group(1))] = unescape(m.group(2))
+    print("[보충] %s: %d행" % (os.path.relpath(path, REPO_ROOT), len(extra)))
+    return extra
+
+
 def main():
     excel = find_excel(sys.argv)
     print("[엑셀] " + excel)
     d = read_dict(excel)
     write_php(d, PHP_OUT)
-    write_js(d, JS_OUT)
+    # JS 사전 = 엑셀 + 보충분 (같은 키면 보충분 우선, PHP 쪽 array_merge와 같은 순서)
+    js_dict = dict(d)
+    js_dict.update(read_extra(EXTRA_PHP))
+    write_js(js_dict, JS_OUT)
     print("[완료] 항목 %d개" % len(d))
     print("  " + os.path.relpath(PHP_OUT, REPO_ROOT))
     print("  " + os.path.relpath(JS_OUT, REPO_ROOT))

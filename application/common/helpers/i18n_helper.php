@@ -147,6 +147,17 @@ if (!function_exists('t_point_desc')) {
         if (preg_match('/^(.+) 결제취소$/u', $desc, $m)) {
             return $m[1] . ' ' . t('결제취소');
         }
+        // 결제취소 때 이벤트 포인트를 회수한 내역 ("주문번호 결제취소 이벤트회수")
+        if (preg_match('/^(.+) 결제취소 이벤트회수$/u', $desc, $m)) {
+            return $m[1] . ' ' . t('결제취소') . ' ' . t('이벤트회수');
+        }
+        // 결제 충전 내역 ("주문번호 결제 충전", 이벤트 지급분은 "주문번호 결제 충전 이벤트")
+        if (preg_match('/^(.+) 결제 충전 이벤트$/u', $desc, $m)) {
+            return $m[1] . ' ' . t('결제 충전') . ' ' . t('이벤트');
+        }
+        if (preg_match('/^(.+) 결제 충전$/u', $desc, $m)) {
+            return $m[1] . ' ' . t('결제 충전');
+        }
         $parts = t_point_desc_parts((string)$desc);
         return $parts === null ? t($desc) : $parts;
     }
