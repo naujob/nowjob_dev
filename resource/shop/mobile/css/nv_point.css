@@ -124,9 +124,11 @@
 .nv-point .np-law p{margin-top:6px;line-height:1.6}
 
 /* 광고구매 */
-.nv-point .np-adp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.nv-point .np-adp .nm{margin-top:10px;font-size:17px;font-weight:800;letter-spacing:-.3px;color:var(--ink)}
-.nv-point .np-adp .ds{margin:4px 0 10px;min-height:36px;font-size:12px;line-height:18px;color:var(--sub);word-break:keep-all}
+/* minmax(0,1fr): 긴 글자가 있어도 칸 너비가 늘어나 오른쪽 카드가 잘리지 않도록 고정 */
+.nv-point .np-adp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nv-point .np-adp > .np-opt{min-width:0}
+.nv-point .np-adp .nm{margin-top:10px;font-size:17px;font-weight:800;letter-spacing:-.3px;color:var(--ink);overflow-wrap:anywhere}
+.nv-point .np-adp .ds{margin:4px 0 10px;min-height:36px;font-size:12px;line-height:18px;color:var(--sub);word-break:keep-all;overflow-wrap:anywhere}
 .nv-point .np-adp .np-bot span{font-size:12px;color:var(--mute)}
 .nv-point .np-form{margin-top:16px;padding:4px 16px;border:1px solid var(--line);border-radius:14px}
 .nv-point .np-row{padding:14px 0;border-bottom:1px solid var(--line2)}
