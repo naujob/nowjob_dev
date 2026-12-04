@@ -1185,7 +1185,7 @@ class Recruit extends CI_Controller
     $data["up_list"] = $up_list;
     $up_list2 = $this->common_model->getHomeUpCompList($addr_info, 7);
     $data["up_list2"] = $up_list2;
-    $data["all_list"] = $this->clistAll();
+    $data["all_list"] = $this->clistAll(true); // 채용공고 건수에서 숨겨야 할 공고를 뺀다
 
 
     $this->layout->shop('/recruit/companies', $data);
@@ -1239,11 +1239,17 @@ class Recruit extends CI_Controller
     $this->layout->shop('/recruit/company', $data);
   }
 
-  function clistAll()
+  function clistAll($hide_origin = false)
   {
     // 뜨는 업체 전체 리스트
     //,GROUP_CONCAT(DISTINCT rc.rc_work ORDER BY rc.rc_work SEPARATOR ',') AS rc_work_list
     //inner join st_recruit rc          on aa.mm_idx = rc.mm_idx
+
+    // 채용공고 건수: hide_origin이면 숨겨야 할 공고(복사본을 가진 원본 등)를 뺀다
+    $hide_sql = "";
+    if ($hide_origin) {
+      $hide_sql = " AND ((EXISTS (SELECT 1 FROM st_promotion hp WHERE hp.rc_idx = rc.rc_idx AND hp.pm_status = 'Y' AND NOW() BETWEEN hp.pm_sdate AND hp.pm_edate AND hp.pm_code LIKE 'C%')) OR (NOT EXISTS (SELECT 1 FROM st_recruit mc WHERE mc.rc_manual_src = rc.rc_idx) AND (NOT EXISTS (SELECT 1 FROM st_recruit sc WHERE sc.rc_idx = rc.rc_idx AND sc.rc_src_idx > 0) OR NOT EXISTS (SELECT 1 FROM st_recruit hc WHERE hc.rc_src_idx = rc.rc_idx AND hc.rc_manual_src = 0)))) ";
+    }
 
     $sql = "
         select aa.*
@@ -1282,6 +1288,7 @@ class Recruit extends CI_Controller
   	      AND rc_sdate < NOW()
   	      AND rc_edate > NOW()
           AND p.pm_status = 'Y'
+          {$hide_sql}
         group by aa.mm_idx
         order by rand()
       ";
