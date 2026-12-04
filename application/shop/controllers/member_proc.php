@@ -2,9 +2,13 @@
 class Member_proc extends CI_Controller
 {
     // 심사용 테스트 전화번호 목록 (개발서버 더미 회원 전용)
-    // 개발 도메인(ENVIRONMENT === 'development')에서만 동작하며, 운영에서는 일반 SMS 인증 흐름을 탄다
+    // 개발 도메인(ENVIRONMENT === 'development')에서는 이 목록의 번호 전부가 SMS 인증 없이 로그인된다
     // 목록에 실제 사용자 번호가 섞이지 않도록 관리 필요
     private $test_phone_numbers = ["01000000000","01033333333","01077777777","01066666666","01055555555", "01011111111","01044444444","01022222222","01011112222","01011114444","01011115555","01011116666","01011117777"];
+
+    // 운영 도메인에서도 SMS 인증 없이 로그인되는 테스트 번호 (앱 심사용 계정 1개만 허용)
+    // 여기에 번호를 추가하면 운영에서 누구나 해당 계정으로 인증 없이 로그인할 수 있으므로 신중히 관리
+    private $prod_test_phone_numbers = ["01000000000"];
 
     function __construct()
     {
@@ -1653,9 +1657,11 @@ class Member_proc extends CI_Controller
 
         // 심사용 테스트 전화번호(test_phone_numbers): 가입 여부와 무관하게 SMS 인증 생략하고 즉시 로그인/가입 처리
         // 가입된 번호면 기존 회원으로 로그인, 미가입이면 createAndLoginPhoneMember()로 더미 회원 생성
-        // 개발 도메인(ENVIRONMENT === 'development')에서만 실행된다 (index.php에서 dev 호스트일 때 설정)
-        // 운영(production)에서는 이 분기를 건너뛰고 아래 일반 SMS 인증 흐름을 탄다
-        if (defined('ENVIRONMENT') && ENVIRONMENT === 'development' && in_array($normalized_phone, $this->test_phone_numbers, true)) {
+        // 개발 도메인(ENVIRONMENT === 'development')에서는 test_phone_numbers 전체가 적용된다
+        // 운영(production)에서는 prod_test_phone_numbers(01000000000 한 개)만 적용되고, 나머지 번호는 아래 일반 SMS 인증 흐름을 탄다
+        $is_dev_env = defined('ENVIRONMENT') && ENVIRONMENT === 'development';
+        $allowed_test_phones = $is_dev_env ? $this->test_phone_numbers : $this->prod_test_phone_numbers;
+        if (in_array($normalized_phone, $allowed_test_phones, true)) {
             $query = "SELECT * FROM st_member
                       WHERE REPLACE(REPLACE(REPLACE(mm_phone, '-', ''), ' ', ''), '.', '') = '" . $this->db->escape_str($normalized_phone) . "'
                       AND mm_status = 'Y'
