@@ -249,6 +249,8 @@ class recruitModel extends MY_Model
 		$where[] = " AND aa.rc_show_yn = 'Y' AND aa.rc_status = 'Y' AND aa.rc_sdate <= NOW() AND aa.rc_edate >= NOW() ";
 
 		# 검색어
+		// 숫자만 입력하면 공고번호(rc_idx)를 정확히 일치시킨다 (PC 검색 membermodel::getRecruitSearchList2025와 같은 규칙, LIKE면 12가 112, 120 등에도 걸림)
+		$rc_idx_condition = (isset($params["text"]) && ctype_digit((string)$params["text"])) ? " OR aa.rc_idx = " . (int)$params["text"] . " " : "";
 		if ($params["text"] != "") {
 			$text = $this->inject($params["text"]);
 			$where[] = " AND (
@@ -261,11 +263,12 @@ class recruitModel extends MY_Model
 				aa.rc_hash LIKE '%{$text}%' OR
 				aa.mm_comp_name LIKE '%{$text}%' OR
 				aa.s_addr LIKE '%{$text}%' OR
-				aa.jibun_addr LIKE '%{$text}%' OR
+				aa.ad_addr LIKE '%{$text}%' OR
 				aa.expose_addr1 LIKE '%{$text}%' OR
 				aa.expose_s_addr1 LIKE '%{$text}%' OR
 				aa.expose_addr2 LIKE '%{$text}%' OR
 				aa.expose_s_addr2 LIKE '%{$text}%'
+					{$rc_idx_condition}
 			)";
 		}
 
@@ -524,6 +527,7 @@ class recruitModel extends MY_Model
 				b.rc_week,
 				b.rc_hash,
 				b.up_dt AS rc_up_dt,
+					c.ad_addr,
 				b.reg_dt,
 				CASE
 					WHEN b.rc_nation = '내국인,외국인' THEN '국적무관'
