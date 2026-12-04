@@ -636,6 +636,7 @@ $list_v2 = true;
     window.searchKeyword = search_array.text;
     syncKeywordUrl();
     if (typeof window.refreshSelRow === 'function') window.refreshSelRow(); // 조건 칩 줄에 검색어 칩 표시
+    if (typeof window.kwClearDraft === 'function') window.kwClearDraft(); // 상세검색 태그의 임시 검색어는 버린다
     getBoardList("N");
   };
 
@@ -647,6 +648,14 @@ $list_v2 = true;
     syncKeywordUrl();
     if (typeof window.refreshSelRow === 'function') window.refreshSelRow(); // 검색어 칩 제거
     if (reload !== false) getBoardList("N");
+  };
+
+  // 상세검색 검색 태그에서 고른 검색어를 검색 조건에만 넣는다 (목록은 패널의 검색하기 버튼에서 다시 받는다)
+  window.setJobKeywordQuiet = function(keyword) {
+    search_array.text = String(keyword || "").trim();
+    window.searchKeyword = search_array.text;
+    syncKeywordUrl();
+    if (typeof window.refreshSelRow === 'function') window.refreshSelRow(); // 조건 칩 줄 갱신
   };
 
   // 스크롤이 목록 끝에 닿았을 때: 다음 20건을 받아 뒤에 덧붙인다

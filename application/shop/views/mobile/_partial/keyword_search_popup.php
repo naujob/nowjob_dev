@@ -91,6 +91,24 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     appearance: none;
   }
   #keywordSearchPopup .kw-form input::placeholder { color: #999; }
+  /* 입력창 지우기(×): 안드로이드 WebView에서 기본 지우기 버튼이 안 나오므로 직접 만든다. 기본 버튼은 숨긴다 */
+  #keywordSearchPopup .kw-form input::-webkit-search-cancel-button,
+  #keywordSearchPopup .kw-form input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+  #keywordSearchPopup .kw-input-clear {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #BBBBBB;
+    color: #fff;
+    font-size: 18px;
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #keywordSearchPopup .kw-input-clear[hidden] { display: none; }
   #keywordSearchPopup .kw-submit {
     flex: none;
     width: 40px;
@@ -216,6 +234,7 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     <form class="kw-form" id="kwForm" autocomplete="off">
       <label class="kw-sr" for="kwInput"><?= t('검색어 입력') ?></label>
       <input type="search" id="kwInput" name="g_keyword" maxlength="50" placeholder="<?= htmlspecialchars(t('내 주변 지금 뜨는, 좋은 일자리'), ENT_QUOTES, 'UTF-8') ?>">
+      <button type="button" class="kw-input-clear" id="kwInputClear" hidden aria-label="<?= htmlspecialchars(t('삭제'), ENT_QUOTES, 'UTF-8') ?>">×</button>
       <button type="submit" class="kw-submit" aria-label="<?= htmlspecialchars(t('검색'), ENT_QUOTES, 'UTF-8') ?>">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
       </button>
@@ -248,12 +267,14 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
   var pop = document.getElementById('keywordSearchPopup');
   var opener = null; // 팝업을 연 링크 (닫을 때 포커스 복귀용)
   var pushed = false; // 열 때 뒤로가기용 기록(history)을 하나 넣었는지 여부
+  var pickMode = 'search'; // 'search': 검색 실행(기본) / 'condition': 상세검색 조건의 검색어로만 넣기 (여는 링크의 data-kw-mode="condition"으로 정한다)
   if (!pop) return;
 
   // 팝업을 body 바로 아래로 옮겨 페이지 쌓임 맥락(z-index:-1 등)의 영향을 피한다
   document.body.appendChild(pop);
 
   var input = document.getElementById('kwInput');
+  var clearBtn = document.getElementById('kwInputClear'); // 입력창 지우기(×) 버튼: 글자가 있을 때만 보인다
   var form = document.getElementById('kwForm');
   var recentBox = document.getElementById('kwRecent');
   var recentEmpty = document.getElementById('kwRecentEmpty');
@@ -324,6 +345,14 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     list.unshift(kw);
     saveRecent(list.slice(0, MAX));
 
+    // 상세검색 패널의 검색 태그에서 열었으면: 검색어를 조건에만 채우고 닫는다 (조회는 패널의 검색하기 버튼에서)
+    if (pickMode === 'condition') {
+      pickMode = 'search';
+      if (typeof window.kwFillCondition === 'function') window.kwFillCondition(kw);
+      close();
+      return;
+    }
+
     // 채용 목록 화면이면 그 목록에서 바로 검색한다 (팝업은 닫는다)
     if (typeof window.applyJobKeyword === 'function') {
       window.applyJobKeyword(kw);
@@ -341,12 +370,14 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
   }
 
   // 팝업 열기: 화면을 띄우고 뒤로가기 기록을 하나 쌓는다 (안드로이드 뒤로가기·iOS 스와이프 뒤로가기가 팝업부터 닫도록)
-  function open() {
+  function open(src) {
     if (pop.classList.contains('on')) return;
+    pickMode = (src && src.getAttribute('data-kw-mode') === 'condition') ? 'condition' : 'search';
     pop.classList.add('on');
     pop.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('kw-pop-open');
     renderRecent();
+    syncClearBtn();
     history.pushState({ kwPopup: true }, '', location.href);
     pushed = true;
     setTimeout(function () { input.focus(); }, 60);
@@ -372,13 +403,27 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     hidePopup();
   }
 
-  // 돋보기 아이콘(a.sch-open) 클릭 → 팝업 열기 (상세검색 패널 열기 동작은 건드리지 않음)
+  // 돋보기 아이콘(a.sch-open) 또는 상세검색 패널 안의 검색 태그(a.kw-search-tag) 클릭 → 팝업 열기 (상세검색 패널 열기 동작은 건드리지 않음)
   document.addEventListener('click', function (e) {
-    var link = e.target && e.target.closest ? e.target.closest('a.sch-open[href="#keywordSearchPopup"]') : null;
+    var link = e.target && e.target.closest ? e.target.closest('a.sch-open[href="#keywordSearchPopup"], a.kw-search-tag[href="#keywordSearchPopup"]') : null;
     if (!link) return;
     e.preventDefault();
     opener = link;
-    open();
+    open(link);
+  });
+
+  // 입력창 글자 유무에 따라 × 버튼을 보이거나 숨긴다
+  function syncClearBtn() {
+    clearBtn.hidden = input.value === '';
+  }
+
+  input.addEventListener('input', syncClearBtn);
+
+  // × 버튼: 입력창을 비우고 다시 입력할 수 있게 포커스를 준다 (검색은 하지 않는다)
+  clearBtn.addEventListener('click', function () {
+    input.value = '';
+    syncClearBtn();
+    input.focus();
   });
 
   form.addEventListener('submit', function (e) {
@@ -398,6 +443,7 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     if (!chip) return;
     var kw = chip.getAttribute('data-kw') || '';
     input.value = kw; // 입력창에 먼저 채운 뒤 그 값으로 검색한다
+    syncClearBtn();
     goSearch(kw);
   });
 

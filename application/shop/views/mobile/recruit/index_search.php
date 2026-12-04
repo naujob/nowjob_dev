@@ -112,6 +112,28 @@
 
 
 
+   /* 상세검색 맨 위 검색 태그: 누르면 최근/인기 검색어 팝업(keyword_search_popup.php)이 열린다 */
+   .kw-search-tag {
+     display: flex;
+     align-items: center;
+     gap: 10px;
+     box-sizing: border-box;
+     width: 100%;
+     height: 52px;
+     margin-bottom: 16px;
+     padding: 0 16px;
+     border: 1px solid #57CCAF;
+     border-radius: 12px;
+     background: #fff;
+     color: #888;
+     font-size: 16px;
+     text-decoration: none;
+     -webkit-tap-highlight-color: transparent;
+   }
+   .kw-search-tag:active { background: #EEF9F5; }
+   .kw-search-tag svg { flex: none; color: #1B9D7D; }
+   .kw-search-tag[data-filled="true"] { color: #222; font-weight: 600; }
+
    .region-step-container {
      display: flex;
      align-items: center;
@@ -286,8 +308,6 @@
          </svg>
        </button>
      </div>
-     <!-- 고른 조건 요약 -->
-     <div class="nvs-sum" id="nvsSum" data-empty="<?= t('상세조건') ?>" data-lang-skip></div>
      <div class="panel-body">
        <div class="panel-content">
 
@@ -296,6 +316,12 @@
 
              <!-- 지역 선택 섹션 -->
              <div class="region-section">
+               <?php /* 검색 태그: 누르면 검색어 팝업이 열린다 (팝업 열기 처리는 keyword_search_popup.php 의 click 리스너) */ ?>
+               <a href="#keywordSearchPopup" id="kwSearchTag" class="kw-search-tag" data-filled="false" data-kw-mode="condition" role="button" aria-haspopup="dialog" aria-controls="keywordSearchPopup">
+                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+                 <span id="kwTagText"><?= t('검색어 입력') ?></span>
+                 <span id="kwTagEmpty" hidden><?= t('검색어 입력') ?></span>
+               </a>
 
                <div class="region-step-container">
                  <span class="region-label"><?= t('근무지역') ?></span>
@@ -988,6 +1014,9 @@
        updateAgeSelectionState();
        updateRegionCounter();
 
+       // 검색어 복원 (초기화 전 임시 검색어)
+       if (typeof window.kwRestoreDraft === 'function') window.kwRestoreDraft(window.backupSearchState.keyword);
+
        // 탭 UI 갱신
        initCategory();
        initTabUi();
@@ -1510,7 +1539,58 @@
      }, 100);
    });
 
+   // 검색 태그에서 고른 검색어: 임시값(advKwDraft)으로 보관했다가 검색하기를 눌러야 조건에 반영된다
+   var advKwDraft = null; // null이면 임시값 없음 (현재 적용된 검색어를 표시)
+   function getShownKeyword() {
+     if (advKwDraft !== null) return advKwDraft;
+     return (typeof search_array !== 'undefined' && search_array.text) ? search_array.text : '';
+   }
+   function updateKwTag() {
+     var $tag = $('#kwSearchTag');
+     if (!$tag.length) return;
+     var kw = getShownKeyword();
+     $('#kwTagText').text(kw || $('#kwTagEmpty').text());
+     $tag.attr('data-filled', kw ? 'true' : 'false');
+   }
+   // 검색 팝업에서 검색어를 골랐을 때 (팝업이 이 함수를 부른다)
+   window.kwFillCondition = function(kw) {
+     advKwDraft = String(kw || '').trim();
+     updateKwTag();
+   };
+   // 목록 쪽에서 검색어가 바뀌었을 때 임시값을 버린다 (job_list.php 의 applyJobKeyword 등이 부른다)
+   window.kwClearDraft = function() {
+     advKwDraft = null;
+     updateKwTag();
+   };
+   window.updateKwTag = updateKwTag;
+   window.kwGetShown = getShownKeyword;
+   // 초기화: 임시 검색어를 빈 값으로 두고(다음 검색에서 지워짐), 아래 kwApplyDraft로 바로 적용할 수 있다
+   window.kwResetDraft = function() {
+     advKwDraft = '';
+     updateKwTag();
+   };
+   // 초기화 취소(X)로 복원: 백업해 둔 검색어를 임시값으로 되돌린다
+   window.kwRestoreDraft = function(kw) {
+     advKwDraft = (kw === undefined || kw === null) ? null : String(kw);
+     updateKwTag();
+   };
+   // 임시 검색어를 검색 조건에 반영한다 (조회는 호출한 쪽에서 한다)
+   window.kwApplyDraft = function() {
+     if (advKwDraft === null) return;
+     if (typeof window.setJobKeywordQuiet === 'function') window.setJobKeywordQuiet(advKwDraft);
+     advKwDraft = null;
+     updateKwTag();
+   };
+   updateKwTag();
+
    $("#btnSearch").click(function() {
+     // 검색 태그에서 고른 검색어를 검색 조건에 반영한다 (이 검색 실행에서 함께 조회된다)
+     if (advKwDraft !== null) {
+       if (typeof window.setJobKeywordQuiet === 'function') window.setJobKeywordQuiet(advKwDraft);
+       advKwDraft = null;
+     }
+     updateKwTag();
+
      // 백업 삭제 (초기화 확정, 다음 초기화를 위해 준비)
      window.backupSearchState = null;
 
@@ -1575,7 +1655,8 @@
        sage: $('#sageInput').val(),
        eage: $('#eageInput').val(),
        priceNegotiable: $('[name="priceNegotiable"]').is(':checked'),
-       workingDay: $('[name="workingDay"]').is(':checked')
+       workingDay: $('[name="workingDay"]').is(':checked'),
+       keyword: (typeof window.kwGetShown === 'function') ? window.kwGetShown() : ''
      };
 
      // 플래그 초기화: 초기화 버튼 클릭 시 .addrName 동기화 허용
@@ -1673,6 +1754,12 @@
      // localStorage 삭제
      var storageKey = window.getAdvancedSearchStorageKey ? window.getAdvancedSearchStorageKey() : "jobListAdvancedSearch_recruit_" + (currentUserId || "guest");
      sessionStorage.removeItem(storageKey);
+
+     // 검색어도 지운다 (이 초기화는 바로 조회하므로 적용된 검색어도 함께 비운다)
+     if (typeof window.kwResetDraft === 'function') {
+       window.kwResetDraft();
+       window.kwApplyDraft();
+     }
 
      initCategory();
      initTabUi();
@@ -2170,19 +2257,6 @@
          }]);
        }
 
-       var $sum = $('#nvsSum');
-       var x = $sum.scrollLeft();
-       $sum.empty();
-       $.each(items, function(i, it) {
-         var $p = $('<button type="button" class="nvs-pill"></button>').text(it[0]).append(ICON_X);
-         $p.on('click', function() {
-           it[1]();
-           refreshGroups();
-           window.nvsDrawSummary();
-         });
-         $sum.append($p);
-       });
-       $sum.scrollLeft(x);
        $('#btnSearch').html(esc(TXT.search) + (items.length ? '<small>' + esc(TXT.cond) + ' ' + items.length + '</small>' : ''));
        $('.nvs-week-quick button').each(function() {
          $(this).toggleClass('on', String($(this).data('days')) === wk);

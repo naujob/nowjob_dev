@@ -207,6 +207,12 @@ function customBack() {
             return;
         }
 
+        // 검색 팝업(최근/인기 검색어)은 상세검색 패널 위에 떠 있을 수 있으므로 패널보다 먼저 닫기
+        if (typeof window.isKeywordSearchPopupOpen === 'function' && window.isKeywordSearchPopupOpen()) {
+            window.closeKeywordSearchPopup();
+            return;
+        }
+
         // 열려있는 패널 먼저 확인 및 닫기 (로그인 안내, 길찾기, 공유하기 등)
         if (closeOpenLayerPanel()) {
             return;
@@ -215,12 +221,6 @@ function customBack() {
         // 튜토리얼은 상세 팝업 위에 떠 있으므로 가장 먼저 닫기
         if (typeof window.isTutorialOpen === 'function' && window.isTutorialOpen()) {
             window.closeTutorialPopup();
-            return;
-        }
-
-        // 검색 팝업(최근/인기 검색어)이 열려있으면 먼저 닫기
-        if (typeof window.isKeywordSearchPopupOpen === 'function' && window.isKeywordSearchPopupOpen()) {
-            window.closeKeywordSearchPopup();
             return;
         }
 
@@ -1064,14 +1064,14 @@ function handleAndroidBack() {
             return;
         }
 
-        // 열려있는 패널 먼저 확인 및 닫기 (로그인 안내, 길찾기, 공유하기 등)
-        if (closeOpenLayerPanel()) {
+        // 검색 팝업(최근/인기 검색어)은 상세검색 패널 위에 떠 있을 수 있으므로 패널보다 먼저 닫기
+        if (typeof window.isKeywordSearchPopupOpen === 'function' && window.isKeywordSearchPopupOpen()) {
+            window.closeKeywordSearchPopup();
             return;
         }
 
-        // 검색 팝업(최근/인기 검색어)이 열려있으면 먼저 닫기
-        if (typeof window.isKeywordSearchPopupOpen === 'function' && window.isKeywordSearchPopupOpen()) {
-            window.closeKeywordSearchPopup();
+        // 열려있는 패널 먼저 확인 및 닫기 (로그인 안내, 길찾기, 공유하기 등)
+        if (closeOpenLayerPanel()) {
             return;
         }
 

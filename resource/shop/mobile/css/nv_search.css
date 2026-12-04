@@ -7,11 +7,6 @@
 .nv-search .panel-header .btn-panel-x{width:56px}
 .nv-search .panel-header .btn-panel-x svg{width:16px;height:16px}
 
-/* 위쪽 조건 요약 */
-.nv-search .nvs-sum{display:flex;flex:none;align-items:center;gap:6px;min-height:45px;padding:0 20px 12px;overflow-x:auto;border-bottom:1px solid #E1E7E4;background:#fff;scrollbar-width:none}
-.nv-search .nvs-sum::-webkit-scrollbar{display:none}
-.nv-search .nvs-sum:empty::before{content:attr(data-empty);font-size:15px;line-height:32px;color:#999}
-.nv-search .nvs-sum .nvs-pill{display:inline-flex;flex:none;align-items:center;gap:2px;height:32px;margin:0;padding:0 6px 0 12px;border:0;border-radius:16px;background:#E8F6F1;color:#11654E;font:inherit;font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer}
 .nv-search .nvs-pill svg,.nv-search .nvs-chip svg{width:16px;height:16px;opacity:.7}
 
 /* 본문: 회색 띠 없이 여백으로 칸 나누기 */
