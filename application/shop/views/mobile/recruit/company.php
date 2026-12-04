@@ -384,6 +384,10 @@ $mm_type = $this->user->getUserType();
       },
       error: function(xhr, status, error) {
         console.error("데이터 가져오기 오류:", error);
+      },
+      // 성공/실패와 관계없이 끝나면 다음 스크롤 때 다시 받을 수 있게 잠금을 푼다
+      complete: function() {
+        list_loading = false;
       }
     });
   }
@@ -415,24 +419,29 @@ $mm_type = $this->user->getUserType();
     }
   });
 
-  $(window).scroll(function() {
-    var $window = $(this);
-    var scrollTop = $window.scrollTop() + $window.height();
-    var windowHeight = $window.height();
-    var documentHeight = $(list_id).height();
+  // 목록 끝 근처에서 다음 20건을 받는다
+  // 스크롤은 window가 아니라 .page-recruit 같은 스크롤 영역에서 일어나므로, document에 capture로 걸어 실제 스크롤된 요소를 본다
+  // (window 스크롤만 보면 첫 20건 뒤 다음 페이지를 영영 안 불러온다)
+  function checkLoadMore(e) {
+    var target = e.target;
+    var listEl = $(list_id)[0];
+    if (!listEl || list_loading || $(list_id).attr('data-more') !== "Y") return;
+    // 목록을 감싸는 스크롤 영역에서 일어난 스크롤만 본다 (가로 스크롤 등 다른 영역 무시)
+    if (!target || typeof target.contains !== 'function' || !target.contains(listEl)) return;
 
-    if (list_loading == false) {
-      if (scrollTop + 400 >= documentHeight) {
-        if ($(list_id).attr('data-more') == "Y") {
-          list_loading = true;
-          setTimeout(function() {
-            list_loading = false;
-          }, 300);
-          getBoardList("");
-        }
-      }
+    var nearEnd;
+    if (target === document) {
+      nearEnd = window.pageYOffset + window.innerHeight + 400 >= document.documentElement.scrollHeight;
+    } else {
+      nearEnd = target.scrollTop + target.clientHeight + 400 >= target.scrollHeight;
     }
-  });
+    if (!nearEnd) return;
+
+    list_loading = true; // 응답이 끝나면(complete) 다시 푼다
+    getBoardList("");
+  }
+
+  document.addEventListener('scroll', checkLoadMore, true);
 
   // 채용공고 팝업 함수
   // inPlace=true: 이미 열린 팝업의 내용만 새 언어로 다시 받아 바꾼다 (언어 전환용: 닫기·열기 애니메이션 없이, 스크롤 위치 유지)
