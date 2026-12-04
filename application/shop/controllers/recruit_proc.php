@@ -372,6 +372,7 @@ class Recruit_proc extends CI_Controller
 			"compidx"    => $compidx,
 		];
 
+		$params["hide_origin"] = input_post("hide_origin", ""); // 웹 검색: Y면 원본 제외
 		$result = $this->member_model->getRecruitSearchList2025($params);
 
 		// render=html: PC 통합검색은 채용목록과 같은 카드 파셜로 그린 HTML을 받는다
@@ -418,6 +419,7 @@ class Recruit_proc extends CI_Controller
 			"limit" => $limit,
 		];
 
+		$params["hide_origin"] = input_post("hide_origin", ""); // 웹 메인/지도: Y면 원본 제외
 		$params["seed"] = (int) input_post("seed", 0); // 페이지마다 만든 추천 seed (언어 전환 때 같은 값을 보내 순서 유지)
 		$result = $this->recruit_model->getRecruitRecoList($params);
 
@@ -533,6 +535,7 @@ class Recruit_proc extends CI_Controller
 			"compidx"    => $compidx,
 			// 유료 공고 정렬 seed (1페이지에서 만든 값을 세션에서 재사용)
 			"reg_days"   => $reg_days,
+				"hide_origin" => input_post("hide_origin", ""), // 기업 공고 페이지: Y면 원본 제외
 			"seed"       => resolveRecruitListSeed($page, input_post("keep_seed", "") === "Y"),
 		];
 
@@ -693,11 +696,11 @@ class Recruit_proc extends CI_Controller
           AND bb.rc_status = 'Y' 
           AND bb.rc_show_yn = 'Y'
           AND bb.rc_sdate <= now() 
-          AND bb.rc_edate >= now()
-        GROUP BY 
+          AND bb.rc_edate >= now()" . (input_post("hide_origin", "") == "Y" ? " AND ((EXISTS (SELECT 1 FROM st_promotion hp WHERE hp.rc_idx = bb.rc_idx AND hp.pm_status = 'Y' AND NOW() BETWEEN hp.pm_sdate AND hp.pm_edate AND hp.pm_code LIKE 'C%')) OR (NOT EXISTS (SELECT 1 FROM st_recruit mc WHERE mc.rc_manual_src = bb.rc_idx) AND (NOT EXISTS (SELECT 1 FROM st_recruit sc WHERE sc.rc_idx = bb.rc_idx AND sc.rc_src_idx > 0) OR NOT EXISTS (SELECT 1 FROM st_recruit hc WHERE hc.rc_src_idx = bb.rc_idx AND hc.rc_manual_src = 0)))) " : "") . "
+        GROUP BY
           bb.rc_idx
-        ORDER BY 
-          bb.rc_idx desc;  
+        ORDER BY
+          bb.rc_idx desc;
       ";
 		$result = $this->db->query($sql)->result_array();
 		json_return("00", "조회성공", $result);
@@ -712,6 +715,7 @@ class Recruit_proc extends CI_Controller
 			"mm_idx" => $mm_idx,
 			"pins" => $pins,
 		];
+		$params["hide_origin"] = input_post("hide_origin", ""); // 웹 지도: Y면 원본 핀 제외
 		$result = $this->recruit_model->getPinsMapList($params);
 		// 웹 중국어 페이지: 공고명을 자동번역문으로 (getRecruitRecoList()와 동일 규칙, 한국어 페이지면 원문 그대로)
 		if (isset($result["list"])) {

@@ -559,7 +559,8 @@ class commonModel extends MY_Model
 	}
 
 	# 뜨는 업체 리스트 조회 : 메인화면용
-	function getHomeUpCompList($ad_addr, $length = 5)
+	# $hide_origin=true면 숨겨야 할 공고(복사본을 가진 원본 등)를 건수에서 뺀다
+	function getHomeUpCompList($ad_addr, $length = 5, $hide_origin = false)
 	{
 		// 1) 후보 업체 id 목록은 짧게 캐시 (매 요청 전체 정렬 X)
 		// 2) 노출 순서는 요청마다 PHP에서 섞는다 (ORDER BY RAND() 제거)
@@ -574,6 +575,12 @@ class commonModel extends MY_Model
 			$candidate_ids = array_slice($candidate_ids, 0, (int)$length);
 		}
 		$id_list = implode(',', array_map('intval', $candidate_ids));
+
+		# 숨김 조건(recruitmodel 웹 목록과 같은 규칙): 유료광고가 붙은 공고는 남기고, 수동 재등록 자식이 있는 원본과 자식이 있는 복사본은 뺀다
+		$hide_sql = "";
+		if ($hide_origin) {
+			$hide_sql = " AND ((EXISTS (SELECT 1 FROM st_promotion hp WHERE hp.rc_idx = rc.rc_idx AND hp.pm_status = 'Y' AND NOW() BETWEEN hp.pm_sdate AND hp.pm_edate AND hp.pm_code LIKE 'C%')) OR (NOT EXISTS (SELECT 1 FROM st_recruit mc WHERE mc.rc_manual_src = rc.rc_idx) AND (NOT EXISTS (SELECT 1 FROM st_recruit sc WHERE sc.rc_idx = rc.rc_idx AND sc.rc_src_idx > 0) OR NOT EXISTS (SELECT 1 FROM st_recruit hc WHERE hc.rc_src_idx = rc.rc_idx AND hc.rc_manual_src = 0)))) ";
+		}
 
 		$sql = "
 			select aa.*
@@ -594,6 +601,7 @@ class commonModel extends MY_Model
 	      AND rc.rc_sdate < NOW() AND rc.rc_edate > NOW()
         AND p.pm_status = 'Y'
         AND aa.mm_idx IN ({$id_list})
+        {$hide_sql}
       group by aa.mm_idx
 		";
 

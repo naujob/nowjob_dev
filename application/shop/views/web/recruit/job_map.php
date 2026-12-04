@@ -767,6 +767,7 @@ $ad_addr = trim($ad_addr);
       "addr2": "",
       "addr3": "",
       "limit": "2",
+      "hide_origin": "Y",
       "seed": reco_seed
     };
     $.ajax({
@@ -835,7 +836,7 @@ $ad_addr = trim($ad_addr);
     $.ajax({
       url: "/recruit_proc/getPinsMapList",
       type: "post",
-      data: { "pins[]": pins },
+      data: { "pins[]": pins, "hide_origin": "Y" },
       traditional: true,
       dataType: "json",
       crossDomain: true,
@@ -858,6 +859,7 @@ $ad_addr = trim($ad_addr);
   window.fetchResumePin = function() {
     $.ajax({
       url: "/recruit_proc/getPins",
+      data: { "hide_origin": "Y" },
       type: "post",
       traditional: true,
       dataType: "json",
@@ -899,7 +901,8 @@ $ad_addr = trim($ad_addr);
     });
 
     var params = {
-      "pins[]": pins
+      "pins[]": pins,
+      "hide_origin": "Y"
     };
     $.ajax({
       url: "/recruit_proc/getPinsMapList",

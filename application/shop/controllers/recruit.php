@@ -510,7 +510,8 @@ class Recruit extends CI_Controller
     $data["skip_search_state_load"] = $skip_search_state_load;
 
     // 지금 뜨는 업체 데이터 로드 및 포맷팅
-    $up_list = $this->common_model->getHomeUpCompList($addr_info, 0);
+    // 추천기업 건수는 숨겨야 할 공고를 뺀 값으로 센다
+    $up_list = $this->common_model->getHomeUpCompList($addr_info, 0, true);
     $data["up_list"] = $up_list; // PC 웹 호환성 유지
     // 추천기업 문구 기준 번호: 페이지를 열 때마다 새로 뽑고(무작위), 언어 전환 재요청은 desc_seed 로 받은 같은 번호를 써서 문구를 유지한다
     $hot_desc_seed = (int) input_get('desc_seed', 0);
@@ -1219,6 +1220,7 @@ class Recruit extends CI_Controller
       'category' => '', 'work_type' => '', 'week' => '', 'price_type' => '', 'sex' => '',
       'nationality' => '', 'sage' => '', 'eage' => '', 'order_by' => 'recent',
       'search_addr' => array(), 'search_addr_step' => array(), 'compidx' => $comp_idx,
+      'hide_origin' => 'Y',
       'seed' => resolveRecruitListSeed(1)
     ));
     $comp_list = (isset($comp_recruits['list']) && is_array($comp_recruits['list'])) ? $comp_recruits['list'] : array();

@@ -3653,6 +3653,8 @@ class Compage_proc extends CI_Controller
     // 날짜 업데이트
     $new_recruit["rc_sdate"] = date("Y-m-d H:i:s");
     $new_recruit["rc_edate"] = date("Y-m-d H:i:s", strtotime("+60 days"));
+    // 수동 재등록 표시: 누른 공고 번호를 넣는다 (누른 공고는 job_list에만 보이게 된다)
+    $new_recruit["rc_manual_src"] = (int) $rc_idx;
     $new_recruit["reg_dt"] = date("Y-m-d H:i:s");
     $new_recruit["up_dt"] = date("Y-m-d H:i:s");
 

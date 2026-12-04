@@ -329,6 +329,7 @@ $mm_type = $this->user->getUserType();
     var params = {
       page: list_page,
       comp_idx: comp_idx,
+      hide_origin: "Y",
       "search_addr[]": search_addr,
       addrName: addrName,
       searchAreaStr: searchAreaStr,

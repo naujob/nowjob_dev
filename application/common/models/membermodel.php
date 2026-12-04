@@ -3187,6 +3187,11 @@ class memberModel extends MY_Model
 		$where[] = 	" and aa.mm_status = 'Y' and aa.rc_show_yn = 'Y' and aa.rc_status = 'Y' and aa.rc_sdate <= now() and aa.rc_edate >= now() ";
 
 
+		# 웹 검색: 원본(복사본의 출처 공고)은 뺀다 (hide_origin=Y일 때만)
+		if (isset($params["hide_origin"]) && $params["hide_origin"] == "Y") {
+			$where[] = " and ((exists (select 1 from st_promotion hp where hp.rc_idx = aa.rc_idx and hp.pm_status = 'Y' and now() between hp.pm_sdate and hp.pm_edate and hp.pm_code like 'C%')) or (not exists (select 1 from st_recruit mc where mc.rc_manual_src = aa.rc_idx) and (not exists (select 1 from st_recruit sc where sc.rc_idx = aa.rc_idx and sc.rc_src_idx > 0) or not exists (select 1 from st_recruit hc where hc.rc_src_idx = aa.rc_idx and hc.rc_manual_src = 0)))) ";
+		}
+
 		# 검색어 (주소 포함 - RECRUIT + EXPOSE_1 + EXPOSE_2)
 		// 숫자만 입력하면 공고번호(rc_idx)를 정확히 일치시킨다 (LIKE면 12가 112, 120 등에도 걸림)
 		$rc_idx_condition = (isset($params["text"]) && ctype_digit((string)$params["text"])) ? " or aa.rc_idx = " . (int)$params["text"] . " " : "";

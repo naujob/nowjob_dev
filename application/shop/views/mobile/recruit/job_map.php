@@ -703,7 +703,7 @@
             listXhr = $.ajax({
               url: "/recruit_proc/getPinsMapList",
               type: "post",
-              data: { "pins[]": pins, "render": "html" },
+              data: { "pins[]": pins, "render": "html", "hide_origin": "Y" },
               traditional: true,
               dataType: "json",
               crossDomain: true,
@@ -774,7 +774,7 @@
  // 지도에 핀(클러스터) 표시
   window.fetchRecruitPin = function() {
     $.ajax({
-      url: "/recruit_proc/getPins", // ← 공고 위치 데이터 요청 핀 데이터 = 각 공고의 위치 정보(위도/경도) + 공고 번호
+      url: "/recruit_proc/getPins", data: { "hide_origin": "Y" }, // ← 공고 위치 데이터 요청 핀 데이터 = 각 공고의 위치 정보(위도/경도) + 공고 번호
       type: "post",
       traditional: true,
       dataType: "json",
@@ -815,7 +815,8 @@
 
     var params = {
       "pins[]": pins,
-      "render": "html"
+      "render": "html",
+      "hide_origin": "Y"
     };
     listXhr = $.ajax({
       url: "/recruit_proc/getPinsMapList",

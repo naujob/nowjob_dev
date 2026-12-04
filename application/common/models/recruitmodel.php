@@ -122,6 +122,11 @@ class recruitModel extends MY_Model
 		$order_by = "rand() ";
 		$group_by = "group by aa.rc_idx ";
 
+		// 웹 메인 추천공고: 복사본을 가진 원본은 빼고, 유료광고가 붙은 공고는 남긴다 (hide_origin=Y일 때만)
+		if (isset($params["hide_origin"]) && $params["hide_origin"] == "Y") {
+			$where[] = " AND ((EXISTS (SELECT 1 FROM st_promotion hp WHERE hp.rc_idx = aa.rc_idx AND hp.pm_status = 'Y' AND NOW() BETWEEN hp.pm_sdate AND hp.pm_edate AND hp.pm_code LIKE 'C%')) OR (NOT EXISTS (SELECT 1 FROM st_recruit mc WHERE mc.rc_manual_src = aa.rc_idx) AND (NOT EXISTS (SELECT 1 FROM st_recruit sc WHERE sc.rc_idx = aa.rc_idx AND sc.rc_src_idx > 0) OR NOT EXISTS (SELECT 1 FROM st_recruit hc WHERE hc.rc_src_idx = aa.rc_idx AND hc.rc_manual_src = 0)))) ";
+		}
+
 		// 추천 순서: seed가 있으면 CRC32 해시로 섞어 같은 seed면 순서가 유지된다 (언어 전환), seed가 없으면 기존 rand()
 		$seed = isset($params["seed"]) ? (int) $params["seed"] : 0;
 		if ($seed > 0) {
@@ -352,7 +357,12 @@ class recruitModel extends MY_Model
 			$where[] = " AND aa.mm_idx = '{$compidx}' ";
 		}
 
-		# 정렬 (유료공고 → 최신순, 유료공고 그룹 내부는 seed 기반 해시 순서)
+		# 웹·모바일 기업 공고 목록: 복사본을 가진 원본은 빼고, 유료광고가 붙은 공고는 남긴다 (hide_origin=Y일 때만)
+			if (isset($params["hide_origin"]) && $params["hide_origin"] == "Y") {
+				$where[] = " AND ((EXISTS (SELECT 1 FROM st_promotion hp WHERE hp.rc_idx = aa.rc_idx AND hp.pm_status = 'Y' AND NOW() BETWEEN hp.pm_sdate AND hp.pm_edate AND hp.pm_code LIKE 'C%')) OR (NOT EXISTS (SELECT 1 FROM st_recruit mc WHERE mc.rc_manual_src = aa.rc_idx) AND (NOT EXISTS (SELECT 1 FROM st_recruit sc WHERE sc.rc_idx = aa.rc_idx AND sc.rc_src_idx > 0) OR NOT EXISTS (SELECT 1 FROM st_recruit hc WHERE hc.rc_src_idx = aa.rc_idx AND hc.rc_manual_src = 0)))) ";
+			}
+
+			# 정렬 (유료공고 → 최신순, 유료공고 그룹 내부는 seed 기반 해시 순서)
 		# RAND() 대신 CRC32(rc_idx + seed)를 쓴다: 같은 seed면 페이지마다 순서가 같아 중복/누락이 없고,
 		# seed가 바뀌면(새 진입) 순서가 섞인다. rc_idx는 동점 정렬을 고정하는 보조 키다.
 		$seed = isset($params["seed"]) ? (int) $params["seed"] : 0;
@@ -406,6 +416,10 @@ class recruitModel extends MY_Model
 	// 조건이 하나라도 있으면 false → 기존 쿼리 사용
 	private function _isNoSearchCondition($params)
 	{
+		// 원본 숨김 조건이 있으면 "조건 없음" 빠른 경로(전체 건수 재사용)를 쓰지 않는다 (건수가 원본을 포함하므로)
+		if (isset($params["hide_origin"]) && $params["hide_origin"] == "Y") {
+			return false;
+		}
 		$keys = array("text", "category", "work_type", "week", "price_type", "sex", "nationality", "sage", "eage", "compidx", "reg_days");
 		foreach ($keys as $key) {
 			if (!isset($params[$key])) {
@@ -1135,6 +1149,8 @@ private function _likeLiteral($value)
 			return array("count" => 0, "list" => array(), "pagenation" => "", "page" => 1);
 		}
 		$inClause = implode(',', $pins);
+		// 웹 지도: 원본(복사본의 출처 공고)은 핀에서 뺀다 (hide_origin=Y일 때만)
+		$origin_sql = (isset($params["hide_origin"]) && $params["hide_origin"] == "Y") ? " AND ((EXISTS (SELECT 1 FROM st_promotion hp WHERE hp.rc_idx = bb.rc_idx AND hp.pm_status = 'Y' AND NOW() BETWEEN hp.pm_sdate AND hp.pm_edate AND hp.pm_code LIKE 'C%')) OR (NOT EXISTS (SELECT 1 FROM st_recruit mc WHERE mc.rc_manual_src = bb.rc_idx) AND (NOT EXISTS (SELECT 1 FROM st_recruit sc WHERE sc.rc_idx = bb.rc_idx AND sc.rc_src_idx > 0) OR NOT EXISTS (SELECT 1 FROM st_recruit hc WHERE hc.rc_src_idx = bb.rc_idx AND hc.rc_manual_src = 0)))) " : "";
 		$pagesize = count($pins);
 
 		$cols = [
@@ -1181,7 +1197,7 @@ private function _likeLiteral($value)
 					  AND cc.ad_key = bb.rc_idx
 					  AND cc.ad_gps_x IS NOT NULL AND cc.ad_gps_y IS NOT NULL
 					  AND cc.ad_gps_x > 1 AND cc.ad_gps_y > 1
-					where bb.rc_idx IN (" . $inClause . ")
+					where bb.rc_idx IN (" . $inClause . ")" . $origin_sql . "
 					  and aa.mm_status = 'Y' and bb.rc_show_yn = 'Y' and bb.rc_status = 'Y'
 					  and bb.rc_sdate <= now() and bb.rc_edate >= now()
 					group by bb.rc_idx
@@ -1935,7 +1951,26 @@ function getRecruitActaiveList($mm_idx)
 			return $this->db->affected_rows();
 		}
 
-		// 광고 구매 시 원본 공고를 복사해 광고 기간(sdate~edate)을 모집기간으로 하는 복사본을 만든다
+		// 출처 체인 끝 찾기: 시작 공고에서 출처를 따라 내려가 가장 최근 복사본 번호를 돌려준다
+	// 체인 = 자기 자신 → 자기를 출처로 가진 자동 복사본 → 그 복사본의 자동 복사본 → ...
+	// 수동 재등록 공고(rc_manual_src > 0)는 체인에 넣지 않는다
+	// @param int $start_idx 광고가 붙은 공고 번호
+	// @return int 체인의 가장 마지막 공고 번호 (자식이 없으면 자기 번호)
+	function getChainLeafIdx($start_idx)
+	{
+		$cur = (int) $start_idx;
+		for ($i = 0; $i < 1000; $i++) { // 안전장치: 무한 반복 방지
+			$sql = "SELECT rc_idx FROM st_recruit WHERE rc_src_idx = " . $cur . " AND rc_manual_src = 0 ORDER BY rc_idx DESC LIMIT 1";
+			$row = $this->db->query($sql)->row_array();
+			if ($row == null) {
+				break;
+			}
+			$cur = (int) $row["rc_idx"];
+		}
+		return $cur;
+	}
+
+	// 광고 구매 시 원본 공고를 복사해 광고 기간(sdate~edate)을 모집기간으로 하는 복사본을 만든다
 		// 원본은 건드리지 않는다. 주소(RECRUIT, RECRUIT_EXPOSE_1/2)도 복사한다.
 		// @param int    $rc_idx 원본 공고 번호
 		// @param int    $mm_idx 요청자 회원 번호 (원본 소유자 검사용)
@@ -1959,6 +1994,11 @@ function getRecruitActaiveList($mm_idx)
 			$new_recruit["reg_dt"] = date("Y-m-d H:i:s");
 			$new_recruit["up_dt"] = date("Y-m-d H:i:s");
 			$new_recruit["rc_hit"] = 0;
+			// 출처 가족 번호: 원본에서 구매하면 원본 번호를 출처로 남긴다
+			// 복사본에서 구매하면 그 유료광고는 새 원본이 되므로 출처를 0으로 둔다 (자기 자신이 가족 번호)
+			$new_recruit["rc_src_idx"] = ((int) $recruit_info["rc_src_idx"] > 0) ? 0 : (int) $rc_idx;
+			// 광고 구매 복사본은 수동 재등록 표시를 가지지 않는다 (원본 값을 물려받지 않도록)
+			$new_recruit["rc_manual_src"] = 0;
 
 			// 삭제·정지·비공개 공고는 광고를 구매할 수 없다 (-1: 공고 상태 문제, 0: 소유자/공고 없음)
 			if ($recruit_info["rc_status"] != "Y" || $recruit_info["rc_show_yn"] != "Y") {
@@ -2019,7 +2059,9 @@ function getRecruitActaiveList($mm_idx)
 
 		// 각 공고별로 재등록 처리
 		foreach ($result as $row) {
-			$rc_idx = $row["rc_idx"];
+			// 상품 하나당 복사본 하나를 만든다
+			// 광고 공고의 출처 체인 끝(가장 최근 복사본)을 베낀다
+			$rc_idx = $this->getChainLeafIdx($row["rc_idx"]);
 
 			// 기존 공고 조회
 			$recruit_info = $this->getRecruit(["rc_idx" => $rc_idx]);
@@ -2040,6 +2082,10 @@ function getRecruitActaiveList($mm_idx)
 			// 날짜 업데이트
 			$new_recruit["rc_sdate"] = date("Y-m-d H:i:s");
 			$new_recruit["rc_edate"] = date("Y-m-d H:i:s", strtotime("+60 days"));
+			// 새 복사본의 출처 = 바로 앞 공고 (베낀 공고 번호). 다음 재등록은 이 복사본을 따라 내려간다
+			$new_recruit["rc_src_idx"] = (int) $rc_idx;
+			// 자동 재등록 복사본은 수동 재등록 표시를 가지지 않는다
+			$new_recruit["rc_manual_src"] = 0;
 			$new_recruit["reg_dt"] = date("Y-m-d H:i:s");
 			$new_recruit["up_dt"] = date("Y-m-d H:i:s");
 
