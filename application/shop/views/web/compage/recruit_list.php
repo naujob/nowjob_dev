@@ -652,7 +652,32 @@
                             </table>
                         </div>
 
-                        <p class="help-msg"><?= t('채용공고 등록은 최대 30개까지만 가능합니다.') ?><br> <?= t('채용공고기간이 3개월지날시 자동삭제됩니다.') ?></p>
+                        <?php
+                        // 페이징: 현재 페이지 앞뒤 최대 4쪽씩, 한 번에 10쪽까지 표시
+                        $pg_cur = (int) $paging['page'];
+                        $pg_last = (int) $paging['total_page'];
+                        $pg_end = min($pg_last, max(1, $pg_cur - 4) + 9);
+                        $pg_start = max(1, $pg_end - 9);
+                        $pg_base = '/compage/recruit_list?gbn=' . urlencode((string) $paging['gbn']) . '&page=';
+                        ?>
+                        <?php if ($pg_last > 1) : ?>
+                            <nav class="recruit-pager" aria-label="<?= t('페이지') ?>">
+                                <?php if ($pg_cur > 1) : ?>
+                                    <a href="<?= $pg_base . ($pg_cur - 1) ?>" class="pg-btn"><?= t('이전') ?></a>
+                                <?php endif; ?>
+                                <?php for ($pg_i = $pg_start; $pg_i <= $pg_end; $pg_i++) : ?>
+                                    <a href="<?= $pg_base . $pg_i ?>" class="pg-num<?= $pg_i == $pg_cur ? ' on' : '' ?>"<?= $pg_i == $pg_cur ? ' aria-current="page"' : '' ?>><?= $pg_i ?></a>
+                                <?php endfor; ?>
+                                <?php if ($pg_cur < $pg_last) : ?>
+                                    <a href="<?= $pg_base . ($pg_cur + 1) ?>" class="pg-btn"><?= t('다음') ?></a>
+                                <?php endif; ?>
+                            </nav>
+                            <style>
+                                .recruit-pager { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 24px 0 8px; }
+                                .recruit-pager a { min-width: 32px; height: 32px; line-height: 32px; padding: 0 10px; text-align: center; border: 1px solid #ededed; border-radius: 16px; color: #333; text-decoration: none; background: #fff; }
+                                .recruit-pager a.on { background: #57CCAF; border-color: #57CCAF; color: #fff; font-weight: 600; }
+                            </style>
+                        <?php endif; ?>
 
                         <div class="form-action-wrap align-right">
                             <!-- <button id="btnDefault" type="button" class="btn-round btn-tertiary">공개 채용공고로 설정</button> -->

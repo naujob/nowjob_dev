@@ -28,10 +28,8 @@
             <div class="post-list">
                 <ul class="list">
                     <?php
-                    // 등록된 공고(rc_show_yn == "Y")만 필터링
-                    $published_list = array_filter($recruit_list, function ($row) {
-                        return isset($row["rc_show_yn"]) && $row["rc_show_yn"] == "Y";
-                    });
+                    // 공개 공고(rc_show_yn == "Y") 필터링은 컨트롤러 쿼리에서 이미 끝났다
+                    $published_list = $recruit_list;
                     ?>
                     <?php foreach ($published_list as $row) : ?>
                         <li>
@@ -60,10 +58,32 @@
                     <?php endif; ?>
                 </ul>
             </div>
-            <?php if (count($published_list) > 0) : ?>
-                <div class="container">
-                    <p class="help-msg"><?= t('채용공고 등록은 최대 30개까지만 가능합니다.') ?><br> <?= t('채용공고기간이 3개월지날시 자동삭제됩니다.') ?></p>
-                </div>
+            <?php
+            // 페이징: 현재 페이지 앞뒤 최대 2쪽씩 표시 (모바일은 좁아서 5쪽 이내)
+            $pg_cur = (int) $paging['page'];
+            $pg_last = (int) $paging['total_page'];
+            $pg_start = max(1, $pg_cur - 2);
+            $pg_end = min($pg_last, $pg_start + 4);
+            $pg_start = max(1, $pg_end - 4);
+            $pg_base = '/compage/recruit_list?gbn=' . urlencode((string) $paging['gbn']) . '&page=';
+            ?>
+            <?php if ($pg_last > 1) : ?>
+                <nav class="recruit-pager" aria-label="<?= t('페이지') ?>">
+                    <?php if ($pg_cur > 1) : ?>
+                        <a href="javascript:_replace('<?= $pg_base . ($pg_cur - 1) ?>');" class="pg-btn"><?= t('이전') ?></a>
+                    <?php endif; ?>
+                    <?php for ($pg_i = $pg_start; $pg_i <= $pg_end; $pg_i++) : ?>
+                        <a href="javascript:_replace('<?= $pg_base . $pg_i ?>');" class="pg-num<?= $pg_i == $pg_cur ? ' on' : '' ?>"><?= $pg_i ?></a>
+                    <?php endfor; ?>
+                    <?php if ($pg_cur < $pg_last) : ?>
+                        <a href="javascript:_replace('<?= $pg_base . ($pg_cur + 1) ?>');" class="pg-btn"><?= t('다음') ?></a>
+                    <?php endif; ?>
+                </nav>
+                <style>
+                    .recruit-pager { display: flex; justify-content: center; align-items: center; gap: 4px; margin: 1.5rem 0 6rem; }
+                    .recruit-pager a { min-width: 2.2rem; height: 2.2rem; line-height: 2.2rem; padding: 0 0.6rem; text-align: center; border: 1px solid #ededed; border-radius: 1.1rem; color: #333; text-decoration: none; background: #fff; font-size: 1.2rem; }
+                    .recruit-pager a.on { background: #57CCAF; border-color: #57CCAF; color: #fff; font-weight: 600; }
+                </style>
             <?php endif; ?>
             <div class="sticky-bottom view-footer">
                 <a href="javascript:void(0);" id="btnRecruit" class="btn-action js-add-new"><?= t('채용공고등록') ?></a>

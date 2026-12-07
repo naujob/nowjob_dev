@@ -370,19 +370,54 @@ class Compage extends CI_Controller
 
 		$gbn = $this->input->get('gbn');
 
+		// 페이징: 한 페이지 30개, 페이지 번호는 GET page (1부터)
+		$pagesize = 30;
+		$page = (int) $this->input->get('page');
+		if ($page < 1) {
+			$page = 1;
+		}
+
+		// 모바일은 공개(rc_show_yn='Y') 공고만 보여준다. 웹은 비공개 포함 전체
+		$public_only = (getDeviceType() !== 'web');
+
 		$data = [];
+		$data["recruit_count"] = $this->recruit_model->getRecruitCountForTab($this->mm_idx, $public_only);
+
+		// 탭별 전체 건수 (목록 조건과 동일한 기준의 count 쿼리 결과)
 		if ($gbn == 'ing') {
-			$data["recruit_list"] = $this->recruit_model->getRecruitActaiveList($this->mm_idx);
+			$total = (int) $data["recruit_count"][0]["ingcnt"];
 		} elseif ($gbn == 'wait') {
-			$data["recruit_list"] = $this->recruit_model->getRecruitWaitList($this->mm_idx);
+			$total = (int) $data["recruit_count"][0]["waitcnt"];
 		} elseif ($gbn == 'close') {
-			$data["recruit_list"] = $this->recruit_model->getRecruitCloseList($this->mm_idx);
+			$total = (int) $data["recruit_count"][0]["closecnt"];
 		} else {
-			$data["recruit_list"] = $this->recruit_model->getRecruitAllList($this->mm_idx);
+			$total = (int) $data["recruit_count"][0]["allcnt"];
+		}
+
+		// 총 페이지 수 계산 및 범위 밖 페이지 보정
+		$total_page = max(1, (int) ceil($total / $pagesize));
+		if ($page > $total_page) {
+			$page = $total_page;
+		}
+		$offset = ($page - 1) * $pagesize;
+
+		if ($gbn == 'ing') {
+			$data["recruit_list"] = $this->recruit_model->getRecruitActaiveList($this->mm_idx, $offset, $pagesize, $public_only);
+		} elseif ($gbn == 'wait') {
+			$data["recruit_list"] = $this->recruit_model->getRecruitWaitList($this->mm_idx, $offset, $pagesize, $public_only);
+		} elseif ($gbn == 'close') {
+			$data["recruit_list"] = $this->recruit_model->getRecruitCloseList($this->mm_idx, $offset, $pagesize, $public_only);
+		} else {
+			$data["recruit_list"] = $this->recruit_model->getRecruitAllList($this->mm_idx, $offset, $pagesize, $public_only);
 		}
 
 		$data["recruit_list"] = translate_rows($data["recruit_list"], array('rc_name' => 'T'));
-		$data["recruit_count"] = $this->recruit_model->getRecruitCountForTab($this->mm_idx);
+		$data["paging"] = array(
+			'gbn' => $gbn,
+			'page' => $page,
+			'total' => $total,
+			'total_page' => $total_page,
+		);
 		$this->layout->shop('/compage/recruit_list', $data);
 	}
 
