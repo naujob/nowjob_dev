@@ -1,3 +1,4 @@
+<?= getCachCss(RES_PATH . "/css/nv_search.css") ?>
 <style>
   /* 근무형태, 급여, 성별 버튼 그룹 스타일 */
   .work-type-group,
@@ -33,60 +34,6 @@
     flex: 0 0 calc(50% - 13px);
   }
 
-  /* 카테고리 마지막 label의 오른쪽 마진 제거 */
-  .category-toggle-group .form-toggle-btn2:last-child {
-    margin-right: 0;
-  }
-
-  .category-toggle-group .form-toggle-btn2 .btn {
-    width: 100%;
-    /* 부모의 넓이를 꽉 차도록 설정 */
-  }
-
-  /* 카테고리 버튼 스타일 - 3개씩 정렬 */
-  .category-toggle-group .form-toggle-btn2 {
-    width: 32%;
-    margin-right: 1%;
-    margin-bottom: 8px;
-  }
-
-  /* 카테고리 카운터의 /3 부분 검정색으로 설정 */
-  .category-counter .category-limit {
-    color: #333;
-  }
-
-  /* 나이 선택 그룹 스타일 */
-  .age-row {
-    margin-bottom: 30px;
-  }
-
-  .age-single-select select {
-    width: 100%;
-    height: 56px;
-    min-height: 56px;
-    max-height: 56px;
-    padding: 0 3rem 0 1rem;
-    border: 1px solid #BEBFC9;
-    border-radius: 12px;
-    background-color: #fff;
-    font-size: 15px;
-    color: #333;
-    box-sizing: border-box;
-    line-height: 1.2;
-    display: block;
-    position: relative;
-    opacity: 1;
-    outline: 0;
-    -webkit-tap-highlight-color: transparent;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    appearance: none;
-    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
-    background-repeat: no-repeat;
-    background-position: right 1rem center;
-    background-size: 16px;
-  }
-
   /* 근무요일 버튼 그룹 flex 스타일 */
   .form-toggle-group.align-justify {
     display: flex;
@@ -114,18 +61,6 @@
   .form-toggle-group.align-justify .form-toggle-btn2 .btn {
     width: 3.1rem;
     font-size: 1rem;
-  }
-
-  /* 입력 버튼 크기 통일 (56px) */
-  .category-cell,
-  .work-type-cell,
-  .price-cell,
-  .week-cell,
-  .gender-cell,
-  .nationality-cell {
-    height: 56px;
-    min-height: 56px;
-    max-height: 56px;
   }
 
   /* 지역 선택 UI 스타일 (recruit/index_search.php 패턴과 동일하게 이식) */
@@ -299,7 +234,7 @@
     }
   }
 </style>
-<div id="advancedSearch" class="layer-panel" tabindex="-1" data-disable-form-reset="true">
+<div id="advancedSearch" class="layer-panel nv-search" tabindex="-1" data-disable-form-reset="true">
   <div class="panel-container">
     <div class="panel-header top-bar">
       <?php // 화면 문구는 t()로 번역. 단, 체크박스 value(검색에 쓰는 값)는 한국어 그대로 두고 보이는 글자만 번역한다 ?>
@@ -328,11 +263,11 @@
               </a>
               <div class="region-step-container">
                 <span class="region-label"><?= t('근무지역') ?></span>
-                <span class="region-counter" id="regionCounter" data-lang-skip><span style="color: #57CCAF;">0</span><span class="separator">/</span><span class="max-count">3</span></span>
+                <span class="region-counter" id="regionCounter" data-lang-skip><b>0</b><span class="separator"> / </span><span class="max-count">3</span></span>
               </div>
               <button type="button" class="region-select-btn" id="regionSelectBtn">
-                <span class="add-icon">+</span>
-                <span class="add-text"><?= t('추가하기') ?></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <span class="add-text"><?= t('지역 추가하기') ?></span>
               </button>
               <div class="selected-regions-container" id="selectedRegionsContainer" data-lang-skip>
                 <!-- 선택된 지역들이 여기에 동적으로 추가됩니다 -->
@@ -340,12 +275,11 @@
             </div>
 
             <div class="form-row">
-              <div class="category-label-row">
-                <p class="form-label"><?= t('업직종') ?></p>
-                <span class="category-counter" data-lang-skip><span id="category-selected-count">0</span><span class="category-limit">/3</span></span>
+              <div class="region-step-container">
+                <span class="region-label"><?= t('업직종') ?></span>
+                <span class="region-counter" data-lang-skip><b id="category-selected-count">0</b><span class="separator"> / </span><span class="max-count">3</span></span>
               </div>
-              <div class="category-grid">
-                <div class="category-grid__body">
+              <div class="form-toggle-group category-toggle-group option-table-group option-table-cols-3">
                   <?php
                   // 변수 안전성 확인
                   if (!isset($work_list)) {
@@ -367,17 +301,15 @@
                     }
                     if ($found_category) {
                       $isChecked = in_array_return($found_category["cd_val"], $search_txt["category"], "check");
-                      $isActiveClass = $isChecked ? ' selected' : '';
                   ?>
-                      <label class="category-cell<?= $isActiveClass ?>">
+                      <label class="form-toggle-btn2 sm">
                         <input type="checkbox" name="category[]" value="<?= $found_category["cd_val"] ?>" data-img="<?= $found_category["cd_val2"] ?>" <?= $isChecked ?> data-category-checkbox>
-                        <span><?= t($found_category["cd_val"]) ?></span>
+                        <span class="btn"><?= t($found_category["cd_val"]) ?></span>
                       </label>
                   <?php
                     }
                   }
                   ?>
-                </div>
               </div>
             </div>
 
@@ -397,15 +329,15 @@
                 }
               }
               ?>
-              <div class="work-type-header">
-                <p class="form-label"><?= t('근무형태') ?></p>
+              <div class="form-row-header">
+                <span class="form-row-title"><?= t('근무형태') ?></span>
                 <label class="filter-any-toggle">
                   <input type="checkbox" class="work-any" <?= $has_work_selected ? '' : 'checked' ?> data-work-any>
                   <span class="toggle-indicator"></span>
                   <span class="toggle-text"><?= t('전체') ?></span>
                 </label>
               </div>
-              <div class="work-type-grid">
+              <div class="form-toggle-group option-table-group option-table-cols-3 work-type-select">
                 <?php
                 if (!isset($work_type_list)) {
                   $work_type_list = [];
@@ -417,9 +349,9 @@
                   $checkedAttr = in_array_return($row["cd_val"], $search_txt["work_type"], "check");
                   $isChecked = !empty($checkedAttr);
                   ?>
-                  <label class="work-type-cell<?= $isChecked ? ' selected' : '' ?>">
+                  <label class="form-toggle-btn2">
                     <input type="checkbox" name="work_type[]" value="<?= $row["cd_val"] ?>" <?= $checkedAttr ?> data-work-checkbox>
-                    <span><?= t($row["cd_val"]) ?></span>
+                    <span class="btn"><?= t($row["cd_val"]) ?></span>
                   </label>
                 <?php endforeach; ?>
               </div>
@@ -442,22 +374,22 @@
                 }
               }
               ?>
-              <div class="price-header">
-                <p class="form-label"><?= t('급여형태') ?></p>
+              <div class="form-row-header">
+                <span class="form-row-title"><?= t('급여형태') ?></span>
                 <label class="filter-any-toggle">
                   <input type="checkbox" class="price-any" <?= $has_price_selected ? '' : 'checked' ?> data-price-any>
                   <span class="toggle-indicator"></span>
                   <span class="toggle-text"><?= t('전체') ?></span>
                 </label>
               </div>
-              <div class="price-grid">
+              <div class="form-toggle-group option-table-group option-table-cols-4 price-type-select">
                 <?php foreach ($available_price as $price_label) : ?>
                   <?php
                   $is_checked = in_array_return($price_label, $search_txt["price_type"], "check");
                   ?>
-                  <label class="price-cell<?= !empty($is_checked) ? ' selected' : '' ?>">
+                  <label class="form-toggle-btn2">
                     <input type="checkbox" name="price_type[]" value="<?= $price_label ?>" <?= $is_checked ?> data-price-checkbox>
-                    <span><?= t($price_label) ?></span>
+                    <span class="btn"><?= t($price_label) ?></span>
                   </label>
                 <?php endforeach; ?>
               </div>
@@ -479,15 +411,20 @@
                 }
               }
               ?>
-              <div class="week-header">
-                <p class="form-label"><?= t('근무요일') ?></p>
+              <div class="form-row-header">
+                <span class="form-row-title"><?= t('근무요일') ?></span>
                 <label class="filter-any-toggle">
                   <input type="checkbox" class="week-any" <?= $has_week_selected ? '' : 'checked' ?> data-week-any>
                   <span class="toggle-indicator"></span>
                   <span class="toggle-text"><?= t('전체') ?></span>
                 </label>
               </div>
-              <div class="week-grid">
+              <!-- 평일·주말 빠른 선택 -->
+              <div class="nvs-week-quick">
+                <button type="button" data-days="월,화,수,목,금"><?= t('평일') ?></button>
+                <button type="button" data-days="토,일"><?= t('주말') ?></button>
+              </div>
+              <div class="form-toggle-group option-table-group option-table-cols-week week-select">
                 <?php
                 if (!isset($week_list)) {
                   $week_list = [];
@@ -498,9 +435,9 @@
                   $checkedWeek = in_array_return($row["cd_val"], $search_txt["week"], "check");
                   $isWeekChecked = !empty($checkedWeek);
                   ?>
-                  <label class="week-cell<?= $isWeekChecked ? ' selected' : '' ?>">
+                  <label class="form-toggle-btn2">
                     <input type="checkbox" name="week[]" value="<?= $row["cd_val"] ?>" <?= $checkedWeek ?> data-week-checkbox>
-                    <span><?= t($row["cd_val"]) ?></span>
+                    <span class="btn"><?= t($row["cd_val"]) ?></span>
                   </label>
                 <?php endforeach; ?>
               </div>
@@ -522,23 +459,23 @@
                 }
               }
               ?>
-              <div class="gender-header">
-                <p class="form-label"><?= t('성별') ?></p>
+              <div class="form-row-header">
+                <span class="form-row-title"><?= t('성별') ?></span>
                 <label class="filter-any-toggle">
                   <input type="checkbox" class="gender-any" <?= $has_sex_selected ? '' : 'checked' ?> data-gender-any>
                   <span class="toggle-indicator"></span>
                   <span class="toggle-text"><?= t('전체') ?></span>
                 </label>
               </div>
-              <div class="gender-grid">
+              <div class="form-toggle-group option-table-group option-table-cols-2 sex-select">
                 <?php $gender_options = ['남자', '여자']; ?>
                 <?php foreach ($gender_options as $gender_label) : ?>
                   <?php
                   $genderChecked = in_array_return($gender_label, $search_txt["sex"], "check");
                   ?>
-                  <label class="gender-cell<?= !empty($genderChecked) ? ' selected' : '' ?>">
+                  <label class="form-toggle-btn2">
                     <input type="checkbox" name="sex[]" value="<?= $gender_label ?>" <?= $genderChecked ?> data-gender-checkbox>
-                    <span><?= t($gender_label) ?></span>
+                    <span class="btn"><?= t($gender_label) ?></span>
                   </label>
                 <?php endforeach; ?>
               </div>
@@ -560,23 +497,23 @@
                 }
               }
               ?>
-              <div class="nationality-header">
-                <p class="form-label"><?= t('국적') ?></p>
+              <div class="form-row-header">
+                <span class="form-row-title"><?= t('국적') ?></span>
                 <label class="filter-any-toggle">
                   <input type="checkbox" class="nationality-any" <?= $has_nationality_selected ? '' : 'checked' ?> data-nationality-any>
                   <span class="toggle-indicator"></span>
                   <span class="toggle-text"><?= t('전체') ?></span>
                 </label>
               </div>
-              <div class="nationality-grid">
+              <div class="form-toggle-group option-table-group option-table-cols-2 nationality-select">
                 <?php $nationality_options = ['내국인', '외국인']; ?>
                 <?php foreach ($nationality_options as $nationality_label) : ?>
                   <?php
                   $nationalityChecked = in_array_return($nationality_label, $search_txt["nationality"], "check");
                   ?>
-                  <label class="nationality-cell<?= !empty($nationalityChecked) ? ' selected' : '' ?>">
+                  <label class="form-toggle-btn2">
                     <input type="checkbox" name="nationality[]" value="<?= $nationality_label ?>" <?= $nationalityChecked ?> data-nationality-checkbox>
-                    <span><?= t($nationality_label) ?></span>
+                    <span class="btn"><?= t($nationality_label) ?></span>
                   </label>
                 <?php endforeach; ?>
               </div>
@@ -594,33 +531,18 @@
                   <span class="toggle-text"><?= t('전체') ?></span>
                 </label>
               </div>
-              <?php
-              $age_ranges = [
-                ['label' => '20대', 'start' => 20, 'end' => 29],
-                ['label' => '30대', 'start' => 30, 'end' => 39],
-                ['label' => '40대', 'start' => 40, 'end' => 49],
-                ['label' => '50대', 'start' => 50, 'end' => 59],
-                ['label' => '60대', 'start' => 60, 'end' => 69],
-                ['label' => '70대', 'start' => 70, 'end' => 79],
-              ];
-              $selected_age_value = '';
-              foreach ($age_ranges as $range) {
-                if (
-                  (string)$search_txt["sage"] === (string)$range['start'] &&
-                  (string)$search_txt["eage"] === (string)$range['end']
-                ) {
-                  $selected_age_value = $range['start'] . '-' . $range['end'];
-                  break;
-                }
-              }
-              ?>
-              <div class="age-single-select">
-                <select id="ageRangeSelect">
-                  <option value=""><?= t('나이선택') ?></option>
-                  <?php foreach ($age_ranges as $range) : ?>
-                    <option value="<?= $range['start'] ?>-<?= $range['end'] ?>" <?= $selected_age_value === ($range['start'] . '-' . $range['end']) ? 'selected' : '' ?>><?= $range['start'] . t('대') ?></option>
+              <div class="ags" id="ageSlider">
+                <div class="ags-val" id="agsVal"></div>
+                <div class="ags-track" id="agsTrack">
+                  <span class="ags-rail"></span><span class="ags-fill" id="agsFill"></span>
+                  <button type="button" class="ags-th" id="agsA" aria-label="<?= t('최소 나이') ?>"></button>
+                  <button type="button" class="ags-th" id="agsB" aria-label="<?= t('최대 나이') ?>"></button>
+                </div>
+                <div class="ags-ticks" id="agsTicks">
+                  <?php foreach (['20', '30', '40', '50', '60', '70+'] as $i => $tk) : ?>
+                    <button type="button" data-i="<?= $i ?>"><?= $tk ?></button>
                   <?php endforeach; ?>
-                </select>
+                </div>
               </div>
               <input type="hidden" name="sage" id="sageInput" value="<?= $search_txt["sage"] ?>">
               <input type="hidden" name="eage" id="eageInput" value="<?= $search_txt["eage"] ?>">
@@ -631,12 +553,39 @@
 
         <div class="panel-footer">
           <div class="sticky-bottom view-footer">
-            <button id="btnReset" type="button" class="btn btn-reset"><?= t('초기화') ?></button>
-            <button id="btnSearch" type="button" class="btn btn-primary btn-search"><?= t('검색') ?></button>
+            <button id="btnReset" type="button" class="btn btn-reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><?= t('초기화') ?></button>
+            <button id="btnSearch" type="button" class="btn btn-primary btn-search"><?= t('검색하기') ?></button>
           </div>
         </div>
       </div>
     </div>
+    <!-- 근무지역 선택 시트 -->
+    <div class="nvs-dim" id="nvsDim"></div>
+    <section class="nvs-sheet" id="nvsSheet" aria-label="<?= t('근무지역 선택') ?>">
+      <div class="nvs-top">
+        <div class="nvs-grab"></div>
+        <h3><?= t('근무지역 선택') ?></h3>
+        <button type="button" class="nvs-x" id="nvsClose" aria-label="<?= t('닫기') ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="nvs-find">
+        <input type="search" id="nvsFind" placeholder="<?= t('지역명 검색 예) 정왕동, 남동구') ?>" autocomplete="off">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+      </div>
+      <div class="nvs-cols">
+        <div class="nvs-col" id="nvsCol1"><div class="nvs-col-h"><?= t('시·도') ?></div><div class="nvs-list" data-lang-skip></div></div>
+        <div class="nvs-col" id="nvsCol2"><div class="nvs-col-h"><?= t('시·군·구') ?></div><div class="nvs-list" data-lang-skip></div></div>
+        <div class="nvs-col" id="nvsCol3"><div class="nvs-col-h"><?= t('읍·면·동') ?></div><div class="nvs-list" data-lang-skip></div></div>
+      </div>
+      <div class="nvs-results" id="nvsResults" data-lang-skip></div>
+      <div class="nvs-sel">
+        <div class="nvs-sel-h"><span><?= t('선택한 지역') ?></span><span><b id="nvsCnt">0</b> / 3</span></div>
+        <div class="nvs-chips" id="nvsChips" data-lang-skip></div>
+      </div>
+      <div class="nvs-foot">
+        <button type="button" class="nvs-btn nvs-btn-reset" id="nvsReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><?= t('초기화') ?></button>
+        <button type="button" class="nvs-btn nvs-btn-apply" id="nvsApply"><?= t('적용하기') ?></button>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -648,8 +597,6 @@
     // 업직종 초기화
     document.querySelectorAll('[data-category-checkbox]').forEach(function(input) {
       input.checked = false;
-      var cell = input.closest('.category-cell');
-      if (cell) cell.classList.remove('selected');
     });
     var categoryCounter = document.getElementById('category-selected-count');
     if (categoryCounter) categoryCounter.textContent = '0';
@@ -681,10 +628,7 @@
     updateNationalityState();
 
     // 나이 초기화
-    $('#ageRangeSelect').val('');
-    $('input[name="sage"]').val('');
-    $('input[name="eage"]').val('');
-    $('input[name="age_any"]').prop('checked', true);
+    setAgeRange(0, 5);
 
     // tab_list 초기화
     initCategory();
@@ -824,7 +768,8 @@
         tab_list[6].text = " ~" + search_array.eage + "대";
         tab_list[6].active = "on";
       } else if (search_array.sage != "" && search_array.eage != "") {
-        tab_list[6].text = search_array.sage + "대" + " ~ " + search_array.eage + "대";
+        var sDae = Math.floor(search_array.sage / 10) * 10, eDae = Math.floor(search_array.eage / 10) * 10;
+        tab_list[6].text = sDae === eDae ? sDae + "대" : sDae + "대 ~ " + eDae + "대";
         tab_list[6].active = "on";
       }
     }
@@ -845,7 +790,10 @@
   function updateRegionCounter() {
     var regions = window.selectedRegions || selectedRegions || [];
     var count = regions.length;
-    $("#regionCounter").html('<span style="color: #57CCAF;">' + count + '</span><span class="separator">/</span><span class="max-count">' + maxRegions + '</span>');
+    $("#regionCounter").html('<b>' + count + '</b><span class="separator"> / </span><span class="max-count">' + maxRegions + '</span>');
+    if (typeof window.nvsDrawRegionField === 'function') {
+      window.nvsDrawRegionField();
+    }
   }
 
   // 선택된 지역 표시(칩) 갱신 함수 — 전역 등록하여 main_visual.php/hr_list.php에서도 호출 가능
@@ -869,7 +817,7 @@
   // window.selectedRegions / search_addr를 기준으로 addrName, searchAreaStr,
   // addr_popup sessionStorage, (가능하면) .div2 .selbtn DOM까지 재동기화하는 함수
   // - 칩 삭제 직후, 그리고 #btnSearch 클릭 시 안전망으로 호출
-  function syncAddrPopupRegionState() {
+  function syncAddrPopupRegionState(keepAddrNameText) {
     var regions = window.selectedRegions || [];
     var addrs = (typeof search_addr !== 'undefined' && Array.isArray(search_addr)) ? search_addr : [];
 
@@ -886,7 +834,7 @@
     } catch (e) {}
     var searchArea = addrs.map(function(addr) {
       var prev = $.grep(prevArea, function(area) { return area && area.addr === addr; })[0];
-      return { addr: addr, step: addr.trim().split(' ').length, no: prev && prev.no ? prev.no : '' };
+      return { addr: addr, step: prev && prev.step ? parseInt(prev.step, 10) : addr.trim().split(' ').length, no: prev && prev.no ? prev.no : '' };
     });
 
     addrName = regions.length > 0 ? regions.join(', ') : '지역을 선택해 주세요';
@@ -900,7 +848,9 @@
     sessionStorage.setItem('addrName_' + pageType, addrName);
 
     // .addrName 표시 텍스트도 함께 갱신 (main_visual.php 상단 버튼)
-    $('.addrName').text(addrName).attr('data-selected', regions.length > 0 ? 'true' : 'false');
+    if (!keepAddrNameText) {
+      $('.addrName').text(addrName).attr('data-selected', regions.length > 0 ? 'true' : 'false');
+    }
 
     // .div2가 존재하면(팝업 DOM은 항상 렌더링되어 있음) 항상 완전히 재구성 — 인덱스 매칭 대신 전체 재생성으로
     // "팝업이 닫혀 있어 .div2 .selbtn을 못 찾는" 상황과 무관하게 항상 정확한 상태 보장
@@ -941,11 +891,8 @@
 
   // 지역 선택 버튼 클릭 시 changeArea 팝업 열기
   $("#regionSelectBtn").click(function() {
-    window.skipAddrNameUpdate = true;
-
-    var changeAreaEl = document.getElementById('changeArea');
-    if (changeAreaEl) {
-      openPanel(changeAreaEl);
+    if (typeof window.nvsOpenRegionSheet === 'function') {
+      window.nvsOpenRegionSheet();
     }
   });
 
@@ -977,7 +924,7 @@
     var updateCategoryState = function() {
       var selectedCount = 0;
       categoryInputs.forEach(function(input) {
-        var cell = input.closest('.category-cell');
+        var cell = input.closest('label');
         if (input.checked) {
           selectedCount++;
           if (cell) {
@@ -1017,12 +964,12 @@
       return input.checked;
     });
     var showAll = emptyIsAll && !hasSelection; // 기본 "전체" 표시 상태
-    inputs.forEach(function(input) {
-      var cell = input.closest(cellSelector);
-      if (cell) cell.classList.toggle('selected', showAll || input.checked);
-    });
     anyBtn.checked = showAll || Array.prototype.every.call(inputs, function(input) {
       return input.checked;
+    });
+    inputs.forEach(function(input) {
+      var cell = input.closest(cellSelector);
+      if (cell) cell.classList.toggle('nvs-all-selected', anyBtn.checked);
     });
   }
 
@@ -1034,16 +981,7 @@
 
     inputs.forEach(function(input) {
       input.addEventListener('change', function() {
-        // 기본 "전체" 상태(아무것도 체크 안 됨)에서 한 칸을 누르면 그 칸만 해제되도록 나머지 칸을 체크
-        var onlyThisChecked = Array.prototype.every.call(inputs, function(inp) {
-          return inp === input ? inp.checked : !inp.checked;
-        });
-        if (anyBtn.checked && onlyThisChecked) {
-          inputs.forEach(function(inp) {
-            inp.checked = (inp !== input);
-          });
-        }
-        syncCheckGroup(anyBtn, inputs, cellSelector, false);
+        syncCheckGroup(anyBtn, inputs, cellSelector, true);
       });
     });
     anyBtn.addEventListener('change', function() {
@@ -1051,7 +989,7 @@
       inputs.forEach(function(input) {
         input.checked = checked;
       });
-      syncCheckGroup(anyBtn, inputs, cellSelector, false);
+      syncCheckGroup(anyBtn, inputs, cellSelector, true);
     });
     syncCheckGroup(anyBtn, inputs, cellSelector, true);
   }
@@ -1060,7 +998,7 @@
     var anyBtn = document.querySelector('[data-work-any]');
     var inputs = document.querySelectorAll('[data-work-checkbox]');
     if (!anyBtn || !inputs.length) return;
-    syncCheckGroup(anyBtn, inputs, '.work-type-cell', true);
+    syncCheckGroup(anyBtn, inputs, '.form-toggle-btn2', true);
   }
 
   // 근무요일 상태 갱신: 칸의 selected는 checked와 1:1로 맞추고, "전체"는 아무것도 선택 안 됐을 때만 체크
@@ -1068,7 +1006,7 @@
     var anyBtn = document.querySelector('[data-week-any]');
     var inputs = document.querySelectorAll('[data-week-checkbox]');
     if (!anyBtn || !inputs.length) return;
-    syncCheckGroup(anyBtn, inputs, '.week-cell', true);
+    syncCheckGroup(anyBtn, inputs, '.form-toggle-btn2', true);
   }
 
   // 급여형태 상태 갱신: 칸의 selected는 checked와 1:1로 맞추고, "전체"는 아무것도 선택 안 됐을 때만 체크
@@ -1076,7 +1014,7 @@
     var anyBtn = document.querySelector('[data-price-any]');
     var inputs = document.querySelectorAll('[data-price-checkbox]');
     if (!anyBtn || !inputs.length) return;
-    syncCheckGroup(anyBtn, inputs, '.price-cell', true);
+    syncCheckGroup(anyBtn, inputs, '.form-toggle-btn2', true);
   }
 
   // 성별 상태 갱신: 칸의 selected는 checked와 1:1로 맞추고, "전체"는 아무것도 선택 안 됐을 때만 체크
@@ -1084,7 +1022,7 @@
     var anyBtn = document.querySelector('[data-gender-any]');
     var inputs = document.querySelectorAll('[data-gender-checkbox]');
     if (!anyBtn || !inputs.length) return;
-    syncCheckGroup(anyBtn, inputs, '.gender-cell', true);
+    syncCheckGroup(anyBtn, inputs, '.form-toggle-btn2', true);
   }
 
   // 국적 상태 갱신: 칸의 selected는 checked와 1:1로 맞추고, "전체"는 아무것도 선택 안 됐을 때만 체크
@@ -1092,66 +1030,105 @@
     var anyBtn = document.querySelector('[data-nationality-any]');
     var inputs = document.querySelectorAll('[data-nationality-checkbox]');
     if (!anyBtn || !inputs.length) return;
-    syncCheckGroup(anyBtn, inputs, '.nationality-cell', true);
+    syncCheckGroup(anyBtn, inputs, '.form-toggle-btn2', true);
   }
 
   // 각 그룹 이벤트 바인딩 + 초기 상태 적용
   document.addEventListener('DOMContentLoaded', function() {
-    bindCheckGroup('[data-work-any]', '[data-work-checkbox]', '.work-type-cell');
-    bindCheckGroup('[data-week-any]', '[data-week-checkbox]', '.week-cell');
+    bindCheckGroup('[data-work-any]', '[data-work-checkbox]', '.form-toggle-btn2');
+    bindCheckGroup('[data-week-any]', '[data-week-checkbox]', '.form-toggle-btn2');
 
-    bindCheckGroup('[data-price-any]', '[data-price-checkbox]', '.price-cell');
-    bindCheckGroup('[data-gender-any]', '[data-gender-checkbox]', '.gender-cell');
-    bindCheckGroup('[data-nationality-any]', '[data-nationality-checkbox]', '.nationality-cell');
+    bindCheckGroup('[data-price-any]', '[data-price-checkbox]', '.form-toggle-btn2');
+    bindCheckGroup('[data-gender-any]', '[data-gender-checkbox]', '.form-toggle-btn2');
+    bindCheckGroup('[data-nationality-any]', '[data-nationality-checkbox]', '.form-toggle-btn2');
   });
 
-  document.addEventListener('DOMContentLoaded', function() {
-    var ageSelect = document.getElementById('ageRangeSelect');
-    var sageInput = document.getElementById('sageInput');
-    var eageInput = document.getElementById('eageInput');
-    var ageAnyCheckbox = document.querySelector('input[name="age_any"]');
+  var $ageAnyCheckbox = $('input[name="age_any"]');
+  var $sageInput = $('#sageInput');
+  var $eageInput = $('#eageInput');
+  var AGE_TXT = { any: '<?= t('나이 무관') ?>', dae: '<?= t('대') ?>' };
+  var ageA = 0, ageB = 5;
 
-    if (!ageSelect || !sageInput || !eageInput || !ageAnyCheckbox) {
-      return;
-    }
+  function ageLabel(i) {
+    return (20 + i * 10) + AGE_TXT.dae;
+  }
 
-    function syncSelectFromInputs() {
-      if (sageInput.value && eageInput.value) {
-        ageSelect.value = sageInput.value + '-' + eageInput.value;
-        ageAnyCheckbox.checked = false;
-      } else {
-        ageSelect.value = '';
-        if (!sageInput.value && !eageInput.value) {
-          ageAnyCheckbox.checked = true;
-        }
-      }
-    }
-
-    ageSelect.addEventListener('change', function() {
-      var value = this.value;
-      if (value) {
-        var parts = value.split('-');
-        sageInput.value = parts[0];
-        eageInput.value = parts[1];
-        ageAnyCheckbox.checked = false;
-      } else {
-        sageInput.value = '';
-        eageInput.value = '';
-        ageAnyCheckbox.checked = true;
-      }
+  function paintAgeSlider() {
+    var pa = ageA * 20, pb = ageB * 20;
+    $('#agsA').css('left', pa + '%');
+    $('#agsB').css('left', pb + '%');
+    $('#agsFill').css({ left: pa + '%', width: (pb - pa) + '%' });
+    var full = ageA === 0 && ageB === 5;
+    $('#agsVal').html(full ? AGE_TXT.any : '<b>' + (ageA === ageB ? ageLabel(ageA) : ageLabel(ageA) + ' ~ ' + ageLabel(ageB)) + '</b>');
+    $('#agsTicks button').each(function() {
+      var i = +$(this).data('i');
+      $(this).toggleClass('in', !full && i >= ageA && i <= ageB);
     });
+  }
 
-    ageAnyCheckbox.addEventListener('change', function() {
-      if (this.checked) {
-        ageSelect.value = '';
-        sageInput.value = '';
-        eageInput.value = '';
-      } else if (!ageSelect.value) {
-        this.checked = true;
-      }
+  function setAgeRange(a, b) {
+    ageA = Math.min(a, b);
+    ageB = Math.max(a, b);
+    var full = ageA === 0 && ageB === 5;
+    $sageInput.val(full ? '' : 20 + ageA * 10);
+    $eageInput.val(full ? '' : 29 + ageB * 10);
+    $ageAnyCheckbox.prop('checked', full);
+    paintAgeSlider();
+    if (window.nvsDrawSummary) window.nvsDrawSummary();
+  }
+
+  function updateAgeSelectionState() {
+    if (!$ageAnyCheckbox.length) return;
+    var s = parseInt($sageInput.val(), 10), e = parseInt($eageInput.val(), 10);
+    ageA = isNaN(s) ? 0 : Math.max(0, Math.min(5, Math.round((s - 20) / 10)));
+    ageB = isNaN(e) ? 5 : Math.max(0, Math.min(5, Math.floor((e - 20) / 10)));
+    if (ageA > ageB) ageB = ageA;
+    $ageAnyCheckbox.prop('checked', isNaN(s) && isNaN(e));
+    paintAgeSlider();
+  }
+
+  updateAgeSelectionState();
+
+  // 나이 슬라이더 드래그·눈금 선택
+  (function() {
+    var $track = $('#agsTrack'), drag = null;
+    function idxAt(x) {
+      var r = $track[0].getBoundingClientRect();
+      return Math.max(0, Math.min(5, Math.round((x - r.left) / r.width * 5)));
+    }
+    $('#agsA, #agsB').on('pointerdown', function(ev) {
+      drag = this.id === 'agsA' ? 'a' : 'b';
+      $(this).addClass('drag');
+      this.setPointerCapture(ev.originalEvent.pointerId);
+      ev.preventDefault();
+    }).on('pointermove', function(ev) {
+      if (!drag) return;
+      var i = idxAt(ev.originalEvent.clientX);
+      if (drag === 'a') setAgeRange(Math.min(i, ageB), ageB);
+      else setAgeRange(ageA, Math.max(i, ageA));
+    }).on('pointerup pointercancel', function() {
+      drag = null;
+      $(this).removeClass('drag');
     });
+    $track.on('pointerdown', function(ev) {
+      if ($(ev.target).hasClass('ags-th')) return;
+      var i = idxAt(ev.originalEvent.clientX);
+      if (Math.abs(i - ageA) <= Math.abs(i - ageB) && i <= ageB) setAgeRange(i, ageB);
+      else setAgeRange(ageA, i);
+    });
+    $('#agsTicks').on('click', 'button', function() {
+      var i = +$(this).data('i');
+      if (Math.abs(i - ageA) <= Math.abs(i - ageB) && i <= ageB) setAgeRange(i, ageB);
+      else setAgeRange(ageA, i);
+    });
+  })();
 
-    syncSelectFromInputs();
+  $ageAnyCheckbox.on('change', function() {
+    if ($(this).is(':checked')) {
+      setAgeRange(0, 5);
+    } else if (ageA === 0 && ageB === 5) {
+      $(this).prop('checked', true);
+    }
   });
 
   document.addEventListener('DOMContentLoaded', function() {
@@ -1304,13 +1281,7 @@
       // 나이 복원
       $("#sageInput").val(state.sage || "");
       $("#eageInput").val(state.eage || "");
-      if ((state.sage && state.sage.trim() !== '') || (state.eage && state.eage.trim() !== '')) {
-        $('input[name="age_any"]').prop('checked', false);
-        $('#ageRangeSelect').val(state.sage + '-' + state.eage);
-      } else {
-        $('input[name="age_any"]').prop('checked', true);
-        $('#ageRangeSelect').val('');
-      }
+      updateAgeSelectionState();
 
       // UI 상태 업데이트 함수들 호출 (있으면)
       if (document.querySelector('[data-category-checkbox]')) {
@@ -1604,13 +1575,7 @@
     // 나이 복원
     $('#sageInput').val(search_array.sage || '');
     $('#eageInput').val(search_array.eage || '');
-    if ((search_array.sage && search_array.sage.trim() !== '') || (search_array.eage && search_array.eage.trim() !== '')) {
-      $('input[name="age_any"]').prop('checked', false);
-      $('#ageRangeSelect').val(search_array.sage + '-' + search_array.eage);
-    } else {
-      $('input[name="age_any"]').prop('checked', true);
-      $('#ageRangeSelect').val('');
-    }
+    updateAgeSelectionState();
 
     // 지역 UI 복원 (window.selectedRegions는 hr_list.php의 sessionStorage 복원 로직에서 이미 최신 상태)
     selectedRegions = window.selectedRegions || [];
@@ -1652,6 +1617,7 @@
       // 나이 복원
       document.getElementById('sageInput').value = window.backupSearchState.sage || '';
       document.getElementById('eageInput').value = window.backupSearchState.eage || '';
+      updateAgeSelectionState();
       // 검색어 복원 (초기화 전 임시 검색어)
       if (typeof window.kwRestoreDraft === 'function') window.kwRestoreDraft(window.backupSearchState.keyword);
 
@@ -1824,4 +1790,496 @@
   });
 
 
+</script>
+<script>
+  // 근무지역 선택 시트 (옛 지역 팝업과 같은 지역 상태를 쓴다)
+  (function() {
+    var TXT = <?= json_encode([
+      'max' => t('근무지역은 3곳까지 고를 수 있어요'),
+      'all' => t('전체'),
+      'more' => t('외'),
+      'add' => t('지역 추가하기'),
+      'pickGu' => t('왼쪽에서 시·군·구를 고르세요'),
+      'none' => t('찾는 지역이 없어요'),
+      'empty' => t('아직 고른 지역이 없어요'),
+      'apply' => t('적용하기'),
+      'search' => t('검색하기'),
+      'cond' => t('조건'),
+      'weekday' => t('평일'),
+      'weekend' => t('주말'),
+    ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    var SHORT = {
+      "서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천", "대전광역시": "대전",
+      "울산광역시": "울산", "세종특별자치시": "세종", "경기도": "경기", "강원특별자치도": "강원", "충청북도": "충북",
+      "충청남도": "충남", "전북특별자치도": "전북", "전라남도": "전남광주통합특별시", "전남광주통합특별시": "전남광주통합특별시",
+      "경상북도": "경북", "경상남도": "경남", "제주특별자치도": "제주"
+    };
+    var ORDER = ["서울특별시", "경기도", "인천광역시", "강원특별자치도", "대전광역시", "세종특별자치시", "충청남도", "충청북도", "부산광역시", "울산광역시", "경상남도", "경상북도", "대구광역시", "전남광주통합특별시", "전라남도", "광주광역시", "전북특별자치도", "제주특별자치도"];
+    var ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+    var ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    var ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+    var ICON_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+
+    var $panel = $('#advancedSearch');
+    var $sheet = $('#nvsSheet');
+    var T = [];
+    var sidoRows = null;
+    var guRows = {};
+    var dongRows = {};
+    var cur1 = '';
+    var cur2 = '';
+    var findTimer = null;
+    var findSeq = 0;
+    var lastFind = { q: '', rows: [] };
+
+    function shortSido(s) {
+      return SHORT[s] || s;
+    }
+
+    function esc(s) {
+      return $('<i></i>').text(s).html();
+    }
+
+    function mark(text, q) {
+      var i = q ? text.indexOf(q) : -1;
+      if (i < 0) return esc(text);
+      return esc(text.slice(0, i)) + '<b>' + esc(q) + '</b>' + esc(text.slice(i + q.length));
+    }
+
+    function notify(msg) {
+      if (typeof toastShow === 'function' && typeof ToasterBox === 'function') {
+        toastShow(msg);
+      } else if (typeof commonAlert === 'function') {
+        commonAlert(msg, function() {});
+      } else {
+        alert(msg);
+      }
+    }
+
+    function loc(params, done) {
+      $.ajax({
+        url: params.search_keyword ? '/common_proc/get_location_search' : '/common_proc/get_location_data',
+        type: 'post',
+        data: params,
+        dataType: 'json',
+        success: function(r) {
+          done(r && r.code == '00' && $.isArray(r.data) ? r.data : []);
+        },
+        error: function() {
+          done([]);
+        }
+      });
+    }
+
+    // 지금 고른 지역(selectedRegions·search_addr·searchAreaStr)을 시트용 목록으로
+    function readState() {
+      var regions = window.selectedRegions || [];
+      var addrs = (typeof search_addr !== 'undefined' && $.isArray(search_addr)) ? search_addr : [];
+      var areas = [];
+      try {
+        areas = JSON.parse(searchAreaStr || '[]') || [];
+      } catch (e) {}
+      var out = [];
+      $.each(regions, function(i, name) {
+        var addr = addrs[i] || (areas[i] && areas[i].addr) || '';
+        if (!addr) return;
+        var area = $.grep(areas, function(a) {
+          return a && a.addr === addr;
+        })[0] || {};
+        out.push({ addr: addr, step: parseInt(area.step, 10) || $.trim(addr).split(' ').length, no: area.no || '', label: name });
+      });
+      return out.slice(0, maxRegions);
+    }
+
+    function hasPick(addr) {
+      for (var i = 0; i < T.length; i++) {
+        if (T[i].addr === addr) return true;
+      }
+      return false;
+    }
+
+    function related(a, b) {
+      return a.indexOf(b + ' ') === 0 || b.indexOf(a + ' ') === 0;
+    }
+
+    // 고르기/빼기: 위·아래 단계가 겹치면 바꿔 끼우고, 3곳이 넘으면 막는다
+    function togglePick(r) {
+      if (hasPick(r.addr)) {
+        T = $.grep(T, function(x) {
+          return x.addr !== r.addr;
+        });
+      } else {
+        var rest = $.grep(T, function(x) {
+          return !related(x.addr, r.addr);
+        });
+        if (rest.length >= maxRegions) {
+          notify(TXT.max);
+          return;
+        }
+        rest.push(r);
+        T = rest;
+      }
+      drawSheet();
+    }
+
+    function row(text, cls, onClick) {
+      var $b = $('<button type="button" class="nvs-row"></button>').addClass(cls || '').text(text);
+      $b.on('click', onClick);
+      return $b;
+    }
+
+    function note(text) {
+      return $('<p class="nvs-note"></p>').text(text);
+    }
+
+    function drawCols() {
+      var $c1 = $('#nvsCol1 .nvs-list').empty();
+      var $c2 = $('#nvsCol2 .nvs-list').empty();
+      var $c3 = $('#nvsCol3 .nvs-list').empty();
+
+      $.each(sidoRows || [], function(i, s) {
+        $c1.append(row(s.sido_name === '전남광주통합특별시' ? '전남광주' : shortSido(s.sido_name), s.sido_name === cur1 ? 'on' : '', function() {
+          cur1 = s.sido_name;
+          cur2 = '';
+          drawSheet();
+          $('#nvsCol2').scrollTop(0);
+        }));
+      });
+      if (!cur1) return;
+
+      var sido = $.grep(sidoRows || [], function(s) {
+        return s.sido_name === cur1;
+      })[0] || {};
+      var sidoAll = { addr: cur1, step: 1, no: sido.no || '', label: shortSido(cur1) + ' 전체' };
+      $c2.append(row(shortSido(cur1) + ' ' + TXT.all, 'all' + (hasPick(cur1) ? ' pick' : ''), function() {
+        togglePick(sidoAll);
+      }));
+      if (guRows[cur1] === undefined) {
+        loadGu(cur1);
+        return;
+      }
+      $.each(guRows[cur1] || [], function(i, g) {
+        var addr = cur1 + ' ' + g.gugun_name;
+        $c2.append(row(g.gugun_name, (g.gugun_name === cur2 ? 'on' : '') + (hasPick(addr) ? ' pick' : ''), function() {
+          cur2 = g.gugun_name;
+          drawSheet();
+          $('#nvsCol3').scrollTop(0);
+        }));
+      });
+
+      if (!cur2) {
+        $c3.append(note(TXT.pickGu));
+        return;
+      }
+      var gu = $.grep(guRows[cur1] || [], function(g) {
+        return g.gugun_name === cur2;
+      })[0] || {};
+      var guAddr = cur1 + ' ' + cur2;
+      var guAll = { addr: guAddr, step: 2, no: gu.no || '', label: cur2 + ' 전체' };
+      $c3.append(row(cur2 + ' ' + TXT.all, 'all' + (hasPick(guAddr) ? ' pick' : ''), function() {
+        togglePick(guAll);
+      }));
+      if (dongRows[guAddr] === undefined) {
+        loadDong(cur1, cur2);
+        return;
+      }
+      $.each(dongRows[guAddr] || [], function(i, d) {
+        var r = { addr: guAddr + ' ' + d.b_dong_name, step: 3, no: d.no || '', label: d.b_dong_name };
+        $c3.append(row(d.b_dong_name, hasPick(r.addr) ? 'pick' : '', function() {
+          togglePick(r);
+        }));
+      });
+    }
+
+    function loadSido() {
+      if (sidoRows) {
+        drawSheet();
+        return;
+      }
+      loc({ step: 1 }, function(rows) {
+        rows = $.grep(rows, function(r) {
+          return r && r.sido_name;
+        });
+        rows.sort(function(a, b) {
+          var x = ORDER.indexOf(a.sido_name), y = ORDER.indexOf(b.sido_name);
+          return (x < 0 ? 99 : x) - (y < 0 ? 99 : y);
+        });
+        sidoRows = rows;
+        if (!cur1 || !$.grep(rows, function(r) { return r.sido_name === cur1; }).length) {
+          cur1 = rows.length ? rows[0].sido_name : '';
+          cur2 = '';
+        }
+        drawSheet();
+        scrollToOn();
+      });
+    }
+
+    function loadGu(sido) {
+      guRows[sido] = null;
+      loc({ step: 2, sido_name: sido }, function(rows) {
+        guRows[sido] = $.grep(rows, function(r) {
+          return r && $.trim(r.gugun_name || '') !== '';
+        });
+        drawSheet();
+        scrollToOn();
+      });
+    }
+
+    function loadDong(sido, gugun) {
+      var key = sido + ' ' + gugun;
+      dongRows[key] = null;
+      loc({ step: 3, sido_name: sido, gugun_name: gugun }, function(rows) {
+        dongRows[key] = $.grep(rows, function(r) {
+          return r && $.trim(r.b_dong_name || '') !== '';
+        });
+        drawSheet();
+      });
+    }
+
+    // 열 때 고른 시·도, 시·군·구가 보이게
+    function scrollToOn() {
+      $('#nvsCol1, #nvsCol2').each(function() {
+        var on = $(this).find('.nvs-row.on')[0];
+        if (on && on.offsetTop > this.clientHeight - 60) {
+          this.scrollTop = on.offsetTop - 60;
+        }
+      });
+    }
+
+    function drawResults() {
+      var $box = $('#nvsResults').empty();
+      var q = lastFind.q;
+      if (q.length < 2) return;
+      var count = 0;
+      $.each(lastFind.rows.slice(0, 60), function(i, it) {
+        var addr = $.trim(it.search_b_dong || '');
+        if (!addr) return;
+        var parts = addr.split(' ');
+        var step = parseInt(it.step, 10) || parts.length;
+        var label = step === 1 ? shortSido(parts[0]) + ' 전체' : (step === 2 ? parts.slice(1).join(' ') + ' 전체' : parts[parts.length - 1]);
+        var shown = shortSido(parts[0]) + (parts.length > 1 ? ' ' + parts.slice(1).join(' ') : '') + (step < 3 ? ' ' + TXT.all : '');
+        var r = { addr: addr, step: step, no: (it.alt == 1 ? 's' : '') + (it.no || ''), label: label };
+        var $b = $('<button type="button" class="nvs-row"></button>').toggleClass('pick', hasPick(addr)).append($('<span></span>').html(mark(shown, q)));
+        $b.on('click', function() {
+          togglePick(r);
+        });
+        $box.append($b);
+        count++;
+      });
+      if (!count) $box.append(note(TXT.none));
+    }
+
+    function drawChips() {
+      var $c = $('#nvsChips');
+      var x = $c.scrollLeft();
+      $c.empty();
+      if (!T.length) $c.append($('<span class="nvs-empty"></span>').text(TXT.empty));
+      $.each(T, function(i, r) {
+        var $chip = $('<button type="button" class="nvs-chip"></button>').text(r.label).append(ICON_X);
+        $chip.on('click', function() {
+          togglePick(r);
+        });
+        $c.append($chip);
+      });
+      $c.scrollLeft(x);
+    }
+
+    function drawSheet() {
+      drawCols();
+      drawChips();
+      $('#nvsCnt').text(T.length);
+      $('#nvsApply').html(esc(TXT.apply) + (T.length ? '<small>' + T.length + '</small>' : ''));
+      if ($sheet.hasClass('searching')) drawResults();
+    }
+
+    function openSheet() {
+      T = readState();
+      var last = T[T.length - 1];
+      if (last) {
+        var p = last.addr.split(' ');
+        cur1 = p[0];
+        cur2 = last.step === 1 ? '' : (last.step === 2 ? p.slice(1).join(' ') : p.slice(1, -1).join(' '));
+      }
+      $('#nvsFind').val('');
+      lastFind = { q: '', rows: [] };
+      $sheet.removeClass('searching');
+      $('#nvsResults').empty();
+      $panel.addClass('nvs-open');
+      loadSido();
+      setTimeout(scrollToOn, 0);
+    }
+
+    function closeSheet() {
+      $panel.removeClass('nvs-open');
+      $('#nvsFind').blur();
+    }
+
+    // 적용: 옛 지역 팝업(적용하기)과 같은 순서로 지역 상태를 바꾸고 목록을 다시 불러온다
+    function applySheet() {
+      var regions = [];
+      var addrs = [];
+      var areas = [];
+      $.each(T, function(i, r) {
+        regions.push(r.label);
+        addrs.push(r.addr);
+        areas.push({ addr: r.addr, step: r.step, no: r.no || '' });
+      });
+      window.selectedRegions = regions;
+      selectedRegions = window.selectedRegions;
+      search_addr = addrs;
+      searchAreaStr = JSON.stringify(areas);
+      syncAddrPopupRegionState(true);
+
+      if (typeof window.onRegionSelectionComplete === 'function') {
+        window.onRegionSelectionComplete(regions);
+      }
+      saveSearchStateToStorage();
+      if (typeof window.onChangeAreaApply === 'function') {
+        try {
+          window.onChangeAreaApply({ addrNames: regions, addrNameText: addrName, searchArea: areas, searchAreaStr: searchAreaStr });
+        } catch (e) {}
+      }
+      closeSheet();
+
+      if (typeof list_page !== 'undefined') list_page = 1;
+      if (typeof list_id !== 'undefined' && typeof getBoardList === 'function') {
+        if (!window.__addrPopupKeepListOnApply) {
+          $(list_id).html('');
+        }
+        getBoardList('Y');
+      }
+    }
+
+    window.nvsOpenRegionSheet = openSheet;
+
+    $('#nvsClose, #nvsDim').on('click', closeSheet);
+    $('#nvsReset').on('click', function() {
+      T = [];
+      drawSheet();
+    });
+    $('#nvsApply').on('click', applySheet);
+    $('#nvsFind').on('input', function() {
+      var q = $.trim(this.value);
+      $sheet.toggleClass('searching', q !== '');
+      clearTimeout(findTimer);
+      if (q.length < 2) {
+        lastFind = { q: q, rows: [] };
+        drawResults();
+        return;
+      }
+      var seq = ++findSeq;
+      findTimer = setTimeout(function() {
+        loc({ search_keyword: q }, function(rows) {
+          if (seq !== findSeq) return;
+          lastFind = { q: q, rows: rows };
+          drawResults();
+        });
+      }, 300);
+    });
+
+    // 근무지역 칸: 비었으면 '지역 추가하기', 고르면 한 줄 요약
+    window.nvsDrawRegionField = function() {
+      var regions = window.selectedRegions || [];
+      var $btn = $('#regionSelectBtn');
+      if (!regions.length) {
+        $btn.removeClass('has-region').html(ICON_PLUS + '<span class="add-text"></span>');
+        $btn.find('.add-text').text(TXT.add);
+        return;
+      }
+      var text = regions.length > 2 ? regions.slice(0, 2).join(', ') + ' ' + TXT.more + ' ' + (regions.length - 2) : regions.join(', ');
+      $btn.addClass('has-region').html(ICON_PIN + '<span class="nvs-reg-t" data-lang-skip></span>' + ICON_NEXT);
+      $btn.find('.nvs-reg-t').text(text);
+    };
+
+    function weekKey() {
+      return $('input[name="week[]"]:checked').map(function() {
+        return this.value;
+      }).get().join(',');
+    }
+
+    // 항목을 모두 뺐으면 '전체'를 켠다
+    function refreshGroups() {
+      updateWorkTypeState();
+      updateWeekState();
+      updatePriceState();
+      updateGenderState();
+      updateNationalityState();
+      $('#category-selected-count').text($('[data-category-checkbox]:checked').length);
+      updateAgeSelectionState();
+    }
+
+    function pushGroup(items, name) {
+      var $all = $('input[name="' + name + '[]"]');
+      var $on = $all.filter(':checked');
+      if (!$on.length || $on.length === $all.length) return;
+      $on.each(function() {
+        var $in = $(this);
+        items.push([$in.siblings('.btn').text(), function() {
+          $in.prop('checked', false).trigger('change');
+        }]);
+      });
+    }
+
+    // 위쪽 조건 요약과 검색 버튼의 조건 개수
+    window.nvsDrawSummary = function() {
+      var items = [];
+      var regions = window.selectedRegions || [];
+      if (regions.length) {
+        items.push([regions.length > 1 ? regions[0] + ' ' + TXT.more + ' ' + (regions.length - 1) : regions[0], function() {
+          window.selectedRegions = [];
+          selectedRegions = window.selectedRegions;
+          search_addr = [];
+          updateSelectedRegionsDisplay();
+        }]);
+      }
+      pushGroup(items, 'category');
+      pushGroup(items, 'work_type');
+      pushGroup(items, 'price_type');
+      var $w = $('input[name="week[]"]');
+      var $wOn = $w.filter(':checked');
+      var wk = weekKey();
+      if ($wOn.length && $wOn.length < $w.length) {
+        var wText = wk === '월,화,수,목,금' ? TXT.weekday : (wk === '토,일' ? TXT.weekend : $wOn.map(function() {
+          return $(this).siblings('.btn').text();
+        }).get().join('·'));
+        items.push([wText, function() {
+          $w.prop('checked', false);
+        }]);
+      }
+      pushGroup(items, 'sex');
+      pushGroup(items, 'nationality');
+      if (!(ageA === 0 && ageB === 5)) {
+        items.push([ageA === ageB ? ageLabel(ageA) : ageLabel(ageA) + ' ~ ' + ageLabel(ageB), function() {
+          setAgeRange(0, 5);
+        }]);
+      }
+
+      $('#btnSearch').html(esc(TXT.search) + (items.length ? '<small>' + esc(TXT.cond) + ' ' + items.length + '</small>' : ''));
+      $('.nvs-week-quick button').each(function() {
+        $(this).toggleClass('on', String($(this).data('days')) === wk);
+      });
+    };
+
+    $(document).on('click', '.nvs-week-quick button', function() {
+      var days = String($(this).data('days')).split(',');
+      var same = weekKey() === days.join(',');
+      $('input[name="week[]"]').each(function() {
+        $(this).prop('checked', !same && days.indexOf(this.value) > -1);
+      });
+      updateWeekState();
+    });
+
+    $panel.on('click change', function() {
+      setTimeout(window.nvsDrawSummary, 0);
+    });
+    $(document).on('click', '.btn-option', function() {
+      closeSheet();
+      setTimeout(window.nvsDrawSummary, 150);
+    });
+    $(document).on('click', '#btnSearch, #btnReset, #advancedSearch .btn-close-panel', closeSheet);
+    $(document).ready(function() {
+      window.nvsDrawRegionField();
+      window.nvsDrawSummary();
+    });
+  })();
 </script>
