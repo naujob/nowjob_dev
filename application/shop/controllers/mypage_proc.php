@@ -5,6 +5,10 @@ class Mypage_proc extends CI_Controller
   public $mm_idx;
   public $mm_id;
 
+  # 첫 이력서 추천인재 무료 이벤트 (끝낼 때 false)
+  const RECO_EVENT_ON = true;
+  const RECO_EVENT_NAME = "추천인재등록(5일·가입이벤트)";
+
   function __construct()
   {
     parent::__construct();
@@ -1690,6 +1694,28 @@ class Mypage_proc extends CI_Controller
         } catch (Exception $e) {
           // 포인트 지급 실패는 로그만 남기고 이력서 등록은 성공으로 처리
           //log_message('error', '포인트 지급 중 오류: ' . $e->getMessage());
+        }
+
+        // 첫 이력서 등록 이벤트: 추천인재 5일권(6일 노출) 무료 지급
+        if (self::RECO_EVENT_ON) {
+          try {
+            $ru_new = $result_resume["key"];
+            $cnt_resume = $this->db->query("select count(*) as cnt from st_resume where mm_idx = ?", [$this->mm_idx])->row_array();
+            $cnt_event = $this->db->query("select count(*) as cnt from st_promotion where mm_idx = ? and pm_code = 'M001' and pm_name = ?", [$this->mm_idx, self::RECO_EVENT_NAME])->row_array();
+            if ($cnt_resume["cnt"] == 1 && $cnt_event["cnt"] == 0) {
+              $this->site_model->insertPromotionInfo([
+                "mm_idx" => $this->mm_idx,
+                "pm_code" => "M001",
+                "pm_name" => self::RECO_EVENT_NAME,
+                "pm_point" => 0,
+                "pm_sdate" => date("Y-m-d H:i:00"),
+                "pm_edate" => date("Y-m-d H:i:59", strtotime("+6 days")),
+                "pm_addr" => $this->_getResumeAddrText($ru_new),
+                "rc_idx" => $ru_new,
+              ]);
+            }
+          } catch (Exception $e) {
+          }
         }
 
         return json_return("00", "이력서등록완료", ["ru_idx" => $result_resume["key"]]);
