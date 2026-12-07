@@ -4,7 +4,8 @@
  * 모바일 검색 팝업의 '인기 검색어' 구역에 보일 검색어를 등록·수정·숨김·삭제·순서변경한다.
  * 데이터: st_popular_keyword (db/migrations/20261207_create_st_popular_keyword.sql)
  */
-class PopularKeyword extends MY_Controller
+// CI3는 파일 이름(popular_keyword)과 같은 클래스 이름(Popular_keyword)을 찾으므로 밑줄을 맞춘다 (version_policy.php → Version_policy 와 같은 규칙)
+class Popular_keyword extends MY_Controller
 {
 	// 검색어 최대 길이 (테이블 컬럼 VARCHAR(50), 검색 로그와 같은 기준)
 	const KEYWORD_MAX_LEN = 50;
