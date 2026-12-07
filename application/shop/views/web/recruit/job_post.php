@@ -1,29 +1,7 @@
 <?php
-function convertHashtagString($input)
-{
-  //echo "1:".$input."<br>";
-  // 1. 해시태그(#) 제거 및 앞뒤 공백 제거
-  $cleaned = preg_replace('/#/', '', $input);
-
-  //echo "2:".$cleaned."<br>";
-  // 2. 쉼표(,)를 기준으로 분할 및 공백 제거
-  $words = array_map('trim', explode(',', $cleaned));
-
-  //echo "3:".$words."<br>";
-  // 3. 빈 요소 제거 (공백 또는 잘못된 쉼표 처리)
-  $words = array_filter($words, function ($word) {
-    return !empty($word);
-  });
-
-  // 4. 변환된 문자열 반환
-  $rtn = implode(', ', $words);
-  //echo "4:".$rtn."<br>";
-
-  $rtn = str_replace(' ', ', ', $rtn);
-  //echo "5:".$rtn."<br>";
-
-  return $rtn;
-}
+// 언어에 따라 바뀌는 칸의 값 (JSON 언어 전환과 같은 함수로 만든다)
+require_once APPPATH . 'views/web/_partial/job_post_fields.php';
+$pf = jobPostPcFields($info, $view_list, $auto_notice_text);
 
 function formatPhoneNumber($number)
 {
@@ -911,7 +889,7 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
                 <li class="book"><span class="sr-text"><?= t('총 즐겨찾기수') ?></span><em><?= $info["fav_cnt"] ?></em></li>
               </ul>
               <!-- 제목 -->
-              <h2 class="view-title"><?= $info["rc_name"] ?></h2>
+              <h2 class="view-title" data-field="title"><?= $pf["title"] ?></h2>
               <!-- 모집기간 -->
               <?php
               $dday_text = "";
@@ -928,7 +906,7 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
                 <p class="jp-period">
                   <span class="lb"><?= t('모집기간') ?></span>
                   <em><?= get_yyyymmdd($info["rc_sdate"]) ?> ~ <?= get_yyyymmdd($info["rc_edate"]) ?></em>
-                  <?php if ($dday_text != "") { ?><b class="dday<?= $dday_text == "마감" ? " closed" : "" ?>"><?= $dday_text == "마감" ? t('마감') : $dday_text ?></b><?php } ?>
+                  <?php if ($dday_text != "") { ?><b class="dday<?= $dday_text == "마감" ? " closed" : "" ?>" data-field="dday"><?= $pf["dday"] ?></b><?php } ?>
                 </p>
               </div>
             </div>
@@ -1004,94 +982,33 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
                 <tbody>
                   <tr>
                     <td class="label"><?= t('업무구분') ?></td>
-                    <td class="value work-value"><?= getWorkingBadge($info["rc_work"]) ?></td>
+                    <td class="value work-value" data-field="work_badge"><?= $pf["work_badge"] ?></td>
                   </tr>
                   <tr>
-                    <td class="label"><?php $pay_label = t('급여'); echo $pay_label === '급여' ? '급&nbsp;&nbsp;&nbsp;&nbsp;여' : $pay_label; ?></td>
+                    <td class="label" data-field="pay_label"><?= $pf["pay_label"] ?></td>
                     <td class="value txt-color2">
-                      <span class="pay">
-                        <?php if (strpos($info["rc_price_type"], "협의") !== false) { ?>
-                          <em class="amount"><?= t('급여협의') ?></em>
-                        <?php } else {
-                          // getConvertPriceType 함수를 사용하여 job_list.php와 동일한 형식으로 표시
-                          $rc_price_rep = isset($info["rc_price_rep"]) ? $info["rc_price_rep"] : "";
-                          // 대표 급여형태(rc_price_rep)만 표시 (여러 형태 목록은 노출하지 않음)
-                          $price_type_html = $rc_price_rep !== "" ? '<em class="on">' . htmlspecialchars(t($rc_price_rep), ENT_QUOTES, 'UTF-8') . '</em>' : "";
-                        ?>
-                          <em class="amount"><?= number_format($info["rc_price_pay"]) ?> <?= t('원') ?></em>
-                          <span>(<?= $price_type_html ?>)</span>
-                        <?php } ?>
-                      </span>
+                      <span class="pay" data-field="pay_info"><?= $pf["pay_info"] ?></span>
                     </td>
                   </tr>
                   <tr>
                     <td class="label"><?= t('근무형태') ?></td>
-                    <td class="value txt-color2">
-                      <?php
-                        $work_items = [];
-                        if (preg_match_all('/<span>(.*?)<\/span>/', $info["rc_work_type"], $matches)) {
-                          $work_items = $matches[1];
-                        } else {
-                          $work_items = preg_split('/\s*,\s*/', $info["rc_work_type"]);
-                        }
-                        $item_set = array_unique(array_map('trim', $work_items));
-                        $is_consultation = in_array('근무협의', $item_set) ||
-                          (in_array('주간', $item_set) && in_array('야간', $item_set) && in_array('2교대', $item_set));
-
-                        if ($is_consultation) {
-                          echo '<div class="worktype"><em class="wtype0">' . t('근무협의') . '</em></div>';
-                        } else {
-                      ?>
-                        <div class="worktype">
-                          <?php
-                            if (strpos($info["rc_work_type"], "2교대") !== false) {
-                              if ($info["rc_am_stime"] != "" && $info["rc_am_etime"]) {
-                                echo '<div><em class="wtype1">' . t('주간') . '</em><em>' . $info["rc_am_stime"] . '~' . $info["rc_am_etime"] . '</em></div>';
-                              }
-                              if ($info["rc_pm_stime"] != "" && $info["rc_pm_etime"]) {
-                                echo '<div><em class="wtype2">' . t('야간') . '</em><em>' . $info["rc_pm_stime"] . '~' . $info["rc_pm_etime"] . '</em></div>';
-                              }
-                            } else {
-                              if (strpos($info["rc_work_type"], "주간") !== false && $info["rc_am_stime"] != "" && $info["rc_am_etime"]) {
-                                echo '<div><em class="wtype1">' . t('주간') . '</em><em>' . $info["rc_am_stime"] . '~' . $info["rc_am_etime"] . '</em></div>';
-                              }
-                              if (strpos($info["rc_work_type"], "야간") !== false && $info["rc_pm_stime"] != "" && $info["rc_pm_etime"]) {
-                                echo '<div><em class="wtype2">' . t('야간') . '</em><em>' . $info["rc_pm_stime"] . '~' . $info["rc_pm_etime"] . '</em></div>';
-                              }
-                            }
-                          ?>
-                        </div>
-                      <?php } ?>
-                    </td>
+                    <td class="value txt-color2" data-field="worktype"><?= $pf["worktype"] ?></td>
                   </tr>
                   <tr>
                     <td class="label"><?= t('희망국적') ?></td>
-                    <td class="value"><?= t_list($info["rc_nation_nm"]) ?></td>
+                    <td class="value" data-field="nation"><?= $pf["nation"] ?></td>
                   </tr>
                   <tr>
                     <td class="label"><?= t('희망성별') ?></td>
-                    <td class="value"><?= t_list($info["rc_sex_nm"]) ?></td>
+                    <td class="value" data-field="sex"><?= $pf["sex"] ?></td>
                   </tr>
                   <tr>
                     <td class="label"><?= t('희망나이') ?></td>
-                    <td class="value"><?= formatAgeRange($info["rc_sage"], $info["rc_eage"]) ?></td>
+                    <td class="value" data-field="age"><?= $pf["age"] ?></td>
                   </tr>
                   <tr>
                     <td class="label"><?= t('근무요일') ?></td>
-                    <td class="value">
-                      <?php
-                      $isWeekUnlimited = (isset($info["rc_week_yn"]) && $info["rc_week_yn"] === "Y");
-                      $hasSavedWeek = trim((string) $info["rc_week"]) !== "";
-                      $weekDisplaySource = $hasSavedWeek ? $info["rc_week"] : "월,화,수,목,금"; // 간편등록 기본값을 그대로 노출
-                      ?>
-                      <?php if ($isWeekUnlimited) { ?>
-                        <?= t('무관') ?>
-                      <?php } else { ?>
-                        <ul class="working-day week-display-36">
-                          <?= getWeekYoil($weekDisplaySource) ?>
-                        </ul>
-                      <?php } ?>
-                    </td>
+                    <td class="value" data-field="week"><?= $pf["week"] ?></td>
                   </tr>
                 </tbody>
               </table>
@@ -1100,25 +1017,16 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
           <?php if ($info["rc_life_type"] != "") { ?>
             <div class="section view-benefit" id="jpBenefit">
               <h3 class="secondary-title"><?= t('복리후생') ?></h3>
-              <ul class="benefit-group">
-                <?= getLifeType($info["rc_life_type"], "-v2") ?>
-              </ul>
+              <ul class="benefit-group" data-field="life"><?= $pf["life"] ?></ul>
             </div>
           <?php } ?>
 
           <div class="section view-desc" id="jpDesc">
             <h3 class="secondary-title"><?= t('상세업무정보') ?></h3>
             <!-- 작성내용 -->
-            <div class="desc" style="clear:both;">
-              <?= $info["rc_desc"] ?>
-              <div class="hashtag">
-                <?= getHashTag(convertHashtagString($info["rc_hash"])) ?>
-              </div>
-            </div>
+            <div class="desc" style="clear:both;" data-field="desc"><?= $pf["desc"] ?></div>
             <?php // 언어별 자동번역 안내가 있을 때만 출력 (desc 박스 밖, 아래) (auto_notice_text 는 컨트롤러 recruit.php job_post 에서 설정) ?>
-            <?php if ($auto_notice_text !== '') { ?>
-              <p class="auto-translate-notice"><?= $auto_notice_text ?></p>
-            <?php } ?>
+            <p class="auto-translate-notice" data-field="notice" style="<?= $pf["notice"] === '' ? 'display:none;' : '' ?>"><?= $pf["notice"] ?></p>
           </div>
 
           <div class="section view-ext" id="jpExt">
@@ -1258,7 +1166,7 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
               <div class="top">
                 <div class="inline-group">
                   <!-- 카테고리 라벨 -->
-                  <?= getWorkingBadge($info["rc_work"], 2) ?>
+                  <span data-field="work_badge_aside"><?= $pf["work_badge_aside"] ?></span>
                 </div>
 
                 <?php if (!$isOwnRecruit) : ?>
@@ -1355,38 +1263,18 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
                 </button>
               </div>
               <?php if ($isOwnRecruit) : ?>
-                <!-- 기업회원이 자신의 채용공고를 볼 때: 지급정보를 타이틀 위에 표시 -->
+                <!-- 기업회원이 자신의 채용공고를 볼 때: 지급정보를 타이틀 위에 표시 (값은 파셜) -->
                 <!-- 지급정보 -->
-                <?php if (strpos($info["rc_price_type"], "협의") !== false) { ?>
-                  <p class="meta"><em></em></p>
-                  <p class="amount"><em><?= t('급여협의') ?></em></p>
-                <?php } else {
-                  // getConvertPriceType 함수를 사용하여 job_list.php와 동일한 형식으로 표시
-                  $rc_price_rep = isset($info["rc_price_rep"]) ? $info["rc_price_rep"] : "";
-                  // 대표 급여형태(rc_price_rep)만 표시 (여러 형태 목록은 노출하지 않음)
-                  $price_type_html = $rc_price_rep !== "" ? '<em class="on">' . htmlspecialchars(t($rc_price_rep), ENT_QUOTES, 'UTF-8') . '</em>' : "";
-                ?>
-                  <p class="meta"><?= $price_type_html ?></p>
-                  <p class="amount"><em><?= number_format($info["rc_price_pay"]) ?></em><?= t('원') ?></p>
-                <?php } ?>
+                <p class="meta" data-field="pay_meta"><?= $pf["pay_meta"] ?></p>
+                <p class="amount" data-field="pay_amount"><?= $pf["pay_amount"] ?></p>
               <?php endif; ?>
               <!-- 타이틀 -->
-              <p class="title"><?= $info["rc_name"] ?></p>
+              <p class="title" data-field="title"><?= $pf["title"] ?></p>
               <?php if (!$isOwnRecruit) : ?>
-                <!-- 일반 사용자가 볼 때: 지급정보를 타이틀 아래에 표시 -->
+                <!-- 일반 사용자가 볼 때: 지급정보를 타이틀 아래에 표시 (값은 파셜) -->
                 <!-- 지급정보 -->
-                <?php if (strpos($info["rc_price_type"], "협의") !== false) { ?>
-                  <p class="meta"><em></em></p>
-                  <p class="amount"><em><?= t('급여협의') ?></em></p>
-                <?php } else {
-                  // getConvertPriceType 함수를 사용하여 job_list.php와 동일한 형식으로 표시
-                  $rc_price_rep = isset($info["rc_price_rep"]) ? $info["rc_price_rep"] : "";
-                  // 대표 급여형태(rc_price_rep)만 표시 (여러 형태 목록은 노출하지 않음)
-                  $price_type_html = $rc_price_rep !== "" ? '<em class="on">' . htmlspecialchars(t($rc_price_rep), ENT_QUOTES, 'UTF-8') . '</em>' : "";
-                ?>
-                  <p class="meta"><?= $price_type_html ?></p>
-                  <p class="amount"><em><?= number_format($info["rc_price_pay"]) ?></em><?= t('원') ?></p>
-                <?php } ?>
+                <p class="meta" data-field="pay_meta"><?= $pf["pay_meta"] ?></p>
+                <p class="amount" data-field="pay_amount"><?= $pf["pay_amount"] ?></p>
               <?php endif; ?>
 
               <?php if ($isOwnRecruit && !$isPreview) { ?>
@@ -1423,7 +1311,7 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
               </div>
               <div class="history-body">
                 <div class="recently-slider keen-slider">
-                  <?php foreach ($view_list as $row) : ?>
+                  <?php foreach ($view_list as $ri => $row) : ?>
                     <!-- 목록 -->
                     <div class="keen-slider__slide">
 
@@ -1431,26 +1319,18 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
                         <div class="content-info">
                           <div class="content-body">
                             <div class="desc">
-                              <div class="wicon"><?= getWorkingBadge($row["rc_work"]) ?></div>
-                              <div class="title ellipsis"><?= $row["rc_name"] ?></div>
+                              <div class="wicon" data-rfield="work_badge"><?= $pf["recent"][$ri]["work_badge"] ?></div>
+                              <div class="title ellipsis" data-rfield="title"><?= $pf["recent"][$ri]["title"] ?></div>
                               <div class="summary">
-                                <p><?= t_list($row["rc_nation_nm"]) ?></p>
-                                <p><?= $row["rc_age_nm"] ?></p>
+                                <p data-rfield="nation"><?= $pf["recent"][$ri]["nation"] ?></p>
+                                <p data-rfield="age"><?= $pf["recent"][$ri]["age"] ?></p>
                               </div>
                               <div class="summary area">
                                 <p class="area-addr" data-addr="<?= htmlspecialchars($row["ad_addr"], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($row["ad_addr"], ENT_QUOTES, 'UTF-8') ?></p>
                               </div>
-                              <div class="summary2">
-                                <?php if (strpos($row["rc_price_type"], "협의") !== false) { ?>
-                                  <p class="period">&nbsp;</p>
-                                  <p class="amount"><?= t('급여협의') ?></p>
-                                <?php } else {  ?>
-                                  <p class="period"><?= getConvertPriceType($row["rc_price_type"], $row["rc_price_rep"]) ?></p>
-                                  <p class="amount"><?= number_format($row["rc_price_pay"]) ?> <?= t('원') ?></p>
-                                <?php } ?>
-                              </div>
+                              <div class="summary2" data-rfield="price"><?= $pf["recent"][$ri]["price"] ?></div>
                               <div class="summary3">
-                                <p class="wtype"><?= getWorkTypeWithColor($row["rc_work_type"]) ?></p>
+                                <p class="wtype" data-rfield="wtype"><?= $pf["recent"][$ri]["wtype"] ?></p>
                               </div>
                             </div>
                           </div>
@@ -1714,6 +1594,60 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
       });
 
     });
+
+    // 언어 전환(onLangSwitch): 새로고침 없이 번역되는 칸만 JSON(format=pcdata)으로 받아 같은 칸에 채운다. 실패하면 새로고침한다
+    // 버튼·지도·이벤트 등 나머지 요소는 그대로 두므로 끊기지 않는다
+    window.onLangSwitch = function(newLang, done) {
+      var root = document.getElementById('content');
+      // 미리보기(preview=1)는 임시 저장 데이터로 그리므로 DB 값을 받는 JSON 경로를 쓰지 않는다
+      if (!root || !window.jQuery || location.search.indexOf('preview=1') !== -1) {
+        location.reload();
+        return;
+      }
+      $.ajax({
+        url: '/recruit/job_post/' + $("[name=rc_idx]").val(),
+        data: { format: 'pcdata' },
+        cache: false,
+        dataType: 'json'
+      }).done(function(ret) {
+        if (!ret || ret.code !== '00' || !ret.data) {
+          location.reload();
+          return;
+        }
+        fillJobPostPcFields(root, ret.data);
+        if (typeof done === 'function') done();
+      }).fail(function() {
+        location.reload();
+      });
+    };
+
+    // JSON 표시값을 칸에 채운다: data-field(한 번만 있는 칸), data-rfield(내가 본 공고 카드별 칸, 카드 순서대로)
+    function fillJobPostPcFields(root, d) {
+      var nodes = root.querySelectorAll('[data-field]');
+      for (var i = 0; i < nodes.length; i++) {
+        var key = nodes[i].getAttribute('data-field');
+        if (typeof d[key] === 'string') {
+          nodes[i].innerHTML = d[key];
+        }
+      }
+      // 자동번역 안내: 내용이 있을 때만 보인다
+      var notice = root.querySelector('[data-field="notice"]');
+      if (notice) {
+        notice.style.display = d.notice ? '' : 'none';
+      }
+      // 내가 본 공고 카드
+      var cards = root.querySelectorAll('.content-li');
+      var rows = d.recent || [];
+      for (var c = 0; c < cards.length && c < rows.length; c++) {
+        var fields = cards[c].querySelectorAll('[data-rfield]');
+        for (var f = 0; f < fields.length; f++) {
+          var rkey = fields[f].getAttribute('data-rfield');
+          if (typeof rows[c][rkey] === 'string') {
+            fields[f].innerHTML = rows[c][rkey];
+          }
+        }
+      }
+    }
 
     //추천공고
     function getRecoList() {
