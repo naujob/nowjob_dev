@@ -307,14 +307,33 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
 
                         // 목록만 바꾸는 화면(job_list 등)은 새로고침 없이 목록과 고정 문구를 새 언어로 바꾼다
                         // 주소도 맞춰 두면 새로고침하거나 공유해도 고른 언어가 유지된다
-                        // 중국어 화면에서 한국어로 바꿀 때는 새로 불러온다. 새로고침 없이 바꾸면 SSR로 그려진 헤더·카드의 /zh 링크가 남아서
-                        // 그 링크를 누르는 순간 쿠키가 다시 zh로 바뀐다 (index.php 의 zh 쿠키 저장 구간)
-                        if (typeof window.onLangSwitch === 'function' && !(prevLang === 'zh' && nextLang === 'ko')) {
+                        // 중국어→한국어 전환 시에도 새로고침 없이 바꾼다. 그 전에 화면 링크의 /zh 접두어를 뗀다
+                        // (남아 있으면 누를 때 index.php 가 쿠키를 다시 zh로 바꾼다)
+                        if (typeof window.onLangSwitch === 'function') {
+                            // 한국어로 바꿀 때만 실행: href 의 언어 접두어(/zh 등)를 뗀다 (/zh → /, /zh/recruit → /recruit, /zh?x → /?x)
+                            var stripLangLinks = function () {
+                                var anchors = document.querySelectorAll('a[href]');
+                                for (var q = 0; q < anchors.length; q++) {
+                                    var href = anchors[q].getAttribute('href');
+                                    for (var r = 0; r < prefixes.length; r++) {
+                                        var pre = prefixes[r];
+                                        if (!pre || href.indexOf(pre) !== 0) { continue; }
+                                        var rest = href.charAt(pre.length);
+                                        if (rest === '' || rest === '/' || rest === '?' || rest === '#') {
+                                            var stripped = href.slice(pre.length);
+                                            if (stripped.charAt(0) !== '/') { stripped = '/' + stripped; }
+                                            anchors[q].setAttribute('href', stripped);
+                                            break;
+                                        }
+                                    }
+                                }
+                            };
                             var applyLangSwitch = function () {
                                 try {
                                     var toDict = nextDictUrl ? window.I18N_ZH : null; // 방금 불러온 사전 (없으면 null)
                                     document.documentElement.lang = nextHtmlLang;
                                     history.replaceState(null, '', nextUrl);
+                                    if (!nextPrefix) { stripLangLinks(); } // 한국어: 남은 /zh 링크 정리
                                     swapPageText(fromDict, toDict); // 고정 문구(제목·버튼 등)를 사전으로 바꾼다
                                     window.I18N_ZH = toDict;        // 화면 번역 함수(t())가 쓰는 사전을 맞춘다
                                     window.I18N_DICT_URL = nextDictUrl;
