@@ -354,6 +354,32 @@ function get_popular_search_keywords($limit = 4)
 	return $merged;
 }
 
+/**
+ * 검색 팝업에 고정으로 보일 인기 검색어 목록 (관리자 > 검색어 설정에서 노출 = Y 인 것, 순서대로)
+ * DB 오류면 빈 배열을 돌려주며, 호출부는 빈 배열이면 해당 항목을 건너뛴다.
+ *
+ * @return array 검색어 목록
+ */
+function get_managed_popular_keywords()
+{
+	$list = array();
+	try {
+		$CI =& get_instance();
+		$CI->load->model('keywordmodel', 'keyword_model');
+		$rows = $CI->keyword_model->getManagedKeywordList(true);
+	} catch (Exception $e) {
+		return array();
+	}
+
+	foreach ($rows as $row) {
+		$kw = trim((string) $row['pk_keyword']);
+		if ($kw !== '' && !in_array($kw, $list, true)) {
+			$list[] = $kw;
+		}
+	}
+	return $list;
+}
+
 function get_app_result($code, $msg = "", $data = null)
 {
 	return array(

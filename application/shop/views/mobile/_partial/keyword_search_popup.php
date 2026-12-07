@@ -5,13 +5,13 @@
  * 최근 검색어는 이 기기(localStorage)에만 저장한다 (계정과 무관한 편의 기능)
  */
 
-// 인기 검색어 = 최근 7일 검색 집계 상위 4개(DB) + 고정 검색어 목록을 합친다
+// 인기 검색어 = 최근 7일 검색 집계 상위 4개(DB) + 관리자가 설정한 검색어(st_popular_keyword, 노출 Y, 순서대로)를 합친다
 // 같은 검색어가 두 곳에 있으면 한 번만 보이도록 중복을 뺀다 (DB 집계 쪽을 앞에 둔다)
 // 값은 한국어 검색어(검색에 그대로 쓴다), 화면 글자는 중국어 페이지에서 t()로 사전 번역한다
-$kw_fixed_popular = array('생산', '월급', '주간', '당일지급', '공장', '일당', '정왕','경기');
+$kw_managed_popular = get_managed_popular_keywords();
 $kw_db_popular = get_popular_search_keywords(4);
 $kw_popular = array();
-foreach (array_merge((array) $kw_db_popular, $kw_fixed_popular) as $kw_item) {
+foreach (array_merge((array) $kw_db_popular, $kw_managed_popular) as $kw_item) {
     $kw_item = trim((string) $kw_item);
     if ($kw_item !== '' && !in_array($kw_item, $kw_popular, true)) {
         $kw_popular[] = $kw_item;
