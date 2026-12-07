@@ -71,11 +71,12 @@ $total_cnt = count($rows);
                         </select>
                     </td>
                     <td>
+                        <?php /* 화살표는 관리자 공통 CSS(hook.css)의 .btnUp / .btnDown 이미지로 그린다. 글자(▲▼)를 같이 넣으면 화살표가 두 개 보이므로 넣지 않는다 */ ?>
                         <?php if ($up_idx !== "") : ?>
-                            <button type="button" class="btn-xs btn-type3 btnUp" style="width:auto;">▲</button>
+                            <a href="javascript:void(0);" class="btnUp"></a>
                         <?php endif; ?>
                         <?php if ($down_idx !== "") : ?>
-                            <button type="button" class="btn-xs btn-type3 btnDown" style="width:auto;">▼</button>
+                            <a href="javascript:void(0);" class="btnDown"></a>
                         <?php endif; ?>
                     </td>
                     <td>
