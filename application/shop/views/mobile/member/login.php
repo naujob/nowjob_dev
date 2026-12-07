@@ -479,22 +479,17 @@ window.onload = function() {
         Kakao.init("<?= $kakao_js_key ?>");
       }
 
+      // 요청 권한(scope)을 지정하지 않음: 이름·별명 등 추가 동의 항목을 카카오에 요청하지 않음
       Kakao.Auth.login({
-        scope: 'profile_name', // 요청 권한: 이름만 (별명·프로필 이미지는 요청하지 않음)
         success: function(authObj) {
           // 로그인 성공 → 사용자 프로필 정보 API 요청
           Kakao.API.request({
             url: '/v2/user/me',
             success: function(res) {
-              // 카카오 응답에서 사용자 정보 추출 (이름, 이메일, 휴대폰, 성별, 생일)
+              // 카카오 응답에서 사용자 정보 추출 (휴대폰, 성별, 생일, 이메일; 이름은 요청하지 않음)
               var kakaoid = res.id;
-              // name 우선, 없으면 nickname 사용 (안드로이드 네이티브와 동일한 로직)
+              // 이름은 카카오에 요청하지 않으므로 빈 값으로 보낸다 (서버는 빈 이름이면 kakao_{id}로 대체)
               var kakaoname = "";
-              if (res.kakao_account && res.kakao_account.name && res.kakao_account.name.trim() !== "") {
-                kakaoname = res.kakao_account.name;
-              } else if (res.kakao_account && res.kakao_account.profile && res.kakao_account.profile.nickname && res.kakao_account.profile.nickname.trim() !== "") {
-                kakaoname = res.kakao_account.profile.nickname;
-              }
               var kakaophone = (res.kakao_account && res.kakao_account.phone_number) ? res.kakao_account.phone_number : "";
               var kakaogender = (res.kakao_account && res.kakao_account.gender) ? res.kakao_account.gender : "";
               var kakaobirthyear = (res.kakao_account && res.kakao_account.birthyear) ? res.kakao_account.birthyear : "";
