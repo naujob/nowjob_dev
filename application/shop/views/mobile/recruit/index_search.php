@@ -39,33 +39,6 @@
      margin-bottom: 30px;
    }
 
-   .age-single-select select {
-     width: 100%;
-     height: 56px;
-     min-height: 56px;
-     max-height: 56px;
-     padding: 0 3rem 0 1rem;
-     border: 1px solid #BEBFC9;
-     border-radius: 12px;
-     background-color: #fff;
-     font-size: 15px;
-     color: #333;
-     box-sizing: border-box;
-     line-height: 1.2;
-     display: block;
-     position: relative;
-     opacity: 1;
-     outline: 0;
-     -webkit-tap-highlight-color: transparent;
-     -webkit-appearance: none;
-     -moz-appearance: none;
-     appearance: none;
-     background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
-     background-repeat: no-repeat;
-     background-position: right 1rem center;
-     background-size: 16px;
-   }
-
    /* 근무요일 버튼 그룹 flex 스타일 */
    .form-toggle-group.align-justify {
      display: flex;
@@ -558,35 +531,18 @@
                  </label>
                </div>
 
-               <?php
-                $age_ranges = [
-                  ['label' => '20대', 'start' => 20, 'end' => 29],
-                  ['label' => '30대', 'start' => 30, 'end' => 39],
-                  ['label' => '40대', 'start' => 40, 'end' => 49],
-                  ['label' => '50대', 'start' => 50, 'end' => 59],
-                  ['label' => '60대', 'start' => 60, 'end' => 69],
-                  ['label' => '70대', 'start' => 70, 'end' => 79],
-                ];
-                $selected_age_value = '';
-                foreach ($age_ranges as $range) {
-                  if (
-                    (string)$search_txt["sage"] === (string)$range['start'] &&
-                    (string)$search_txt["eage"] === (string)$range['end']
-                  ) {
-                    $selected_age_value = $range['start'] . '-' . $range['end'];
-                    break;
-                  }
-                }
-                ?>
-               <div class="age-single-select">
-                 <select id="ageRangeSelect">
-                   <option value=""><?= t('나이선택') ?></option>
-                   <?php foreach ($age_ranges as $range) :
-                      $value = $range['start'] . '-' . $range['end'];
-                    ?>
-                     <option value="<?= $value ?>" <?= $selected_age_value === $value ? 'selected' : '' ?>><?= $range['start'] . t('대') ?></option>
+               <div class="ags" id="ageSlider">
+                 <div class="ags-val" id="agsVal"></div>
+                 <div class="ags-track" id="agsTrack">
+                   <span class="ags-rail"></span><span class="ags-fill" id="agsFill"></span>
+                   <button type="button" class="ags-th" id="agsA" aria-label="<?= t('최소 나이') ?>"></button>
+                   <button type="button" class="ags-th" id="agsB" aria-label="<?= t('최대 나이') ?>"></button>
+                 </div>
+                 <div class="ags-ticks" id="agsTicks">
+                   <?php foreach (['20', '30', '40', '50', '60', '70+'] as $i => $tk) : ?>
+                     <button type="button" data-i="<?= $i ?>"><?= $tk ?></button>
                    <?php endforeach; ?>
-                 </select>
+                 </div>
                </div>
                <input type="hidden" name="sage" id="sageInput" value="<?= $search_txt["sage"] ?>">
                <input type="hidden" name="eage" id="eageInput" value="<?= $search_txt["eage"] ?>">
@@ -794,7 +750,8 @@
          tab_list[6].text = " ~" + search_array.eage + "대";
          tab_list[6].active = "on";
        } else if (search_array.sage != "" && search_array.eage != "") {
-         tab_list[6].text = search_array.sage + "대" + " ~ " + search_array.eage + "대";
+         var sDae = Math.floor(search_array.sage / 10) * 10, eDae = Math.floor(search_array.eage / 10) * 10;
+         tab_list[6].text = sDae === eDae ? sDae + "대" : sDae + "대 ~ " + eDae + "대";
          tab_list[6].active = "on";
        }
      }
@@ -1188,7 +1145,8 @@
    var $nationalityAnyCheckbox = $('input[name="nationality_any"]');
    var $nationalityItemCheckboxes = $('input[name="nationality[]"]');
    var $ageAnyCheckbox = $('input[name="age_any"]');
-   var $ageRangeSelect = $('#ageRangeSelect');
+   var AGE_TXT = { any: '<?= t('나이 무관') ?>', dae: '<?= t('대') ?>' };
+  var ageA = 0, ageB = 5;
    var $sageInput = $('#sageInput');
    var $eageInput = $('#eageInput');
 
@@ -1412,41 +1370,84 @@
 
    updateNationalityVisuals();
 
+   function ageLabel(i) {
+     return (20 + i * 10) + AGE_TXT.dae;
+   }
+
+   function paintAgeSlider() {
+     var pa = ageA * 20, pb = ageB * 20;
+     $('#agsA').css('left', pa + '%');
+     $('#agsB').css('left', pb + '%');
+     $('#agsFill').css({ left: pa + '%', width: (pb - pa) + '%' });
+     var full = ageA === 0 && ageB === 5;
+     $('#agsVal').html(full ? AGE_TXT.any : '<b>' + (ageA === ageB ? ageLabel(ageA) : ageLabel(ageA) + ' ~ ' + ageLabel(ageB)) + '</b>');
+     $('#agsTicks button').each(function() {
+       var i = +$(this).data('i');
+       $(this).toggleClass('in', !full && i >= ageA && i <= ageB);
+     });
+   }
+
+   function setAgeRange(a, b) {
+     ageA = Math.min(a, b);
+     ageB = Math.max(a, b);
+     var full = ageA === 0 && ageB === 5;
+     $sageInput.val(full ? '' : 20 + ageA * 10);
+     $eageInput.val(full ? '' : 29 + ageB * 10);
+     $ageAnyCheckbox.prop('checked', full);
+     paintAgeSlider();
+     if (window.nvsDrawSummary) window.nvsDrawSummary();
+   }
+
    function updateAgeSelectionState() {
      if (!$ageAnyCheckbox.length) return;
-     var hasAge = $sageInput.val() !== "" || $eageInput.val() !== "";
-     if (!hasAge) {
-       $ageAnyCheckbox.prop('checked', true);
-       $ageRangeSelect.val('');
-     } else {
-       $ageAnyCheckbox.prop('checked', false);
-       var selectedValue = $sageInput.val() + '-' + $eageInput.val();
-       $ageRangeSelect.val(selectedValue);
-     }
+     var s = parseInt($sageInput.val(), 10), e = parseInt($eageInput.val(), 10);
+     ageA = isNaN(s) ? 0 : Math.max(0, Math.min(5, Math.round((s - 20) / 10)));
+     ageB = isNaN(e) ? 5 : Math.max(0, Math.min(5, Math.floor((e - 20) / 10)));
+     if (ageA > ageB) ageB = ageA;
+     $ageAnyCheckbox.prop('checked', isNaN(s) && isNaN(e));
+     paintAgeSlider();
    }
 
    updateAgeSelectionState();
 
-   $ageRangeSelect.on('change', function() {
-     var val = $(this).val();
-     if (val) {
-       var parts = val.split('-');
-       $sageInput.val(parts[0]);
-       $eageInput.val(parts[1]);
-       $ageAnyCheckbox.prop('checked', false);
-     } else {
-       $sageInput.val('');
-       $eageInput.val('');
-       $ageAnyCheckbox.prop('checked', true);
+   // 나이 슬라이더 드래그·눈금 선택
+   (function() {
+     var $track = $('#agsTrack'), drag = null;
+     function idxAt(x) {
+       var r = $track[0].getBoundingClientRect();
+       return Math.max(0, Math.min(5, Math.round((x - r.left) / r.width * 5)));
      }
-   });
+     $('#agsA, #agsB').on('pointerdown', function(ev) {
+       drag = this.id === 'agsA' ? 'a' : 'b';
+       $(this).addClass('drag');
+       this.setPointerCapture(ev.originalEvent.pointerId);
+       ev.preventDefault();
+     }).on('pointermove', function(ev) {
+       if (!drag) return;
+       var i = idxAt(ev.originalEvent.clientX);
+       if (drag === 'a') setAgeRange(Math.min(i, ageB), ageB);
+       else setAgeRange(ageA, Math.max(i, ageA));
+     }).on('pointerup pointercancel', function() {
+       drag = null;
+       $(this).removeClass('drag');
+     });
+     $track.on('pointerdown', function(ev) {
+       if ($(ev.target).hasClass('ags-th')) return;
+       var i = idxAt(ev.originalEvent.clientX);
+       if (Math.abs(i - ageA) <= Math.abs(i - ageB) && i <= ageB) setAgeRange(i, ageB);
+       else setAgeRange(ageA, i);
+     });
+     $('#agsTicks').on('click', 'button', function() {
+       var i = +$(this).data('i');
+       if (Math.abs(i - ageA) <= Math.abs(i - ageB) && i <= ageB) setAgeRange(i, ageB);
+       else setAgeRange(ageA, i);
+     });
+   })();
 
    $ageAnyCheckbox.on('change', function() {
      if ($(this).is(':checked')) {
-       $ageRangeSelect.val('');
-       $sageInput.val('');
-       $eageInput.val('');
-     } else if ($ageRangeSelect.val() === '') {
+       setAgeRange(0, 5);
+     } else if (ageA === 0 && ageB === 5) {
        $(this).prop('checked', true);
      }
    });
@@ -1731,11 +1732,8 @@
      }
 
      // 나이
-     $ageRangeSelect.val('');
-     $sageInput.val('');
-     $eageInput.val('');
      if ($ageAnyCheckbox.length) {
-       $ageAnyCheckbox.prop('checked', true);
+       setAgeRange(0, 5);
      }
 
      // 시각적 상태 갱신 (체크 상태 + 하이라이트 모두 업데이트)
@@ -2251,9 +2249,9 @@
        }
        pushGroup(items, 'sex');
        pushGroup(items, 'nationality');
-       if ($('#ageRangeSelect').val()) {
-         items.push([$('#ageRangeSelect option:selected').text(), function() {
-           $('#ageRangeSelect').val('').trigger('change');
+       if (!(ageA === 0 && ageB === 5)) {
+         items.push([ageA === ageB ? ageLabel(ageA) : ageLabel(ageA) + ' ~ ' + ageLabel(ageB), function() {
+           setAgeRange(0, 5);
          }]);
        }
 
