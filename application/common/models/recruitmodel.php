@@ -1658,8 +1658,13 @@ private function _sql_applicant_counts()
 	return $reqcnt . ",\n         " . $viewcnt;
 }
 
-function getRecruitActaiveList($mm_idx)
+function getRecruitActaiveList($mm_idx, $offset = 0, $limit = 20, $public_only = false)
 	{
+		// 페이징: offset/limit은 정수로 캐스팅해 SQL에 넣는다
+		$offset = (int) $offset;
+		$limit = (int) $limit;
+		// 모바일용: 공개(rc_show_yn='Y') 공고만 SQL에서 거른다
+		$public_sql = $public_only ? " and aa.rc_show_yn = 'Y'" : '';
 		$sql = "
 			select aa.*,
         " . $this->_sql_applicant_counts() . ",
@@ -1676,9 +1681,10 @@ function getRecruitActaiveList($mm_idx)
                        and sr_room.mm_idx <> aa.mm_idx
 			where aa.mm_idx = '$mm_idx'
 			and aa.rc_status = 'Y' and aa.rc_auto_yn != 'Y' and aa.rc_sdate <= now() and aa.rc_edate >= now()
+				{$public_sql}
       GROUP BY aa.rc_idx
 			order by max_up_dt desc, aa.rc_idx desc
-			LIMIT 20
+			LIMIT {$offset}, {$limit}
 		";
 
 		//error_log("\n".$sql."\n", "3", "/testlog/php_log");
@@ -1687,8 +1693,11 @@ function getRecruitActaiveList($mm_idx)
 	}
 
 	# 공고 조회 : 대기중인
-	function getRecruitWaitList($mm_idx)
+	function getRecruitWaitList($mm_idx, $offset = 0, $limit = 20, $public_only = false)
 	{
+		$offset = (int) $offset;
+		$limit = (int) $limit;
+		$public_sql = $public_only ? " and aa.rc_show_yn = 'Y'" : '';
 		$sql = "
 			select aa.*,
         " . $this->_sql_applicant_counts() . ",
@@ -1701,8 +1710,9 @@ function getRecruitActaiveList($mm_idx)
 			FROM st_recruit aa
 			where aa.mm_idx = '$mm_idx'
 			and aa.rc_status = 'Y' and aa.rc_auto_yn != 'Y' and aa.rc_sdate > now()
+				{$public_sql}
 			order by aa.rc_idx desc
-			LIMIT 20
+			LIMIT {$offset}, {$limit}
 		";
 
 		$query = $this->db->query($sql);
@@ -1710,8 +1720,11 @@ function getRecruitActaiveList($mm_idx)
 	}
 
 	# 공고 조회 : 마감된
-	function getRecruitCloseList($mm_idx)
+	function getRecruitCloseList($mm_idx, $offset = 0, $limit = 20, $public_only = false)
 	{
+		$offset = (int) $offset;
+		$limit = (int) $limit;
+		$public_sql = $public_only ? " and aa.rc_show_yn = 'Y'" : '';
 		$sql = "
 			select aa.*,
         " . $this->_sql_applicant_counts() . ",
@@ -1724,8 +1737,9 @@ function getRecruitActaiveList($mm_idx)
 			FROM st_recruit aa
 			where aa.mm_idx = '$mm_idx'
 			and aa.rc_status = 'Y' and aa.rc_auto_yn != 'Y' and aa.rc_edate < now()
+				{$public_sql}
 			order by aa.rc_idx desc
-			LIMIT 20
+			LIMIT {$offset}, {$limit}
 		";
 
 		$query = $this->db->query($sql);
@@ -1733,8 +1747,11 @@ function getRecruitActaiveList($mm_idx)
 	}
 
 	# 공고조회 : 기본
-	function getRecruitAllList($mm_idx)
+	function getRecruitAllList($mm_idx, $offset = 0, $limit = 30, $public_only = false)
 	{
+		$offset = (int) $offset;
+		$limit = (int) $limit;
+		$public_sql = $public_only ? " and aa.rc_show_yn = 'Y'" : '';
 
 		$sql = "
 			select aa.*,
@@ -1748,8 +1765,9 @@ function getRecruitActaiveList($mm_idx)
 			FROM st_recruit aa
 			where aa.mm_idx = '$mm_idx'
 			and aa.rc_status = 'Y' and aa.rc_auto_yn != 'Y' and aa.rc_edate >= now()
+				{$public_sql}
 			order by aa.rc_idx desc
-			LIMIT 30
+			LIMIT {$offset}, {$limit}
 		";
 
 		$query = $this->db->query($sql);
@@ -1757,8 +1775,10 @@ function getRecruitActaiveList($mm_idx)
 	}
 
 	# 공고 조회 : count
-	function getRecruitCountForTab($mm_idx)
+	function getRecruitCountForTab($mm_idx, $public_only = false)
 	{
+		// 모바일용: 공개 공고 기준으로 탭 건수를 센다 (목록과 건수를 맞춘다)
+		$public_sql = $public_only ? " and aa.rc_show_yn = 'Y'" : '';
 		$sql = "
 			select sum(case when aa.rc_edate >= now() then 1 else 0 end) as allcnt,
             sum(case when aa.rc_sdate <= now() and aa.rc_edate >= now() then 1 else 0 end) as ingcnt,
@@ -1767,6 +1787,7 @@ function getRecruitActaiveList($mm_idx)
 			FROM st_recruit aa
 			where aa.mm_idx = '$mm_idx'
 			and aa.rc_status = 'Y' and aa.rc_auto_yn != 'Y'
+				{$public_sql}
 		";
 
 		$query = $this->db->query($sql);
