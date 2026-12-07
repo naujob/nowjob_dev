@@ -15,6 +15,7 @@ $today_recruit_count = isset($today_recruit_count) ? $today_recruit_count : 0;
 $hot_companies = isset($hot_companies) ? $hot_companies : ['chunks' => []];
 $initial_page = isset($initial_page) ? $initial_page : 1;
 $list_v2 = true;
+$list_kind = 'job'; // 검색 팝업의 등록일 기간 제목을 정한다 (채용공고)
 
 ?>
 <?php if (!empty($has_saved_search_condition) && !empty($initial_search_state)) { ?>
@@ -268,6 +269,7 @@ $list_v2 = true;
 <!-- 목록 이어 불러오기 공통 스크립트 (아래 화면 스크립트가 바로 쓰므로 먼저 불러온다) -->
 <?= getCashJs(RES_PATH . "/js/list-infinite-scroll.js") ?>
 <?= getCashJs(RES_PATH . "/js/inline-ads.js") ?>
+<?= getCashJs(RES_PATH . "/js/m_list_period.js") ?>
 
 <script>
   // ========================================
@@ -466,6 +468,13 @@ $list_v2 = true;
     syncKeywordUrl();
     if (typeof window.refreshSelRow === 'function') window.refreshSelRow(); // 조건 칩 줄 갱신
   };
+
+  // ----- 등록일 기간 (오늘 / 최근 일주일): 공용 로직은 js/m_list_period.js (ListPeriod) -----
+  ListPeriod.install({
+    getRegDays: function () { return search_array.reg_days; },
+    setRegDays: function (range) { search_array.reg_days = range; },
+    reload: function () { getBoardList("N"); }
+  });
 
   // 스크롤이 목록 끝에 닿았을 때: 다음 20건을 받아 뒤에 덧붙인다
   function loadNextPage() {

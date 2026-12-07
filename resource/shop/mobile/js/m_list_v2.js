@@ -197,11 +197,13 @@
       var regions = readRegions();
       var conds = readConds();
       var kw = window.searchKeyword || '';
-      var on = regions.length > 0 || conds.length > 0 || kw !== '';
+      // 등록일 기간 칩 글자 (오늘 등록 / 최근 일주일 등록, 전체면 '')
+      var period = typeof window.kwPeriodLabel === 'function' ? window.kwPeriodLabel() : '';
+      var on = regions.length > 0 || conds.length > 0 || kw !== '' || period !== '';
       bar.classList.toggle('is-sel', on);
-      bar.classList.toggle('has-cond', conds.length > 0 || kw !== '');
+      bar.classList.toggle('has-cond', conds.length > 0 || kw !== '' || period !== '');
 
-      var sig = JSON.stringify([regions, conds, kw]);
+      var sig = JSON.stringify([regions, conds, kw, period]);
       if (sig === lastSig) return;
       lastSig = sig;
       row.innerHTML = '';
@@ -229,6 +231,15 @@
         kwChip.setAttribute('aria-label', kw + ' ' + tr('검색어 삭제'));
         kwChip.appendChild(document.createElement('i'));
         row.appendChild(kwChip);
+      }
+
+      // 등록일 기간 칩 (누르면 기간을 전체로 되돌린다)
+      if (period) {
+        var periodChip = button('sel-cond', tr(period));
+        periodChip.setAttribute('data-key', 'reg');
+        periodChip.setAttribute('aria-label', tr(period) + ' ' + tr('조건 삭제'));
+        periodChip.appendChild(document.createElement('i'));
+        row.appendChild(periodChip);
       }
 
       conds.forEach(function (c) {
@@ -274,6 +285,8 @@
       var reset = document.getElementById('btnReset');
       if (!reset) return;
       if (typeof window.clearJobKeyword === 'function') window.clearJobKeyword(false); // 초기화 시 검색어도 지운다 (목록은 아래 초기화가 다시 받음)
+      if (typeof window.kwClearInput === 'function') window.kwClearInput(); // 검색 팝업 입력창에 직접 쓴 글자도 지운다
+      if (typeof window.kwApplyPeriod === 'function') window.kwApplyPeriod('all', false); // 기간도 전체로 (목록은 아래 초기화가 다시 받음)
       reset.click();
       if (pageType === 'resume') {
         var search = document.getElementById('btnSearch');
@@ -298,6 +311,10 @@
       if (cond) {
         if (cond.getAttribute('data-key') === 'text') {
           if (typeof window.clearJobKeyword === 'function') window.clearJobKeyword(true);
+          return;
+        }
+        if (cond.getAttribute('data-key') === 'reg') {
+          if (typeof window.kwApplyPeriod === 'function') window.kwApplyPeriod('all');
           return;
         }
         if (typeof window.removeFilterTag === 'function') window.removeFilterTag(cond.getAttribute('data-key'));

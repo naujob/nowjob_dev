@@ -13,6 +13,7 @@ class Common_proc extends CI_Controller
 		$this->load->model('settingmodel', 'setting_model');
 		$this->load->model('commonmodel', 'common_model');
 		$this->load->model('admodel', 'ad_model');
+		$this->load->model('keywordmodel', 'keyword_model');
 
 		$this->load->library('user');
 		$this->load->library('common');
@@ -50,6 +51,29 @@ class Common_proc extends CI_Controller
 		json_return("00", "로그 기록 완료");
 	}
 
+
+	/**
+	 * 검색 팝업에서 한 검색어를 인기 검색어 집계용으로 저장
+	 *
+	 * 용도: 모바일 목록(채용·인재)의 검색 팝업에서 사용자가 검색을 실행했을 때 검색어를 남긴다.
+	 * 호출: keyword_search_popup.php 의 logKeyword() (navigator.sendBeacon, 응답을 기다리지 않음)
+	 * 저장: 날짜별 (검색어, 화면) 줄의 검색 횟수만 올린다(st_search_keyword_daily). 회원 정보는 남기지 않는다.
+	 *
+	 * @return void
+	 */
+	function search_keyword_log()
+	{
+		$keyword = trim((string) input_post("keyword", ""));
+		$page = input_post("page", "job") === "resume" ? "resume" : "job";
+
+		// 검색어는 50자까지만 저장한다 (테이블 컬럼 길이와 맞춤)
+		$keyword = mb_substr($keyword, 0, 50, "UTF-8");
+		if ($keyword !== "") {
+			$this->keyword_model->insertSearchKeyword($keyword, $page);
+		}
+
+		json_return("00", "성공");
+	}
 
 	/**
 	 * UUID 및 FCM 토큰 등록

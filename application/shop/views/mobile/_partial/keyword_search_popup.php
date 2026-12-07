@@ -5,9 +5,21 @@
  * 최근 검색어는 이 기기(localStorage)에만 저장한다 (계정과 무관한 편의 기능)
  */
 
-// 인기 검색어 (고정값; 필요하면 설정값으로 옮긴다)
+// 인기 검색어 = 최근 7일 검색 집계 상위 4개(DB) + 고정 검색어 목록을 합친다
+// 같은 검색어가 두 곳에 있으면 한 번만 보이도록 중복을 뺀다 (DB 집계 쪽을 앞에 둔다)
 // 값은 한국어 검색어(검색에 그대로 쓴다), 화면 글자는 중국어 페이지에서 t()로 사전 번역한다
-$kw_popular = array('야간', '주간', '당일지급', '재택근무');
+$kw_fixed_popular = array('생산', '일급', '월급', '주간', '당일지급', '공장', '일당');
+$kw_db_popular = get_popular_search_keywords(4);
+$kw_popular = array();
+foreach (array_merge((array) $kw_db_popular, $kw_fixed_popular) as $kw_item) {
+    $kw_item = trim((string) $kw_item);
+    if ($kw_item !== '' && !in_array($kw_item, $kw_popular, true)) {
+        $kw_popular[] = $kw_item;
+    }
+}
+
+// 검색 로그에 남길 화면 종류 (job: 채용공고 / resume: 인재정보)
+$kw_list_kind = (isset($list_kind) && $list_kind === 'resume') ? 'resume' : 'job';
 ?>
 <style>
   /* 검색 팝업: body 바로 아래로 옮겨서 쓰므로 페이지 쌓임 맥락의 영향을 받지 않는다 */
@@ -218,7 +230,7 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
   }
 </style>
 <div id="keywordSearchPopup" role="dialog" aria-modal="true" aria-labelledby="kwPopTitle" aria-hidden="true"
-     >
+     data-list-kind="<?= $kw_list_kind ?>">
   <div class="kw-head">
     <button type="button" class="kw-back" id="kwBack" aria-label="<?= htmlspecialchars(t('닫기'), ENT_QUOTES, 'UTF-8') ?>">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
@@ -240,15 +252,8 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
       </button>
     </form>
 
-    <section class="kw-sec" aria-labelledby="kwRecentTitle">
-      <div class="kw-sec-head">
-        <h3 id="kwRecentTitle"><?= t('최근 검색어') ?></h3>
-        <button type="button" class="kw-clear" id="kwClear"><?= t('전체 삭제') ?></button>
-      </div>
-      <div class="kw-chips" id="kwRecent" data-lang-skip>
-      <p class="kw-empty" id="kwRecentEmpty"><?= t('최근 검색 기록이 없습니다.') ?></p>
-    </section>
-
+    <?php /* 인기 검색어: 최근 검색어보다 위에 둔다. 집계·고정 목록이 모두 비어 있으면 구역 자체를 그리지 않는다 */ ?>
+    <?php if (!empty($kw_popular)) : ?>
     <section class="kw-sec" aria-labelledby="kwPopularTitle">
       <h3 id="kwPopularTitle"><?= t('인기 검색어') ?></h3>
       <div class="kw-chips">
@@ -256,6 +261,16 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
           <button type="button" class="kw-chip is-pop" data-kw="<?= htmlspecialchars($kw, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(t($kw), ENT_QUOTES, 'UTF-8') ?></button>
         <?php endforeach; ?>
       </div>
+    </section>
+    <?php endif; ?>
+
+    <section class="kw-sec" aria-labelledby="kwRecentTitle">
+      <div class="kw-sec-head">
+        <h3 id="kwRecentTitle"><?= t('최근 검색어') ?></h3>
+        <button type="button" class="kw-clear" id="kwClear"><?= t('전체 삭제') ?></button>
+      </div>
+      <div class="kw-chips" id="kwRecent" data-lang-skip>
+      <p class="kw-empty" id="kwRecentEmpty"><?= t('최근 검색 기록이 없습니다.') ?></p>
     </section>
   </div>
 </div>
@@ -353,6 +368,9 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
       return;
     }
 
+    // 실제 검색을 실행한 검색어만 집계에 남긴다 (상세검색 검색 태그에서 고른 경우는 위에서 이미 빠져나간다)
+    logKeyword(kw);
+
     // 채용 목록 화면이면 그 목록에서 바로 검색한다 (팝업은 닫는다)
     if (typeof window.applyJobKeyword === 'function') {
       window.applyJobKeyword(kw);
@@ -367,6 +385,19 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     }
     var url = '/home/search?text=' + encodeURIComponent(kw);
     location.href = (typeof lang_url === 'function') ? lang_url(url) : url;
+  }
+
+  // 검색어를 인기 검색어 집계용으로 서버에 보낸다 (응답을 기다리지 않는다. 실패해도 검색은 그대로 진행)
+  // sendBeacon은 바로 뒤에 페이지가 이동해도 요청이 끊기지 않는다
+  function logKeyword(keyword) {
+    try {
+      var body = new URLSearchParams();
+      body.append('keyword', keyword);
+      body.append('page', pop.getAttribute('data-list-kind') || 'job');
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/common_proc/search_keyword_log', body);
+      }
+    } catch (e) { /* 집계 실패는 무시 */ }
   }
 
   // 팝업 열기: 화면을 띄우고 뒤로가기 기록을 하나 쌓는다 (안드로이드 뒤로가기·iOS 스와이프 뒤로가기가 팝업부터 닫도록)
@@ -425,6 +456,12 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     syncClearBtn();
     input.focus();
   });
+
+  // 조건 칩 줄의 초기화에서 부른다: 입력창에 직접 쓴 글자도 지운다 (검색은 하지 않음)
+  window.kwClearInput = function () {
+    input.value = '';
+    syncClearBtn();
+  };
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
