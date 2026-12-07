@@ -34,7 +34,7 @@ $total_cnt = count($rows);
         <table class="table-type2">
             <colgroup>
                 <col width="80" />
-                <col width="400" />
+                <col width="260" />
                 <col width="120" />
                 <col width="120" />
                 <col width="200" />
@@ -62,7 +62,7 @@ $total_cnt = count($rows);
                 <tr data-pk_idx="<?= (int) $row["pk_idx"] ?>" data-up_idx="<?= $up_idx ?>" data-down_idx="<?= $down_idx ?>">
                     <td><?= $key + 1 ?></td>
                     <td>
-                        <input type="text" class="inpKeyword" maxlength="50" value="<?= htmlspecialchars($row["pk_keyword"], ENT_QUOTES, 'UTF-8') ?>" style="width:90%;">
+                        <input type="text" class="inpKeyword" maxlength="50" value="<?= htmlspecialchars($row["pk_keyword"], ENT_QUOTES, 'UTF-8') ?>" style="width:220px;">
                     </td>
                     <td>
                         <select class="selUse">
@@ -71,11 +71,12 @@ $total_cnt = count($rows);
                         </select>
                     </td>
                     <td>
+                        <?php /* 화살표는 관리자 공통 CSS(hook.css)의 .btnUp / .btnDown 이미지로 그린다. 글자(▲▼)를 같이 넣으면 화살표가 두 개 보이므로 넣지 않는다 */ ?>
                         <?php if ($up_idx !== "") : ?>
-                            <button type="button" class="btn-xs btn-type3 btnUp" style="width:auto;">▲</button>
+                            <a href="javascript:void(0);" class="btnUp"></a>
                         <?php endif; ?>
                         <?php if ($down_idx !== "") : ?>
-                            <button type="button" class="btn-xs btn-type3 btnDown" style="width:auto;">▼</button>
+                            <a href="javascript:void(0);" class="btnDown"></a>
                         <?php endif; ?>
                     </td>
                     <td>
