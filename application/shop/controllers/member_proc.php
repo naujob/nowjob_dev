@@ -207,11 +207,9 @@ class Member_proc extends CI_Controller
             $kakao_user = $result["data"];
             $kakao_account = isset($kakao_user["kakao_account"]) ? $kakao_user["kakao_account"] : [];
 
-            // 이름: name 우선, 없으면 프로필 닉네임 (클라이언트 JS와 동일한 우선순위)
-            $name = isset($kakao_account["name"]) ? $kakao_account["name"] : "";
-            if (trim($name) === "" && isset($kakao_account["profile"]["nickname"])) {
-                $name = $kakao_account["profile"]["nickname"];
-            }
+            // 이름은 카카오에 요청하지 않으므로 항상 빈 값 (응답에 남아 있는 이전 동의 값도 사용하지 않음)
+            // 빈 이름이면 호출부에서 kakao_{id}를 아이디로 사용한다
+            $name = "";
 
             // 성별: 카카오는 male/female(소문자)로 주므로 기존 처리에 맞춰 대문자로 통일
             $gender = isset($kakao_account["gender"]) ? strtoupper($kakao_account["gender"]) : "";
@@ -1045,7 +1043,8 @@ class Member_proc extends CI_Controller
         $kakao_id = $kakao_user["id"];
         $kakao_account = isset($kakao_user["kakao_account"]) ? $kakao_user["kakao_account"] : [];
         $email = isset($kakao_account["email"]) ? $kakao_account["email"] : "";
-        $name = isset($kakao_account["name"]) ? $kakao_account["name"] : "";
+        // 이름은 카카오에 요청하지 않으므로 빈 값 (아래 가입 처리에서 kakao_{id}로 대체)
+        $name = "";
         $gender = isset($kakao_account["gender"]) ? ($kakao_account["gender"] == "male" ? "남" : ($kakao_account["gender"] == "female" ? "여" : "")) : "";
         $phonenum = isset($kakao_account["phone_number"]) ? $kakao_account["phone_number"] : "";
 
