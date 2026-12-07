@@ -8,6 +8,10 @@
 // 인기 검색어 (고정값; 필요하면 설정값으로 옮긴다)
 // 값은 한국어 검색어(검색에 그대로 쓴다), 화면 글자는 중국어 페이지에서 t()로 사전 번역한다
 $kw_popular = array('야간', '주간', '당일지급', '재택근무');
+
+// 등록일 기간 칩의 제목: 여는 목록이 $list_kind = 'resume'(인재정보)면 인재 제목, 아니면 채용공고 제목
+// (채용공고·인재정보 목록은 각각 자기 기간만 바꾼다)
+$kw_period_title = (isset($list_kind) && $list_kind === 'resume') ? t('인재정보 등록일') : t('채용공고 등록일');
 ?>
 <style>
   /* 검색 팝업: body 바로 아래로 옮겨서 쓰므로 페이지 쌓임 맥락의 영향을 받지 않는다 */
@@ -171,6 +175,14 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     color: #1B9D7D;
     font-weight: 600;
   }
+  /* 등록일 기간 칩: 지금 적용된 기간은 aria-pressed="true"로 표시한다 */
+  #keywordSearchPopup .kw-chip[aria-pressed="true"] {
+    border-color: #57CCAF;
+    background: #EEF9F5;
+    color: #1B9D7D;
+    font-weight: 600;
+  }
+  #keywordSearchPopup .kw-sec[hidden] { display: none; }
   /* 최근 검색어 칩: 검색 버튼(kw-chip)과 삭제 버튼(kw-chip-x)을 하나의 알약 모양 틀로 묶는다 */
   #keywordSearchPopup .kw-chip-wrap {
     display: inline-flex;
@@ -239,6 +251,16 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
       </button>
     </form>
+
+    <?php /* 등록일 기간 칩: 상세검색 검색 태그(condition 모드)에서 열면 JS가 이 구역을 숨긴다 (기간은 목록에서만 바꾼다) */ ?>
+    <section class="kw-sec" id="kwPeriodSec" aria-labelledby="kwPeriodTitle">
+      <h3 id="kwPeriodTitle"><?= htmlspecialchars($kw_period_title, ENT_QUOTES, 'UTF-8') ?></h3>
+      <div class="kw-chips" id="kwPeriod" role="group" aria-labelledby="kwPeriodTitle">
+        <button type="button" class="kw-chip" data-period="all" aria-pressed="false"><?= t('전체') ?></button>
+        <button type="button" class="kw-chip" data-period="today" aria-pressed="false"><?= t('오늘 등록') ?></button>
+        <button type="button" class="kw-chip" data-period="week" aria-pressed="false"><?= t('최근 일주일 등록') ?></button>
+      </div>
+    </section>
 
     <section class="kw-sec" aria-labelledby="kwRecentTitle">
       <div class="kw-sec-head">
@@ -378,6 +400,7 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     document.documentElement.classList.add('kw-pop-open');
     renderRecent();
     syncClearBtn();
+    syncPeriodChips();
     history.pushState({ kwPopup: true }, '', location.href);
     pushed = true;
     setTimeout(function () { input.focus(); }, 60);
@@ -417,6 +440,20 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
     clearBtn.hidden = input.value === '';
   }
 
+  // 등록일 기간 칩: 목록이 지금 쓰는 기간(window.kwGetPeriod)에 맞춰 하나만 눌린 상태로 보인다
+  // 상세검색 검색 태그(condition 모드)에서 열면 기간 구역을 숨긴다 (그 경로는 검색어만 고른다)
+  function syncPeriodChips() {
+    var sec = document.getElementById('kwPeriodSec');
+    sec.hidden = (pickMode === 'condition') || (typeof window.kwApplyPeriod !== 'function');
+    // 자정이 지났으면 고른 기간을 새 날짜로 맞춘다 (목록을 다시 받을 수 있어 칩을 그리기 전에 부른다)
+    if (typeof window.kwPeriodCheck === 'function') window.kwPeriodCheck();
+    var cur = (typeof window.kwGetPeriod === 'function') ? window.kwGetPeriod() : '';
+    var chips = pop.querySelectorAll('.kw-chip[data-period]');
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].setAttribute('aria-pressed', chips[i].getAttribute('data-period') === cur ? 'true' : 'false');
+    }
+  }
+
   input.addEventListener('input', syncClearBtn);
 
   // × 버튼: 입력창을 비우고 다시 입력할 수 있게 포커스를 준다 (검색은 하지 않는다)
@@ -433,6 +470,13 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
 
   // 최근 검색어 / 인기 검색어 칩 클릭 → 바로 검색
   pop.addEventListener('click', function (e) {
+    // 등록일 기간 칩(전체 / 오늘 / 최근 일주일): 목록의 기간만 바꾸고 팝업을 닫는다 (검색어는 건드리지 않음)
+    var periodChip = e.target.closest ? e.target.closest('.kw-chip[data-period]') : null;
+    if (periodChip) {
+      if (typeof window.kwApplyPeriod === 'function') window.kwApplyPeriod(periodChip.getAttribute('data-period') || 'all');
+      close();
+      return;
+    }
     // 최근 검색어 삭제 (×) 버튼: 검색하지 않고 목록에서만 뺀다
     var del = e.target.closest ? e.target.closest('.kw-chip-x[data-del]') : null;
     if (del) {
