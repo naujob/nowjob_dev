@@ -88,6 +88,23 @@ function input_get($namne, $default = "")
 }
 
 # POST 기본값 설정
+// 검색어 정리: 앞뒤 공백을 지우고 50자까지만 쓴다 (검색 팝업 입력창 maxlength와 같은 기준)
+function normalize_search_text($text)
+{
+	$text = trim((string) $text);
+	if (mb_strlen($text, 'UTF-8') > 50) {
+		$text = trim(mb_substr($text, 0, 50, 'UTF-8'));
+	}
+	return $text;
+}
+
+// LIKE 검색어 처리: %와 _를 글자 그대로 찾도록 앞에 \를 붙인다 (inject()는 이 두 글자를 바꾸지 않음)
+// 순서: 이 함수로 LIKE 이스케이프 → inject()로 SQL 이스케이프 (\ 는 두 번 이스케이프되어 올바르게 전달됨)
+function escape_like_text($text)
+{
+	return str_replace(array('\\', '%', '_'), array('\\\\', '\\%', '\\_'), (string) $text);
+}
+
 function input_post($namne, $default = "")
 {
 	$CI = &get_instance();

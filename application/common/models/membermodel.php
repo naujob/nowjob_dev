@@ -3193,10 +3193,11 @@ class memberModel extends MY_Model
 		}
 
 		# 검색어 (주소 포함 - RECRUIT + EXPOSE_1 + EXPOSE_2)
+		$params["text"] = normalize_search_text($params["text"]);
 		// 숫자만 입력하면 공고번호(rc_idx)를 정확히 일치시킨다 (LIKE면 12가 112, 120 등에도 걸림)
 		$rc_idx_condition = (isset($params["text"]) && ctype_digit((string)$params["text"])) ? " or aa.rc_idx = " . (int)$params["text"] . " " : "";
 		if ($params["text"] != "") {
-			$text = $this->inject($params["text"]);
+			$text = $this->inject(escape_like_text($params["text"]));
 			$where[] = 	" and (
 					aa.rc_name like '%{$text}%' or
 					aa.rc_nation like '%{$text}%' or
@@ -4624,7 +4625,7 @@ class memberModel extends MY_Model
 
 		# 검색어
 		if ($params["text"] != "") {
-			$search_text = $this->inject($params["text"]);
+			$search_text = $this->inject(escape_like_text(normalize_search_text($params["text"])));
 			$sex_condition = "";
 
 			// 성별 키워드 확인: 검색어 전체가 성별 단어와 정확히 같을 때만 적용 (강남, 여행 등 단어 일부로 성별 조건이 붙지 않도록)

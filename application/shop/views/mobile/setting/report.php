@@ -2,32 +2,32 @@
 <?php $cs_login = isset($is_login) ? (bool)$is_login : (bool)$this->user->isLogin(); ?>
 <div class="page page-settings nv-cs">
     <div class="top-bar">
-        <a href="#" class="btn-back"><span class="sr-text">이전으로</span></a>
-        <h1 class="title">고객센터</h1>
+        <a href="#" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
+        <h1 class="title"><?= t('고객센터') ?></h1>
     </div><!-- //top-bar -->
 
     <!-- 고객센터 탭 -->
     <nav class="cs-tabs<?= $cs_login ? "" : " two" ?>">
-        <a href="/setting/notice">공지사항</a>
-        <a href="/setting/faq">자주 묻는 질문</a>
-        <?php if ($cs_login) : ?><a href="/setting/report" class="on">1:1 문의</a><?php endif; ?>
+        <a href="/setting/notice"><?= t('공지사항') ?></a>
+        <a href="/setting/faq"><?= t('자주 묻는 질문') ?></a>
+        <?php if ($cs_login) : ?><a href="/setting/report" class="on"><?= t('1:1 문의') ?></a><?php endif; ?>
     </nav>
 
     <div class="page-content">
         <div class="cs-hd">
-            <p class="cs-cnt">내 문의 <b id="listCnt"></b>건</p>
-            <a href="/setting/report_write" class="cs-b fill sm">문의하기</a>
+            <p class="cs-cnt"><?= t('내 문의') ?> <b id="listCnt"></b><?= t('건') ?></p>
+            <a href="/setting/report_write" class="cs-b fill sm"><?= t('문의하기') ?></a>
         </div>
         <ul class="q-list" id="ajaxList" data-page="1">
 
         </ul>
         <!-- 빈목록 -->
         <div id="ajaxEmpty" class="cs-empty" style="display:none;">
-            <p>남긴 문의가 없어요.</p>
+            <p><?= t('남긴 문의가 없어요.') ?></p>
         </div>
         <ul class="cs-help">
-            <li>답변이 달리면 알림으로 알려 드려요.</li>
-            <li>답변이 달린 문의는 고치거나 지울 수 없어요.</li>
+            <li><?= t('답변이 달리면 알림으로 알려 드려요.') ?></li>
+            <li><?= t('답변이 달린 문의는 고치거나 지울 수 없어요.') ?></li>
         </ul>
     </div><!-- //page-content -->
 </div>
@@ -36,7 +36,7 @@
 <template id="tpl_list">
 	<li>
         <a href="#" class="angle-link">
-            <span class="q-top"><em class="cat"></em><em class="st status">답변 대기</em></span>
+            <span class="q-top"><em class="cat"></em><em class="st status"><?= t('답변 대기') ?></em></span>
             <span class="q-t title"></span>
             <span class="nt-m date"></span>
         </a>
@@ -50,6 +50,9 @@
 	var list_page = 1;
 	var list_loading = false;
 	var list_login = <?= $cs_login ? "true" : "false" ?>;
+	// 답변 상태 표시문구 (중국어 페이지는 번역문, JS에서 함께 쓴다)
+	var txt_done = <?= json_encode(t('답변 완료'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
+	var txt_wait = <?= json_encode(t('답변 대기'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
 
 	$(document).ready(function(){
 		if(!list_login) return;
@@ -106,7 +109,7 @@
     		$content.find(".cat").text(row.bd_cate || "");
     		$content.find(".title").html(row.bd_subject);
     		$content.find(".date").html(row.reg_dt.substring(0,10).replace(/-/g,"."));
-    		$content.find(".status").html(row.bd_aws_yn=="Y" ? "답변 완료":"답변 대기");
+    		$content.find(".status").html(row.bd_aws_yn=="Y" ? txt_done : txt_wait);
     		if(row.bd_aws_yn=="Y"){
     			$content.find(".status").addClass("ok");
     		}

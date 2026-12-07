@@ -207,7 +207,9 @@
 		    ];
 
             $setting = $this->board_model->getTable(0,"faq");
-			$result = $this->board_model->getBoardList($params);
+		$result = $this->board_model->getBoardList($params);
+		// 모바일 중국어 페이지: FAQ 제목·본문을 자동번역문으로 (분류 표시명은 view 에서 t()로 번역, 링크·검색 조건은 원문 유지)
+		$result["list"] = translate_rows($result["list"], array('bd_subject' => 'T', 'bd_content' => 'H'));
 
 			//리턴 설정
 			$data = [

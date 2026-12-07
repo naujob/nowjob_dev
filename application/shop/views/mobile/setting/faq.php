@@ -21,31 +21,31 @@ $fq_down = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 ?>
 <div class="page page-settings nv-cs">
     <div class="top-bar">
-        <a href="#" class="btn-back"><span class="sr-text">이전으로</span></a>
-        <h1 class="title">고객센터</h1>
+        <a href="#" class="btn-back"><span class="sr-text"><?= t('이전으로') ?></span></a>
+        <h1 class="title"><?= t('고객센터') ?></h1>
     </div><!-- //top-bar -->
 
     <!-- 고객센터 탭 -->
     <nav class="cs-tabs<?= $cs_login ? "" : " two" ?>">
-        <a href="/setting/notice">공지사항</a>
-        <a href="/setting/faq" class="on">자주 묻는 질문</a>
-        <?php if ($cs_login) : ?><a href="/setting/report">1:1 문의</a><?php endif; ?>
+        <a href="/setting/notice"><?= t('공지사항') ?></a>
+        <a href="/setting/faq" class="on"><?= t('자주 묻는 질문') ?></a>
+        <?php if ($cs_login) : ?><a href="/setting/report"><?= t('1:1 문의') ?></a><?php endif; ?>
     </nav>
 
     <div class="page-content">
         <label class="fq-s">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-            <span class="sr-text">검색</span>
-            <input type="search" id="fqQ" placeholder="궁금한 내용을 검색해 보세요 (예: 비밀번호, 환불)" autocomplete="off">
+            <span class="sr-text"><?= t('검색') ?></span>
+            <input type="search" id="fqQ" placeholder="<?= htmlspecialchars(t('궁금한 내용을 검색해 보세요 (예: 비밀번호, 환불)'), ENT_QUOTES, 'UTF-8') ?>" autocomplete="off">
         </label>
 
         <!-- 분류 -->
         <div class="fq-c">
             <?php if (!empty($faq_all)) : ?>
-                <a href="/setting/faq?bd_cate=<?= urlencode("전체") ?>" data-c="전체" class="<?= $fq_all ? "on" : "" ?>">전체</a>
+                <a href="/setting/faq?bd_cate=<?= urlencode("전체") ?>" data-c="전체" class="<?= $fq_all ? "on" : "" ?>"><?= t('전체') ?></a>
             <?php endif; ?>
             <?php foreach ($category_list as $cate) : ?>
-                <a href="/setting/faq?bd_cate=<?= urlencode($cate) ?>" data-c="<?= htmlspecialchars($fq_key($cate)) ?>" class="<?= !$fq_all && $fq_key($bd_cate) == $fq_key($cate) ? "on" : "" ?>"><?= $cate ?></a>
+                <a href="/setting/faq?bd_cate=<?= urlencode($cate) ?>" data-c="<?= htmlspecialchars($fq_key($cate)) ?>" class="<?= !$fq_all && $fq_key($bd_cate) == $fq_key($cate) ? "on" : "" ?>"><?= t($cate) ?></a>
             <?php endforeach; ?>
         </div>
 
@@ -53,19 +53,19 @@ $fq_down = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
         <ul class="fq-l">
             <?php foreach ($result_list as $row) : ?>
             <li data-c="<?= htmlspecialchars($fq_key($row["bd_cate"] ?? "")) ?>">
-                <button type="button" class="fq-q" aria-expanded="false"><b>Q</b><span><?php if (($row["bd_cate"] ?? "") != "") : ?><em><?= $row["bd_cate"] ?></em><?php endif; ?><?= $row["bd_subject"] ?? "" ?></span><?= $fq_down ?></button>
+                <button type="button" class="fq-q" aria-expanded="false"><b>Q</b><span><?php if (($row["bd_cate"] ?? "") != "") : ?><em><?= t($row["bd_cate"]) ?></em><?php endif; ?><?= $row["bd_subject"] ?? "" ?></span><?= $fq_down ?></button>
                 <div class="fq-a">
                     <?= str_replace("\n", "<br/>", (string)($row["bd_content"] ?? "")) ?>
                 </div>
             </li>
             <?php endforeach; ?>
         </ul>
-        <p class="fq-none"<?= count($result_list) ? "" : ' style="display:block;"' ?>><?= count($result_list) ? "검색 결과가 없어요." : "등록된 질문이 없어요." ?></p>
+        <p class="fq-none"<?= count($result_list) ? "" : ' style="display:block;"' ?>><?= count($result_list) ? t("검색 결과가 없어요.") : t("등록된 질문이 없어요.") ?></p>
 
         <?php if ($cs_login) : ?>
         <div class="fq-more">
-            <p><b>찾는 답이 없나요?</b>1:1 문의를 남기면 답변해 드려요.</p>
-            <a href="/setting/report_write" class="cs-b fill sm">1:1 문의하기</a>
+            <p><b><?= t('찾는 답이 없나요?') ?></b><?= t('1:1 문의를 남기면 답변해 드려요.') ?></p>
+            <a href="/setting/report_write" class="cs-b fill sm"><?= t('1:1 문의하기') ?></a>
         </div>
         <?php endif; ?>
     </div><!-- //page-content -->

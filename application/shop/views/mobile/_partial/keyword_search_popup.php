@@ -332,7 +332,7 @@ $kw_popular = array('야간', '주간', '당일지급', '재택근무');
 
   // 검색 실행: 최근 검색어 맨 앞에 저장 후 통합검색으로 이동
   function goSearch(keyword) {
-    var kw = (keyword || '').trim();
+    var kw = (keyword || '').trim().slice(0, 50).trim(); // PC 헤더 검색과 같은 기준: 앞뒤 공백 제거 후 50자 제한
     if (kw === '') {
       if (typeof commonAlert === 'function') {
         commonAlert(document.getElementById('kwMsgBlank').textContent, function () { input.focus(); });
