@@ -115,6 +115,7 @@
         if($currentUrl=="/admin/setting/basic/config_usepoint_edit")  $short_menu_title="구매포인트 설정";
         if($currentUrl=="/admin/setting/basic/policy")                $short_menu_title="이용약관 관리";
         if($currentUrl=="/admin/setting/version_policy")              $short_menu_title="앱 업데이트 정책";
+        if($currentUrl=="/admin/setting/popular_keyword")             $short_menu_title="검색어 설정";
         if($currentUrl=="/admin/ppurio/buy_recom")                    $short_menu_title="추천인재 구매상품 개인";
         if($currentUrl=="/admin/ppurio/sendPpurioSmsUnread")         $short_menu_title="지원자 알림 SMS 발송";
         if($currentUrl=="/admin/ppurio/send_sms_corp")               $short_menu_title="매칭 이력서 SMS 발송";

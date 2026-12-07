@@ -61,6 +61,84 @@ class keywordModel extends MY_Model
 		return (int) $this->db->affected_rows();
 	}
 
+	# 관리자가 설정한 인기 검색어 목록 (노출 순서대로). $use_only = true 면 노출(Y)인 것만 돌려준다
+	function getManagedKeywordList($use_only = false)
+	{
+		$this->db->from('st_popular_keyword');
+		if ($use_only) {
+			$this->db->where('pk_use_yn', 'Y');
+		}
+		$this->db->order_by('pk_sort', 'ASC');
+		$this->db->order_by('pk_idx', 'ASC');
+		$query = $this->db->get();
+		if ($query === false) {
+			return []; // DB 오류면 빈 목록 (팝업의 인기 검색어 구역이 숨겨진다)
+		}
+		return $query->result_array();
+	}
+
+	# 검색어 한 건 조회 (없으면 빈 배열)
+	function getManagedKeywordRow($pk_idx)
+	{
+		return $this->db_row('st_popular_keyword', ['pk_idx' => (int) $pk_idx]);
+	}
+
+	# 같은 검색어가 이미 있는지 확인한다. $except_idx 는 수정 중인 자기 자신을 뺄 때 쓴다
+	function isManagedKeyword($keyword, $except_idx = 0)
+	{
+		$this->db->from('st_popular_keyword');
+		$this->db->where('pk_keyword', $keyword);
+		if ((int) $except_idx > 0) {
+			$this->db->where('pk_idx !=', (int) $except_idx);
+		}
+		return $this->db->count_all_results() > 0;
+	}
+
+	# 검색어 등록: 노출 순서는 맨 뒤 (현재 최댓값 + 1)
+	function insertManagedKeyword($keyword, $use_yn)
+	{
+		$this->db->select_max('pk_sort', 'max_sort');
+		$row = $this->db->get('st_popular_keyword')->row_array();
+		$sort = (isset($row['max_sort']) ? (int) $row['max_sort'] : 0) + 1;
+
+		return $this->db_insert('st_popular_keyword', [
+			'pk_keyword' => $keyword,
+			'pk_sort' => $sort,
+			'pk_use_yn' => $use_yn,
+		]);
+	}
+
+	# 검색어 수정 (검색어 문구, 노출 여부)
+	function updateManagedKeyword($pk_idx, $keyword, $use_yn)
+	{
+		return $this->db_update('st_popular_keyword', [
+			'pk_keyword' => $keyword,
+			'pk_use_yn' => $use_yn,
+		], ['pk_idx' => (int) $pk_idx]);
+	}
+
+	# 검색어 삭제
+	function deleteManagedKeyword($pk_idx)
+	{
+		return $this->db_delete('st_popular_keyword', ['pk_idx' => (int) $pk_idx]);
+	}
+
+	# 두 검색어의 노출 순서를 맞바꾼다 (▲▼ 버튼). 한쪽이 없으면 실패 코드를 돌려준다
+	function swapManagedKeywordSort($pk_idx, $target_idx)
+	{
+		$current = $this->getManagedKeywordRow($pk_idx);
+		$target = $this->getManagedKeywordRow($target_idx);
+		if (empty($current) || empty($target)) {
+			return ['code' => '90', 'msg' => '검색어를 찾을 수 없습니다.'];
+		}
+
+		$first = $this->db_update('st_popular_keyword', ['pk_sort' => $target['pk_sort']], ['pk_idx' => $current['pk_idx']]);
+		if ($first['code'] != '00') {
+			return $first;
+		}
+		return $this->db_update('st_popular_keyword', ['pk_sort' => $current['pk_sort']], ['pk_idx' => $target['pk_idx']]);
+	}
+
 	# 인기 검색어 목록 (파일 캐시 1시간). 집계 결과가 없으면 빈 배열을 돌려준다
 	function getPopularKeywordList()
 	{
