@@ -931,7 +931,9 @@ class Recruit extends CI_Controller
     // 언어 전환 재요청 여부: 같은 공고를 다른 언어로 다시 그리는 것이므로 조회수·내가본 공고 기록을 남기지 않는다
     // format=data(데이터만 요청)도 조회 기록을 남기지 않으므로 같은 묶음으로 본다
     $is_data_request = (input_get('format', '') === 'data');
-    $is_lang_refresh = (input_get('lang_refresh', 0) == 1) || $is_data_request;
+    // PC 언어 전환 재요청(format=pcdata): 번역되는 칸만 JSON으로 돌려준다 (조회수·기록 없음)
+    $is_pc_data = (input_get('format', '') === 'pcdata');
+    $is_lang_refresh = (input_get('lang_refresh', 0) == 1) || $is_data_request || $is_pc_data;
 
     if ($rc_idx == null) {
       redirect('https://nowjob.co.kr/recruit/job_list');
@@ -1098,7 +1100,7 @@ class Recruit extends CI_Controller
     $data["os_type"] = $os_type;
     $data["view_list"] = $view_list;
     // 이력서 목록은 화면 HTML에서만 쓰므로 표시값 JSON 요청에서는 조회하지 않는다
-    $data["resume"] = $is_data_request ? array() : $this->member_model->getResume(["mm_idx" => $this->mm_idx, "ru_show_yn" => "Y", "ru_status" => "Y"]);
+    $data["resume"] = ($is_data_request || $is_pc_data) ? array() : $this->member_model->getResume(["mm_idx" => $this->mm_idx, "ru_show_yn" => "Y", "ru_status" => "Y"]);
     // echo '<pre>';
     // echo json_encode($data["resume"], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     // echo '</pre>';
@@ -1125,6 +1127,12 @@ class Recruit extends CI_Controller
     $data["mem_info"] = agencyMemInfo($this->member_model->getMember(["mm_idx" => $info["mm_idx"]]), $info);
     $data["mm_type"] = $this->mm_type;
     $data["is_popup"] = $is_ajax;
+
+    // PC 언어 전환: 번역되는 칸만 JSON으로 돌려준다 (format=pcdata). PC 뷰와 같은 함수(web/_partial/job_post_fields.php)로 값을 만든다
+    if ($is_pc_data) {
+      require_once(APPPATH . 'views/web/_partial/job_post_fields.php');
+      json_return("00", "", jobPostPcFields($info, $data["view_list"], $data["auto_notice_text"]));
+    }
 
     // 1단계: 언어에 따라 바뀌는 값만 JSON으로 돌려준다 (format=data, 화면 HTML은 그리지 않음)
     // 뷰가 쓰는 같은 키 이름을 그대로 쓴다. 뷰 쪽 계산 값은 2단계에서 옮긴다.

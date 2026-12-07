@@ -532,7 +532,9 @@ class Resume extends CI_Controller
     $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
     // 언어 전환 재요청(lang_refresh=1)과 표시값 JSON 요청(format=data)은 조회수·내가본 인재 기록을 남기지 않는다
     $is_data_request = (input_get('format', '') === 'data');
-    $is_lang_refresh = (input_get('lang_refresh', 0) == 1) || $is_data_request;
+    // PC 언어 전환 재요청(format=pcdata): 번역되는 칸만 JSON으로 돌려준다 (조회수·기록 없음)
+    $is_pc_data = (input_get('format', '') === 'pcdata');
+    $is_lang_refresh = (input_get('lang_refresh', 0) == 1) || $is_data_request || $is_pc_data;
 
     if ($ru_idx == 0 && !$isPreview) {
       // error_log("푸시알림 디버깅 - ru_idx가 0이므로 리다이렉트");
@@ -684,7 +686,7 @@ class Resume extends CI_Controller
       "mm_idx" => $this->mm_idx
     ];
     // 추천 인재(최대 100건)는 화면 HTML에서만 쓰므로 표시값 JSON 요청에서는 조회하지 않는다
-    $reco_list = $is_data_request ? array("list" => array()) : $this->common_model->getFavResumeList($addr_info, $params);
+    $reco_list = ($is_data_request || $is_pc_data) ? array("list" => array()) : $this->common_model->getFavResumeList($addr_info, $params);
 
     // 웹 중국어 페이지: 이력서 제목·자기소개·경력/자격증명을 자동번역문으로 (본인 미리보기는 원문 유지)
     // 중국어 페이지(언어 전환으로 zh)이면 뷰에서 "자동번역" 안내를 보여준다 (번역 적용 여부와 무관, 본인 미리보기는 제외)
@@ -705,7 +707,7 @@ class Resume extends CI_Controller
     $data["view_list"] = $view_list;
     $data["reco_list"] = $reco_list["list"];
     // hr_post.php에서는 모든 게재 중인 공고를 조회 (제안 조건 없음)
-    $data["recruit_list"] = $is_data_request ? array() : $this->member_model->getRecruitActaiveListAll($this->mm_idx);
+    $data["recruit_list"] = ($is_data_request || $is_pc_data) ? array() : $this->member_model->getRecruitActaiveListAll($this->mm_idx);
     $data["info"] = $info;
     $data["addr"] = $addr;
     $data["kakao_key"] = $kakao_key;
@@ -714,6 +716,12 @@ class Resume extends CI_Controller
     $data["career_list"] = $career_list;
     $data["certi_list"] = $certi_list;
     $data["is_popup"] = $is_ajax;
+
+    // PC 언어 전환: 번역되는 칸만 JSON으로 돌려준다 (format=pcdata). PC 뷰와 같은 함수(web/_partial/resume_hr_post_fields.php)로 값을 만든다
+    if ($is_pc_data) {
+      require_once(APPPATH . 'views/web/_partial/resume_hr_post_fields.php');
+      json_return("00", "", hrPostPcFields($info, $data["mem_info"], $addr, $career_list, $certi_list, $view_list, $data["auto_notice_text"]));
+    }
 
     // 언어 전환: 화면 표시값만 JSON으로 돌려준다 (format=data). 뷰와 같은 함수(_partial/hr_post_fields.php)로 값을 만든다
     if ($is_data_request) {

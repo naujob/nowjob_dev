@@ -2,6 +2,10 @@
 <?= getCachCss(RES_PATH . "/css/hr_post.css") ?><?= getCachCss(RES_PATH . "/css/nv_reco.css") ?>
 <input type="hidden" name="ru_idx" value="<?= $info["ru_idx"] ?>" />
 <?php
+// 언어에 따라 바뀌는 칸의 값 (JSON 언어 전환과 같은 함수로 만든다)
+require_once APPPATH . 'views/web/_partial/resume_hr_post_fields.php';
+$pf = hrPostPcFields($info, $mem_info, $addr, $career_list, $certi_list, $view_list, $auto_notice_text);
+
 // 블러 처리 조건 정의
 $isLogin = $this->user->isLogin();
 $userType = $isLogin ? $this->user->getUserType() : null;
@@ -55,32 +59,6 @@ function fNoEmTag($arg)
   $arg = str_replace("<em>", "", $arg);
   $arg = str_replace("</em>", "", $arg);
   return $arg;
-}
-
-function convertHashtagString($input)
-{
-  //echo "1:".$input."<br>";
-  // 1. 해시태그(#) 제거 및 앞뒤 공백 제거
-  $cleaned = preg_replace('/#/', '', $input);
-
-  //echo "2:".$cleaned."<br>";
-  // 2. 쉼표(,)를 기준으로 분할 및 공백 제거
-  $words = array_map('trim', explode(',', $cleaned));
-
-  //echo "3:".$words."<br>";
-  // 3. 빈 요소 제거 (공백 또는 잘못된 쉼표 처리)
-  $words = array_filter($words, function ($word) {
-    return !empty($word);
-  });
-
-  // 4. 변환된 문자열 반환
-  $rtn = implode(', ', $words);
-  //echo "4:".$rtn."<br>";
-
-  $rtn = str_replace(' ', ', ', $rtn);
-  //echo "5:".$rtn."<br>";
-
-  return $rtn;
 }
 
 function fRemoveBigAdrPHP($arg)
@@ -782,40 +760,23 @@ function fRemoveBigAdrPHP($arg)
                 <tbody>
                   <tr>
                     <td class="label"><?= t('업무구분') ?></td>
-                    <td class="value work-value">
-                      <?= getWorkingBadge($info["ru_work"]) ?>
+                    <td class="value work-value" data-field="work_badge">
+                      <?= $pf["work_badge"] ?>
                     </td>
                   </tr>
                   <tr>
                     <td class="label"><?= t('급여형태') ?></td>
-                    <td class="value"><?= getConvertResumePriceType($info["ru_price_type"]) ?></td>
+                    <td class="value" data-field="pay"><?= $pf["pay"] ?></td>
                   </tr>
                   <tr>
                     <td class="label"><?= t('근무형태') ?></td>
-                    <td class="value work-type"><?= getWorkType2025($info["ru_work_type"]) ?></td>
+                    <td class="value work-type" data-field="wt"><?= $pf["wt"] ?></td>
                   </tr>
                   <tr>
                     <td class="label"><?= t('근무요일') ?></td>
                     <td class="value">
-                      <?php
-                      // 요일무관 체크 여부 확인
-                      $isWeekUnlimited = (isset($info["ru_week_yn"]) && $info["ru_week_yn"] === "Y");
-                      // 원본 요일 값 (빈값 체크용)
-                      $originalWeek = isset($info["ru_week"]) ? trim((string) $info["ru_week"]) : "";
-
-                      // 비어있거나 모든 요일(월,화,수,목,금,토,일)인지 체크
-                      $isAllWeek = ($originalWeek === "" || $originalWeek === "월,화,수,목,금,토,일");
-                      ?>
-                      <?php if ($isWeekUnlimited || $isAllWeek) : ?>
-                        <!-- 무관일 경우 모든 요일 표시 -->
-                        <ul class="working-day">
-                          <?= getWeekYoil("") ?>
-                        </ul>
-                      <?php else : ?>
-                        <ul class="working-day">
-                          <?= getWeekYoil($originalWeek) ?>
-                        </ul>
-                      <?php endif; ?>
+                      <!-- 무관·빈값·전체 요일이면 전체 요일 표시 (계산은 파셜) -->
+                      <ul class="working-day" data-field="week"><?= $pf["week"] ?></ul>
                     </td>
                   </tr>
                   <tr>
@@ -834,17 +795,11 @@ function fRemoveBigAdrPHP($arg)
 
           <h3 class="secondary-title hr-intro-title" id="hrIntro"><?= t('자기소개') ?></h3>
           <div class="section view-introduce" <?php echo (!$isOwnResume && $userType !== 'COMP') ? 'style="filter: blur(3px);"' : ''; ?>>
-            <div class="introduce-wrap">
-              <?= str_replace("\n", "<br/>", $info["ru_desc"]) ?>
-            </div>
-            <div class="hashtag">
-              <?= getHashTag(implode(',', array_map('t', array_map('trim', explode(',', convertHashtagString($info["ru_my_type"])))))) ?>
-            </div>
+            <div class="introduce-wrap" data-field="intro"><?= $pf["intro"] ?></div>
+            <div class="hashtag" data-field="hashtag"><?= $pf["hashtag"] ?></div>
           </div>
-          <?php // 언어별 자동번역 안내가 있을 때만 출력 (자기소개 박스 밖, 아래) (auto_notice_text 는 컨트롤러 resume.php hr_post 에서 설정) ?>
-          <?php if ($auto_notice_text !== '') { ?>
-            <p class="auto-translate-notice"><?= $auto_notice_text ?></p>
-          <?php } ?>
+          <?php // 언어별 자동번역 안내 (auto_notice_text 는 컨트롤러 resume.php hr_post 에서 설정). 언어 전환 때 보이기·숨기기를 JS가 맞춘다 ?>
+          <p class="auto-translate-notice" data-field="notice" style="<?= $pf["notice"] === '' ? 'display:none;' : '' ?>"><?= $pf["notice"] ?></p>
 
           <div class="view-career-row" id="hrCareer">
             <div class="col">
@@ -861,15 +816,7 @@ function fRemoveBigAdrPHP($arg)
                       <tr>
                         <td class="label"><?= t('자격증') ?></td>
                         <td class="value">
-                          <ul class="period-list">
-                            <?php foreach ($certi_list as $row) : ?>
-                              <li>
-                                
-                                <span><?= $row["rc_name"] ?></span> &nbsp;
-                                <em><?= $row["rc_dt"] ?></em>
-                              </li>
-                            <?php endforeach; ?>
-                          </ul>
+                          <ul class="period-list" data-field="certi"><?= $pf["certi"] ?></ul>
                         </td>
                       </tr>
                     </tbody>
@@ -890,27 +837,7 @@ function fRemoveBigAdrPHP($arg)
                       <tr>
                         <td class="label"><?= t('경력사항') ?></td>
                         <td class="value">
-                          <ul class="period-list">
-                            <?php foreach ($career_list as $row) : ?>
-                              <li>
-                                
-                                <span><?= $row["rc_name"] ?></span>
-                                <?php
-                                $is_date = false;
-                                $sdate = "";
-                                $edate = "";
-                                $arr_date = explode("~", $row["rc_date"]);
-                                if (count($arr_date) > 1) {
-                                  $is_date = true;
-                                  $sdate = str_replace(".", "-", trim($arr_date[0])) . "-01";
-                                  $edate = str_replace(".", "-", trim($arr_date[1])) . "-01";
-                                }
-                                ?>
-                                &nbsp;
-                                <em><?= $row["rc_date"] ?><?= $is_date ? "(" . get_date_diff_txt($sdate, $edate) . ")" : "" ?></em>
-                              </li>
-                            <?php endforeach; ?>
-                          </ul>
+                          <ul class="period-list" data-field="career"><?= $pf["career"] ?></ul>
                         </td>
                       </tr>
                     </tbody>
@@ -977,7 +904,7 @@ function fRemoveBigAdrPHP($arg)
               <div class="top">
                 <div class="inline-group">
                   <!-- 카테고리 라벨 -->
-                  <?= getWorkingBadge($info["ru_work"]) ?>
+                  <span data-field="work_badge"><?= $pf["work_badge"] ?></span>
                 </div>
 
                 <?php if (!$isOwnResume) : ?>
@@ -1073,44 +1000,12 @@ function fRemoveBigAdrPHP($arg)
                 </button>
               </div>
               <!-- 타이틀 -->
-                <p class="title"><?= htmlspecialchars($info["ru_name"], ENT_QUOTES, 'UTF-8') ?></p>
+                <p class="title" data-field="title"><?= $pf["title"] ?></p>
                 <!-- 기타정보 -->
 
                 <?php $mem_info["ad_addr"] = isset($addr[0]['ad_addr']) ? $addr[0]['ad_addr'] : ''; ?>
 
-                <p class="type">
-                  <?php if (trim($mem_info["mm_nation"]) == "" && trim($mem_info["ma_age"]) == "" && trim($mem_info["ad_addr"]) == "") {
-                    $gapbar1 = "display:none;";
-                    $gapbar2 = "";
-                  } else if (trim($mem_info["mm_nation"]) == "" && trim($mem_info["ma_age"]) == "" && trim($mem_info["ad_addr"]) != "") {
-                    $gapbar1 = "display:none;";
-                    $gapbar2 = "";
-                  } else if (trim($mem_info["mm_nation"]) == "" && trim($mem_info["ma_age"]) != "" && trim($mem_info["ad_addr"]) == "") {
-                    $gapbar1 = "display:none;";
-                    $gapbar2 = "";
-                  } else if (trim($mem_info["mm_nation"]) == "" && trim($mem_info["ma_age"]) != "" && trim($mem_info["ad_addr"]) != "") {
-                    $gapbar1 = "display:none;";
-                    $gapbar2 = "";
-                  } else if (trim($mem_info["mm_nation"]) != "" && trim($mem_info["ma_age"]) == "" && trim($mem_info["ad_addr"]) == "") {
-                    $gapbar1 = "display:none;";
-                    $gapbar2 = "";
-                  } else if (trim($mem_info["mm_nation"]) != "" && trim($mem_info["ma_age"]) == "" && trim($mem_info["ad_addr"]) != "") {
-                    $gapbar1 = "";
-                    $gapbar2 = "";
-                  } else if (trim($mem_info["mm_nation"]) != "" && trim($mem_info["ma_age"]) != "" && trim($mem_info["ad_addr"]) == "") {
-                    $gapbar1 = "";
-                    $gapbar2 ="";
-                  } else if (trim($mem_info["mm_nation"]) != "" && trim($mem_info["ma_age"]) != "" && trim($mem_info["ad_addr"]) != "") {
-                    $gapbar1 = "";
-                    $gapbar2 = "";
-                  }
-                  ?>
-                  <span><?= t_list($mem_info["mm_nation"]) ?></span>
-                  <span class="gapbar1" style="<?= $gapbar1 ?>"></span>
-                  <span><?= getKoreanAge($mem_info["mm_birth"]) ?><?= t('대') ?></span>
-                  <span class="gapbar2" style="<?= $gapbar2 ?>"></span>
-                  <span class="area-addr" data-addr="<?= htmlspecialchars($mem_info["ad_addr"], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($mem_info["ad_addr"], ENT_QUOTES, 'UTF-8') ?></span>
-                </p>
+                <p class="type" data-field="type"><?= $pf["type"] ?></p>
               
 
               <div class="btn-group" data-request-state="<?= isset($already_requested) && $already_requested ? 'sent' : 'none' ?>">
@@ -1150,27 +1045,27 @@ function fRemoveBigAdrPHP($arg)
                 <div class="history-body">
                   <div class="recently-slider keen-slider">
                     <!-- 목록 -->
-                    <?php foreach ($view_list as $row) : ?>
+                    <?php foreach ($view_list as $ri => $row) : ?>
                       <div class="keen-slider__slide">
                         <div class="content-li" data-ru_idx="<?= $row["ru_idx"] ?>">
                           <div class="content-info">
                             <div class="content-body">
                               <div class="desc">
-                                <div class="wicon"><?= getWorkingBadge($row["ru_work"]) ?></div>
-                                <div class="title ellipsis"><?= $row["ru_name"] ?></div>
+                                <div class="wicon" data-rfield="work_badge"><?= $pf["recent"][$ri]["work_badge"] ?></div>
+                                <div class="title ellipsis" data-rfield="title"><?= $pf["recent"][$ri]["title"] ?></div>
                                 <div class="summary">
-                                  <ul class="working-day"><?= $row["ru_week"] ?></ul>
+                                  <ul class="working-day" data-rfield="week"><?= $pf["recent"][$ri]["week"] ?></ul>
                                 </div>
                                 <div class="summary">
-                                  <p><?= t_list($row["mm_nation"]) ?></p>
-                                  <p><?= $row["mm_age"] > 0 ? $row["mm_age"] . t('대') : t('무관') ?></p>
+                                  <p data-rfield="nation"><?= $pf["recent"][$ri]["nation"] ?></p>
+                                  <p data-rfield="age"><?= $pf["recent"][$ri]["age"] ?></p>
                                   <p class="area-addr" data-addr="<?= htmlspecialchars($row["ad_addr"], ENT_QUOTES, 'UTF-8') ?>"><?= $row["ad_addr"] ?></p>
                                 </div>
                                 <div class="summary2">
-                                  <p class="period"><?= getPriceType($row["ru_price_type"]) ?></p>
+                                  <p class="period" data-rfield="price"><?= $pf["recent"][$ri]["price"] ?></p>
                                 </div>
                                 <div class="summary3">
-                                  <p class="wtype"><?= getWorkTypeWithColor($row["ru_work_type"]) ?></p>
+                                  <p class="wtype" data-rfield="wtype"><?= $pf["recent"][$ri]["wtype"] ?></p>
                                 </div>
                               </div>
                             </div>
@@ -1670,6 +1565,69 @@ include APPPATH . 'views/web/_layout/reco_list_template.php';
       $item.text(formattedAddr);
     });
   });
+
+  // 언어 전환(onLangSwitch): 새로고침 없이 번역되는 칸만 JSON(format=pcdata)으로 받아 같은 칸에 채운다. 실패하면 새로고침한다
+  // 버튼·목록·알림 같은 나머지 요소는 그대로 두므로 이벤트가 끊기지 않는다
+  window.onLangSwitch = function(newLang, done) {
+    var root = document.getElementById('content');
+    // 미리보기(preview=1)는 임시 저장 데이터로 그리므로 DB 값을 받는 JSON 경로를 쓰지 않는다
+    if (!root || !window.jQuery || location.search.indexOf('preview=1') !== -1) {
+      location.reload();
+      return;
+    }
+    $.ajax({
+      url: '/resume/hr_post/' + $("[name=ru_idx]").val(),
+      data: { format: 'pcdata' },
+      cache: false,
+      dataType: 'json'
+    }).done(function(ret) {
+      if (!ret || ret.code !== '00' || !ret.data) {
+        location.reload();
+        return;
+      }
+      fillHrPostPcFields(root, ret.data);
+      if (typeof done === 'function') done();
+    }).fail(function() {
+      location.reload();
+    });
+  };
+
+  // JSON 표시값을 칸에 채운다: data-field(한 번만 있는 칸), data-rfield(내가 본 인재 카드별 칸, 카드 순서대로)
+  function fillHrPostPcFields(root, d) {
+    var nodes = root.querySelectorAll('[data-field]');
+    for (var i = 0; i < nodes.length; i++) {
+      var key = nodes[i].getAttribute('data-field');
+      if (typeof d[key] === 'string') {
+        nodes[i].innerHTML = d[key];
+      }
+    }
+    // 자동번역 안내: 내용이 있을 때만 보인다
+    var notice = root.querySelector('[data-field="notice"]');
+    if (notice) {
+      notice.style.display = d.notice ? '' : 'none';
+    }
+    // 내가 본 인재 카드
+    var cards = root.querySelectorAll('.content-li[data-ru_idx]');
+    var rows = d.recent || [];
+    for (var c = 0; c < cards.length && c < rows.length; c++) {
+      var fields = cards[c].querySelectorAll('[data-rfield]');
+      for (var f = 0; f < fields.length; f++) {
+        var rkey = fields[f].getAttribute('data-rfield');
+        if (typeof rows[c][rkey] === 'string') {
+          fields[f].innerHTML = rows[c][rkey];
+        }
+      }
+    }
+    // 주소는 새로 그린 원문을 다시 줄여 보여준다 (페이지 로드 때와 같은 방식)
+    if (typeof fRemoveBigAdrJS === 'function') {
+      $(root).find('.area-addr[data-addr]').each(function() {
+        var addr = $(this).attr('data-addr');
+        if (addr) {
+          $(this).text(fRemoveBigAdrJS(addr));
+        }
+      });
+    }
+  }
 
   window.submitPreviewComplete = function() {
     var ruIdx = $("[name=ru_idx]").val();
