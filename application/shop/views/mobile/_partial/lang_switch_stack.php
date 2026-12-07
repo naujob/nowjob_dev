@@ -8,7 +8,7 @@ $lang_switch_flag_html = ($lang_switch_info['flag'] !== null && isset($lang_swit
 $lang_switch_alt_info = $lang_switch_registry[$lang_switch_now];
 $lang_switch_alt_flag = ($lang_switch_alt_info['flag'] !== null && isset($lang_switch_flags[$lang_switch_alt_info['flag']])) ? $lang_switch_flags[$lang_switch_alt_info['flag']] : '';
 ?>
-<a href="#" class="floating-action-item lang-action-item" data-lang-value="<?= $lang_switch_code ?>" lang="<?= $lang_switch_info['lang_attr'] ?>" aria-pressed="false" data-count="1" data-alt-value="<?= $lang_switch_now ?>" data-alt-lang="<?= $lang_switch_alt_info['lang_attr'] ?>">
+<a href="#" class="floating-action-item lang-action-item"<?= !empty($lang_switch_hide_when_ko) ? ' data-hide-when-ko="true"' : '' ?> data-lang-value="<?= $lang_switch_code ?>" lang="<?= $lang_switch_info['lang_attr'] ?>" aria-pressed="false" data-count="1" data-alt-value="<?= $lang_switch_now ?>" data-alt-lang="<?= $lang_switch_alt_info['lang_attr'] ?>">
   <?= $lang_switch_flag_html ?>
   <span class="action-label"><?= $lang_switch_info['label'] ?></span>
 </a>

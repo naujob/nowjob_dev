@@ -368,6 +368,11 @@
 
     flipSingleToggle(btn);
     syncBoxes(nextLang);
+    // KO로 바뀌면 data-hide-when-ko 가 붙은 스위치(job_post·hr_post·job_map·hr_map)를 바로 숨긴다 (서버 렌더 규칙과 같은 결과)
+    if (nextLang === 'ko') {
+      var hideEls = document.querySelectorAll('[data-hide-when-ko="true"]');
+      for (var h = 0; h < hideEls.length; h++) hideEls[h].style.display = 'none';
+    }
     closeDropdowns();
     document.cookie = 'site_lang=' + nextLang + '; path=/; max-age=31536000';
     // 외국어를 고르면 기억해 둔다 (한국어로 돌아간 뒤에도 그 외국어 버튼을 다시 보여주기 위함)

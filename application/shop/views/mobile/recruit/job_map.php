@@ -186,7 +186,7 @@
     <h2 class="current-area">
       <span id="myLocation" class="myLocationBtn" data-loading="true"></span>
     </h2>
-    <?php $lang_switch_variant = 'top'; include(APPPATH . 'views/mobile/_partial/lang_switch.php'); ?>
+    <?php $lang_switch_variant = 'top'; $lang_switch_hide_when_ko = true; include(APPPATH . 'views/mobile/_partial/lang_switch.php'); ?>
   </div>
 
   <div class="page-content">
