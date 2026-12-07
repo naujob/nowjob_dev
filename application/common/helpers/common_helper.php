@@ -323,6 +323,37 @@ function get_today()
 	return Date('Y-m-d H:i:s');
 }
 
+/**
+ * 검색 팝업 인기 검색어 목록 (최근 7일 검색 집계 상위 $limit개)
+ * 집계가 없거나 DB 오류면 빈 배열을 돌려주며, 호출부는 빈 배열이면 인기 검색어 구역을 숨긴다.
+ *
+ * @param int $limit 보여 줄 개수
+ * @return array 검색어 목록 (집계 결과가 없으면 빈 배열)
+ */
+function get_popular_search_keywords($limit = 4)
+{
+	$list = array();
+	try {
+		$CI =& get_instance();
+		$CI->load->model('keywordmodel', 'keyword_model');
+		$list = $CI->keyword_model->getPopularKeywordList();
+	} catch (Exception $e) {
+		$list = array(); // 집계 실패 시 인기 검색어를 보이지 않게 한다
+	}
+
+	$merged = array();
+	foreach ($list as $kw) {
+		if ($kw === '' || in_array($kw, $merged, true)) {
+			continue;
+		}
+		$merged[] = $kw;
+		if (count($merged) >= $limit) {
+			break;
+		}
+	}
+	return $merged;
+}
+
 function get_app_result($code, $msg = "", $data = null)
 {
 	return array(

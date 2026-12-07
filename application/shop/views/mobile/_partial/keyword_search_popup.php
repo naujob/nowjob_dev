@@ -5,9 +5,12 @@
  * 최근 검색어는 이 기기(localStorage)에만 저장한다 (계정과 무관한 편의 기능)
  */
 
-// 인기 검색어 (고정값; 필요하면 설정값으로 옮긴다)
+// 인기 검색어: 최근 7일 검색 집계 상위 4개 (집계가 없으면 빈 배열 → 구역을 숨긴다)
 // 값은 한국어 검색어(검색에 그대로 쓴다), 화면 글자는 중국어 페이지에서 t()로 사전 번역한다
-$kw_popular = array('야간', '주간', '당일지급', '재택근무');
+$kw_popular = get_popular_search_keywords(4);
+
+// 검색 로그에 남길 화면 종류 (job: 채용공고 / resume: 인재정보)
+$kw_list_kind = (isset($list_kind) && $list_kind === 'resume') ? 'resume' : 'job';
 
 // 등록일 기간 칩의 제목: 여는 목록이 $list_kind = 'resume'(인재정보)면 인재 제목, 아니면 채용공고 제목
 // (채용공고·인재정보 목록은 각각 자기 기간만 바꾼다)
@@ -230,7 +233,7 @@ $kw_period_title = (isset($list_kind) && $list_kind === 'resume') ? t('인재정
   }
 </style>
 <div id="keywordSearchPopup" role="dialog" aria-modal="true" aria-labelledby="kwPopTitle" aria-hidden="true"
-     >
+     data-list-kind="<?= $kw_list_kind ?>">
   <div class="kw-head">
     <button type="button" class="kw-back" id="kwBack" aria-label="<?= htmlspecialchars(t('닫기'), ENT_QUOTES, 'UTF-8') ?>">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
@@ -271,6 +274,8 @@ $kw_period_title = (isset($list_kind) && $list_kind === 'resume') ? t('인재정
       <p class="kw-empty" id="kwRecentEmpty"><?= t('최근 검색 기록이 없습니다.') ?></p>
     </section>
 
+    <?php /* 인기 검색어: 집계 결과가 없으면 구역 자체를 그리지 않는다 */ ?>
+    <?php if (!empty($kw_popular)) : ?>
     <section class="kw-sec" aria-labelledby="kwPopularTitle">
       <h3 id="kwPopularTitle"><?= t('인기 검색어') ?></h3>
       <div class="kw-chips">
@@ -279,6 +284,7 @@ $kw_period_title = (isset($list_kind) && $list_kind === 'resume') ? t('인재정
         <?php endforeach; ?>
       </div>
     </section>
+    <?php endif; ?>
   </div>
 </div>
 <script>
@@ -375,6 +381,9 @@ $kw_period_title = (isset($list_kind) && $list_kind === 'resume') ? t('인재정
       return;
     }
 
+    // 실제 검색을 실행한 검색어만 집계에 남긴다 (상세검색 검색 태그에서 고른 경우는 위에서 이미 빠져나간다)
+    logKeyword(kw);
+
     // 채용 목록 화면이면 그 목록에서 바로 검색한다 (팝업은 닫는다)
     if (typeof window.applyJobKeyword === 'function') {
       window.applyJobKeyword(kw);
@@ -389,6 +398,19 @@ $kw_period_title = (isset($list_kind) && $list_kind === 'resume') ? t('인재정
     }
     var url = '/home/search?text=' + encodeURIComponent(kw);
     location.href = (typeof lang_url === 'function') ? lang_url(url) : url;
+  }
+
+  // 검색어를 인기 검색어 집계용으로 서버에 보낸다 (응답을 기다리지 않는다. 실패해도 검색은 그대로 진행)
+  // sendBeacon은 바로 뒤에 페이지가 이동해도 요청이 끊기지 않는다
+  function logKeyword(keyword) {
+    try {
+      var body = new URLSearchParams();
+      body.append('keyword', keyword);
+      body.append('page', pop.getAttribute('data-list-kind') || 'job');
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/common_proc/search_keyword_log', body);
+      }
+    } catch (e) { /* 집계 실패는 무시 */ }
   }
 
   // 팝업 열기: 화면을 띄우고 뒤로가기 기록을 하나 쌓는다 (안드로이드 뒤로가기·iOS 스와이프 뒤로가기가 팝업부터 닫도록)

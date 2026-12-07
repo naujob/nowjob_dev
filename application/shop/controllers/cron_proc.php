@@ -1401,6 +1401,34 @@ class Cron_proc extends CI_Controller
         echo "[cleanup_expired_promotions] 삭제 {$deleted}건 (1회 limit: {$limit})\n";
     }
 
+    // 보관 기간(30일) 지난 날짜의 인기 검색어 집계 줄 삭제 (st_search_keyword_daily)
+    // 되돌릴 수 없는 삭제라 CLI 또는 localhost 요청만 허용
+    // 한 번에 5000건씩 나눠 지우고, 최대 20번(10만 건)까지 반복한다 (밀린 데이터가 많아도 DB에 무리가 없도록)
+    // crontab (운영): 0 5 * * * curl -s --resolve nowjob.co.kr:443:127.0.0.1 https://nowjob.co.kr/cron_proc/cleanup_search_keyword_log > /dev/null 2>&1
+    // crontab (개발): 5 5 * * * curl -s --resolve dev.nowjob.co.kr:443:127.0.0.1 https://dev.nowjob.co.kr/cron_proc/cleanup_search_keyword_log > /dev/null 2>&1
+    public function cleanup_search_keyword_log()
+    {
+        $client_ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
+        $is_localhost = in_array($client_ip, array('127.0.0.1', '::1'));
+        if (!is_cli() && !$is_localhost) {
+            header("HTTP/1.1 403 Forbidden");
+            echo "Forbidden";
+            exit;
+        }
+
+        $this->load->model('keywordmodel', 'keyword_model');
+        $total = 0;
+        for ($i = 0; $i < 20; $i++) {
+            $deleted = $this->keyword_model->deleteExpiredKeywords(5000);
+            $total += $deleted;
+            if ($deleted < 5000) {
+                break; // 더 지울 것이 없으면 끝
+            }
+        }
+
+        echo "[cleanup_search_keyword_log] 삭제 {$total}건\n";
+    }
+
     // 테스트용: 개발 서버에서 탈퇴 회원 1명만 지정해서 정리 실행 (15일 유예 무시)
     // 사용법: /cron_proc/test_cleanup_withdrawn_member?mm_idx=123 (CLI 또는 localhost에서만 허용)
     // 운영 사이트에서는 실행하지 않는다 - 되돌릴 수 없는 삭제라 개발 DB에서만 쓴다
