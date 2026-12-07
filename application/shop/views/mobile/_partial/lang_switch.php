@@ -43,6 +43,13 @@ if ($lang_switch_variant === 'header') {
   }
 }
 
+// 호출하는 화면이 $lang_switch_hide_when_ko = true 로 켜면, 현재 언어가 ko일 때 스위치를 숨긴다
+// (job_post·hr_post·job_map·hr_map). 본문 자리에서 숨겨도 basic.php 의 플로팅이 다시 그리지 않도록 drawn 표시를 남긴다
+if (!empty($lang_switch_hide_when_ko) && $lang_switch_now === 'ko') {
+  $lang_switch_codes = array();
+  $GLOBALS['lang_switch_drawn'] = true;
+}
+
 // 보일 버튼이 없으면 아무것도 그리지 않는다 (플로팅 wrapper 포함)
 if (!empty($lang_switch_codes)) :
   // 같은 화면에 스위치가 여러 개 있어도 별 모양 id가 겹치지 않도록 자리마다 다른 id를 쓴다
@@ -126,7 +133,7 @@ if (!empty($lang_switch_codes)) :
     </div>
   </div>
   <?php else : ?>
-  <div class="lang-switch" data-lang="<?= $lang_switch_now ?>" data-count="<?= $lang_switch_count ?>" role="group" aria-label="<?= t('언어 선택') ?>">
+  <div class="lang-switch"<?= !empty($lang_switch_hide_when_ko) ? ' data-hide-when-ko="true"' : '' ?> data-lang="<?= $lang_switch_now ?>" data-count="<?= $lang_switch_count ?>" role="group" aria-label="<?= t('언어 선택') ?>">
     <?php foreach ($lang_switch_codes as $lang_switch_code) :
       $lang_switch_info = $lang_switch_registry[$lang_switch_code];
       $lang_switch_flag_html = ($lang_switch_info['flag'] !== null && isset($lang_switch_flags[$lang_switch_info['flag']])) ? $lang_switch_flags[$lang_switch_info['flag']] : '';
