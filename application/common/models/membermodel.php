@@ -4333,6 +4333,8 @@ class memberModel extends MY_Model
 		# 금여유형
 		if ($params["price_type"] != "") {
 			$price_type_where = $this->getMultiAndAll2025($params["price_type"], "aa.ru_price_type");
+			// 급여 종류가 세 개 이상인 이력서는 시급·일급·주급·월급 어떤 검색에서도 포함한다 (채용공고 검색과 같은 규칙, 쉼표 2개 이상)
+			$price_type_where = str_replace(" and (", " and ( (LENGTH(aa.ru_price_type) - LENGTH(REPLACE(aa.ru_price_type, ',', ''))) >= 2 or ", $price_type_where);
 			$where[] = $price_type_where;
 		}
 
@@ -4678,6 +4680,8 @@ class memberModel extends MY_Model
 		# 금여유형
 		if ($params["price_type"] != "") {
 			$price_type_where = $this->getMultiAndAll2025($params["price_type"], "aa.ru_price_type");
+			// 급여 종류가 세 개 이상인 이력서는 시급·일급·주급·월급 어떤 검색에서도 포함한다 (채용공고 검색과 같은 규칙, 쉼표 2개 이상)
+			$price_type_where = str_replace(" and (", " and ( (LENGTH(aa.ru_price_type) - LENGTH(REPLACE(aa.ru_price_type, ',', ''))) >= 2 or ", $price_type_where);
 			$where[] = $price_type_where;
 		}
 

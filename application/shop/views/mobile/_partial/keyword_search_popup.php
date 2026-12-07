@@ -186,6 +186,9 @@ $kw_period_title = (isset($list_kind) && $list_kind === 'resume') ? t('인재정
     font-weight: 600;
   }
   #keywordSearchPopup .kw-sec[hidden] { display: none; }
+  /* 빠른 조건 칩: 지역·급여·근무 방식 묶음 사이 간격 */
+  #keywordSearchPopup .kw-quick-group + .kw-quick-group { margin-top: 18px; }
+  #keywordSearchPopup .kw-quick-group > h3 { margin-bottom: 12px; }
   /* 최근 검색어 칩: 검색 버튼(kw-chip)과 삭제 버튼(kw-chip-x)을 하나의 알약 모양 틀로 묶는다 */
   #keywordSearchPopup .kw-chip-wrap {
     display: inline-flex;
@@ -254,6 +257,26 @@ $kw_period_title = (isset($list_kind) && $list_kind === 'resume') ? t('인재정
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
       </button>
     </form>
+
+    <?php /* 빠른 조건 칩 (채용·인재 목록 공통): 상세검색 패널의 체크박스(price_type[], work_type[])와 같은 값을 바로 고른다. condition 모드면 JS가 숨긴다 */ ?>
+    <section class="kw-sec" id="kwQuickSec">
+      <div class="kw-quick-group">
+        <h3><?= t('급여') ?></h3>
+        <div class="kw-chips">
+          <?php foreach (array('시급', '일급', '주급', '월급') as $qv) : ?>
+            <button type="button" class="kw-chip" data-quick="price" data-value="<?= $qv ?>" aria-pressed="false"><?= t($qv) ?></button>
+          <?php endforeach; ?>
+        </div>
+      </div>
+      <div class="kw-quick-group">
+        <h3><?= t('근무 방식') ?></h3>
+        <div class="kw-chips">
+          <?php foreach (array('주간', '야간', '2교대') as $qv) : ?>
+            <button type="button" class="kw-chip" data-quick="work" data-value="<?= $qv ?>" aria-pressed="false"><?= t($qv) ?></button>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    </section>
 
     <?php /* 등록일 기간 칩: 상세검색 검색 태그(condition 모드)에서 열면 JS가 이 구역을 숨긴다 (기간은 목록에서만 바꾼다) */ ?>
     <section class="kw-sec" id="kwPeriodSec" aria-labelledby="kwPeriodTitle">
@@ -423,6 +446,7 @@ $kw_period_title = (isset($list_kind) && $list_kind === 'resume') ? t('인재정
     renderRecent();
     syncClearBtn();
     syncPeriodChips();
+    syncQuickChips();
     history.pushState({ kwPopup: true }, '', location.href);
     pushed = true;
     setTimeout(function () { input.focus(); }, 60);
@@ -462,6 +486,40 @@ $kw_period_title = (isset($list_kind) && $list_kind === 'resume') ? t('인재정
     clearBtn.hidden = input.value === '';
   }
 
+  // 빠른 조건 칩(급여·근무 방식): 상세검색 패널의 체크박스 상태에 맞춰 눌린 칩을 표시한다
+  function syncQuickChips() {
+    var sec = document.getElementById('kwQuickSec');
+    if (!sec) return;
+    sec.hidden = (pickMode === 'condition');
+    var chips = sec.querySelectorAll('.kw-chip[data-quick="price"], .kw-chip[data-quick="work"]');
+    for (var i = 0; i < chips.length; i++) {
+      var name = chips[i].getAttribute('data-quick') === 'price' ? 'price_type[]' : 'work_type[]';
+      var value = chips[i].getAttribute('data-value');
+      var on = false;
+      var inputs = document.querySelectorAll('input[name="' + name + '"]');
+      for (var j = 0; j < inputs.length; j++) {
+        if (inputs[j].value === value && inputs[j].checked) on = true;
+      }
+      chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  // 빠른 조건 칩 클릭: 같은 묶음에서 이 값만 체크하고 상세검색의 검색하기(#btnSearch)를 누른다.
+  // 이미 눌린 칩을 다시 누르면 그 묶음을 전체(해제)로 되돌린다.
+  function applyQuickChip(chip) {
+    var type = chip.getAttribute('data-quick');
+    var name = type === 'price' ? 'price_type[]' : 'work_type[]';
+    var value = chip.getAttribute('data-value');
+    var wasOn = chip.getAttribute('aria-pressed') === 'true';
+    var inputs = document.querySelectorAll('input[name="' + name + '"]');
+    for (var i = 0; i < inputs.length; i++) {
+      inputs[i].checked = !wasOn && inputs[i].value === value;
+    }
+    var btn = document.getElementById('btnSearch');
+    close();
+    if (btn) btn.click();
+  }
+
   // 등록일 기간 칩: 목록이 지금 쓰는 기간(window.kwGetPeriod)에 맞춰 하나만 눌린 상태로 보인다
   // 상세검색 검색 태그(condition 모드)에서 열면 기간 구역을 숨긴다 (그 경로는 검색어만 고른다)
   function syncPeriodChips() {
@@ -485,6 +543,12 @@ $kw_period_title = (isset($list_kind) && $list_kind === 'resume') ? t('인재정
     input.focus();
   });
 
+  // 조건 칩 줄의 초기화에서 부른다: 입력창에 직접 쓴 글자도 지운다 (검색은 하지 않음)
+  window.kwClearInput = function () {
+    input.value = '';
+    syncClearBtn();
+  };
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     goSearch(input.value);
@@ -492,6 +556,12 @@ $kw_period_title = (isset($list_kind) && $list_kind === 'resume') ? t('인재정
 
   // 최근 검색어 / 인기 검색어 칩 클릭 → 바로 검색
   pop.addEventListener('click', function (e) {
+    // 빠른 조건 칩(급여 / 근무 방식): 상세검색 체크박스를 맞춰 검색한다
+    var quickChip = e.target.closest ? e.target.closest('.kw-chip[data-quick]') : null;
+    if (quickChip) {
+      applyQuickChip(quickChip);
+      return;
+    }
     // 등록일 기간 칩(전체 / 오늘 / 최근 일주일): 목록의 기간만 바꾸고 팝업을 닫는다 (검색어는 건드리지 않음)
     var periodChip = e.target.closest ? e.target.closest('.kw-chip[data-period]') : null;
     if (periodChip) {

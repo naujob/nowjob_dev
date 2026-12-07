@@ -285,6 +285,7 @@
       var reset = document.getElementById('btnReset');
       if (!reset) return;
       if (typeof window.clearJobKeyword === 'function') window.clearJobKeyword(false); // 초기화 시 검색어도 지운다 (목록은 아래 초기화가 다시 받음)
+      if (typeof window.kwClearInput === 'function') window.kwClearInput(); // 검색 팝업 입력창에 직접 쓴 글자도 지운다
       if (typeof window.kwApplyPeriod === 'function') window.kwApplyPeriod('all', false); // 기간도 전체로 (목록은 아래 초기화가 다시 받음)
       reset.click();
       if (pageType === 'resume') {

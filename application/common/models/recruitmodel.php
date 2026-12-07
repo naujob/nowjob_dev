@@ -338,6 +338,9 @@ class recruitModel extends MY_Model
 		# 급여유형
 		if ($params["price_type"] != "") {
 			$price_type_where = $this->getMultiAndAll($params["price_type"], "aa.rc_price_type");
+			// 급여 종류가 세 개 이상인 공고(화면에 "급여협의"로 보임, getPriceTypePoint 기준)는 시급·일급·주급·월급 어떤 검색에서도 포함한다
+			// 쉼표 개수가 2개 이상이면 세 개 이상이다 (값 사이 공백 유무와 관계없이 쉼표 수로 센다)
+			$price_type_where = str_replace(" AND (", " AND ( (LENGTH(aa.rc_price_type) - LENGTH(REPLACE(aa.rc_price_type, ',', ''))) >= 2 OR ", $price_type_where);
 			$where[] = $price_type_where;
 		}
 
