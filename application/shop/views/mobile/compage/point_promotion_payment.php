@@ -33,6 +33,11 @@
                 $promo_plan_list = isset($promo_table[$type]) ? $promo_table[$type] : array();
                 $promo_first_plan = reset($promo_plan_list);
                 $mm_point = (int)($mem_info["mm_point"] ?? 0);
+                // 광고신청으로 들어온 공고(pre_rc_idx)가 목록에 있으면 서버에서 미리 골라 그린다
+                $np_pre_rc = 0; $np_pre_name = '';
+                foreach ($recruit_list as $np_row) {
+                    if ((int)$np_row["rc_idx"] === (int)($pre_rc_idx ?? 0)) { $np_pre_rc = (int)$np_row["rc_idx"]; $np_pre_name = $np_row["rc_name"]; break; }
+                }
             ?>
             <div class="np-pn">
                 <?php if($type=="C001" || $type=="C002" || $type=="C003" || $type=="C004") : ?>
@@ -57,9 +62,9 @@
                         <div class="np-row">
                             <label class="lb" for="npRcSel"><?= t('공고선택') ?></label>
                             <select id="npRcSel" name="rc_idx" class="np-in" aria-required="true" onchange="fAddrSet(this.value);">
-                                <option value="" selected><?= t('공고선택') ?></option>
+                                <option value=""<?= $np_pre_rc ? '' : ' selected' ?>><?= t('공고선택') ?></option>
                                 <?php foreach($recruit_list as $row) : ?>
-                                <option value="<?=$row["rc_idx"]?>" style="" data-ad_addr="<?=trim($row["ad_addr"])?>" ><?=$row["rc_name"]?></option>
+                                <option value="<?=$row["rc_idx"]?>" style="" data-ad_addr="<?=trim($row["ad_addr"])?>"<?= (int)$row["rc_idx"] === $np_pre_rc ? ' selected' : '' ?>><?=$row["rc_name"]?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -149,7 +154,7 @@
                     <div class="np-ads">
                         <div class="np-sum ad">
                             <h4><?= t('결제 정보') ?></h4>
-                            <div class="np-ad1"><b><?=$promotion_title?></b><p id="npRc"><?= $type=="C004" ? t('업체 전체 노출') : t('공고를 선택해주세요') ?></p></div>
+                            <div class="np-ad1"><b><?=$promotion_title?></b><p id="npRc"><?= $type=="C004" ? t('업체 전체 노출') : ($np_pre_rc ? $np_pre_name : t('공고를 선택해주세요')) ?></p></div>
                             <div class="np-tl"><div class="l"><div><span><?= t('시작') ?></span><b id="npS">-</b><small>00:00</small></div><i></i><div class="r"><span><?= t('종료') ?></span><b id="npE">-</b><small>23:59</small></div></div><p class="dd" id="npDays"></p></div>
                             <dl>
                                 <?php if($type!="C004") : ?><div><dt><?= t('광고지역') ?></dt><dd id="npArea">-</dd></div><?php endif; ?>
@@ -180,6 +185,14 @@
 <script>
 /* 업체 광고 가격표 (서버 data_helper::getPromotionPlanTable과 같은 값 — 화면에 숫자를 따로 적지 않는다) */
 var PROMO_PLAN = <?=json_encode(getPromotionPlanTable())?>;
+
+// 광고신청으로 넘어온 공고는 서버에서 이미 선택돼 그려진다. 여기서는 광고지역만 채운다 (값을 바꾸지 않도록 change 는 발생시키지 않음)
+var PRE_RC_IDX = <?= (int) $np_pre_rc ?>;
+$(window).on('load', function () {
+  if (PRE_RC_IDX > 0) {
+    fAddrSet(String(PRE_RC_IDX));
+  }
+});
 
 /* 선택한 광고기간의 가격표 항목 */
 function getSelectedPlan() {

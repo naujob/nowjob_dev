@@ -530,7 +530,7 @@ $isOwnRecruit = ($this->user->getUserType() === "COMP" && isset($info["mm_idx"])
                     <img src="/resource/shop/mobile/img/del.png" alt="<?= t('삭제') ?>">
                     <span class="action-label"><?= t('삭제') ?></span>
                 </a>
-                <a href="/compage/point_promotion_buy/<?= $info["rc_idx"] ?>" class="floating-action-item" data-action="promote" title="<?= t('광고신청') ?>">
+                <a href="/compage/point_promotion_buy?rc_idx=<?= (int) $info["rc_idx"] ?>" class="floating-action-item" data-action="promote" title="<?= t('광고신청') ?>">
                     <img src="/resource/shop/mobile/img/ad-post.png" alt="<?= t('광고') ?>">
                     <span class="action-label"><?= t('광고') ?></span>
                 </a>

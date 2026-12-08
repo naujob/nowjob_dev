@@ -1716,7 +1716,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
 
     // 기업회원이 자신의 채용공고를 볼 때: 광고신청 버튼 클릭 이벤트
     $(document).on('click', '#btnPromotionRecruit', function() {
-      location.href = "/compage/point_promotion_buy";
+      location.href = "/compage/point_promotion_buy?rc_idx=<?= (int) $info["rc_idx"] ?>";
     });
 
     // 전화하기 버튼: 누구나 클릭 가능, 서버 호출 없이 이미 렌더링된 연락처를 바로 표시
