@@ -1224,7 +1224,7 @@ class Recruit extends CI_Controller
     // 첫 화면 공고 카드를 서버가 그린다 (job_list와 같은 방식, 검색 조건 없이 이 기업의 최신순 1페이지)
     // 쿼리는 recruitmodel::getRecruitList의 compidx 조건을 파생 테이블 안쪽에서 적용한다
     $comp_recruits = $this->recruit_model->getRecruitList(array(
-      'page' => 1, 'pagesize' => 20, 'mm_idx' => $this->mm_idx, 'text' => '',
+      'page' => 1, 'pagesize' => 30, 'mm_idx' => $this->mm_idx, 'text' => '',
       'category' => '', 'work_type' => '', 'week' => '', 'price_type' => '', 'sex' => '',
       'nationality' => '', 'sage' => '', 'eage' => '', 'order_by' => 'recent',
       'search_addr' => array(), 'search_addr_step' => array(), 'compidx' => $comp_idx,
