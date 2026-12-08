@@ -580,7 +580,18 @@
                                             <?php } */ ?>
                                                     <?php //echo $row["pm_name"]." ".$row["pm_edate"]; 
                                                     ?>
-                                                    <?php if (!empty($row["pm_name"])) { ?>
+                                                    <?php $row_promos = isset($promo_map[$row["rc_idx"]]) ? $promo_map[$row["rc_idx"]] : []; ?>
+                                                    <?php if (!empty($row_promos)) { ?>
+                                                        <?php foreach ($row_promos as $rp) { ?>
+                                                            <?php
+                                                            // 진행 중인 광고마다 이름·기간·일수를 한 줄씩 표시 (추가 구매한 광고도 모두 보인다)
+                                                            $rp_days = preg_match('/\((\d+)일\)/', $rp["pm_name"], $rp_m) ? $rp_m[1] : '';
+                                                            $rp_service = trim(preg_replace('/\(\d+일\)/', '', $rp["pm_name"]));
+                                                            ?>
+                                                            <?= t($rp_service) ?><br>
+                                                            <span style="white-space: nowrap;"><?= date('m.d', strtotime($rp["pm_sdate"])) ?> ~ <?= date('m.d', strtotime($rp["pm_edate"])) ?> (<?= $rp_days ?><?= t('기간(일)') ?>)</span><br>
+                                                        <?php } ?>
+                                                    <?php } elseif (!empty($row["pm_name"])) { ?>
                                                         <?php if (strtotime($row["pm_edate"]) < time()) {
                                                             echo t("이용만료") . "<br>"; ?>
                                                             <a href="/compage/point_promotion_buy" class="btn-promotion-buy"><?= t('상품신청') ?></a>

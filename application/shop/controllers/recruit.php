@@ -1042,7 +1042,9 @@ class Recruit extends CI_Controller
     $bookmark = $this->site_model->getBookmark(["bk_type" => "RECRUIT", "mm_idx" => $this->mm_idx, "bk_key" => $rc_idx]);
 
     // 기업 본인 미리보기(preview=1)는 제외하고, 비공개·삭제·정지·마감 공고는 막는다
-    if ($info == null || ($preview != 1 && ($info["rc_show_yn"] != "Y" || $info["rc_status"] != "Y" || strtotime($info["rc_edate"]) < time()))) {
+    // 단 공고 작성자 본인은 마감·비공개 공고도 열어볼 수 있다 (공고 관리의 마감 탭에서 눌러 확인하는 용도)
+    $is_owner = ($info != null && (int) $info["mm_idx"] === (int) $this->mm_idx);
+    if ($info == null || ($preview != 1 && !$is_owner && ($info["rc_show_yn"] != "Y" || $info["rc_status"] != "Y" || strtotime($info["rc_edate"]) < time()))) {
       go_location("/recruit/job_list", "채용공고를 조회 하지 못하였습니다.");
     }
 

@@ -1719,6 +1719,36 @@ function getRecruitActaiveList($mm_idx, $offset = 0, $limit = 20, $public_only =
 		return $query->result_array();
 	}
 
+	# 공고별 진행 중(기간 내) 유료광고 목록: 목록 화면의 "유료상품" 칸에 광고를 전부 보여주기 위함
+	# 반환: [rc_idx => [광고 행, ...]] (광고 행: pm_code, pm_name, pm_sdate, pm_edate, pm_idx 순)
+	function getActivePromotionMap($rc_idx_list)
+	{
+		$ids = array();
+		foreach ((array) $rc_idx_list as $rc_idx) {
+			if ((int) $rc_idx > 0) {
+				$ids[] = (int) $rc_idx;
+			}
+		}
+		$ids = array_values(array_unique($ids));
+		if (empty($ids)) {
+			return array();
+		}
+
+		$sql = "SELECT rc_idx, pm_idx, pm_code, pm_name, pm_sdate, pm_edate
+			FROM st_promotion
+			WHERE rc_idx IN (" . implode(",", $ids) . ")
+			AND pm_status = 'Y'
+			AND pm_edate >= NOW()
+			ORDER BY pm_idx ASC";
+		$query = $this->db->query($sql);
+
+		$map = array();
+		foreach ($query->result_array() as $row) {
+			$map[$row["rc_idx"]][] = $row;
+		}
+		return $map;
+	}
+
 	# 공고 조회 : 마감된
 	function getRecruitCloseList($mm_idx, $offset = 0, $limit = 20, $public_only = false)
 	{
