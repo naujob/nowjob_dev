@@ -412,6 +412,8 @@ class Compage extends CI_Controller
 		}
 
 		$data["recruit_list"] = translate_rows($data["recruit_list"], array('rc_name' => 'T'));
+		// 유료상품 칸에 공고마다 진행 중인 광고를 모두 보여주기 위해 한 번에 조회한다
+		$data["promo_map"] = $this->recruit_model->getActivePromotionMap(array_column($data["recruit_list"], "rc_idx"));
 		$data["paging"] = array(
 			'gbn' => $gbn,
 			'page' => $page,
@@ -716,6 +718,11 @@ class Compage extends CI_Controller
 			$info["rc_name"] = $recruit_info["rc_name"];
 			$info["rc_sdate"] = get_date($recruit_info["rc_sdate"]);
 			$info["rc_edate"] = get_date($recruit_info["rc_edate"]);
+			// 마감된 공고(종료일이 지남)를 수정하면 오늘부터 2개월로 자동 설정한다 (과거 종료일로 저장되어 다시 마감되는 것을 막는다)
+			if (strtotime($info["rc_edate"]) < strtotime(date("Y-m-d"))) {
+				$info["rc_sdate"] = date("Y-m-d");
+				$info["rc_edate"] = date("Y-m-d", strtotime("+2 months"));
+			}
 			$info["addr"] = $this->member_model->getAddress(["mm_idx" => $this->mm_idx, "ad_key" => $recruit_info["rc_idx"], "ad_type" => "RECRUIT"]);
 			$info["expose_addr1"] = $this->member_model->getAddress(["mm_idx" => $this->mm_idx, "ad_key" => $recruit_info["rc_idx"], "ad_type" => "RECRUIT_EXPOSE_1"]);
 			$info["expose_addr2"] = $this->member_model->getAddress(["mm_idx" => $this->mm_idx, "ad_key" => $recruit_info["rc_idx"], "ad_type" => "RECRUIT_EXPOSE_2"]);

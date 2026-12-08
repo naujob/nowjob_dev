@@ -13,7 +13,7 @@
           <?php
           echo "const promotionBuyArray = [ ";
           foreach ($promotion_buy_list as $promotion_buy) {
-              echo "{ idx: ".$promotion_buy['rc_idx']." }, ";
+              echo "{ idx: ".(int)$promotion_buy['rc_idx'].", code: ".json_encode((string)$promotion_buy['pm_code'])." }, ";
           }
           echo "];";
           ?>
@@ -345,13 +345,6 @@ $(document).ready(function(){
 });
 
 function fAddrSet(addrIdx){
-
-    const matchingPromotionBuyItem = promotionBuyArray.find(item => item.idx === parseInt(addrIdx));
-    var rtnPromotionBuyItem = matchingPromotionBuyItem ? true : false;
-    if(rtnPromotionBuyItem){
-      commonAlert(t("해당공고는 이미 유료광고를 구매한 상태입니다"),function(){ $('#pm_addr').val(''); });
-      return false;
-    }
 
     // 광고지역이 비어 있을 때만 공고 주소를 기본값으로 채운다 (사용자가 이미 고른 지역은 유지)
     if ($('#pm_addr').val() == '') {

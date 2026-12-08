@@ -322,7 +322,7 @@
               <?php
               echo "const promotionBuyArray = [ ";
               foreach ($promotion_buy_list as $promotion_buy) {
-                echo "{ idx: " . $promotion_buy['rc_idx'] . " }, ";
+                echo "{ idx: " . (int)$promotion_buy['rc_idx'] . ", code: " . json_encode((string)$promotion_buy['pm_code']) . " }, ";
               }
               echo "];";
               ?>
@@ -674,12 +674,6 @@
             }
 
             var addrIdx = $(resumeSelector).val();
-            const matchingPromotionBuyItem = promotionBuyArray.find(item => item.idx === parseInt(addrIdx));
-            var rtnPromotionBuyItem = matchingPromotionBuyItem ? true : false;
-            if (rtnPromotionBuyItem) {
-              commonAlert("해당공고는 이미 유료광고를 구매한 상태입니다", function() {});
-              return false;
-            }
           }
 
           // 지금뜨는 업체(adNo=4)만 광고지역 입력이 없음
@@ -806,14 +800,6 @@
   ?>
 
   function fAddrSet(addrIdx, gbn) {
-
-    const matchingPromotionBuyItem = promotionBuyArray.find(item => item.idx === parseInt(addrIdx));
-    var rtnPromotionBuyItem = matchingPromotionBuyItem ? true : false;
-    if (rtnPromotionBuyItem) {
-      commonAlert("해당공고는 이미 유료광고를 구매한 상태입니다", function() {});
-      return false;
-    }
-
     const matchingItem = recruitAddrArray.find(item => item.idx === parseInt(addrIdx));
     const rawAddr = matchingItem && matchingItem.ad_addr ? matchingItem.ad_addr : "";
 

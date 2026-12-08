@@ -1042,7 +1042,9 @@ class Recruit extends CI_Controller
     $bookmark = $this->site_model->getBookmark(["bk_type" => "RECRUIT", "mm_idx" => $this->mm_idx, "bk_key" => $rc_idx]);
 
     // 기업 본인 미리보기(preview=1)는 제외하고, 비공개·삭제·정지·마감 공고는 막는다
-    if ($info == null || ($preview != 1 && ($info["rc_show_yn"] != "Y" || $info["rc_status"] != "Y" || strtotime($info["rc_edate"]) < time()))) {
+    // 단 공고 작성자 본인은 마감·비공개 공고도 열어볼 수 있다 (공고 관리의 마감 탭에서 눌러 확인하는 용도)
+    $is_owner = ($info != null && (int) $info["mm_idx"] === (int) $this->mm_idx);
+    if ($info == null || ($preview != 1 && !$is_owner && ($info["rc_show_yn"] != "Y" || $info["rc_status"] != "Y" || strtotime($info["rc_edate"]) < time()))) {
       go_location("/recruit/job_list", "채용공고를 조회 하지 못하였습니다.");
     }
 
@@ -1224,7 +1226,7 @@ class Recruit extends CI_Controller
     // 첫 화면 공고 카드를 서버가 그린다 (job_list와 같은 방식, 검색 조건 없이 이 기업의 최신순 1페이지)
     // 쿼리는 recruitmodel::getRecruitList의 compidx 조건을 파생 테이블 안쪽에서 적용한다
     $comp_recruits = $this->recruit_model->getRecruitList(array(
-      'page' => 1, 'pagesize' => 20, 'mm_idx' => $this->mm_idx, 'text' => '',
+      'page' => 1, 'pagesize' => 30, 'mm_idx' => $this->mm_idx, 'text' => '',
       'category' => '', 'work_type' => '', 'week' => '', 'price_type' => '', 'sex' => '',
       'nationality' => '', 'sage' => '', 'eage' => '', 'order_by' => 'recent',
       'search_addr' => array(), 'search_addr_step' => array(), 'compidx' => $comp_idx,

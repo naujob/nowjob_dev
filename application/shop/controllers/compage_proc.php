@@ -73,6 +73,27 @@ class Compage_proc extends CI_Controller
     json_return("00", "처리완료");
   }
 
+  # 유효한 광고(진행 중·예정, 상품 종류 무관)가 붙은 복사본을 찾는다 (추가 구매를 새 복사본 없이 이어 붙이기 위함)
+  # 선택한 공고가 원본이면 원본 기준, 복사본이면 복사본 기준으로 찾는다. 복사본이 공개·정상 상태일 때만 반환한다
+  # 반환: ["rc_idx" => 복사본 번호, "pm_origin_rc_idx" => 원본 번호] 또는 null
+  private function _findAttachablePromoCopy($rc_idx)
+  {
+    $sql = "SELECT p.rc_idx, p.pm_origin_rc_idx
+      FROM st_promotion p
+      INNER JOIN st_recruit r ON r.rc_idx = p.rc_idx
+      WHERE p.mm_idx = " . (int)$this->mm_idx . "
+        AND p.pm_status = 'Y'
+        AND p.pm_edate >= NOW()
+        AND p.pm_origin_rc_idx > 0
+        AND (p.rc_idx = " . (int)$rc_idx . " OR p.pm_origin_rc_idx = " . (int)$rc_idx . ")
+        AND r.rc_status = 'Y'
+        AND r.rc_show_yn = 'Y'
+      ORDER BY p.pm_edate DESC
+      LIMIT 1";
+    $row = $this->db->query($sql)->row_array();
+    return $row ? $row : null;
+  }
+
   # 공고 주소(st_address, ad_type='RECRUIT')를 pm_addr 저장용 문자열로 변환 (주소가 여러 개면 ", "로 연결)
   # 조회 기준은 세션 회원(= 공고 등록자)이라 다른 회원의 공고 주소는 가져오지 않음
   private function _getRecruitAddrText($rc_idx)
@@ -215,19 +236,32 @@ class Compage_proc extends CI_Controller
     $promo_rc_idx = $rc_idx;
     $promo_origin_rc_idx = 0;
     if (in_array($promotion_info["cd_key"], array("C001", "C002", "C003")) && $rc_idx != "") {
-      // 복사본 공고 종료일은 광고 시작일로부터 2개월(당일 23:59:59까지)로 고정한다 (광고 기간과 별개)
-      $copy_recruit_edate = date("Y-m-d H:i:s", strtotime("+2 months", strtotime($pm_sdate)) - 1);
-      $copy_rc_idx = $this->recruit_model->copyRecruitForPromotion($rc_idx, $this->mm_idx, $pm_sdate, $copy_recruit_edate);
-      if ($copy_rc_idx == -1) {
-        $this->db->trans_rollback();
-        json_return("91", "비공개·삭제·정지된 공고는 광고를 구매할 수 없습니다. 공개 상태의 공고를 선택해주세요.");
+      // 복사본 공고 종료일 기본값은 광고 시작일로부터 2개월(당일 23:59:59까지)
+      $base_recruit_edate = date("Y-m-d H:i:s", strtotime("+2 months", strtotime($pm_sdate)) - 1);
+      // 공고기간이 광고기간(pm_edate)보다 짧으면 광고구매일로부터 60일로 연장한다
+      $purchase_recruit_edate = date("Y-m-d 23:59:59", strtotime("+60 days"));
+      $copy_recruit_edate = ($pm_edate > $base_recruit_edate) ? $purchase_recruit_edate : $base_recruit_edate;
+
+      // 유효한 광고가 이미 붙은 복사본이 있으면 새 복사본을 만들지 않고 그 복사본에 추가 구매를 이어 붙인다 (상품 종류 무관)
+      $attach_promo = $this->_findAttachablePromoCopy($rc_idx);
+      if ($attach_promo != null) {
+        // 복사본 공고기간이 광고기간보다 짧을 때만 광고구매일로부터 60일로 늘린다 (줄이지는 않는다)
+        $this->db->query("UPDATE st_recruit SET rc_edate = IF(rc_edate < " . $this->db->escape($pm_edate) . ", GREATEST(rc_edate, " . $this->db->escape($purchase_recruit_edate) . "), rc_edate) WHERE rc_idx = " . (int)$attach_promo["rc_idx"]);
+        $promo_rc_idx = (int)$attach_promo["rc_idx"];
+        $promo_origin_rc_idx = (int)$attach_promo["pm_origin_rc_idx"];
+      } else {
+        $copy_rc_idx = $this->recruit_model->copyRecruitForPromotion($rc_idx, $this->mm_idx, $pm_sdate, $copy_recruit_edate);
+        if ($copy_rc_idx == -1) {
+          $this->db->trans_rollback();
+          json_return("91", "비공개·삭제·정지된 공고는 광고를 구매할 수 없습니다. 공개 상태의 공고를 선택해주세요.");
+        }
+        if ($copy_rc_idx == 0) {
+          $this->db->trans_rollback();
+          json_return("91", "공고 정보를 확인할 수 없습니다. 다시 시도해주세요.");
+        }
+        $promo_origin_rc_idx = $rc_idx;
+        $promo_rc_idx = $copy_rc_idx;
       }
-      if ($copy_rc_idx == 0) {
-        $this->db->trans_rollback();
-        json_return("91", "공고 정보를 확인할 수 없습니다. 다시 시도해주세요.");
-      }
-      $promo_origin_rc_idx = $rc_idx;
-      $promo_rc_idx = $copy_rc_idx;
     }
 
     # 프로모션 데이터 등록
@@ -2915,6 +2949,15 @@ class Compage_proc extends CI_Controller
     if (empty($rc_sdate) || empty($rc_edate)) {
       $rc_sdate = date("Y-m-d 00:00:00");
       $rc_edate = date("Y-m-d 23:59:59", strtotime("+2 months"));
+    }
+
+    # 날짜 검사: 모집종료일은 오늘 이후, 모집시작일은 종료일 이전이어야 한다
+    # (마감 공고를 과거 날짜로 저장해 다시 마감 상태로 남는 일을 막는다)
+    if (strtotime($rc_edate) < strtotime(date("Y-m-d 00:00:00"))) {
+      json_return("99", "모집종료일은 오늘 이후로 설정해주세요.");
+    }
+    if (strtotime($rc_sdate) > strtotime($rc_edate)) {
+      json_return("99", "모집시작일은 모집종료일보다 빨라야 합니다.");
     }
 
     if ($rc_idx != 0) {
