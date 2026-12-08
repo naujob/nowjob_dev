@@ -49,7 +49,7 @@
             last = sc.scrollTop;
             fa.classList.add('fa-gone');
             clearTimeout(stop);
-            stop = setTimeout(function () { fa.classList.remove('fa-gone'); }, 1200);
+            stop = setTimeout(function () { fa.classList.remove('fa-gone'); }, 300);
         }
 
         function onScroll(e) {
