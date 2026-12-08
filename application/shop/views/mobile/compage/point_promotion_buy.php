@@ -61,6 +61,7 @@
     window.addEventListener('DOMContentLoaded', function() {
         $(".btnBuy").click(function() {
             var code = $(this).attr("data-code");
+            var PRE_RC = <?= (int) ($pre_rc_idx ?? 0) ?>;
             var point = $(this).attr("data-point");
             var mm_point = $("[name=mm_point]").val();
 
@@ -70,7 +71,7 @@
             }
 
             //_replace("/compage/point_promotion_payment/" + code);
-            location.href = "/compage/point_promotion_payment/" + code;
+            location.href = "/compage/point_promotion_payment/" + code + (PRE_RC > 0 ? "?rc_idx=" + PRE_RC : "");
         });
     });
 </script>

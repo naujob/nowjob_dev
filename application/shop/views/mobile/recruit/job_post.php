@@ -761,7 +761,7 @@ if (!$isLogin) {
                     ['id' => '', 'href' => '/compage/recruit_write1_1/' . $info["rc_idx"], 'img' => '/resource/shop/mobile/img/modify.png', 'label' => '수정'],
                     ['id' => 'btnEndRecruit', 'href' => '#', 'img' => '/resource/shop/mobile/img/due.png', 'label' => '마감'],
                     ['id' => 'btnDeleteRecruit', 'href' => '#', 'img' => '/resource/shop/mobile/img/del.png', 'label' => '삭제'],
-                    ['id' => '', 'href' => '/compage/point_promotion_buy/' . $info["rc_idx"], 'img' => '/resource/shop/mobile/img/ad-post.png', 'label' => '광고']
+                    ['id' => '', 'href' => '/compage/point_promotion_buy?rc_idx=' . $info["rc_idx"], 'img' => '/resource/shop/mobile/img/ad-post.png', 'label' => '광고']
                 ];
                 foreach ($manage_actions as $action) :
                 ?>

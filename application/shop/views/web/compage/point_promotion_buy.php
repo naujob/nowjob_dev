@@ -898,6 +898,8 @@
 <script>
   // 광고구매 입력 부품 연결: 달력·시간표·공고 목록·지역 3단 (점프업 지역은 공고 지역으로 잠금)
   $(function() {
+    // 광고신청으로 들어온 공고(pre_rc_idx)는 공고선택 버튼에 처음부터 보이도록 미리 고른다
+    var PRE_RC = <?= (int) ($pre_rc_idx ?? 0) ?>;
     var ITEMS = <?= json_encode(array_map(function ($it) { return ["code" => $it["code"], "no" => $it["no"], "rc" => $it["rc"], "addr" => $it["addr"]]; }, $ab_items)) ?>;
     var RC_ADDR = {};
     (typeof recruitAddrArray !== 'undefined' ? recruitAddrArray : []).forEach(function(r) {
@@ -941,6 +943,12 @@
       });
       inp.addEventListener('change', paintNote);
       paintNote();
+      // 미리 고른 공고는 네이티브 change 를 발생시켜야 공고선택 버튼(nv-dd-btn)·지역·안내가 함께 그려진다
+      // (jQuery trigger 는 addEventListener 로 등록된 핸들러를 호출하지 않는다)
+      if (sel && PRE_RC > 0 && sel.querySelector('option[value="' + PRE_RC + '"]')) {
+        sel.value = String(PRE_RC);
+        sel.dispatchEvent(new Event('change'));
+      }
       $(dt).trigger('change');
     });
   });

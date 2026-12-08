@@ -295,6 +295,8 @@ class Compage extends CI_Controller
 
 		$data["promotion_buy_list"] = $this->site_model->getPromotionList(["mm_idx" => $this->mm_idx, "pm_status" => "Y"]);
 
+		// 공고 관리 등에서 광고신청으로 들어오면 그 공고를 공고선택에 미리 고른다
+		$data["pre_rc_idx"] = (int) $this->input->get("rc_idx");
 		$this->layout->shop('/compage/point_promotion_buy', $data);
 	}
 
@@ -332,6 +334,8 @@ class Compage extends CI_Controller
 
 		$data["promotion_buy_list"] = $this->site_model->getPromotionList(["mm_idx" => $this->mm_idx, "pm_status" => "Y"]);
 
+		// 모바일 광고 구매 흐름에서 넘어온 공고를 공고선택에 미리 고른다
+		$data["pre_rc_idx"] = (int) $this->input->get("rc_idx");
 		$this->layout->shop('/compage/point_promotion_payment', $data);
 	}
 
