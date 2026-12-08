@@ -760,6 +760,9 @@ $ad_addr = trim($ad_addr);
   // 추천 순서 seed: 페이지를 열 때 한 번 만들고, 언어 전환 때도 같은 값을 보내 추천 목록이 바뀌지 않게 한다
   var reco_seed = Math.floor(Math.random() * 2147483646) + 1;
 
+  // 위쪽 추천 카드에 나온 공고 번호 목록: 아래 목록(.scroll-content)에서는 중복으로 보여주지 않는다
+  var recoRcIdxList = [];
+
   function getRecoList() {
 
     var params = {
@@ -781,6 +784,7 @@ $ad_addr = trim($ad_addr);
         if (ret.code == "00") {
           var list = ret.data.list;
           var tmpContent = '';
+          recoRcIdxList = list.map(function(d) { return String(d.rc_idx); });
           document.querySelector('.reco-content').innerHTML = '';
           ret.data.list.forEach(function(d) {
             tmpContent += '<div class="content-li2" data-rc_idx="' + d.rc_idx + '">' +
@@ -810,6 +814,13 @@ $ad_addr = trim($ad_addr);
               '</div>';
           });
           document.querySelector('.reco-content').insertAdjacentHTML('beforeend', tmpContent);
+          // 목록을 먼저 그린 뒤 추천 응답이 온 경우, 이미 그려진 목록 카드 중 추천과 겹치는 것을 뺀다
+          // (목록 전체를 다시 그리지 않아서 접힌 패널이 펼쳐지지 않는다)
+          document.querySelectorAll('.scroll-content .content-li').forEach(function(el) {
+            if (recoRcIdxList.indexOf(String(el.getAttribute('data-rc_idx'))) !== -1) {
+              el.remove();
+            }
+          });
         }
       },
       error: function(xhr, status, error) {
@@ -931,7 +942,10 @@ $ad_addr = trim($ad_addr);
     var tmpContent = '';
     var listNo = 0;
     document.querySelector('.scroll-content').innerHTML = '';
-    recruitlist.forEach(function(d) {
+    // 위쪽 추천 카드와 겹치는 공고는 목록에서 뺀다
+    recruitlist.filter(function(d) {
+      return recoRcIdxList.indexOf(String(d.rc_idx)) === -1;
+    }).forEach(function(d) {
       tmpContent += '<div class="content-li" data-rc_idx="' + d.rc_idx + '" id="content-li-' + listNo + '">' +
         '	<div class="content-info">' +
         '	  <div class="content-body">' +
