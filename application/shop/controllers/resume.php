@@ -175,7 +175,7 @@ class Resume extends CI_Controller
       "addr2" => isset($addr_info['ad_addr2']) ? $addr_info['ad_addr2'] : '',
       "addr3" => isset($addr_info['ad_addr3']) ? $addr_info['ad_addr3'] : '',
       "mm_idx" => $this->mm_idx,
-      "limit" => 8
+      "limit" => 12
     ];
     // PC 추천인재 슬라이더: 주소 조건 없이 10명 (PC JS getRecoListCommon과 같은 조건)
     if ($pc_ssr) {
@@ -395,7 +395,7 @@ class Resume extends CI_Controller
       return array("list" => $result["list"], "count" => (int) $result["count"]);
     }
 
-    $offset = ($page - 1) * 20;
+    $offset = ($page - 1) * 30;
     $sql = "
       SELECT
         bb.ru_idx, aa.mm_idx, bb.ru_name, bb.ru_work, bb.ru_price_type, bb.ru_work_type, bb.ru_week,
@@ -417,7 +417,7 @@ class Resume extends CI_Controller
       WHERE aa.mm_status = 'Y'
       GROUP BY bb.ru_idx
       ORDER BY p0.pm_idx DESC, GREATEST(CASE WHEN bb.up_dt = '0000-00-00 00:00:00' THEN bb.reg_dt ELSE bb.up_dt END, IFNULL(p.up_dt, '2000-01-01 00:00:00')) DESC, bb.ru_idx DESC
-      LIMIT $offset, 20
+      LIMIT $offset, 30
     ";
     return array("list" => $this->db->query($sql)->result_array(), "count" => null);
   }
