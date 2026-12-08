@@ -249,11 +249,11 @@ class recruitModel extends MY_Model
 		$where[] = " AND aa.rc_show_yn = 'Y' AND aa.rc_status = 'Y' AND aa.rc_sdate <= NOW() AND aa.rc_edate >= NOW() ";
 
 		# 검색어
-		$params["text"] = normalize_search_text($params["text"]);
-		// 숫자만 입력하면 공고번호(rc_idx)를 정확히 일치시킨다 (PC 검색 membermodel::getRecruitSearchList2025와 같은 규칙, LIKE면 12가 112, 120 등에도 걸림)
-		$rc_idx_condition = (isset($params["text"]) && ctype_digit((string)$params["text"])) ? " OR aa.rc_idx = " . (int)$params["text"] . " " : "";
-		if ($params["text"] != "") {
-			$text = $this->inject(escape_like_text($params["text"]));
+		foreach (split_search_terms($params["text"]) as $term) {
+		// 띄어쓰기로 나눈 단어마다 아래 조건을 하나씩 만든다 (단어끼리는 AND). 숫자 단어는 공고번호(rc_idx)와 정확히 일치시킨다 (LIKE면 12가 112, 120 등에도 걸림)
+		$rc_idx_condition = ctype_digit($term) ? " OR aa.rc_idx = " . (int)$term . " " : "";
+		$text = $this->inject(escape_like_text($term));
+			// 단어 하나는 아래 열 중 하나라도 포함되면 맞는 것으로 본다 (열끼리는 OR)
 			$where[] = " AND (
 				aa.rc_name LIKE '%{$text}%' OR
 				aa.rc_nation LIKE '%{$text}%' OR
