@@ -105,6 +105,18 @@ function escape_like_text($text)
 	return str_replace(array('\\', '%', '_'), array('\\\\', '\\%', '\\_'), (string) $text);
 }
 
+// 검색어를 띄어쓰기 기준으로 나눈다 (예: "강남 간호" → ["강남", "간호"])
+// 앞뒤·연속 공백은 무시하고, 단어는 최대 5개까지만 쓴다 (조건이 너무 많아져 조회가 느려지는 것을 막는다)
+function split_search_terms($text)
+{
+	$text = normalize_search_text($text);
+	if ($text === '') {
+		return array();
+	}
+	$terms = preg_split('/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY);
+	return array_slice($terms, 0, 5);
+}
+
 function input_post($namne, $default = "")
 {
 	$CI = &get_instance();

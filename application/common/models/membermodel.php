@@ -4627,7 +4627,8 @@ class memberModel extends MY_Model
 
 		# 검색어
 		if ($params["text"] != "") {
-			$search_text = $this->inject(escape_like_text(normalize_search_text($params["text"])));
+			// 띄어쓰기로 나눈 단어마다 아래 OR 묶음을 하나씩 만들고, 묶음끼리는 AND로 잇는다 (단어가 없으면 전체 일치 '%%')
+		$search_terms = array_map(function ($term) { return $this->inject(escape_like_text($term)); }, split_search_terms($params["text"]) ?: array(""));
 			$sex_condition = "";
 
 			// 성별 키워드 확인: 검색어 전체가 성별 단어와 정확히 같을 때만 적용 (강남, 여행 등 단어 일부로 성별 조건이 붙지 않도록)
@@ -4639,7 +4640,7 @@ class memberModel extends MY_Model
 			}
 
 			$where[] = 	" and (
-				aa.mm_name like '%" . $search_text . "%' or
+				" . implode(" and ", array_map(function ($search_text) use ($sex_condition) { return "(aa.mm_name like '%" . $search_text . "%' or
 				aa.mm_nation like '%" . $search_text . "%' or
 				ru_work like '%" . $search_text . "%' or
 				ru_name like '%" . $search_text . "%' or
@@ -4649,7 +4650,7 @@ class memberModel extends MY_Model
 				ru_price_type like '%" . $search_text . "%' or
 				ru_work_type like '%" . $search_text . "%' or
 				ru_my_type like '%" . $search_text . "%'
-				" . $sex_condition . "
+				" . $sex_condition . ")"; }, $search_terms)) . "
 			)";
 		}
 
