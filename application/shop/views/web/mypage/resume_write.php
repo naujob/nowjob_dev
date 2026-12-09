@@ -1972,23 +1972,7 @@
             commonAlert(t("희망지역은 ") + maxlen + t("개까지 등록 가능합니다."), function() {});
             return;
         }
-        // 팝업 오픈 시 UI 초기화 (각 버튼마다 실행)
-        window.__addrPopupPageType = 'resume_write';
-        if (typeof window.initAddrPopupUI === 'function') {
-            window.initAddrPopupUI();
-        }
-        window.__hideAllRegionsInAddrPopup = true;
-        if (typeof window.applyAddrPopupAllRegionFilter === 'function') {
-            window.applyAddrPopupAllRegionFilter();
-        }
-
-        var $panel = $("#changeArea");
-        $panel[0].hidden = false;
-        $panel.addClass("on");
-        document.body.style.overflow = 'hidden';
-        setTimeout(function() {
-            $panel[0].focus();
-        }, 100);
+        NvRegionPop.open({ title: t("희망지역 선택"), max: maxlen - currentCount });
     }
 
     // 상세등록 버튼 클릭 이벤트
@@ -2400,4 +2384,4 @@
     }
 </script>
 
-<?php include_once(get_base_url() . '/application/shop/views/mobile/_layout/addr_popup2025_new.php'); ?>
+<?php include_once(get_base_url() . '/application/shop/views/web/_layout/region_popup.php'); ?>
