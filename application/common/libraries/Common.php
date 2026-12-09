@@ -369,8 +369,9 @@ class common
 	function getSqlPass($value)
 	{
 		$db = DB('default', true);
-		$sql = "select password('" . $value . "') as pass;";
-		$query = $db->query($sql);
+		// 입력값을 쿼리 문자열에 직접 붙이지 않고 바인딩으로 넘긴다 (SQL 인젝션 차단)
+		$sql = "select password(?) as pass;";
+		$query = $db->query($sql, array((string) $value));
 		$row = $query->row_array();
 		//var_dump($row["pass"]);
 		return $row["pass"];

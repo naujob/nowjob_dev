@@ -111,3 +111,7 @@ reflect-system/
 
 # 파일이든 폴더든 이름에 'config'가 들어가면 모두 무시
 *config*
+# 크론(generate_sitemap)이 매일 다시 만드는 사이트맵 생성물
+/sitemap.xml
+/sitemap_static.xml
+/sitemap_jobs_*.xml
