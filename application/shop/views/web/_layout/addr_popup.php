@@ -1,5 +1,6 @@
 <!-- 주소 찾기 레이어팝업 -->
-<?= getCachCss(RES_PATH . "/css/nv_addr_popup.css") ?>
+<?php /* 관리자 화면(memad_list, memco_list)에서도 불러오는데 관리자 앱에는 RES_PATH가 없으므로 경로를 직접 쓴다 */ ?>
+<?= getCachCss("/resource/shop/web/css/nv_addr_popup.css") ?>
 <?php $addr_popup_title = $addr_popup_title ?? t('주소 찾기'); ?>
 <div id="changeArea" class="layer-panel card-type" data-target="" tabindex="-1" style="position:fixed;">
     <div class="panel-container nv-ap" role="dialog" aria-modal="true" aria-labelledby="nvApTitle">
