@@ -177,6 +177,69 @@ if ($is_https) { // HTTPS 환경에서는 Secure, SameSite=None 설정
 
 /**
  * ------------------------------------------------------------
+ * 5-1. 외부 출발 요청 기록 (CSRF 점검, 로그만 남김)
+ * ------------------------------------------------------------
+ * 다른 사이트에서 출발한 상태 변경 요청(POST 등)을 기록만 하고 차단하지 않는다.
+ * 며칠간 로그를 보고 정상 요청(결제·본인인증·소셜 로그인 복귀 등)을 예외 목록으로 정리한 뒤 차단으로 바꾼다.
+ * 확인: grep "CSRF_CHECK" /var/log/php-fpm/nowjob-prod-error.log
+ */
+// 요청 출발지(Origin, 없으면 Referer)가 우리 도메인이 아니면 로그를 남긴다
+function nowjob_log_cross_site_request($main_domain, $dev_domain)
+{
+    $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper($_SERVER['REQUEST_METHOD']) : '';
+    if (!in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+        return;
+    }
+
+    // 출발지 판별: Origin 우선, 없으면 Referer (둘 다 없으면 앱 네이티브 호출·서버 간 호출일 수 있어 건너뜀)
+    $source = '';
+    $raw = '';
+    if (isset($_SERVER['HTTP_ORIGIN']) && $_SERVER['HTTP_ORIGIN'] !== '') {
+        $source = 'origin';
+        $raw = $_SERVER['HTTP_ORIGIN'];
+    } elseif (isset($_SERVER['HTTP_REFERER']) && $_SERVER['HTTP_REFERER'] !== '') {
+        $source = 'referer';
+        $raw = $_SERVER['HTTP_REFERER'];
+    } else {
+        return;
+    }
+
+    // 출발지 호스트 ("null"은 브라우저가 출발지를 숨긴 경우로, 외부로 본다)
+    $from_host = 'null';
+    if (strtolower($raw) !== 'null') {
+        $parsed = parse_url($raw, PHP_URL_HOST);
+        $from_host = is_string($parsed) && $parsed !== '' ? strtolower($parsed) : 'unknown';
+    }
+
+    // 우리 도메인(본 도메인과 그 하위 도메인, 개발 도메인)이면 정상
+    $suffix = '.' . $main_domain;
+    if (
+        $from_host === $main_domain
+        || $from_host === $dev_domain
+        || substr($from_host, -strlen($suffix)) === $suffix
+    ) {
+        return;
+    }
+
+    // 주소는 경로만 기록한다 (쿼리스트링에 개인정보·토큰이 실릴 수 있음)
+    $path = isset($_SERVER['REQUEST_URI']) ? (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) : '';
+    $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : '';
+    // 로그인 쿠키가 함께 왔는지 (왔다면 위조 요청이 로그인 권한으로 처리될 수 있는 경우)
+    $has_session = isset($_COOKIE[session_name()]) ? 'Y' : 'N';
+
+    error_log(
+        '[CSRF_CHECK] 외부 출발 요청 method=' . $method
+        . ' host=' . preg_replace('/[^A-Za-z0-9.:\-]/', '', $host)
+        . ' path=' . preg_replace('/[^A-Za-z0-9_\/.\-]/', '', substr($path, 0, 200))
+        . ' from=' . preg_replace('/[^a-z0-9.\-]/', '', substr($from_host, 0, 100))
+        . ' via=' . $source
+        . ' session_cookie=' . $has_session
+    );
+}
+nowjob_log_cross_site_request($main_domain, $dev_domain);
+
+/**
+ * ------------------------------------------------------------
  * 6. session_start
  * ------------------------------------------------------------
  */
