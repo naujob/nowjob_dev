@@ -37,15 +37,6 @@
         	$this->layout->admin_empty('admin/home/login',$data);
         }
 
-		//로그인화면
-		function test()
-        {
-            $data = [];
-			//$_SESSION["TEST0001"] = "adfasdfasdfasdf";
-			var_dump($_SESSION);
-        	$this->layout->admin_empty('admin/home/test',$data);
-        }
-
 
         //관리자 로그인처리
         function admin_login_proc()

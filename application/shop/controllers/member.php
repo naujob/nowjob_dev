@@ -1239,13 +1239,6 @@ class Member extends CI_Controller
 		go_location("/member/login");
 	}
 
-	# 테스트
-	function addr_test()
-	{
-		$data = [];
-		$this->layout->shop('/member/addr_test', $data);
-	}
-
 	# 아이디
 	function find_id()
 	{
