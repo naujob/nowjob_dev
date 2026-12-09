@@ -1502,7 +1502,8 @@ class common
 	}
 
 	//sms 발송처리 뿌리오 (v1 공식 API, account=nau2025 기준 - 구 send_utf8_json.php/dongwonstec124 계정은 미사용 계정이라 폐기)
-	function sendSms($phone, $msg, $auth = "")
+	// $sl_type: 발송 종류. 하루 발송 횟수 제한(checkSmsSendCount)이 이 값으로 세므로, 세는 쪽과 같은 이름을 넘겨야 한다
+	function sendSms($phone, $msg, $auth = "", $sl_type = "비밀번호인증")
 	{
 		$db = DB('default', true);
 
@@ -1516,7 +1517,7 @@ class common
 			$error_msg = isset($tokenResult['error']) ? $tokenResult['error'] : '토큰 발급 실패';
 
 			$sms_insert = [
-				"sl_type" => "비밀번호인증",
+				"sl_type" => $sl_type,
 				"sl_phone" => $phone,
 				"sl_content" => $msg,
 				"sl_status" => "N",
@@ -1579,7 +1580,7 @@ class common
 
 		//발송 리스트 입력
 		$sms_insert = [
-			"sl_type" => "비밀번호인증",
+			"sl_type" => $sl_type,
 			"sl_phone" => $phone,
 			"sl_content" => $msg,
 			"sl_status" => $is_success ? "Y" : "N",

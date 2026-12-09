@@ -1559,9 +1559,16 @@ class Member_proc extends CI_Controller
         if ($mem_info == null) {
             json_return("91", t("회원정보가 조회되지 않습니다.") . " 다시 진행부탁드립니다.");
         } else {
+            // 발송건수 확인: 같은 번호로 하루 발송 횟수를 넘으면 보내지 않는다
+            $count_result = $this->site_model->checkSmsSendCount($phone, "임시비밀번호");
+            if ($count_result["code"] != "00") {
+                json_return("98", "하루 SMS 발송 횟수를 초과하였습니다. 내일 다시 진행해주세요.");
+                return;
+            }
+
             $authNum = rand(100000, 999999);
             $authNum = "pwd" . $authNum;
-            $result = $this->common->sendSms($phone, "나우잡 임시 비밀번호 발송 [" . $authNum . "]", $authNum);
+            $result = $this->common->sendSms($phone, "나우잡 임시 비밀번호 발송 [" . $authNum . "]", $authNum, "임시비밀번호");
 
             if ($result["code"] == "00") {
                 $result = $this->member_model->updateMember(["mm_pwd" => $this->common->getSqlPass($authNum)], ["mm_idx" => $mem_info["mm_idx"]]);
@@ -1600,7 +1607,7 @@ class Member_proc extends CI_Controller
         }
 
         $authNum = rand(100000, 999999);
-        $result = $this->common->sendSms($phone, "나우잡 인증 번호 발송 [" . $authNum . "]", $authNum);
+        $result = $this->common->sendSms($phone, "나우잡 인증 번호 발송 [" . $authNum . "]", $authNum, "구글가입인증");
 
         if ($result["code"] == "00") {
             json_return("00", "인증번호를 발송하였습니다.");
@@ -1696,7 +1703,7 @@ class Member_proc extends CI_Controller
         }
 
         $authNum = rand(100000, 999999);
-        $result = $this->common->sendSms($phone, "나우잡 인증 번호 발송 [" . $authNum . "]", $authNum);
+        $result = $this->common->sendSms($phone, "나우잡 인증 번호 발송 [" . $authNum . "]", $authNum, "휴대폰로그인인증");
 
         if ($result["code"] == "00") {
             json_return("00", "인증번호를 발송하였습니다.");
@@ -1885,7 +1892,7 @@ class Member_proc extends CI_Controller
         }
 
         $authNum = rand(100000, 999999);
-        $result = $this->common->sendSms($phone, "나우잡 인증 번호 발송 [" . $authNum . "]", $authNum);
+        $result = $this->common->sendSms($phone, "나우잡 인증 번호 발송 [" . $authNum . "]", $authNum, "SNS가입인증");
 
         if ($result["code"] == "00") {
             json_return("00", "인증번호를 발송하였습니다.");
@@ -1971,8 +1978,15 @@ class Member_proc extends CI_Controller
         }
 
 
+        // 발송건수 확인: 같은 번호로 하루 발송 횟수를 넘으면 보내지 않는다
+        $count_result = $this->site_model->checkSmsSendCount($phone, "가입인증");
+        if ($count_result["code"] != "00") {
+            json_return("98", "하루 SMS 발송 횟수를 초과하였습니다. 내일 다시 진행해주세요.");
+            return;
+        }
+
         $authNum = rand(100000, 999999);
-        $result = $this->common->sendSms($phone, "나우잡 인증문자 발송 [" . $authNum . "]", $authNum);
+        $result = $this->common->sendSms($phone, "나우잡 인증문자 발송 [" . $authNum . "]", $authNum, "가입인증");
 
         if ($result["code"] == "00") {
             json_return("00", "처리완료");
@@ -1987,8 +2001,15 @@ class Member_proc extends CI_Controller
         $phone = input_post("hpno");
         $confno = input_post("confno");
 
+        // 발송건수 확인: 같은 번호로 하루 발송 횟수를 넘으면 보내지 않는다
+        $count_result = $this->site_model->checkSmsSendCount($phone, "가입인증");
+        if ($count_result["code"] != "00") {
+            json_return("98", "하루 SMS 발송 횟수를 초과하였습니다. 내일 다시 진행해주세요.");
+            return;
+        }
+
         $authNum = rand(100000, 999999);
-        $result = $this->common->sendSms($phone, "나우잡 인증문자 발송 [" . $authNum . "]", $authNum);
+        $result = $this->common->sendSms($phone, "나우잡 인증문자 발송 [" . $authNum . "]", $authNum, "가입인증");
 
         if ($result["code"] == "00") {
             json_return("00", "처리완료");

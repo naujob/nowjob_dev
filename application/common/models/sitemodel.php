@@ -437,18 +437,21 @@ function join_temp_delete($where)
 		}
 	}
 
-	# SMS발송 건수 확인
+	# SMS발송 건수 확인 (같은 번호·같은 종류로 오늘 보낸 건수)
 	function checkSmsSendCount($phone, $sl_type)
 	{
+		// 번호는 숫자만 남겨 비교한다 (하이픈·공백을 바꿔 가며 제한을 피하는 것을 막기 위함)
+		$normalized_phone = preg_replace('/[^0-9]/', '', (string) $phone);
+
 		$sql_data = "
 			select count(*) as cnt
 			FROM st_sms_send_list
-			where sl_phone = '" . $this->inject($phone) . "'
-			and sl_type = '" . $this->inject($sl_type) . "'
-			and date_format(reg_dt,'%Y-%m-%d') = date_format(now(),'%Y-%m-%d')
+			where REGEXP_REPLACE(sl_phone, '[^0-9]', '') = ?
+			and sl_type = ?
+			and reg_dt >= CURDATE()
 		";
 
-		$result = $this->db->query($sql_data);
+		$result = $this->db->query($sql_data, array($normalized_phone, (string) $sl_type));
 		$count =  $result->row_array();
 
 		if ($count["cnt"] > 10) {
