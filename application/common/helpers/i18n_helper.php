@@ -29,6 +29,26 @@ if (!function_exists('site_lang_is_mobile')) {
     }
 }
 
+if (!function_exists('site_lang_scoped_cookie_name')) {
+    /**
+     * 상세 화면(공고·인재)에서 고른 언어를 담는 화면 전용 쿠키 이름
+     * 모바일 상세 화면에서 언어를 바꾸면 전역 site_lang 쿠키 대신 이 쿠키만 바뀌어, 다른 화면은 영향을 받지 않는다.
+     * 쿠키 경로(path)는 m_lang_switch.js 가 상세 주소 앞부분까지로 맞춘다.
+     * @return string|null 상세 화면이 아니면 null
+     */
+    function site_lang_scoped_cookie_name()
+    {
+        $uri = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '';
+        if (preg_match('#/recruit/job_post(?:/|\?|$)#', $uri)) {
+            return 'site_lang_job';
+        }
+        if (preg_match('#/resume/hr_post(?:/|\?|$)#', $uri)) {
+            return 'site_lang_hr';
+        }
+        return null;
+    }
+}
+
 if (!function_exists('site_lang')) {
     /**
      * 현재 요청의 표시 언어
@@ -51,6 +71,12 @@ if (!function_exists('site_lang')) {
         // 모바일(앱 WebView 포함)은 주소를 바꾸지 않고 site_lang 쿠키로만 언어를 정한다
         // (/zh 링크로 들어온 경우는 index.php 가 SITE_LANG_PATH='zh' + 쿠키 zh 로 맞춰 둔다)
         if (site_lang_is_mobile()) {
+            // 상세 화면에서 고른 언어(화면 전용 쿠키)가 있으면 전역 언어보다 우선한다
+            $scoped_name = site_lang_scoped_cookie_name();
+            if ($scoped_name !== null && isset($_COOKIE[$scoped_name]) && in_array($_COOKIE[$scoped_name], array('ko', 'zh'), true)) {
+                $lang = $_COOKIE[$scoped_name];
+                return $lang;
+            }
             $is_zh_path = (defined('SITE_LANG_PATH') && SITE_LANG_PATH === 'zh');
             $is_zh_cookie = (isset($_COOKIE['site_lang']) && $_COOKIE['site_lang'] === 'zh');
             $lang = ($is_zh_path || $is_zh_cookie) ? 'zh' : 'ko';

@@ -332,6 +332,25 @@
     return false;
   }
 
+  // 상세 화면(공고·인재)의 언어 전환이면 화면 전용 쿠키 정보를 돌려준다 (아니면 null)
+  // 대상: 목록 위에 열린 상세 팝업(#jobPostPopup, #hrPostPopup)과 상세 페이지 자체
+  // 쿠키 경로는 주소 앞부분(예: /dev_nowapk)에 /recruit/job_post 또는 /resume/hr_post 를 붙인다
+  function detailScope(btn) {
+    var popupEl = btn && btn.closest ? btn.closest('#jobPostPopup, #hrPostPopup') : null;
+    var kind = '';
+    if (popupEl) kind = popupEl.id === 'jobPostPopup' ? 'job' : 'hr';
+    else if (/\/recruit\/job_post(\/|$)/.test(location.pathname)) kind = 'job';
+    else if (/\/resume\/hr_post(\/|$)/.test(location.pathname)) kind = 'hr';
+    if (!kind) return null;
+    var seg = kind === 'job' ? '/recruit/job_post' : '/resume/hr_post';
+    var prefix = location.pathname.replace(/\/(recruit|resume)\/.*$/, '');
+    return {
+      name: kind === 'job' ? 'site_lang_job' : 'site_lang_hr', // 서버 site_lang_scoped_cookie_name() 과 같은 이름
+      path: prefix + seg,
+      popup: !!popupEl
+    };
+  }
+
   // 펼침 목록: 현재 언어 버튼을 누르면 열고 닫는다, 바깥을 누르면 닫는다
   document.addEventListener('click', function (e) {
     var ddBtn = e.target && e.target.closest ? e.target.closest('.lang-dd-btn') : null;
@@ -361,19 +380,39 @@
     // 언어 코드는 짧은 영문 소문자만 허용 (사용 가능 여부는 서버가 버튼을 그릴 때 이미 정한다)
     var nextLang = btn.getAttribute('data-lang-value') || '';
     if (!/^[a-z]{2}$/.test(nextLang)) return;
-    if (nextLang === currentLang()) {
+    // 상세 화면(공고·인재)의 스위치는 그 화면 언어만 바꾼다: 현재 언어도 버튼 기준으로 본다
+    var scope = detailScope(btn);
+    var nowLang = scope ? (btn.getAttribute('data-alt-value') || '') : currentLang();
+    if (nextLang === nowLang) {
       closeDropdowns(); // 이미 고른 언어를 다시 눌러도 펼침 목록은 닫는다
       return;
     }
 
     flipSingleToggle(btn);
-    syncBoxes(nextLang);
+    if (!scope) syncBoxes(nextLang);
     // KO로 바뀌면 data-hide-when-ko 가 붙은 스위치(job_post·hr_post·job_map·hr_map)를 바로 숨긴다 (서버 렌더 규칙과 같은 결과)
     if (nextLang === 'ko') {
       var hideEls = document.querySelectorAll('[data-hide-when-ko="true"]');
       for (var h = 0; h < hideEls.length; h++) hideEls[h].style.display = 'none';
     }
     closeDropdowns();
+    if (scope) {
+      // 전역 site_lang 쿠키와 목록은 건드리지 않고, 이 상세 화면 전용 쿠키만 세션 동안 바꾼다
+      document.cookie = scope.name + '=' + nextLang + '; path=' + scope.path + '; SameSite=Lax';
+      if (scope.popup) {
+        refreshOpenPostPopup(); // 팝업이면 팝업 글자만 새 언어로 받는다 (목록은 갱신하지 않음)
+        return;
+      }
+      if (typeof window.onLangSwitch === 'function') {
+        // 상세 페이지 자체: 본문과 바텀시트를 새 언어로 받는다
+        var detailSheetUrl = location.pathname + (location.search ? location.search + '&' : '?') + 'lang_refresh=1';
+        window.refreshSheets(detailSheetUrl, document, 'page');
+        try { window.onLangSwitch(nextLang, function () {}); } catch (err) {}
+        return;
+      }
+      location.reload();
+      return;
+    }
     document.cookie = 'site_lang=' + nextLang + '; path=/; max-age=31536000';
     // 외국어를 고르면 기억해 둔다 (한국어로 돌아간 뒤에도 그 외국어 버튼을 다시 보여주기 위함)
     if (nextLang !== 'ko') {
