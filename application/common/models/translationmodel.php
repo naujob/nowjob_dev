@@ -388,6 +388,7 @@ class translationModel extends MY_Model
      * @param array $data rc_name, rc_hash, rc_desc 키를 가진 배열
      * @return array 등록한 원문의 md5 배열
      * 공고의 제목·회사명·본문을 골라 enqueue에 넘김
+     * 지역 관련 값(근무지·공고노출지역 등 rc_addr*, 노출지역 1·2)은 st_translation에 넣지 않는다. 여기에 추가하지 말 것.
      */
     public function enqueueRecruit($data)
     {
@@ -407,6 +408,7 @@ class translationModel extends MY_Model
      * @param array $data       ru_name, ru_desc 키를 가진 배열
      * @param array $child_names 경력/자격증 이름 배열
      * @return array 등록한 원문의 md5 배열
+     * 희망지역 등 지역 관련 값은 st_translation에 넣지 않는다. 여기에 추가하지 말 것.
      */
     public function enqueueResume($data, $child_names = array())
     {
