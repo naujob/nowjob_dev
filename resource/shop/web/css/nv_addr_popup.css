@@ -1,0 +1,46 @@
+/* PC 주소 찾기 팝업 (_layout/addr_popup.php) */
+#changeArea .panel-container.nv-ap{top:50%;left:50%;right:auto;bottom:auto;width:520px;max-width:calc(100vw - 40px);height:min(600px,calc(100vh - 80px));max-height:none;flex-direction:column;border-radius:20px;background:#fff;box-shadow:0 24px 60px rgba(0,0,0,.22);font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;letter-spacing:-.2px;-webkit-font-smoothing:antialiased;transform:translate(-50%,-50%);transition:none}
+#changeArea .nv-ap *{box-sizing:border-box}
+#changeArea .nv-ap .btn-close-popup{top:18px;right:18px;display:flex;width:40px;height:40px;align-items:center;justify-content:center;border-radius:50%;background:none;color:#6B7773;cursor:pointer}
+#changeArea .nv-ap .btn-close-popup:hover{background:#F2F5F4}
+#changeArea .nv-ap .btn-close-popup svg{width:22px;height:22px}
+#changeArea .nv-ap-h{padding:32px 32px 0}
+#changeArea .nv-ap-h h2{margin:0;font-size:21px;font-weight:700;line-height:1.4;letter-spacing:-.4px}
+#changeArea .nv-ap-h p{margin:6px 0 0;font-size:15px;color:#6B7773}
+#changeArea .nv-ap-f{display:flex;gap:8px;margin:20px 32px 0}
+#changeArea .nv-ap-f .in{flex:1;display:flex;align-items:center;gap:10px;height:56px;margin:0;padding:0 16px;border:1px solid #D3DCD8;border-radius:12px;background:#fff}
+#changeArea .nv-ap-f .in:focus-within{border-color:#1B9D7D;box-shadow:0 0 0 3px rgba(27,157,125,.15)}
+#changeArea .nv-ap-f .in svg{flex:none;width:20px;height:20px;color:#8A9591}
+#changeArea .nv-ap-f input{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;font:inherit;font-size:17px;color:#222;outline:0}
+#changeArea .nv-ap-f input::placeholder{color:#A3ADA9}
+#changeArea .nv-ap-f .go{flex:none;width:96px;height:56px;border:0;border-radius:12px;background:#1B9D7D;font:inherit;font-size:17px;font-weight:700;color:#fff;cursor:pointer}
+#changeArea .nv-ap-f .go:hover{background:#178A6E}
+#changeArea .nv-ap-b{flex:1;min-height:0;padding:20px 32px 32px;overflow-y:auto}
+#changeArea .nv-ap .result-wrap{margin:0}
+#changeArea .nv-ap .tip h3{margin:0;font-size:17px;font-weight:700}
+#changeArea .nv-ap .tip ul{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+#changeArea .nv-ap .tip li{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:12px;background:#F4F6F5}
+#changeArea .nv-ap .tip li b{font-size:15px;font-weight:700;color:#11654E}
+#changeArea .nv-ap .tip li span{font-size:17px;color:#333}
+#changeArea .nv-ap .tip .note{margin:16px 0 0;font-size:15px;line-height:1.6;color:#8A9591}
+#changeArea .nv-ap .tip .note a{color:#1B9D7D;text-decoration:underline}
+#changeArea .nv-ap-cnt{margin:0 0 10px;font-size:15px;color:#6B7773}
+#changeArea .nv-ap-cnt b{color:#1B9D7D}
+#changeArea .nv-ap .post-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+#changeArea .nv-ap .post-list.hidden{display:none}
+#changeArea .nv-ap .post-item{margin:0;padding:0;border:0;border-radius:12px}
+#changeArea .nv-ap .nv-ar{display:flex;align-items:flex-start;gap:12px;width:100%;height:auto;padding:16px;border:1px solid #E3E8E6;border-radius:12px;background:#fff;font:inherit;text-align:left;cursor:pointer;transition:border-color .12s,background-color .12s}
+#changeArea .nv-ap .nv-ar:hover,#changeArea .nv-ap .nv-ar:focus-visible{border-color:#1B9D7D;background:#F3FAF7;outline:0}
+#changeArea .nv-ap .nv-ar .zp{flex:none;display:inline-flex;align-items:center;height:26px;margin-top:1px;padding:0 8px;border-radius:6px;background:#E6F5EF;font-size:15px;font-weight:700;color:#11654E}
+#changeArea .nv-ap .nv-ar .tx{flex:1;min-width:0}
+#changeArea .nv-ap .nv-ar .dr{display:block;font-size:17px;font-weight:700;line-height:1.45;color:#222}
+#changeArea .nv-ap .nv-ar .dr em{font-style:normal;color:#1B9D7D}
+#changeArea .nv-ap .nv-ar .jb{display:block;margin-top:2px;font-size:15px;line-height:1.5;color:#6B7773}
+#changeArea .nv-ap .nv-ar .jb i{margin-right:6px;padding:1px 6px;border:1px solid #D3DCD8;border-radius:4px;font-style:normal;font-size:15px;color:#8A9591}
+#changeArea .nv-ap .nv-ar .bd{display:block;margin-top:2px;font-size:15px;color:#8A9591}
+#changeArea .nv-ap .nv-ar .pk{flex:none;align-self:center;font-size:15px;font-weight:700;color:#1B9D7D;opacity:0;transition:opacity .12s}
+#changeArea .nv-ap .nv-ar:hover .pk,#changeArea .nv-ap .nv-ar:focus-visible .pk{opacity:1}
+#changeArea .nv-ap-none{padding:36px 0 8px;text-align:center}
+#changeArea .nv-ap-none b{display:block;font-size:19px;font-weight:700}
+#changeArea .nv-ap-none p{margin:8px 0 0;font-size:15px;line-height:1.6;color:#6B7773}
+@media (prefers-reduced-motion:reduce){#changeArea .nv-ap .nv-ar,#changeArea .nv-ap .nv-ar .pk{transition:none}}

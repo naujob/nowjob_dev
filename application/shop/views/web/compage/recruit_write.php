@@ -4559,5 +4559,6 @@
   });
 </script>
 
+<?php $addr_popup_title = t('근무지 주소 찾기'); ?>
 <?php include_once(get_base_url() . '/application/shop/views/web/_layout/addr_popup.php'); ?>
 <?php include_once(get_base_url() . '/application/shop/views/web/_layout/addr_popup2025_new_web.php'); ?>
