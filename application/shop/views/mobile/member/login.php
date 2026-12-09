@@ -368,20 +368,6 @@ window.onload = function() {
       return false;
     });
 
-    //로그인
-    $("#btnLogin").click(function() {
-      goLogin();
-    });
-
-    $("[name=mm_pwd]").keyup(function(e) {
-      if (e.keyCode === 13) {
-        goLogin();
-      }
-    })
-    // 전화번호 로그인 버튼 클릭 이벤트 추가
-    $("#btnPhone").click(function() {
-      goPhoneLogin();
-    });
     //네이버 로그인
     $("#btnNaver").click(function() {
       if (isIOSAppNaver()) {
@@ -575,22 +561,6 @@ window.onload = function() {
       location.href = "/";
     });
 
-    $('#toggle-password').click(function() {
-      const input = $('#mm_pwd');
-      const type = input.attr('type') === 'password' ? 'text' : 'password';
-
-      input.attr('type', type);
-      if (type === 'password') {
-        $('#eye_icon').attr('src', '/resource/shop/web/img/eye_close.png');
-        $('#eye_icon').css('margin-top', '5px');
-        $('#eye_icon').css('margin-right', '10px');
-      } else {
-        $('#eye_icon').attr('src', '/resource/shop/web/img/eye_view.png');
-        $('#eye_icon').css('margin-top', '7px');
-        $('#eye_icon').css('margin-right', '10px');
-      }
-    });
-
     function getCookie(name) {
       let matches = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
       return matches ? decodeURIComponent(matches[1]) : null;
@@ -611,58 +581,6 @@ window.onload = function() {
     }
 
   }); //ready
-
-  // 전화번호 로그인 페이지로 이동하는 함수
-  function goPhoneLogin() {
-    // 전화번호 로그인 페이지로 이동
-    location.href = "/member/nowjob_login";
-  }
-
-  function goLogin() {
-    //alert('go');
-    if ($("[name=mm_id]").val() == "") {
-      loginBottomAlert(t("휴대폰번호를 입력해주세요."), function() {
-        $("[name=mm_id]").focus();
-      });
-      return;
-    }
-
-    if ($("[name=mm_pwd]").val() == "") {
-      loginBottomAlert(t("비밀번호를 입력해주세요."), function() {
-        $("[name=mm_pwd]").focus();
-      });
-      return;
-    }
-
-    //alert('go2');
-    var params = {};
-    params["mm_id"] = $("[name=mm_id]").val();
-    params["mm_pwd"] = $("[name=mm_pwd]").val();
-    params["idsave"] = 'N';
-    if (document.getElementById("idsave").checked) {
-      params["idsave"] = 'Y';
-    }
-    //alert('go3');
-
-    comAjax("/member_proc/login", params, function(ret) {
-      //alert(ret.code);
-      if (ret.code == "00") {
-
-        // 로그인 성공 후 FCM 토큰을 사용자와 연결 (Promise 완료 후 페이지 이동)
-        if (typeof window.connectFCMTokenToUser === 'function') {
-          window.connectFCMTokenToUser().then(function(result) {
-            _replace("/");
-          }).catch(function(error) {
-            _replace("/"); // 에러가 나도 페이지 이동
-          });
-        } else {
-          _replace("/");
-        }
-      } else {
-        loginBottomAlert(ret.msg, function() {});
-      }
-    });
-  }
 
   // iOS 네이티브 앱 여부 판별 (webkit 메시지 핸들러 존재 확인)
   function isIOSApp() {

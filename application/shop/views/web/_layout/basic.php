@@ -976,60 +976,6 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
 
 
 
-    <!-- 현재위치 변경 레이어팝업 -->
-    <div id="chgPwdCont" class="layer-panel card-type" tabindex="-1" style="position:fixed;">
-        <div class="panel-container" style="max-width:500px;margin:0 auto;top:50%;margin-top:-270px;height:540px;">
-            <div class="panel-header">
-                <h2 class="sr-text"><?= t('비밀번호 변경') ?></h2>
-                <button type="button" aria-controls="chgPwdCont" class="btn-close-popup js-toggle-panel btnClosePwd"><span class="sr-text"><?= t('닫기') ?></span></button>
-            </div>
-            <div class="panel-body">
-                <div class="panel-content">
-                    <div class="page-join">
-                        <h2 class="primary-title align-center"><?= t('비밀번호 변경') ?><h2>
-                                <div class="find-loc-form">
-                                    <form id="frm_pwd" onsubmit="return false">
-                                        <div class="form-row">
-                                            <label>
-                                                <span class="form-label" style="font-size:18px;"><?= t('기존 비밀번호') ?></span>
-                                                <input type="password" id="mm_pwd" name="mm_pwd" autocomplete="off" aria-required="true" required class="form-text">
-                                            </label>
-                                        </div>
-
-
-                                        <div class="form-row">
-                                            <label>
-                                                <span class="form-label" style="font-size:18px;"><?= t('새 비밀번호') ?></span>
-                                                <input type="password" id="change_pwd" name="change_pwd" autocomplete="off" aria-required="true" required class="form-text">
-                                            </label>
-                                            <p class="help-msg rule" style="padding-left:0px;"><?= t('비밀번호는 8~20자 이내, 숫자/특수문자/영문대소문자를 사용해 주세요.') ?></p>
-                                        </div>
-
-
-                                        <div class="form-row">
-                                            <label>
-                                                <span class="form-label" style="font-size:18px;"><?= t('새 비밀번호 확인') ?></span>
-                                                <input type="password" id="change_pwd_c" name="change_pwd_c" autocomplete="off" aria-required="true" required class="form-text">
-                                            </label>
-                                        </div>
-
-
-                                        <div class="sticky-bottom" style="margin-top:20px;">
-                                            <button type="button" id="btnChgPwd" class="btn btn-primary" style="width:100%;padding:16px;"><?= t('변경하기') ?></button>
-                                        </div>
-
-
-                                    </form>
-                                </div>
-                    </div>
-
-
-                </div>
-            </div>
-        </div>
-    </div>
-
-
     <!-- Script -->
     <?= getCashJs(RES_PATH . "/js/lib/lozad.min.js") ?>
     <?= getCashJs(RES_PATH . "/js/lib/keen-slider.js") ?>

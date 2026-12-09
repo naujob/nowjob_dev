@@ -4191,23 +4191,6 @@ class Compage_proc extends CI_Controller
     }
   }
 
-  function com_biz_update3()
-  {
-    # 데이터 추가.
-    $mm_pass_old = input_post("mm_pass_old", "");
-    $mm_pass = input_post("mm_pass", "");
-    $mm_pass2 = input_post("mm_pass2", "");
-
-    $mem_info = $this->member_model->getMember(["mm_idx" => $this->mm_idx, "mm_pwd" => $this->common->getSqlPass($mm_pass_old)]);
-    if ($mem_info == null) {
-      json_return("90", "현재 비밀번호가 일치하지 않습니다.");
-      exit;
-    }
-
-    $result = $this->member_model->updateMember(["mm_pwd" => $this->common->getSqlPass($mm_pass)], ["mm_idx" => $this->mm_idx]);
-    json_return($result["code"], $result["code"] == "00" ? "처리완료" : "처리시 오류가 발생하였습니다.");
-  }
-
   function com_biz_update4()
   {
     # 데이터 추가.

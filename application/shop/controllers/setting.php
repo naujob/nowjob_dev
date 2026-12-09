@@ -19,10 +19,9 @@
 			redirect($this->user->getUserType()=="COMP" ? "/compage/mypage" : "/mypage/mypage");
 		}
 
-		# 비밀번호 변경
+		# 비밀번호 변경 화면은 제거됨 (2026-12-09) — 옛 주소는 설정 메인으로 넘긴다
 		function change_pwd(){
-			$data = [];
-			$this->layout->shop('/setting/change_pwd',$data);
+			redirect("/setting");
 		}
 
 		# 회원탈퇴1

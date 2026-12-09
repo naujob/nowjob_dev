@@ -106,9 +106,6 @@
                         <h3 class="secondary-title"><?= t('회원정보 수정') ?></h3>
                         <ul class="settings-list">
                             <li>
-                                <a href="/setting/change_pwd" class="menu"><?= t('비밀번호 변경') ?></a>
-                            </li>
-                            <li>
                                 <button type="button" aria-haspopup="dialog" class="menu js-logout"><?= t('로그아웃') ?></buton>
                                 <script>
                                     /*로그아웃*/

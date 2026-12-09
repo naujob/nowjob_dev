@@ -136,31 +136,6 @@ function fEmailMasking($email){
 
                         <div class="form-row" style="margin-top:70px; border-top:1px solid #ccc;">
                             <div class="form-label" style="font-size: 22px;">
-                                <p>비밀번호</p>
-                            </div>
-                            <div class="value" style="margin-top:10px;">
-                                <label>
-                                    <span class="sr-text">******</span>
-                                    <input type="text" name="bd_pass" value="******" class="form-text" readonly style="border: none;">
-                                </label>
-                                <button type="button" id="btnPWUpdate" onclick="$('#dimwrap,#dimcont3').show();" class="btn-round btn-secondary" style="float: right; background-color: #57CCAF; padding: 10px 20px; margin-top: 0px; position: absolute; right: 0;">수정</button>
-                            </div>
-                        </div>
-                        <div class="form-row" style="margin-top:10px;">
-                            <div class="form-label" style="font-size: 22px;">
-                            </div>
-                            <div class="value">
-                                <label style="float: right; text-align: right; color: #aaa; margin-top: 0px;">
-                                  <span style="color: rgb(248, 96, 72); ">
-                                    <span style="font-size: 18px; border: 1px solid rgb(248, 96, 72); width: 22px; height: 22px; text-align: center; line-height: 22px; border-radius: 16px; display: inline-block; font-weight: 600;">！</span>
-                                    비밀번호는 8~20자의 영문,숫자,최소한 하나의 특수문자(@,$,!,%,*,?,&)를 포함해야 합니다.</span><br>
-                                  비밀번호를 주기적으로 변경하여 소중한 개인정보를 안전하게 보호하세요.
-                                </label>
-                            </div>
-                        </div>
-
-                        <div class="form-row" style="margin-top:70px; border-top:1px solid #ccc;">
-                            <div class="form-label" style="font-size: 22px;">
                                 <p>회원탈퇴</p>
                             </div>
                             <div class="value">
@@ -269,32 +244,6 @@ function fEmailMasking($email){
   </form>
   <div style="text-align: center;margin-top: 20px;">
       <button id="btnSave2" style="font-size: 16px; padding: 10px 16px;background-color: #57CCAF; color: #fff; border: 1px solid #fff">수정완료</button>
-  </div>
-</div>
-<div id="dimcont3" style="display:none; position: fixed; top: 30%; left: calc(50% - 250px); width: 500px; height: 500px; z-index: 20; background-color: #fff; padding: 40px;">
-  <form id="frm3" name="frm3" onsubmit="return false">
-  <div>
-    <div style="font-size: 1.4em; font-weight: 600;">비밀번호 수정</div>
-    <a href="javascript:$('#dimwrap,#dimcont3').hide();" style="position: absolute; right: 45px; font-size: 36px; top: 30px;">×</a>
-  </div>
-  <div style="font-size: 1.2em;">
-    <div style="margin-top: 30px;">기존 비밀번호</div>
-    <div>
-      <input type="password" name="mm_pass_old" placeholder="현재 비밀번호 입력" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;">
-    </div>
-    <div style="margin-top: 26px;">새 비밀번호</div>
-    <div>
-      <input type="password" name="mm_pass" id="mm_pass" placeholder="새 비밀번호 입력" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;">
-    </div>
-    <div style="font-size: 16px; margin-top: 10px; color: #F86048;">비밀번호는 8~20자의 영문,숫자,최소한 하나의 특수문자(@,$,!,%,*,?,&)를 포함해야 합니다.</div>
-    <div style="margin-top: 26px;">새 비밀번호 확인</div>
-    <div>
-      <input type="password" name="mm_pass2" id="mm_pass2" placeholder="새 비밀번호 확인" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;">
-    </div>
-  </div>
-  </form>
-  <div style="text-align: center;margin-top: 20px;">
-      <button id="btnSave3" style="font-size: 16px; padding: 10px 16px;background-color: #57CCAF; color: #fff; border: 1px solid #fff">수정완료</button>
   </div>
 </div>
 <div id="dimcont4" style="display:none; position: fixed; top: 30%; left: calc(50% - 250px); width: 500px; height: 426px; z-index: 20; background-color: #fff; padding: 40px;">
@@ -629,74 +578,6 @@ function fEmailMasking($email){
       });
     });//btnSave2
 
-    $("#btnSave3").click(function(){
-
-      if($("[name=mm_pass_old]").val()==""){
-        commonAlert("기존 비밀번호을 입력해주세요.",function(){
-                  $("[name=mm_pass_old]").focus();
-              });
-              return;
-      }
-
-      if($("[name=mm_pass]").val()==""){
-        commonAlert("새 비밀번호를 입력해주세요.",function(){
-                  $("[name=mm_pass]").focus();
-              });
-              return;
-      }
-
-      if(fPassValid() === false){
-        commonAlert("비밀번호 규칙에 맞지 않습니다.<br>비밀번호는 8~20자의 영문,숫자,최소한 하나의 특수문자(@,$,!,%,*,?,&)를 포함해야 합니다.",function(){
-                  $("[name=mm_pass]").focus();
-              });
-              return;
-      }
-
-      if($("[name=mm_pass2]").val()==""){
-        commonAlert("새 비밀번호 확인을 입력 해주세요.",function(){
-                  $("[name=mm_pass2]").focus();
-              });
-              return;
-      }
-
-      if($("[name=mm_pass]").val() != $("[name=mm_pass2]").val()){
-        commonAlert("새 비밀번호 확인이 일치하지 않습니다.",function(){
-                  $("[name=mm_pass2]").focus();
-              });
-              return;
-      }
-
-
-      var form = $('#frm3');
-      var params = new FormData(form[0]);
-      console.log(params);
-      //alert('submit');
-      fileAjax("/compage_proc/com_biz_update3",params,function(ret){
-          //alert(ret);
-          console.log(ret);
-          if(ret.code=="00"){
-            commonAlert("수정 되었습니다.",function(){
-                location.reload();
-            });
-          }else{
-            commonAlert(ret.msg,function(){});
-          }
-      });
-    });//btnSave3
-
-    $("[name=mm_pass]").on("input", function() {
-        var password = $(this).val();
-        var regex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,20}$/;
-
-        if(regex.test(password)) {
-            console.log("비밀번호 조건에 만족합니다.");
-            // 조건에 만족할 경우의 추가적인 동작을 여기에 구현합니다.
-        } else {
-            console.log("비밀번호는 8~20자의 영문, 숫자, 최소한 하나의 특수문자(@, $, !, %, *, ?, &)를 포함해야 합니다.");
-            // 조건에 만족하지 않을 경우의 추가적인 동작을 여기에 구현합니다.
-        }
-    });
-
     $("#btnSave4").click(function(){
 
       if(document.getElementById('retire_agree').checked === false) {
@@ -738,22 +619,6 @@ function fEmailMasking($email){
     <?php } ?>
 
   });//ready
-
-  function fPassValid(){
-    var password = $("[name=mm_pass]").val();
-    var regex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&#]{8,20}$/;
-
-    if(regex.test(password)) {
-        console.log("비밀번호 조건에 만족합니다.");
-        // 조건에 만족할 경우의 추가적인 동작을 여기에 구현합니다.
-        return true;
-    } else {
-        console.log("비밀번호는 8~20자의 영문, 숫자, 최소한 하나의 특수문자(@, $, !, %, *, ?, &, #)를 포함해야 합니다.");
-        // 조건에 만족하지 않을 경우의 추가적인 동작을 여기에 구현합니다.
-        return false;
-    }
-
-  }
 
   function fBizAuth(){
 

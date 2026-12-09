@@ -1134,28 +1134,10 @@ class Member extends CI_Controller
 		return ["code" => "90", "msg" => "회원정보를 찾을수 없습니다."];
 	}
 
-	# 전화번호로 로그인 페이지 2025.08.28 추가
+	# 아이디/비밀번호 로그인 화면은 제거됨 (2026-12-09) — 옛 주소는 로그인 화면으로 넘긴다
 	function nowjob_login()
 	{
-		$data = [];
-
-		$data["header_type"] = "";
-
-		$csrf = make_token();
-		$this->common->setSession("csrf-token", $csrf);
-
-		# 로그인시 메인화면으로 이동
-		if ($this->user->isLogin()) {
-			go_location("/home/index");
-		}
-
-		$data["csrf"] = $csrf;
-		$data["kakao_key"] = $this->setting_model->getSettingInfo(["st_group" => "카카오", "st_key" => "인증키"]);
-
-		$msg_code = input_get("msg_code", "");
-		$data["msg_code"] = $msg_code;
-
-		$this->layout->shop('/member/nowjob_login', $data);
+		redirect("/member/login");
 	}
 
 	# 휴대폰 OTP 로그인 인증 페이지
@@ -1240,11 +1222,10 @@ class Member extends CI_Controller
 		$this->layout->shop('/member/find_id', $data);
 	}
 
-	# 패스워드
+	# 비밀번호 찾기 화면은 제거됨 (2026-12-09) — 옛 주소는 로그인 화면으로 넘긴다
 	function find_pwd()
 	{
-		$data = [];
-		$this->layout->shop('/member/find_pwd', $data);
+		redirect("/member/login");
 	}
 
 	# 회원가입 시작

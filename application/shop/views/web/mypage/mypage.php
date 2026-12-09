@@ -149,32 +149,6 @@ if ($rep_resume) {
     <button id="btnSave2" style="font-size: 16px; padding: 10px 16px;background-color: #57CCAF; color: #fff; border: 1px solid #fff"><?= t('수정완료') ?></button>
   </div>
 </div>
-<div id="dimcont3" style="display:none; position: fixed; top: 30%; left: calc(50% - 250px); width: 500px; height: 500px; z-index: 20; background-color: #fff; padding: 40px;">
-  <form id="frm3" name="frm3" onsubmit="return false">
-    <div>
-      <div style="font-size: 1.4em; font-weight: 600;"><?= t('비밀번호 수정') ?></div>
-      <a href="javascript:$('#dimwrap,#dimcont3').hide();" style="position: absolute; right: 45px; font-size: 36px; top: 30px;">×</a>
-    </div>
-    <div style="font-size: 1.2em;">
-      <div style="margin-top: 30px;"><?= t('기존 비밀번호') ?></div>
-      <div>
-        <input type="password" name="mm_pass_old" placeholder="<?= t('현재 비밀번호 입력') ?>" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;">
-      </div>
-      <div style="margin-top: 26px;"><?= t('새 비밀번호') ?></div>
-      <div>
-        <input type="password" name="mm_pass" id="mm_pass" placeholder="<?= t('새 비밀번호 입력') ?>" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;">
-      </div>
-      <div style="font-size: 16px; margin-top: 10px; color: #F86048;"><?= t('비밀번호는 8~20자의 영문,숫자,최소한 하나의 특수문자(@,$,!,%,*,?,&)를 포함해야 합니다.') ?></div>
-      <div style="margin-top: 26px;"><?= t('새 비밀번호 확인') ?></div>
-      <div>
-        <input type="password" name="mm_pass2" id="mm_pass2" placeholder="<?= t('새 비밀번호 확인') ?>" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;">
-      </div>
-    </div>
-  </form>
-  <div style="text-align: center;margin-top: 20px;">
-    <button id="btnSave3" style="font-size: 16px; padding: 10px 16px;background-color: #57CCAF; color: #fff; border: 1px solid #fff"><?= t('수정완료') ?></button>
-  </div>
-</div>
 <!-- 약관동의 모달 팝업 -->
 <div id="dimcont6" style="display:none; position: fixed; top: 10%; left: calc(50% - 300px); width: 600px; max-height: 80%; z-index: 20; background-color: #fff; padding: 40px; overflow-y: auto; border-radius: 8px;">
   <div>
@@ -391,55 +365,6 @@ function toggleAdAgree() {
       });
     }); //btnSave2
 
-    $("#btnSave3").click(function() {
-      if ($("[name=mm_pass_old]").val() == "") {
-        commonAlert(t("기존 비밀번호을 입력해주세요."), function() {
-          $("[name=mm_pass_old]").focus();
-        });
-        return;
-      }
-
-      if ($("[name=mm_pass]").val() == "") {
-        commonAlert(t("새 비밀번호를 입력해주세요."), function() {
-          $("[name=mm_pass]").focus();
-        });
-        return;
-      }
-
-      if (fPassValid() === false) {
-        commonAlert(t("비밀번호 규칙에 맞지 않습니다.<br>비밀번호는 8~20자의 영문,숫자,최소한 하나의 특수문자(@,$,!,%,*,?,&)를 포함해야 합니다."), function() {
-          $("[name=mm_pass]").focus();
-        });
-        return;
-      }
-
-      if ($("[name=mm_pass2]").val() == "") {
-        commonAlert(t("새 비밀번호 확인을 입력 해주세요."), function() {
-          $("[name=mm_pass2]").focus();
-        });
-        return;
-      }
-
-      if ($("[name=mm_pass]").val() != $("[name=mm_pass2]").val()) {
-        commonAlert(t("새 비밀번호 확인이 일치하지 않습니다."), function() {
-          $("[name=mm_pass2]").focus();
-        });
-        return;
-      }
-
-      var form = $('#frm3');
-      var params = new FormData(form[0]);
-      fileAjax("/compage_proc/com_biz_update3", params, function(ret) {
-        if (ret.code == "00") {
-          commonAlert(t("수정 되었습니다."), function() {
-            location.reload();
-          });
-        } else {
-          commonAlert(ret.msg, function() {});
-        }
-      });
-    }); //btnSave3
-
     <?php if (($reqgbn ?? null) == "pass") { ?>
       $('#dimwrap,#dimcont2').show();
     <?php } ?>
@@ -459,12 +384,6 @@ function toggleAdAgree() {
         });
       }
     });
-  }
-
-  function fPassValid() {
-    var password = $("[name=mm_pass]").val();
-    var regex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&#]{8,20}$/;
-    return regex.test(password);
   }
 
   function fManCheck() {
