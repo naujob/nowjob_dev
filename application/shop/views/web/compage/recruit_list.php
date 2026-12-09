@@ -53,7 +53,7 @@
                                     <span class="ph"><img src="<?= getRecruitImg($row) ?>" alt=""></span>
                                     <span class="tx">
                                         <span class="bd"><?= getWorkingBadge($row["rc_work"], 2) ?></span>
-                                        <span class="tt"><?= $row["rc_name"] ?></span>
+                                        <span class="tt" title="<?= htmlspecialchars(strip_tags((string) $row["rc_name"]), ENT_QUOTES) ?>"><?= $row["rc_name"] ?></span>
                                         <span class="mt"><span><?= $nation ?></span><span><?= formatAgeRange($row["rc_sage"], $row["rc_eage"]) ?></span></span>
                                     </span>
                                 </a>
