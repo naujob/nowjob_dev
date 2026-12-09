@@ -1456,6 +1456,9 @@ class Recruit extends CI_Controller
 
   function list_up_batch()
   {
+    // crontab이 1분마다 부르는 배치라 서버 내부 요청만 받는다
+    require_internal_request();
+
     echo date("Y-m-d H:i:s") . " ";
 
     # 트랙젝션 시작

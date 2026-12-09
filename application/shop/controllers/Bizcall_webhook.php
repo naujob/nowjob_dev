@@ -1,8 +1,17 @@
 <?php
 class Bizcall_webhook extends CI_Controller
 { // 통화가 끝날 때마다 통신사가 보내주는 통화 시간과 발신/착신 정보를 우리 DB에 안전하게 저장하고, 통신사에 "수신 완료" 신호를 보내는 코드
+	// 지금까지 통화기록을 보내 온 통신사(델피콤) 서버 IP. 통신사가 IP를 바꿀 수 있어 차단에는 쓰지 않고 기록에만 쓴다
+	private $known_sender_ips = array('210.109.108.84');
+
 	function cdr()
 	{
+		// 알려진 통신사 IP가 아닌 곳에서 오면 로그만 남긴다 (차단하지 않음). 로그가 쌓이면 차단 여부를 정한다
+		$sender_ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+		if (!in_array($sender_ip, $this->known_sender_ips, true) && !is_internal_request()) {
+			error_log('[WEBHOOK_CHECK] 알려지지 않은 출발지의 통화기록 웹훅 path=/bizcall_webhook/cdr');
+		}
+
 		$seq    = input_post("seq", "");
 		$sdt    = input_post("sdt", ""); // 통화 시작 시각(YYYYMMDDHHMMSS)
 		$vn     = input_post("vn", ""); // 050 가상번호

@@ -463,6 +463,40 @@ function remove_param($param, $data)
 	return $url;
 }
 
+// 이 서버 안에서 온 요청인지 판정한다 (크론·내부 배치 주소 보호용)
+// 허용: 명령줄 실행, 127.0.0.1/::1, 그리고 서버가 자기 공인 IP로 자신을 부른 경우(crontab의 curl)
+// REMOTE_ADDR은 실제 접속 IP라 요청 헤더로 속일 수 없다. X-Forwarded-For 같은 헤더는 보지 않는다
+function is_internal_request()
+{
+	if (is_cli()) {
+		return true;
+	}
+	// $client_ip: 접속한 쪽 IP, $server_ip: 이 요청을 받은 서버 쪽 IP
+	$client_ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+	$server_ip = isset($_SERVER['SERVER_ADDR']) ? (string) $_SERVER['SERVER_ADDR'] : '';
+	if ($client_ip === '') {
+		return false;
+	}
+	if (in_array($client_ip, array('127.0.0.1', '::1'), true)) {
+		return true;
+	}
+	return ($server_ip !== '' && $client_ip === $server_ip);
+}
+
+// 서버 내부 요청이 아니면 403으로 끝낸다. 크론·배치·진단용 주소의 맨 앞에서 부른다
+// 차단한 사실은 경로만 로그에 남긴다 (IP는 웹 서버 접속 로그에 있다)
+function require_internal_request()
+{
+	if (is_internal_request()) {
+		return;
+	}
+	$path = isset($_SERVER['REQUEST_URI']) ? (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) : '';
+	error_log('[CRON_BLOCK] 외부에서 내부 전용 주소 호출 차단 path=' . $path);
+	header('HTTP/1.1 403 Forbidden');
+	echo 'Forbidden';
+	exit;
+}
+
 //SQL 인젠션 처리
 // mysql_real_escape_string은 PHP 7에서 삭제되어 사이트 DB 연결(mysqli)의 이스케이프로 대체
 function inject($str)

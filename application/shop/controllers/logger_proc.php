@@ -127,6 +127,9 @@ class Logger_proc extends CI_Controller
    */
   public function check_logs()
   {
+    // 로그 내용이 그대로 나가므로 서버 내부 요청만 받는다
+    require_internal_request();
+
     header('Content-Type: application/json');
 
     $logs_base = dirname(APPPATH) . '/logs';

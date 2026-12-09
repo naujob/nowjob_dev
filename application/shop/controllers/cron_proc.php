@@ -1,12 +1,14 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
 
-// Cron 작업용 컨트롤러 (보안 설정 필요: IP 제한 등)
+// Cron 작업용 컨트롤러. 이 서버 안에서 부른 요청만 받는다 (crontab의 curl, 명령줄 실행)
 class Cron_proc extends CI_Controller
 {
     public function __construct()
     {
         parent::__construct();
+        // 외부에서 주소를 직접 부르면 403 (알림톡 발송·재등록·정리 작업 보호)
+        require_internal_request();
         $this->load->library('common');
         $this->load->model('matchmodel', 'match_model');
         $this->load->model('membermodel', 'member_model');
