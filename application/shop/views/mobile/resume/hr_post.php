@@ -588,7 +588,7 @@ if (!$isLogin) {
         <div id="floating-actions" data-state="open">
 
             <!-- 언어 전환: 플로팅 그룹 맨 위 (floating-action-item 위쪽) -->
-            <?php $lang_switch_variant = 'stack'; $lang_switch_hide_when_ko = true; include(APPPATH . 'views/mobile/_partial/lang_switch.php'); ?>
+            <?php $lang_switch_variant = 'stack'; include(APPPATH . 'views/mobile/_partial/lang_switch.php'); ?>
 
             <!-- 수정 - 본인이력서에서만 표시 -->
             <?php if ($isOwnResume) : ?>

@@ -40,6 +40,15 @@ if ($lang_switch_variant === 'header') {
     if ($lang_switch_pref !== 'ko' && isset($lang_switch_registry[$lang_switch_pref]) && $lang_switch_registry[$lang_switch_pref]['enabled']) {
       $lang_switch_codes[] = $lang_switch_pref;
     }
+    // stack(상세 플로팅)은 외국어 이력이 없어도 한국어 화면에서 사라지지 않도록, 켜진 첫 외국어(中文)를 기본으로 보여준다
+    if (empty($lang_switch_codes) && $lang_switch_variant === 'stack') {
+      foreach ($lang_switch_registry as $code => $info) {
+        if ($code !== 'ko' && $info['enabled']) {
+          $lang_switch_codes[] = $code;
+          break;
+        }
+      }
+    }
   }
 }
 

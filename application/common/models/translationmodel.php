@@ -280,13 +280,14 @@ class translationModel extends MY_Model
      * @param int $limit
      * @return array
      * 대기(P)와 재시도 가능한 실패(E)를 골라 줌
+     * 정렬: 짧은 글(T)을 먼저, 긴 HTML 본문(H)은 뒤로 (앞쪽 긴 글이 계속 실패해도 짧은 글이 밀리지 않게 함)
      */
     public function getPending($limit = 50)
     {
         $limit = max(1, min(200, (int)$limit));
         $sql = "SELECT tr_idx, tr_format, tr_src FROM st_translation
                 WHERE tr_status IN ('P', 'E') AND tr_err_cnt < " . self::MAX_ERR_CNT . "
-                ORDER BY tr_idx ASC
+                ORDER BY (tr_format = 'H') ASC, tr_idx ASC
                 LIMIT " . $limit;
         $query = $this->db->query($sql);
         return $query ? $query->result_array() : array();

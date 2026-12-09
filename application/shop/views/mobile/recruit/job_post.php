@@ -725,7 +725,7 @@ if (!$isLogin) {
         <div id="floating-actions" data-state="open" <?php echo ($userType === "COMP" && $isOwnRecruit) ? 'data-own-recruit="true"' : ''; ?>>
 
             <!-- 언어 전환: 플로팅 그룹 맨 위 (floating-action-item 위쪽) -->
-            <?php $lang_switch_variant = 'stack'; $lang_switch_hide_when_ko = true; include(APPPATH . 'views/mobile/_partial/lang_switch.php'); ?>
+            <?php $lang_switch_variant = 'stack'; include(APPPATH . 'views/mobile/_partial/lang_switch.php'); ?>
 
             <!-- 지원하기/채팅하기/전화하기: 기업회원 본인 공고에서는 노출하지 않음 (관리 기능만 제공) -->
             <?php if (!$isOwnRecruit) : ?>
