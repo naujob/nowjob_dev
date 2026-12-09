@@ -266,7 +266,6 @@ class Member_proc extends CI_Controller
     function login()
     {
         $mm_id = input_post("mm_id", "");
-        $mm_pwd = input_post("mm_pwd", "");
         $mm_join_type = input_post("mm_join_type", "web");
         $mm_join_key = input_post("mm_join_key", "");
         $mem_info = null;
@@ -280,36 +279,9 @@ class Member_proc extends CI_Controller
         // @file_put_contents($log_dir . "/login_debug_" . date('Y-m-d') . ".log", $debug_log, FILE_APPEND | LOCK_EX);
 
         if ($mm_join_type == "web") {
-            # 로그인처리
-            if ($mm_id == "") {
-                json_return("90", "아이디를 입력해주세요.");
-                exit;
-            }
-
-            if ($mm_pwd == "") {
-                json_return("90", "비밀번호를 입력해주세요.");
-                exit;
-            }
-
-            # 정보조회후 로그인처리 (같은 아이디 행이 여러 개일 수 있어 활성 회원 먼저 조회)
-            // WEB(기존·관리자 생성)과 PASS(NICE 가입) 계정 모두 아이디/비밀번호 로그인 대상
-            $login_where = ["mm_id" => $mm_id, "mm_pwd" => $this->common->getSqlPass($mm_pwd)];
-            $mem_info = $this->member_model->getMemberWebOrPass(array_merge($login_where, ["mm_status" => "Y"]));
-
-            if ($mem_info == null) {
-                // 활성 회원이 없으면 상태별 안내: 15일 이내 탈퇴 / 정지 / 그 외(15일 지난 탈퇴 포함)는 없는 회원
-                $inactive_info = $this->member_model->getMemberWebOrPass($login_where);
-                if ($inactive_info != null && get_withdrawn_rejoin_date($inactive_info) !== false) {
-                    json_return("91", withdrawn_message($inactive_info));
-                    exit;
-                }
-                if ($inactive_info != null && substr($inactive_info["mm_status"], 0, 1) == "S") {
-                    json_return("90", "이용이 정지된 회원입니다.");
-                    exit;
-                }
-                json_return("90", "아이디 또는 비밀번호가 일치하지 않습니다.<br>다시 확인 후 입력해주시기 바랍니다.");
-                exit;
-            }
+            // 아이디/비밀번호 로그인은 제거됨 (2026-12-09). 로그인은 휴대폰 인증 또는 간편 로그인만 지원한다
+            json_return("90", "아이디/비밀번호 로그인은 종료되었습니다.<br>휴대폰 인증 또는 간편 로그인을 이용해주세요.");
+            exit;
         } else if ($mm_join_type == "KAKAO" || $mm_join_type == "APPLE" || $mm_join_type == "NAVER") {
 
             //json_return("99","테스트1 정상적인 접근이 아닙니다.(".$join_type."key:".$join_key.")");
@@ -1468,62 +1440,6 @@ class Member_proc extends CI_Controller
         }
     }
 
-    # 휴대폰번호 확인
-    function check_pwd()
-    {
-        $phone = input_post("mm_phone");
-        //$email = input_post("mm_email");
-
-        // 전화번호 정규화 (하이픈, 공백, 점 제거)
-        $normalized_phone = preg_replace('/[^0-9]/', '', $phone);
-
-        // 먼저 mm_id로 조회 시도 (일반 회원)
-        $mem_info = $this->member_model->getMember(["mm_id" => $phone, "mm_status" => "Y"]);
-
-        // mm_id로 조회되지 않으면 mm_phone으로 조회 시도 (간편가입 회원)
-        if ($mem_info == null) {
-            // SQL로 전화번호 조회 (하이픈 제거 후 비교)
-            $query = "SELECT * FROM st_member 
-                      WHERE REPLACE(REPLACE(REPLACE(mm_phone, '-', ''), ' ', ''), '.', '') = '" . $this->db->escape_str($normalized_phone) . "' 
-                      AND mm_status = 'Y' 
-                      LIMIT 1";
-            $result = $this->db->query($query);
-            $mem_info = $result->row_array();
-        }
-
-        if ($mem_info == null) {
-            json_return("91", "조회 안됨");
-        } else {
-            // 간편가입 회원인지 확인 (NAVER, KAKAO)
-            $join_type = isset($mem_info["mm_join_type"]) ? strtoupper($mem_info["mm_join_type"]) : "";
-            if ($join_type == "NAVER" || $join_type == "KAKAO") {
-                json_return("93", "간편가입 회원");
-            } else {
-                // 전화번호 일치 확인
-                $mem_phone_normalized = preg_replace('/[^0-9]/', '', $mem_info["mm_phone"]);
-                if ($mem_phone_normalized == $normalized_phone) {
-                    //발송건수 확인 : 하루 10회이상 발송불가.
-                    $count_result = $this->site_model->checkSmsSendCount($phone, "비밀번호인증");
-
-                    if ($count_result["code"] != "00") {
-                        json_return("98", "발송횟수 오버");
-                    }
-
-                    $authNum = rand(100000, 999999);
-                    $result = $this->common->sendSms($phone, "나우잡 인증 번호 발송 [" . $authNum . "]", $authNum);
-
-                    if ($result["code"] == "00") {
-                        json_return("00", "조회 성공");
-                    } else {
-                        json_return("99", "처리 오류" . $result["text"]);
-                    }
-                } else {
-                    json_return("92", "조회 안됨");
-                }
-            }
-        }
-    }
-
     # 휴대폰번호 인증번호 확인
     function check_pwd_auth()
     {
@@ -1533,43 +1449,6 @@ class Member_proc extends CI_Controller
         $check = $this->site_model->checkSmsAuth($phone, $auth);
 
         json_return($check["code"], $check["msg"]);
-    }
-
-    # 임시 비밀번호 발송 처리
-    function send_temp_pwd()
-    {
-        $phone = input_post("mm_phone");
-        //$email = input_post("mm_email");
-
-        //$mem_info = $this->member_model->getMember(["mm_id"=>$email]);
-        $mem_info = $this->member_model->getMember(["mm_id" => $phone]);
-
-        if ($mem_info == null) {
-            json_return("91", t("회원정보가 조회되지 않습니다.") . " 다시 진행부탁드립니다.");
-        } else {
-            // 발송건수 확인: 같은 번호로 하루 발송 횟수를 넘으면 보내지 않는다
-            $count_result = $this->site_model->checkSmsSendCount($phone, "임시비밀번호");
-            if ($count_result["code"] != "00") {
-                json_return("98", "하루 SMS 발송 횟수를 초과하였습니다. 내일 다시 진행해주세요.");
-                return;
-            }
-
-            $authNum = rand(100000, 999999);
-            $authNum = "pwd" . $authNum;
-            $result = $this->common->sendSms($phone, "나우잡 임시 비밀번호 발송 [" . $authNum . "]", $authNum, "임시비밀번호");
-
-            if ($result["code"] == "00") {
-                $result = $this->member_model->updateMember(["mm_pwd" => $this->common->getSqlPass($authNum)], ["mm_idx" => $mem_info["mm_idx"]]);
-
-                if ($result["code"] == "00") {
-                    json_return("00", "처리완료");
-                } else {
-                    json_return("92", "비밀번호 업데이트시 오류가 발생하였습니다. 관리자에 문의 해주세요.");
-                }
-            } else {
-                json_return("99", "SMS발송시 오류가 발생하였습니다. 관리자에 문의 해주세요.");
-            }
-        }
     }
 
     # 구글 회원가입용 전화번호 확인 및 SMS 인증번호 발송

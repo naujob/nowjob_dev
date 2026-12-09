@@ -14,41 +14,6 @@
             }
 	    }
 
-        # 비밀번호 변경 처리
-		function change_pwd(){
-			$mm_pwd = input_post("mm_pwd","");
-			$change_pwd = input_post("change_pwd","");
-
-			# 로그인처리
-			if($mm_pwd==""){
-				json_return("90","기존 비밀번호를 입력해주세요.");
-				exit;
-			}
-
-			if($change_pwd==""){
-				json_return("90","새비밀번호를 입력해주세요.");
-				exit;
-			}
-
-            if($mm_pwd==$change_pwd){
-				json_return("90","기존 비밀번호와 새비밀번호가 같습니다.");
-				exit;
-			}
-
-			# 정보조회후 로그인처리
-			$mm_id = $this->user->getUserId();
-			$mem_info = $this->member_model->getMember(["mm_id"=>$mm_id,"mm_pwd"=>$this->common->getSqlPass($mm_pwd)]);
-			if($mem_info==null){
-				json_return("90","기존 비밀번호를 확인해주세요.");
-				exit;
-			}
-
-            # 접속 처리
-            $this->member_model->updatemember(["mm_pwd"=>$this->common->getSqlPass($change_pwd)],["mm_id"=>$mm_id]);
-
-			json_return("00","비밀번호 변경완료.");
-		}
-
         # 회원탈퇴
         function member_fire(){
             $fire_reason = input_post("fire_reason","");

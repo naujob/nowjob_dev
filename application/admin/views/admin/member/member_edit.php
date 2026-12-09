@@ -40,10 +40,6 @@
                     </td>
                 </tr>
                 <tr>
-                   <th scope="col">비밀번호</th>
-                   <td>
-                       <a href="javascript:void(0);" id="btnRePwd" class="btn-xs btn-type10 ">비밀번호 초기화</a>
-                   </td>
                    <th scope="col">국적</th>
                    <td>
                         <div class="input-text ">
@@ -545,24 +541,6 @@
    </div>
 </div>
 <script>
-	$("#btnRePwd").click(function(){
-		COMMON.confirm("비밀번호를 초기화 하시겠습니까?",function(){
-			var params = {};
-			params["mm_idx"] = $("[name='mm_idx']").val();
-		    comAjax("/admin/member/member_repwd",params,function(result){
-		        if(result.code == "00"){
-		            COMMON.alert("임시 비밀번호가 고객에게 발송되었습니다.",function(){
-	            		location.reload();
-		            });
-		        }else{
-		            COMMON.alert(result.msg);
-		        }
-		    });
-		},function(){
-
-		});
-	});
-
 	//리스트이동
     $("#btnList").click(function(){
         history.go(-1);

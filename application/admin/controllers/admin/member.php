@@ -538,27 +538,6 @@
 			}
 		}
 
-		function member_repwd(){
-			$mm_idx = input_post("mm_idx");
-			$info = $this->member_model->getMember(["mm_idx"=>$mm_idx]);
-
-			$authNum = rand(100000, 999999);
-			$authNum = "pwd" . $authNum;
-			$phone = $info["mm_phone"];
-			$result = $this->common->sendSms($phone,"나우잡 임시 비밀번호 발송 [".$authNum."]",$authNum);
-
-			if($result["code"]=="00"){
-				$result = $this->member_model->updateMember(["mm_pwd"=>$this->common->getSqlPass($authNum)],["mm_idx"=>$mm_idx]);
-				if($result["code"]=="00"){
-					json_return("00","처리완료");
-				}else{
-					json_return("92","비밀번호 업데이트시 오류가 발생하였습니다. 관리자에 문의 해주세요.");
-				}
-			}else{
-				json_return("99","SMS발송시 오류가 발생하였습니다. 관리자에 문의 해주세요.");
-			}
-		}
-
 		function out_proc(){
 			$mm_idx = input_post("mm_idx");
 			$result = $this->member_model->updateMember(["mm_comp_out_yn"=>"Y"],["mm_idx"=>$mm_idx]);

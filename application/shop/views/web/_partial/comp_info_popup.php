@@ -147,41 +147,6 @@ $comp_popup_reqgbn = isset($comp_popup_reqgbn) ? $comp_popup_reqgbn : null;
         <button id="btnSave2" style="font-size: 16px; padding: 10px 16px;background-color: #57CCAF; color: #fff; border: 1px solid #fff">완료</button>
     </div>
 </div>
-<div id="dimcont3" style="display:none; position: fixed; top: 30%; left: calc(50% - 250px); width: 500px; height: 500px; z-index: 20; background-color: #fff; padding: 40px;">
-    <form id="frm3" name="frm3" onsubmit="return false">
-        <div>
-            <div style="font-size: 1.4em; font-weight: 600;">비밀번호 변경</div>
-            <a href="javascript:$('#dimwrap,#dimcont3').hide();" style="position: absolute; right: 45px; font-size: 36px; top: 30px;">×</a>
-        </div>
-        <div style="font-size: 1.2em;">
-            <div style="margin-top: 30px;">기존 비밀번호</div>
-            <div style="position:relative;">
-                <input type="password" name="mm_pass_old" id="mm_pass_old" placeholder="현재 비밀번호 입력" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;">
-                <span class="toggle-password" id="toggle-password0" style="position:absolute;right:0;top:3px;">
-                    <img id="eye_icon0" src="/resource/shop/web/img/eye_close.png" style="margin-top:15px; margin-right: 10px; width: 24px;">
-                </span>
-            </div>
-            <div style="margin-top: 26px;">새 비밀번호</div>
-            <div style="position:relative;">
-                <input type="password" name="mm_pass" id="mm_pass" placeholder="새 비밀번호 입력" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;">
-                <span class="toggle-password" id="toggle-password1" style="position:absolute;right:0;top:3px;">
-                    <img id="eye_icon1" src="/resource/shop/web/img/eye_close.png" style="margin-top:15px; margin-right: 10px; width: 24px;">
-                </span>
-            </div>
-            <div style="font-size: 16px; margin-top: 10px; color: #F86048;">비밀번호는 8~20자의 영문,숫자,최소한 하나의 특수문자(@,$,!,%,*,?,&)를 포함해야 합니다.</div>
-            <div style="margin-top: 26px;">새 비밀번호 확인</div>
-            <div style="position:relative;">
-                <input type="password" name="mm_pass2" id="mm_pass2" placeholder="새 비밀번호 확인" style="height: 32px;border: none; border-bottom: 1px solid #ccc; font-size: 16px; margin-top: 15px; width: 100%;">
-                <span class="toggle-password" id="toggle-password2" style="position:absolute;right:0;top:3px;">
-                    <img id="eye_icon2" src="/resource/shop/web/img/eye_close.png" style="margin-top:15px; margin-right: 10px; width: 24px;">
-                </span>
-            </div>
-        </div>
-    </form>
-    <div style="text-align: center;margin-top: 20px;">
-        <button id="btnSave3" style="font-size: 16px; padding: 10px 16px;background-color: #57CCAF; color: #fff; border: 1px solid #fff">변경완료</button>
-    </div>
-</div>
 <div id="dimcont4" style="display:none; position: fixed; top: 30%; left: calc(50% - 250px); width: 500px; height: 426px; z-index: 20; background-color: #fff; padding: 40px;">
     <form id="frm4" name="frm4" onsubmit="return false">
         <div>
@@ -547,65 +512,6 @@ $comp_popup_reqgbn = isset($comp_popup_reqgbn) ? $comp_popup_reqgbn : null;
             });
         });
 
-        // btnSave3 이벤트를 이벤트 위임 방식으로 변경
-        $(document).off('click', '#btnSave3').on('click', '#btnSave3', function() {
-
-            if ($("[name=mm_pass_old]").val() == "") {
-                commonAlert("기존 비밀번호을 입력해주세요.", function() {
-                    $("[name=mm_pass_old]").focus();
-                });
-                return;
-            }
-
-            if ($("[name=mm_pass]").val() == "") {
-                commonAlert("새 비밀번호를 입력해주세요.", function() {
-                    $("[name=mm_pass]").focus();
-                });
-                return;
-            }
-
-            if (fPassValid() === false) {
-                commonAlert("비밀번호 규칙에 맞지 않습니다.<br>비밀번호는 8~20자의 영문,숫자,최소한 하나의 특수문자(@,$,!,%,*,?,&)를 포함해야 합니다.", function() {
-                    $("[name=mm_pass]").focus();
-                });
-                return;
-            }
-
-            if ($("[name=mm_pass2]").val() == "") {
-                commonAlert("새 비밀번호 확인을 입력 해주세요.", function() {
-                    $("[name=mm_pass2]").focus();
-                });
-                return;
-            }
-
-            if ($("[name=mm_pass]").val() != $("[name=mm_pass2]").val()) {
-                commonAlert("새 비밀번호 확인이 일치하지 않습니다.", function() {
-                    $("[name=mm_pass2]").focus();
-                });
-                return;
-            }
-
-
-            var form = $('#frm3');
-            var params = new FormData(form[0]);
-            fileAjax("/compage_proc/com_biz_update3", params, function(ret) {
-                if (ret.code == "00") {
-                    commonAlert("변경 되었습니다.", function() {
-                        location.reload();
-                    });
-                } else {
-                    commonAlert(ret.msg, function() {});
-                }
-            });
-        });
-
-        $("[name=mm_pass]").on("input", function() {
-            var password = $(this).val();
-            var regex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,20}$/;
-
-            // 비밀번호 검증 로직 (로그 제거)
-        });
-
         // btnSave4 이벤트를 이벤트 위임 방식으로 변경
         $(document).off('click', '#btnSave4').on('click', '#btnSave4', function() {
 
@@ -647,78 +553,6 @@ $comp_popup_reqgbn = isset($comp_popup_reqgbn) ? $comp_popup_reqgbn : null;
         <?php } else if (!$is_authenticated) { ?>
             $('#btnInfoUpdate').trigger('click');
         <?php } ?>
-*/ ?>
-
-<?php /* 사용하지 않는 코드 - 주석 처리
-        $('#toggle-password0').click(function() {
-            const input = $('#mm_pass_old');
-            const type = input.attr('type') === 'password' ? 'text' : 'password';
-
-            input.attr('type', type);
-
-            if (type === 'password') {
-                $('#eye_icon0').attr('src', '/resource/shop/web/img/eye_close.png');
-                $('#eye_icon0').css('margin-top', '15px');
-                $('#eye_icon0').css('margin-right', '10px');
-            } else {
-                $('#eye_icon0').attr('src', '/resource/shop/web/img/eye_view.png');
-                $('#eye_icon0').css('margin-top', '17px');
-                $('#eye_icon0').css('margin-right', '10px');
-            }
-
-        });
-
-        $('#toggle-password1').click(function() {
-            const input = $('#mm_pass');
-            const type = input.attr('type') === 'password' ? 'text' : 'password';
-
-            input.attr('type', type);
-
-            if (type === 'password') {
-                $('#eye_icon1').attr('src', '/resource/shop/web/img/eye_close.png');
-                $('#eye_icon1').css('margin-top', '15px');
-                $('#eye_icon1').css('margin-right', '10px');
-            } else {
-                $('#eye_icon1').attr('src', '/resource/shop/web/img/eye_view.png');
-                $('#eye_icon1').css('margin-top', '17px');
-                $('#eye_icon1').css('margin-right', '10px');
-            }
-
-        });
-
-        $('#toggle-password2').click(function() {
-            const input = $('#mm_pass2');
-            const type = input.attr('type') === 'password' ? 'text' : 'password';
-
-            input.attr('type', type);
-
-            if (type === 'password') {
-                $('#eye_icon2').attr('src', '/resource/shop/web/img/eye_close.png');
-                $('#eye_icon2').css('margin-top', '15px');
-                $('#eye_icon2').css('margin-right', '10px');
-            } else {
-                $('#eye_icon2').attr('src', '/resource/shop/web/img/eye_view.png');
-                $('#eye_icon2').css('margin-top', '17px');
-                $('#eye_icon2').css('margin-right', '10px');
-            }
-
-        });
-
-    });
-*/ ?>
-
-<?php /* 사용하지 않는 코드 - 주석 처리
-    function fPassValid() {
-        var password = $("[name=mm_pass]").val();
-        var regex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,20}$/;
-
-        if (regex.test(password)) {
-            return true;
-        } else {
-            return false;
-        }
-
-    }
 */ ?>
 
     function fBizAuth(onSuccess) {
