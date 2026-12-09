@@ -904,7 +904,7 @@ class Resume extends CI_Controller
     $info["ru_hit"] = $info["ru_hit"] + 1;
     $data["view_list"] = $view_list;
     $data["reco_list"] = $reco_list["list"];
-    $data["recruit_list"] = $this->member_model->getRecruitActaiveList($this->mm_idx);
+    $data["recruit_list"] = $this->member_model->getRecruitListWithApplicants($this->mm_idx);
     $data["info"] = $info;
     $data["addr"] = $addr;
     $data["kakao_key"] = $kakao_key;

@@ -640,10 +640,7 @@ class Member_proc extends CI_Controller
 
         # 로그인 성공 시 해당 사용자의 모든 디바이스 중 토큰이 있는 경우 push_yn을 'Y'로 활성화
         // 토큰이 있는 디바이스만 푸시 알림 활성화 (토큰이 없으면 활성화하지 않음)
-        $sql = "UPDATE st_member_device
-                SET push_yn = 'Y', up_dt = NOW()
-                WHERE mm_idx = ? AND token IS NOT NULL AND token != ''";
-        $this->db->query($sql, [$mem_info["mm_idx"]]);
+        $this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
         # 몽고 회원정보 DB업데이트
         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
@@ -926,10 +923,7 @@ class Member_proc extends CI_Controller
         }
 
         // 9) 토큰 보유 디바이스의 푸시 알림 활성화
-        $sql = "UPDATE st_member_device 
-                SET push_yn = 'Y', up_dt = NOW() 
-                WHERE mm_idx = ? AND token IS NOT NULL AND token != ''";
-        $this->db->query($sql, [$mem_info["mm_idx"]]);
+        $this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
         // 10) 몽고 DB에 사용자 정보/토큰 동기화
         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
@@ -1387,10 +1381,7 @@ class Member_proc extends CI_Controller
         }
 
         // 11) 토큰 보유 디바이스의 푸시 알림 활성화
-        $sql = "UPDATE st_member_device
-                SET push_yn = 'Y', up_dt = NOW()
-                WHERE mm_idx = ? AND token IS NOT NULL AND token != ''";
-        $this->db->query($sql, [$mem_info["mm_idx"]]);
+        $this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
         // 12) 몽고 DB에 사용자 정보/토큰 동기화
         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
@@ -1454,10 +1445,7 @@ class Member_proc extends CI_Controller
         }
 
         # 로그인 성공 시 해당 사용자의 모든 디바이스 중 토큰이 있는 경우 push_yn을 'Y'로 활성화
-        $sql = "UPDATE st_member_device
-                SET push_yn = 'Y', up_dt = NOW()
-                WHERE mm_idx = ? AND token IS NOT NULL AND token != ''";
-        $this->db->query($sql, [$mem_info["mm_idx"]]);
+        $this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
         # 몽고 회원정보 DB업데이트
         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
@@ -3007,10 +2995,7 @@ class Member_proc extends CI_Controller
         $this->member_model->updatemember(["last_login_dt" => get_today()], ["mm_id" => $mm_id]);
 
         # 로그인 성공 시 해당 사용자의 모든 디바이스 중 토큰이 있는 경우 push_yn을 'Y'로 활성화
-        $sql = "UPDATE st_member_device 
-                SET push_yn = 'Y', up_dt = NOW() 
-                WHERE mm_idx = ? AND token IS NOT NULL AND token != ''";
-        $this->db->query($sql, [$mem_info["mm_idx"]]);
+        $this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
         json_return("00", "로그인 완료");
     }
@@ -3610,10 +3595,7 @@ class Member_proc extends CI_Controller
                 $this->member_model->updatemember(["last_login_dt" => get_today()], ["mm_id" => $arr_mem["mm_id"]]);
 
                 # 로그인 성공 시 해당 사용자의 모든 디바이스 중 토큰이 있는 경우 push_yn을 'Y'로 활성화
-                $sql = "UPDATE st_member_device 
-                        SET push_yn = 'Y', up_dt = NOW() 
-                        WHERE mm_idx = ? AND token IS NOT NULL AND token != ''";
-                $this->db->query($sql, [$mem_info["mm_idx"]]);
+                $this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
                 # 완료 로그
                 $this->site_model->setSiteLog(
@@ -3968,10 +3950,7 @@ class Member_proc extends CI_Controller
                 $this->member_model->updatemember(["last_login_dt" => get_today()], ["mm_id" => $arr_mem["mm_id"]]);
 
                 # 로그인 성공 시 해당 사용자의 모든 디바이스 중 토큰이 있는 경우 push_yn을 'Y'로 활성화
-                $sql = "UPDATE st_member_device 
-                        SET push_yn = 'Y', up_dt = NOW() 
-                        WHERE mm_idx = ? AND token IS NOT NULL AND token != ''";
-                $this->db->query($sql, [$mem_info["mm_idx"]]);
+                $this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
                 # 완료 로그
                 $this->site_model->setSiteLog(
@@ -4273,10 +4252,7 @@ class Member_proc extends CI_Controller
                 $this->member_model->updatemember(["last_login_dt" => get_today()], ["mm_id" => $arr_mem["mm_id"]]);
 
                 # 로그인 성공 시 해당 사용자의 모든 디바이스 중 토큰이 있는 경우 push_yn을 'Y'로 활성화
-                $sql = "UPDATE st_member_device
-                        SET push_yn = 'Y', up_dt = NOW()
-                        WHERE mm_idx = ? AND token IS NOT NULL AND token != ''";
-                $this->db->query($sql, [$mem_info["mm_idx"]]);
+                $this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
                 # 완료 로그
                 $this->site_model->setSiteLog(
@@ -4606,10 +4582,7 @@ class Member_proc extends CI_Controller
                 $this->member_model->updatemember(["last_login_dt" => get_today()], ["mm_id" => $arr_mem["mm_id"]]);
 
                 # 로그인 성공 시 해당 사용자의 모든 디바이스 중 토큰이 있는 경우 push_yn을 'Y'로 활성화
-                $sql = "UPDATE st_member_device 
-                        SET push_yn = 'Y', up_dt = NOW() 
-                        WHERE mm_idx = ? AND token IS NOT NULL AND token != ''";
-                $this->db->query($sql, [$mem_info["mm_idx"]]);
+                $this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
                 # 완료 로그
                 $this->site_model->setSiteLog(

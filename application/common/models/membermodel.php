@@ -1032,6 +1032,17 @@ class memberModel extends MY_Model
 		}
 	}
 
+	// 로그인·가입 완료 시 회원의 기기 중 토큰이 있는 기기의 push_yn을 'Y'로 켠다
+	// (레거시: 구버전 앱이 이 동작에 의존한다. 정책은 .claude/rules/onboarding_funnel.md 참고)
+	// $mm_idx: 회원 번호
+	function enablePushForTokenDevices($mm_idx)
+	{
+		$sql = "UPDATE st_member_device
+				SET push_yn = 'Y', up_dt = NOW()
+				WHERE mm_idx = ? AND token IS NOT NULL AND token != ''";
+		return $this->db->query($sql, [$mm_idx]);
+	}
+
 	//관리자 화면의 "개인회원 리스트"에 보여줄 회원 목록을 만드는 함수
 	function getMemberList($params)
 	{
@@ -1499,10 +1510,10 @@ class memberModel extends MY_Model
 		return $query->result_array();
 	}
 
-	# 공고 조회 : 기본 - 게재중인
-	function getRecruitActaiveList($mm_idx)
+	// 지원자가 1명 이상 있는 내 공고 목록 (마감 여부와 무관). 이력서 상세 화면에서 사용
+	// 예전 이름은 getRecruitActaiveList였으나 recruitmodel의 같은 이름 함수(진행 중 공고, 페이징)와 내용이 달라 이름을 바꿨다
+	function getRecruitListWithApplicants($mm_idx)
 	{
-		//error_log("\ngetRecruitActaiveList\n", "3", "/testlog/php_log");
 		/*
 		$sql = "
 			select aa.*,
@@ -1614,78 +1625,6 @@ class memberModel extends MY_Model
 		return $query->result_array();
 	}
 
-	# 채팅-기업-제안받은 리스트
-	function getRecruitActaiveList2($mm_idx)
-	{
-		// 제안을 보낸 인재가 있는 공고만 조회
-		$sql = "
-			select aa.*,
-        (SELECT COUNT(*) FROM st_member_request
-				 WHERE mq_type = 'RESUME'
-         AND   rc_idx = aa.rc_idx
-         AND   mm_idx = '$mm_idx') reqcnt,
-         (SELECT COUNT(vw.mv_idx) FROM st_member_view vw, st_member_request req
-				 WHERE vw.mv_type='resume'
-				 AND   req.mq_type = 'RESUME'
-				 AND   req.rc_idx = aa.rc_idx
-				 AND   req.mm_idx = '$mm_idx'
-				 AND   vw.mv_key = req.ru_idx
-         AND   vw.mm_idx = aa.mm_idx) viewcnt,
-         (SELECT pm_idx FROM st_promotion WHERE rc_idx = aa.rc_idx AND pm_code = 'C001' AND pm_status = 'Y'
-          AND pm_sdate <= NOW() AND pm_edate >= NOW() LIMIT 1) AS pm_idx,
-         (SELECT pm_name FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
-         ) pm_name,
-         (SELECT pm_edate FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
-         ) pm_edate,
-         IFNULL((SELECT CONCAT('(', GROUP_CONCAT(DISTINCT mq.rm_idx ORDER BY mq.rm_idx ASC SEPARATOR ', '), ')')
-          FROM st_member_request mq
-          INNER JOIN st_resume ru ON mq.ru_idx = ru.ru_idx
-          INNER JOIN st_member mem ON ru.mm_idx = mem.mm_idx
-          WHERE mq.mq_type = 'RESUME' AND mq.rc_idx = aa.rc_idx AND mq.mm_idx = '$mm_idx'
-          /* 제안받은 인재가 탈퇴해도 기업의 채팅 목록에는 방을 유지 (상대는 '탈퇴회원'으로 표시) */
-         ), '()') AS rm_idx_list,
-         (SELECT MAX(up_dt) FROM st_room WHERE rc_idx = aa.rc_idx AND reg_dt <> up_dt) AS max_up_dt,
-         (SELECT ad_addr FROM st_address WHERE ad_type = 'RECRUIT' AND ad_key = aa.rc_idx LIMIT 1) as ad_addr
-			FROM st_recruit aa
-			where aa.mm_idx = '$mm_idx'
-			and aa.rc_status = 'Y'
-			and aa.rc_auto_yn != 'Y'
-			AND EXISTS (
-			    SELECT 1 FROM st_member_request mq
-			    INNER JOIN st_resume ru ON mq.ru_idx = ru.ru_idx
-			    INNER JOIN st_member mem ON ru.mm_idx = mem.mm_idx
-			    WHERE mq.rc_idx = aa.rc_idx
-			    AND mq.mm_idx = '$mm_idx'
-			    AND mq.mq_type = 'RESUME'
-			)
-			order by max_up_dt desc, aa.rc_idx desc
-		";
-		// 24.11.25 제안보낸인재에서 같은 공고-이력서의 채팅방이 채용공고에 있으면 그 채팅방 번호를 조회해서
-		// 채용공고리스트와 같은 채팅방이면 카운트 함께 보여주도록 수정
-		// 변경전 쿼리:   CONCAT('(', GROUP_CONCAT(sr_room.rm_idx ORDER BY sr_room.rm_idx ASC SEPARATOR ', '), ')') AS rm_idx_list,
-		// 2024.12.XX 제안을 보낸 인재가 있는 공고만 조회하도록 INNER JOIN st_member_request 추가
-		// 2024.12.XX GROUP_CONCAT 서브쿼리 단순화 및 LEFT JOIN 조건 수정 (sr_room.ru_idx = mq.ru_idx)
-		// 2024.12.XX INNER JOIN을 EXISTS로 변경하여 중복 행 방지 및 GROUP BY 문제 해결
-
-		// 디버깅을 위한 SQL 로그 활성화
-		//error_log("\n[getRecruitActaiveList2] SQL Query:\n" . $sql . "\n", 3, "/testlog/php_log");
-
-		$query = $this->db->query($sql);
-
-		// SQL 에러 확인 추가 (MY_Model.php 패턴과 동일하게)
-		$error = $this->db->error();
-		if ($error["code"] != 0) {
-			//error_log("[getRecruitActaiveList2] SQL Error: " . $error["message"]);
-			//error_log("[getRecruitActaiveList2] SQL Query: " . $sql);
-			return [];
-		}
-
-		$result = $query->result_array();
-		
-
-		return $result;
-	}
-
 	# 지원한 공고목록
 	function getRecruitActaiveListMem($mm_idx)
 	{
@@ -1718,34 +1657,6 @@ class memberModel extends MY_Model
 		";
 
 		//error_log("\n".$sql."\n", "3", "/testlog/php_log");
-		$query = $this->db->query($sql);
-		return $query->result_array();
-	}
-
-	# 공고 조회 : 기본 - 게재중인
-	function getRecruitActaiveListDist($mm_idx, $lat, $lng)
-	{
-		$sql = "
-			select aa.*,
-        (SELECT COUNT(*) FROM st_member_request
-				 WHERE mq_type = 'RECRUIT'
-         AND   rc_idx = aa.rc_idx) reqcnt,
-         (SELECT COUNT(vw.mv_idx) FROM st_member_view vw, st_member_request req
- 				 WHERE vw.mv_type='resume'
- 				 AND   req.mq_type = 'RECRUIT'
-				 AND   req.rc_idx = aa.rc_idx
- 				 AND   vw.mv_key = req.ru_idx
-         AND   vw.mm_idx = aa.mm_idx) viewcnt,
-         (SELECT pm_name FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
-         ) pm_name,
-         (SELECT pm_edate FROM st_promotion WHERE mm_idx = aa.mm_idx AND   rc_idx = aa.rc_idx ORDER BY pm_idx DESC LIMIT 1
-         ) pm_edate
-			FROM st_recruit aa
-			where aa.mm_idx = '$mm_idx'
-			and aa.rc_status = 'Y' and aa.rc_sdate <= now() and aa.rc_edate >= now()
-			order by aa.rc_idx desc
-		";
-
 		$query = $this->db->query($sql);
 		return $query->result_array();
 	}
@@ -3650,163 +3561,6 @@ class memberModel extends MY_Model
 			"eage" => $eage,
 			"ad_addr" => $addr_info["ad_addr"]
 		];
-
-		$result = $this->getResumeSearchList($params);
-		$list = $result["list"];
-
-		foreach ($list as $key => $row) {
-			$list[$key]["ru_resume_img"] = getResumeImg($row);
-			$list[$key]["ru_work_img"] = getWorkingImg($row["ru_work"]);
-			$list[$key]["ru_work_type"] = getWorkType($row["ru_work_type"]);
-			$list[$key]["ru_price_type"] = getPriceTypePoint($row["ru_price_type"], $row);
-			$list[$key]["ru_my_type"] = getMyType($row["ru_my_type"]);
-			$list[$key]["ru_week"] = getWeekYoil($row["ru_week"]);
-			$list[$key]["mm_name"] = getAstrik($row["mm_name"]);
-		}
-
-		# 검색어 저장
-		#로그 생성
-		$search_txt = [
-			"text" => $text,
-			"skm" => $skm,
-			"ekm" => $ekm,
-			"category" => $category,
-			"work_type" => $work_type,
-			"week" => $week,
-			"price_type" => $price_type,
-			"sex" => $sex,
-			"sage" => $sage,
-			"eage" => $eage,
-		];
-
-		if ($this->user->isLogin()) {
-			$this->site_model->deleteSiteLog(
-				[
-					"session_id" => session_id(),
-					"sl_type" => "SEARCH_RESUME",
-					"sl_step" => "검색"
-				]
-			);
-
-			$this->site_model->deleteSiteLog(
-				[
-					"mm_idx" => $mm_idx,
-					"sl_type" => "SEARCH_RESUME",
-					"sl_step" => "검색"
-				]
-			);
-		} else {
-			$this->site_model->deleteSiteLog(
-				[
-					"session_id" => session_id(),
-					"sl_type" => "SEARCH_RESUME",
-					"sl_step" => "검색"
-				]
-			);
-		}
-
-		$this->site_model->setSiteLog(
-			[
-				"session_id" => session_id(),
-				"mm_idx" => $mm_idx,
-				"sl_type" => "SEARCH_RESUME",
-				"sl_step" => "검색",
-				"sl_txt" => json_encode($search_txt, JSON_UNESCAPED_UNICODE)
-			]
-		);
-
-		//리턴 설정
-		$data = [
-			"start" => ($result["count"] - (($page - 1) * $params["pagesize"])),
-			"result_list" => $list,
-			"result_count" => $result["count"],
-		];
-
-		return $data;
-	}
-
-	function getResumeSearchParamsListMap($param, $page_size = 20)
-	{
-		$data = [];
-
-		//error_log("getResumeSearchParamsListMap 1[".$param["category"]."]", "3", "/testlog/php_log");
-
-		$mm_idx = $this->user->getUserIdx();
-		$page = input_post("page", 1);
-		$text = $param["text"];
-		$skm = input_post("skm", "");
-		$ekm = input_post("ekm", "");
-		$category = $param["category"];
-		$work_type = $param["work_type"];
-		$week = $param["week"];
-		$price_type = $param["price_type"];
-		$sex = $param["sex"];
-		$sage = $param["sage"];
-		$eage = $param["eage"];
-		$save_yn = input_post("save_yn", "N");
-
-		//error_log("getResumeSearchParamsListMap 2[".$category."]", "3", "/testlog/php_log");
-
-		$addr_info = $this->user->getAddrInfo();
-
-		# 저장인경우 파라미터 그대로 사용하고 아니면 기존 검색 정보 가져와 설정한다.
-		if ($save_yn == "N") {
-			$site_log = $this->site_model->getSiteLog([
-				"session_id" => session_id(),
-				"sl_type" => "SEARCH_RESUME",
-				"sl_step" => "검색"
-			]);
-
-			if ($site_log == null) {
-				if ($this->user->isLogin()) {
-					$site_log = $this->site_model->getSiteLog([
-						"mm_idx" => $mm_idx,
-						"sl_type" => "SEARCH_RESUME",
-						"sl_step" => "검색"
-					]);
-				}
-			}
-
-			/*
-            if($site_log!=null){
-                $json_info = json_decode($site_log["sl_txt"],true);
-                $text = $json_info["text"];
-                $skm = $json_info["skm"];
-                $ekm = $json_info["ekm"];
-                $category = $json_info["category"];
-                $work_type = $json_info["work_type"];
-                $week = $json_info["week"];
-                $price_type = $json_info["price_type"];
-                $sex = $json_info["sex"];
-                $sage = $json_info["sage"];
-                $eage = $json_info["eage"];
-            }
-            */
-		}
-
-		//error_log("getResumeSearchParamsListMap 3[".$category."]", "3", "/testlog/php_log");
-
-		$params = [
-			"pagesize" => $page_size,
-			"page" => $page,
-			"gps_x" => $addr_info["ad_gps_x"],
-			"gps_y" => $addr_info["ad_gps_y"],
-			"text" => $text,
-			"mm_idx" => $mm_idx,
-			"skm" => $skm,
-			"ekm" => $ekm,
-			"category" => $category,
-			"work_type" => $work_type,
-			"week" => $week,
-			"price_type" => $price_type,
-			"sex" => $sex,
-			"sage" => $sage,
-			"eage" => $eage,
-		];
-
-		//error_log("getResumeSearchParamsListMap 4[".$category."]", "3", "/testlog/php_log");
-
-		//error_log("getResumeSearchParamsListMap 5[".$params["category"]."]", "3", "/testlog/php_log");
 
 		$result = $this->getResumeSearchList($params);
 		$list = $result["list"];
