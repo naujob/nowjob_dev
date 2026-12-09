@@ -5,7 +5,6 @@ Allow: /
 Disallow: /phpmyadmin/
 Disallow: /resource/admin/
 Disallow: /system/
-Disallow: /outer/phpinfo.php
 
 # 크론·로그·개발 도구·문서
 Disallow: /public/cron/
