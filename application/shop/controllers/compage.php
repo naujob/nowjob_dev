@@ -395,7 +395,7 @@ class Compage extends CI_Controller
 		} elseif ($gbn == 'close') {
 			$total = (int) $data["recruit_count"][0]["closecnt"];
 		} else {
-			$total = (int) $data["recruit_count"][0]["allcnt"];
+			$total = (int) $data["recruit_count"][0][$public_only ? "allcnt" : "totcnt"];
 		}
 
 		// 총 페이지 수 계산 및 범위 밖 페이지 보정
@@ -412,7 +412,7 @@ class Compage extends CI_Controller
 		} elseif ($gbn == 'close') {
 			$data["recruit_list"] = $this->recruit_model->getRecruitCloseList($this->mm_idx, $offset, $pagesize, $public_only);
 		} else {
-			$data["recruit_list"] = $this->recruit_model->getRecruitAllList($this->mm_idx, $offset, $pagesize, $public_only);
+			$data["recruit_list"] = $this->recruit_model->getRecruitAllList($this->mm_idx, $offset, $pagesize, $public_only, !$public_only);
 		}
 
 		$data["recruit_list"] = translate_rows($data["recruit_list"], array('rc_name' => 'T'));
