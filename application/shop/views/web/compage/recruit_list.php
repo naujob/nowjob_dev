@@ -639,7 +639,18 @@
                                                     <?php } else { ?>
                                                         <?php if (!$is_waiting_recruit) { ?><a href="#" class="btn" onclick="fSetRecruitClose(<?= $row["rc_idx"] ?>); return false;" class="btn"><?= $magam_label === '마감' ? '마&nbsp;&nbsp;&nbsp;감' : $magam_label ?></a><?php } ?>
                                                     <?php } ?>
+                                                    <?php
+                                                    // 기간 안의 광고(C코드, 종류 무관)가 붙은 공고는 재등록 버튼을 숨긴다 (자동 재등록이 관리) - 모바일 recruit_view와 같은 기준
+                                                    $has_recruit_promo = false;
+                                                    foreach ((isset($row_promos) ? $row_promos : array()) as $rp_chk) {
+                                                        if (substr($rp_chk["pm_code"], 0, 1) === "C" && strtotime($rp_chk["pm_sdate"]) <= time()) {
+                                                            $has_recruit_promo = true;
+                                                        }
+                                                    }
+                                                    ?>
+                                                    <?php if (!$has_recruit_promo) { ?>
                                                     <a href="#" class="btn" onclick="fSetRecruitReregister(<?= $row["rc_idx"] ?>); return false;"><?= t('재등록') ?></a>
+                                                    <?php } ?>
                                                 </div>
                                             </td>
                                         </tr>

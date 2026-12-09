@@ -514,10 +514,13 @@ $isOwnRecruit = ($this->user->getUserType() === "COMP" && isset($info["mm_idx"])
             <?php elseif ($userType === "COMP" && $isOwnRecruit) : ?>
                 <!-- 기업회원 & 내 공고: 재등록/수정/마감/삭제/광고 -->
 
+                <?php // 기간 안의 광고(종류 무관)가 붙은 공고는 재등록 버튼을 숨긴다 (자동 재등록이 관리) ?>
+                <?php if (empty($has_active_ad)) : ?>
                 <a href="#" class="floating-action-item" id="btnReregisterRecruit" data-action="reregister" title="<?= t('재등록') ?>">
                     <img src="/resource/shop/mobile/img/propose.png" alt="<?= t('재등록') ?>">
                     <span class="action-label"><?= t('재등록') ?></span>
                 </a>
+                <?php endif; ?>
                 <a href="/compage/recruit_write1_1/<?= $info["rc_idx"] ?>" class="floating-action-item" data-action="edit" title="<?= t('수정') ?>">
                     <img src="/resource/shop/mobile/img/modify.png" alt="<?= t('수정') ?>">
                     <span class="action-label"><?= t('수정') ?></span>

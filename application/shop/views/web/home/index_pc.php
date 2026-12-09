@@ -510,7 +510,7 @@ $banner_list = getBannerList("BN00010005");
 
   // 추천공고는 서버가 그린 카드 파셜(rv-card)을 #rvJobs에 그대로 넣는다 (슬라이더 초기화 없음)
   function getRecoList() {
-    comAjax("/recruit_proc/getRecruitRecoList", { "addr1": "", "addr2": "", "addr3": "", "limit": "16", "render": "html", "hide_origin": "Y", "seed": reco_seed }, function(ret) {
+    comAjax("/recruit_proc/getRecruitRecoList", { "addr1": "", "addr2": "", "addr3": "", "limit": "16", "render": "html", "seed": reco_seed }, function(ret) {
       if (ret.code == "00") $("#rvJobs").html(ret.data.list_html);
     });
   }

@@ -174,7 +174,6 @@
   function getBoardList_1(is_top) {
     var params = {
       page: list_page_1,
-      hide_origin: "Y",
       pagesize: 5,
       text: text,
       order_by: "",

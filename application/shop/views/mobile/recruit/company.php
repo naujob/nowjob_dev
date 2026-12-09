@@ -330,7 +330,6 @@ $mm_type = $this->user->getUserType();
       page: list_page,
       limit: 30, // 한 번에 받는 공고 수 (첫 화면 SSR pagesize와 맞출 것)
       comp_idx: comp_idx,
-      hide_origin: "Y",
       "search_addr[]": search_addr,
       addrName: addrName,
       searchAreaStr: searchAreaStr,

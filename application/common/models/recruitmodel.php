@@ -1720,6 +1720,14 @@ function getRecruitActaiveList($mm_idx, $offset = 0, $limit = 20, $public_only =
 	}
 
 	# 공고별 진행 중(기간 내) 유료광고 목록: 목록 화면의 "유료상품" 칸에 광고를 전부 보여주기 위함
+	# 공고에 기간 안의 광고(C코드, 종류 무관)가 하나라도 붙어 있는지 확인한다 (재등록 버튼 숨김 기준)
+	function hasActiveRecruitAd($rc_idx)
+	{
+		$sql = "SELECT COUNT(*) AS cnt FROM st_promotion WHERE rc_idx = " . (int) $rc_idx . " AND pm_status = 'Y' AND pm_code LIKE 'C%' AND pm_sdate <= NOW() AND pm_edate >= NOW()";
+		$row = $this->db->query($sql)->row_array();
+		return $row != null && (int) $row["cnt"] > 0;
+	}
+
 	# 반환: [rc_idx => [광고 행, ...]] (광고 행: pm_code, pm_name, pm_sdate, pm_edate, pm_idx 순)
 	function getActivePromotionMap($rc_idx_list)
 	{
@@ -2121,6 +2129,27 @@ function getRecruitActaiveList($mm_idx, $offset = 0, $limit = 20, $public_only =
 			// 상품 하나당 복사본 하나를 만든다
 			// 광고 공고의 출처 체인 끝(가장 최근 복사본)을 베낀다
 			$rc_idx = $this->getChainLeafIdx($row["rc_idx"]);
+
+			// 체인 끝이 구매 공고 자신이면 아직 자동 복사본이 없는 첫 재등록이므로 복사한다
+			// 체인 끝이 이미 만들어진 자동 복사본이면 새 row를 만들지 않고, 그 복사본의 공고기간만 60일 뒤로 늘린다
+			if ($rc_idx !== (int) $row["rc_idx"]) {
+				// 광고 마지막 날(추천 상품 종료일이 오늘)이면 연장하지 않는다 → 마지막 연장일 기준으로 마감
+				$last_pm = $this->db->query("SELECT MAX(pm_edate) AS last_pm_edate FROM st_promotion WHERE rc_idx = " . (int) $row["rc_idx"] . " AND pm_status = 'Y' AND pm_code LIKE 'C%' AND pm_sdate <= NOW() AND pm_edate >= NOW()")->row_array();
+				if ($last_pm != null && substr((string) $last_pm["last_pm_edate"], 0, 10) === date("Y-m-d")) {
+					continue;
+				}
+
+				$extend_data = array(
+					"rc_edate" => date("Y-m-d H:i:s", strtotime("+60 days")),
+					"up_dt" => date("Y-m-d H:i:s")
+				);
+				if ($this->db->where("rc_idx", $rc_idx)->update("st_recruit", $extend_data)) {
+					$success_count++;
+				} else {
+					$fail_count++;
+				}
+				continue;
+			}
 
 			// 기존 공고 조회
 			$recruit_info = $this->getRecruit(["rc_idx" => $rc_idx]);
