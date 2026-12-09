@@ -54,6 +54,10 @@ function is_app_ad_enabled(){
 }
 
 function getDeviceType(){
+    // 화면 파일이 한쪽 기기용만 있어 레이아웃이 기기를 바꿔 그린 경우(Layout::resolveViewDevice), 이후 판별도 그 기기로 맞춘다
+    if (isset($GLOBALS['nowjob_device_override']) && $GLOBALS['nowjob_device_override'] !== '') {
+        return $GLOBALS['nowjob_device_override'];
+    }
     // 앱이면 모바일로 판단 (헤더 또는 user-agent 이름표 기준)
     if(get_app_os_type() !== ''){
         return "mobile";

@@ -8,6 +8,23 @@ class Layout {
         $this->template_data[$name] = $value;
     }
 
+	// 화면을 그릴 기기(web/mobile) 결정.
+	// 화면 파일이 한쪽 기기용만 있는 페이지(공지사항·약관은 PC만, 일부 가입 단계는 모바일만)를
+	// 반대쪽 기기로 열면 500 오류가 났다. 요청 기기용 파일이 없고 반대쪽에만 있으면 그쪽 화면·레이아웃으로 그린다.
+	private function resolveViewDevice($view)
+	{
+		$device_type = getDeviceType();
+		$other_type = ($device_type == "web") ? "mobile" : "web";
+		$view_file = ltrim((string) $view, '/') . '.php';
+
+		if (!is_file(VIEWPATH . $device_type . '/' . $view_file) && is_file(VIEWPATH . $other_type . '/' . $view_file)) {
+			// 이후 getDeviceType() 호출(뷰·헬퍼)도 같은 기기로 답하도록 맞춘다
+			$GLOBALS['nowjob_device_override'] = $other_type;
+			return $other_type;
+		}
+		return $device_type;
+	}
+
 	//쇼핑몰
 	function shop($view = '' , $view_data = array(), $return = FALSE)
     {
@@ -15,7 +32,7 @@ class Layout {
 		if (!is_array($view_data)) { $view_data = array(); }
         $this->CI =& get_instance();
 		$setting = getSettingInfo([]);
-		$device_type = getDeviceType();
+		$device_type = $this->resolveViewDevice($view);
 		$user_info =  $this->CI->common->getSession("USER_INFO");
 		$work_list = $this->CI->common->getSessionDataList("WORK_TYPE");
 		$addr_list = $this->CI->common->getSessionDataList("ADDR_LIST",60*24);
@@ -109,7 +126,7 @@ class Layout {
     {
         $this->CI =& get_instance();
 		$setting = getSettingInfo([]);
-		$device_type = getDeviceType();
+		$device_type = $this->resolveViewDevice($view);
 		$user_info =  $this->CI->common->getSession("USER_INFO");
 		$this->CI->common->sessionWrokCodeList();
 
@@ -132,7 +149,7 @@ class Layout {
     {
         $this->CI =& get_instance();
 		$setting = getSettingInfo();
-		$device_type = getDeviceType();
+		$device_type = $this->resolveViewDevice($view);
 		$user_info =  $this->CI->common->getSession("USER_INFO");
 		$this->CI->common->sessionWrokCodeList();
 
