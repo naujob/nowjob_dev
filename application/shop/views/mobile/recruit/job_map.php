@@ -465,7 +465,7 @@
             var latlng = map.getCenter();
             currentLatitude = latlng.Ma;
             currentLongitude = latlng.La;
-            searchAddrFromCoords(latlng, displayCenterInfo);
+            saveCenterAddr(latlng);
             // 이 공고/인재들의 상세 정보를 서버에서 받아 카드 슬라이드에 표시
             fetchRecruitList();
             // 클러스터 클릭 시 card-slider 표시
@@ -479,6 +479,28 @@
           // 지도 중심 좌표로 주소를 검색
           function searchAddrFromCoords(coords, callback) {
             geocoder.coord2RegionCode(coords.getLng(), coords.getLat(), callback);
+          }
+
+          // 클러스터를 사용자가 직접 눌렀을 때만: 지도 중심의 동 이름을 화면에 표시하고, 지번·도로명과 함께 회원 주소(MEMBER)로 저장
+          // (자동 선택은 저장하지 않음 - PC web/recruit/job_map.php 의 persist=true 와 같은 기준)
+          function saveCenterAddr(coords) {
+            var lng = coords.getLng();
+            var lat = coords.getLat();
+            geocoder.coord2RegionCode(lng, lat, function(regionResult, regionStatus) {
+              displayCenterInfo(regionResult, regionStatus);
+              if (regionStatus !== kakao.maps.services.Status.OK) {
+                return;
+              }
+              geocoder.coord2Address(lng, lat, function(addrResult, addrStatus) {
+                var jibun = '';
+                var doro = '';
+                if (addrStatus === kakao.maps.services.Status.OK && addrResult && addrResult[0]) {
+                  jibun = addrResult[0].address ? addrResult[0].address.address_name : '';
+                  doro = addrResult[0].road_address ? addrResult[0].road_address.address_name : '';
+                }
+                updateAddrInfo('', doro, jibun, currentDong, lng, lat);
+              });
+            });
           }
 
           function displayCenterInfo(result, status) {
