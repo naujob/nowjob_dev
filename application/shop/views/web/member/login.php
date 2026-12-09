@@ -565,7 +565,6 @@
             if (ret.code == "00") {
                 // 테스트 번호는 SMS 인증 생략하고 바로 홈으로 이동 (로딩 유지)
                 if (ret.data && ret.data.skip_auth) {
-                    sessionStorage.removeItem("chat_user_connect");
                     // replace: 로그인 화면 히스토리를 남기지 않아 홈에서 뒤로가기 시 로그인 화면으로 돌아가지 않게 한다
                     location.replace("/");
                     return;
@@ -616,7 +615,6 @@
      
     //     comAjax("/member_proc/login", params, function(ret) {
     //         if (ret.code == "00") {
-    //             sessionStorage.removeItem("chat_user_connect");
     //             location.href = "/";
     //         } else if (ret.code == "90") {
                
@@ -789,7 +787,6 @@
             login_via: viaType || ''
         }, function(ret) {
             if (ret.code == '00') {
-                sessionStorage.removeItem('chat_user_connect');
                 location.replace('/');
             } else if (ret.code == '80') {
                 // 본인 확인이 안 된 번호 → 구글은 기존 방식(구글 버튼), 그 외는 휴대폰 문자 인증 로그인으로 이동
@@ -894,7 +891,6 @@
         comAjax('/member_proc/check_phone_login', {mm_phone: phone}, function(ret) {
             if (ret.code == '00' && ret.data && ret.data.skip_auth) {
                 // 테스트 번호: 인증 없이 바로 로그인 완료 (replace: 뒤로가기로 로그인 화면이 남지 않게)
-                sessionStorage.removeItem('chat_user_connect');
                 location.replace('/');
                 return;
             }
@@ -933,7 +929,6 @@
                 sPhoneIsAuth = true;
                 sPhoneAuthPhone = phone;
                 clearInterval(sPhoneTimer);
-                sessionStorage.removeItem('chat_user_connect');
                 comAjax('/member_proc/set_last_login_type', {login_type: 'WEB'}, function() {
                     location.replace('/');
                 });
@@ -1207,7 +1202,6 @@
       comAjax('/member_proc/check_phone_login', { mm_phone: digits() }, function(ret) {
         busy = false;
         if (ret.code == '00' && ret.data && ret.data.skip_auth) {
-          sessionStorage.removeItem('chat_user_connect');
           location.replace('/');
           return;
         }
@@ -1229,7 +1223,6 @@
         busy = false;
         if (ret.code == '00') {
           clearInterval(timer);
-          sessionStorage.removeItem('chat_user_connect');
           comAjax('/member_proc/set_last_login_type', { login_type: 'WEB' }, function() { location.replace('/'); });
         } else if (ret.code == '90') {
           clearInterval(timer);

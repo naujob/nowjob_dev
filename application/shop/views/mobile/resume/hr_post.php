@@ -679,7 +679,7 @@ if (!$isLogin) {
 
             <!-- 페이지 2: 제안하기 -->
             <div class="tutorial-propose-wrapper jp-page-2" style="display:none;">
-                <p class="tutorial-propose-text">나우잡 채팅으로 시작하는 구인구직<br>일손이 필요할땐 인재정보에, <span class="highlight-text-arrow">제안하기</span></p>
+                <p class="tutorial-propose-text">나우잡으로 시작하는 구인구직<br>일손이 필요할땐 인재정보에, <span class="highlight-text-arrow">제안하기</span></p>
                 <img src="/resource/shop/mobile/img/tutorial/propose.png" class="tutorial-propose-img" alt="제안하기">
             </div>
         </div>

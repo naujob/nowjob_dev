@@ -524,7 +524,6 @@ window.onload = function() {
               params["access_token"] = (authObj && authObj.access_token) ? authObj.access_token : Kakao.Auth.getAccessToken();
               comAjax("/member_proc/login", params, function(ret) {
                 if (ret.code == "00") {
-                  sessionStorage.removeItem("chat_user_connect");
                   navigateHomeAfterLogin("KAKAO");
                   return;
                 } else {
@@ -648,7 +647,6 @@ window.onload = function() {
     comAjax("/member_proc/login", params, function(ret) {
       //alert(ret.code);
       if (ret.code == "00") {
-        sessionStorage.removeItem("chat_user_connect");
 
         // 로그인 성공 후 FCM 토큰을 사용자와 연결 (Promise 완료 후 페이지 이동)
         if (typeof window.connectFCMTokenToUser === 'function') {
@@ -764,7 +762,6 @@ window.onload = function() {
     params["access_token"] = accessToken; // 서버 검증용 (없으면 기존 동작)
     comAjax("/member_proc/login", params, function(ret) {
       if (ret.code == "00") {
-        sessionStorage.removeItem("chat_user_connect");
         navigateHomeAfterLogin("KAKAO");
       } else {
         hideLoginLoading();
@@ -832,7 +829,6 @@ window.onload = function() {
 
     comAjax("/member_proc/login", params, function(ret) {
       if (ret.code == "00") {
-        sessionStorage.removeItem("chat_user_connect");
         navigateHomeAfterLogin("APPLE");
       } else {
         hideLoginLoading();
@@ -924,7 +920,6 @@ window.onload = function() {
       params["access_token"] = accessToken; // 서버 검증용 (없으면 기존 동작)
       comAjax("/member_proc/login", params, function(ret) {
         if (ret.code == "00") {
-          sessionStorage.removeItem("chat_user_connect");
           navigateHomeAfterLogin("NAVER");
           return;
         } else {
@@ -988,7 +983,6 @@ window.onload = function() {
       params["access_token"] = accessToken || ""; // 서버 검증용 (없으면 기존 동작)
       comAjax("/member_proc/login", params, function(ret) {
         if (ret.code == "00") {
-          sessionStorage.removeItem("chat_user_connect");
           navigateHomeAfterLogin("KAKAO");
           return;
         } else {
@@ -1042,7 +1036,6 @@ window.onload = function() {
       params["access_token"] = accessToken || ""; // 서버 검증용 (없으면 기존 동작)
       comAjax("/member_proc/login", params, function(ret) {
         if (ret.code == "00") {
-          sessionStorage.removeItem("chat_user_connect");
           navigateHomeAfterLogin("NAVER");
           return;
         } else {
@@ -1110,7 +1103,6 @@ window.onload = function() {
         }
 
         if (ret.code == "00") {
-          sessionStorage.removeItem("chat_user_connect");
           navigateHomeAfterLogin("GOOGLE");
           return;
         } else if (ret.code == "91" && ret.data && ret.data.join_type) {
@@ -1168,7 +1160,6 @@ window.onload = function() {
         }
 
         if (ret.code == "00") {
-          sessionStorage.removeItem("chat_user_connect");
           navigateHomeAfterLogin("WECHAT");
           return;
         } else if (ret.code == "90" && ret.data && ret.data.join_key) {
@@ -1479,7 +1470,6 @@ window.onload = function() {
         clearInterval(gPhoneTimer);
         closeGoogleJoinPhonePopup();
         showLoginLoading(); // 시트가 닫힌 뒤 홈으로 이동할 때까지 빈 로그인 화면이 보이지 않도록
-        sessionStorage.removeItem("chat_user_connect");
         _replace("/");
         return;
       }
@@ -1543,7 +1533,6 @@ window.onload = function() {
         clearInterval(gPhoneTimer);
         closeGoogleJoinPhonePopup();
         showLoginLoading(); // 시트와 같은 z-index이지만 시트가 내려가며 투명해져 로딩이 드러난다
-        sessionStorage.removeItem("chat_user_connect");
         navigateHomeAfterLogin("WEB");
       } else if (ret.code == "90") {
         // 미가입 회원 → 안내 없이 회원가입 페이지로 바로 이동 (회원가입 링크 클릭과 동일, 전화번호 전달)
@@ -1954,9 +1943,7 @@ window.onload = function() {
     params["login_via"] = viaType || ""; // 구글/위챗으로 들어온 경우 배지 기록용
     comAjax("/member_proc/phone_auto_login", params, function(ret) {
       if (ret.code == "00") {
-        // 로그인 성공 시 기존 채팅 연결 정보 제거
         // NOTE: 향후 다중 기기 지원 시 sessionStorage에 저장하는 로직 추가 예정
-        sessionStorage.removeItem("chat_user_connect");
         _replace("/");
       } else if (ret.code == "80") {
         // 본인 확인이 안 된 번호 → 기존 가입 방식으로 다시 로그인 (로딩 해제는 각 분기에서 처리)

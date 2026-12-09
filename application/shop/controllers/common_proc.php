@@ -1,9 +1,6 @@
 <?php
 class Common_proc extends CI_Controller
 {
-	private $mongo_uri = "mongodb://localhost:27017";
-	private $mongo_db = "chat";
-
 	function __construct()
 	{
 		parent::__construct();
@@ -17,12 +14,6 @@ class Common_proc extends CI_Controller
 
 		$this->load->library('user');
 		$this->load->library('common');
-
-		// 개발환경에서는 dev_chat DB 사용
-		if (defined('ENVIRONMENT') && ENVIRONMENT === 'development') {
-			$this->mongo_uri = "mongodb://localhost:27017";
-			$this->mongo_db = "dev_chat";
-		}
 	}
 
 	/**
@@ -788,8 +779,7 @@ class Common_proc extends CI_Controller
 		return null;
 	}
 
-	// 채용(recruit) 채팅방 신규 생성: MySQL st_room 등록 + MongoDB 방 생성(Node /newroommake) + exit 상태 리셋
-	// 정식 요청(member_request)과 다이렉트 채팅(_start_direct_chat)이 함께 사용한다. 성공 시 rm_idx, 실패 시 null
+	// 지원·제안 기록과 목록을 잇는 방 번호(st_room.rm_idx) 신규 생성. 성공 시 rm_idx, 실패 시 null
 	private function _create_recruit_room($rc_idx, $ru_idx, $mm_idx, $direct_yn = "N")
 	{
 		$info_chat = [
@@ -807,23 +797,7 @@ class Common_proc extends CI_Controller
 			return null;
 		}
 
-		// 채팅 기능 제거(2026-11-23): 채팅 서버에 방을 만들지 않는다.
-		// 방 번호(rm_idx)는 지원·제안 기록과 목록을 잇는 연결 고리라 일반 DB(st_room)에는 계속 만든다
 		return $result_chat["key"];
-	}
-
-	// 이 방에서 이미 채팅하기를 했고(direct_yn='Y') 요청한 내가 방을 나가지 않은 상태인지 ("이미 채팅중" 판단)
-	private function _is_already_direct_chatting($rm_idx)
-	{
-		if (empty($rm_idx)) {
-			return false;
-		}
-		$room = $this->common_model->getRoom(["rm_idx" => $rm_idx]);
-		if (!$room || !isset($room["direct_yn"]) || $room["direct_yn"] != "Y") {
-			return false;
-		}
-		$exited = get_exited_rm_idxs(array($rm_idx), $this->user->getUserId(), $this->user->getUserPhone());
-		return empty($exited);
 	}
 
 	// 채팅하기 사전 확인 (읽기 전용 — 방 생성/기록 없음)
@@ -846,90 +820,10 @@ class Common_proc extends CI_Controller
 		json_return("90", "채팅 기능은 종료되었습니다.");
 	}
 
-	// 다이렉트 채팅(채팅하기) 시작
-	// - st_member_request에 기록하지 않는 "순수 채팅" (포인트 차감/푸시 없음)
-	// - 방의 rc/ru: 상대 것은 지금 보고 있는 실제 공고/이력서, 내 것은 실제가 있으면 실제, 없을 때만 더미
-	// - 같은 쌍의 방이 있으면 재사용 (rc/ru는 덮어쓰지 않음), 없으면 신규 생성
-	// - already_chatting: 이 방에서 이미 채팅하기를 했고(direct_yn='Y') 내가 나가지 않은 상태면 "Y"
+	// 다이렉트 채팅(채팅하기): 채팅 기능 제거(2026-11-23)로 종료 안내만 돌려준다 (옛 화면·앱의 호출 대비)
 	private function _start_direct_chat($mq_type, $mq_idxs, $mm_idx)
 	{
-		// 채팅 기능 제거(2026-11-23): 채팅하기는 더 이상 방·더미 공고/이력서를 만들지 않고 종료 안내만 돌려준다
 		json_return("90", "채팅 기능은 종료되었습니다.");
-
-		$target_idx = (is_array($mq_idxs) && isset($mq_idxs[0])) ? $mq_idxs[0] : null;
-		if (empty($target_idx)) {
-			json_return("90", "요청 데이터가 올바르지 않습니다.");
-		}
-
-		if ($mq_type == "RESUME") {
-			// 기업회원이 이력서(hr_post)에서 시작: 대상 = 보고 있는 이력서
-			$target_row = $this->db->query("SELECT ru_idx, mm_idx FROM st_resume WHERE ru_idx = ?", array($target_idx))->row_array();
-			if (!$target_row) {
-				json_return("90", "대상 회원 정보를 찾을 수 없습니다.");
-			}
-			$comp_mm_idx = $mm_idx;
-			$mem_mm_idx = $target_row["mm_idx"];
-			$ru_idx = $target_row["ru_idx"];
-			$rc_idx = $this->member_model->getChatRecruitIdx($comp_mm_idx);
-			if (empty($rc_idx)) {
-				// 진행중인 실제 공고가 없을 때만 더미 공고 사용
-				$rc_idx = $this->member_model->insertDirectChatRecruit($comp_mm_idx);
-			}
-		} else if ($mq_type == "RECRUIT") {
-			// 개인회원이 공고(job_post)에서 시작: 대상 = 보고 있는 공고
-			$target_row = $this->db->query("SELECT rc_idx, mm_idx FROM st_recruit WHERE rc_idx = ?", array($target_idx))->row_array();
-			if (!$target_row) {
-				json_return("90", "대상 회원 정보를 찾을 수 없습니다.");
-			}
-			$comp_mm_idx = $target_row["mm_idx"];
-			$mem_mm_idx = $mm_idx;
-			$rc_idx = $target_row["rc_idx"];
-			$ru_idx = $this->member_model->getChatResumeIdx($mem_mm_idx);
-			if (empty($ru_idx)) {
-				// 실제 이력서가 없을 때만 더미 이력서 사용
-				$ru_idx = $this->member_model->insertDirectChatResume($mem_mm_idx);
-			}
-		} else {
-			json_return("90", "요청 타입이 올바르지 않습니다.");
-		}
-
-		if (empty($rc_idx) || empty($ru_idx)) {
-			json_return("99", "다이렉트 채팅 준비 중 오류가 발생했습니다.");
-		}
-		if ($comp_mm_idx == $mem_mm_idx) {
-			json_return("90", "본인과는 채팅할 수 없습니다.");
-		}
-
-		$already_chatting = "N";
-		$rm_idx = $this->member_model->findRecruitRoomByPair($comp_mm_idx, $mem_mm_idx);
-
-		if ($rm_idx) {
-			// 기존 방 재사용: 이미 채팅하기를 한 방이고 내가 나가지 않았으면 "이미 채팅중"
-			if ($this->_is_already_direct_chatting($rm_idx)) {
-				$already_chatting = "Y";
-			}
-
-			// 방의 공고/이력서(정식 정보일 수 있음)는 덮어쓰지 않고, 다이렉트 이력 표시와 갱신일만 반영
-			$this->common_model->updateRoom(
-				["direct_yn" => "Y", "up_dt" => get_today()],
-				["rm_idx" => $rm_idx]
-			);
-			// 나갔던 참여자 복구 (기존 다이렉트 채팅 동작과 동일)
-			$this->_reset_room_exit_status($rm_idx);
-		} else {
-			$rm_idx = $this->_create_recruit_room($rc_idx, $ru_idx, $mm_idx, "Y");
-			if (empty($rm_idx)) {
-				json_return("99", "채팅방 생성 중 오류가 발생했습니다.");
-			}
-		}
-
-		json_return("00", "처리완료", [
-			"rm_idx" => $rm_idx,
-			"rc_idx" => $rc_idx,
-			"ru_idx" => $ru_idx,
-			"mq_type" => $mq_type,
-			"already_chatting" => $already_chatting,
-		]);
 	}
 
 	function member_request()
@@ -1038,9 +932,8 @@ class Common_proc extends CI_Controller
 					// 기업이 이미 이 이력서로 제안한 적이 있는지 확인
 					$proposal_rm_idx = $this->member_model->findActiveRequestRoom("RESUME", $owner_mm_idx, $data["rc_idx"], $data["ru_idx"], $user_id, $user_phone);
 					if ($proposal_rm_idx) {
-						$exited_before = has_room_exit_history($proposal_rm_idx) ? "Y" : "N";
-						$this->_reset_room_exit_status($proposal_rm_idx);
-						json_return("02", "이미 기업에서 제안한 공고입니다. 다시 지원을 보내시겠습니까?", array("rm_idx" => $proposal_rm_idx, "exited_before" => $exited_before));
+						// exited_before: 옛 채팅방 나가기 이력 값. 화면이 읽으므로 항상 "N"으로 내려준다
+						json_return("02", "이미 기업에서 제안한 공고입니다. 다시 지원을 보내시겠습니까?", array("rm_idx" => $proposal_rm_idx, "exited_before" => "N"));
 					}
 				} else if ($mq_type == "RESUME") {
 					$data["ru_idx"] = $idx;
@@ -1055,9 +948,6 @@ class Common_proc extends CI_Controller
 				if ($active_rm_idx) {
 					$dup_rm_idx = $active_rm_idx;
 					$dup_ru_idx = $data["ru_idx"];
-					$dup_exited_before = has_room_exit_history($active_rm_idx) ? "Y" : "N";
-					// 당사자가 지금 나간 상태(exit_yn='Y')일 수 있으므로 미리 복구해 둔다
-					$this->_reset_room_exit_status($active_rm_idx);
 					continue;
 				}
 
@@ -1157,13 +1047,8 @@ class Common_proc extends CI_Controller
 							["rc_idx" => $data["rc_idx"], "ru_idx" => $data["ru_idx"], "up_dt" => get_today()],
 							["rm_idx" => $existing_rm_idx]
 						);
-
-						// MongoDB: 나갔던 방이 재사용되는 경우 exit_yn을 리셋
-						
-						$this->_reset_room_exit_status($existing_rm_idx);
-					
 					} else {
-						// 기존 방이 없으면: 신규 생성 (MySQL + MongoDB + exit 리셋)
+						// 기존 방이 없으면: 신규 생성
 						$rm_idx = $this->_create_recruit_room($data["rc_idx"], $data["ru_idx"], $mm_idx, "N");
 					}
 				} catch (Exception $chat_error) {
@@ -1250,10 +1135,7 @@ class Common_proc extends CI_Controller
 											"type" => "job_application"
 										];
 
-										// 수신자가 채팅방에 없을 때만 푸시 발송
-										if (!isUserInChatRoom($member_info['mm_id'], $rm_idx)) {
-											$fcm_result = sendFcm($info, $token_list);
-										}
+										$fcm_result = sendFcm($info, $token_list);
 										// error_log("[PUSH_APPLICATION] FCM 푸시 발송 - recipient_mm_id: " . $member_info['mm_id'] . ", applicant: " . $applicant_name);
 									} else {
 										// error_log("[PUSH_APPLICATION_WARN] FCM 토큰 없어 푸시 발송 스킵 - recipient_mm_id: " . $member_info['mm_id']);
@@ -1332,10 +1214,7 @@ class Common_proc extends CI_Controller
 											"type" => "job_offer"
 										];
 
-										// 수신자가 채팅방에 없을 때만 푸시 발송
-										if (!isUserInChatRoom($member_info['mm_id'], $rm_idx)) {
-											$fcm_result = sendFcm($info, $token_list);
-										}
+										$fcm_result = sendFcm($info, $token_list);
 										// error_log("[PUSH_OFFER] FCM 푸시 발송 - recipient_mm_id: " . $member_info['mm_id'] . ", company: " . $company_name);
 									} else {
 										// error_log("[PUSH_OFFER_WARN] FCM 토큰 없어 푸시 발송 스킵 - recipient_mm_id: " . $member_info['mm_id']);
@@ -1495,23 +1374,8 @@ class Common_proc extends CI_Controller
 		if ($proc_type == "member_request") {
 			// 트랙젝션 시작
 			$this->db->trans_begin();
-			
-			// MongoDB 채팅방 삭제 처리를 위한 정보 수집
-			$rooms_to_close = [];
 
 			foreach ($mq_idxs as $idx) {
-				// 상태 변경 전에 ru_idx와 rc_idx 조회
-				$sql = "SELECT ru_idx, rc_idx FROM st_member_request WHERE mq_idx = '" . $this->db->escape_str($idx) . "'";
-				$query = $this->db->query($sql);
-				$request_info = $query->row_array();
-
-				if ($request_info && !empty($request_info["ru_idx"]) && !empty($request_info["rc_idx"])) {
-					$rooms_to_close[] = [
-						"ru_idx" => (int)$request_info["ru_idx"],
-						"rc_idx" => (int)$request_info["rc_idx"]
-					];
-				}
-
 				// MySQL에서 지원 정보 상태를 'cancel'로 변경 (삭제 대신 상태 변경)
 				$sql = "UPDATE st_member_request SET mq_status = 'cancel' WHERE mq_idx = '" . $this->db->escape_str($idx) . "'";
 				$query = $this->db->query($sql);
@@ -1527,8 +1391,6 @@ class Common_proc extends CI_Controller
 			
 			// 트랙젝션 완료
 			$this->db->trans_commit();
-
-			// 채팅 저장소의 방을 닫던 처리는 제거됨(2026-11-23)
 		} else if ($proc_type == "bookmark") {
 			foreach ($mq_idxs as $idx) {
 				$result = $this->member_model->deleteBookmark(["bk_idx" => $idx]);
@@ -2164,16 +2026,6 @@ ORDER BY distance_km ASC;
 
 		$this->ad_model->insertAdClickLog($data);
 		json_return("00", "success");
-	}
-
-	/**
-	 * 기존 방 재사용 시 MongoDB의 exit_yn 리셋
-	 * 사용자가 나갔던 방을 다시 사용하려고 할 때 exit_yn='Y' 상태를 'N'으로 복구
-	 * (전역 헬퍼 reset_room_exit_status()로 위임)
-	 */
-	private function _reset_room_exit_status($rm_idx)
-	{
-		reset_room_exit_status($this->mongo_uri, $this->mongo_db, $rm_idx);
 	}
 
 	/**

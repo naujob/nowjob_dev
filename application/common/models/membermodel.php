@@ -446,7 +446,6 @@ class memberModel extends MY_Model
 
 		// 채팅 접속상태를 오프라인('N')으로 표시 (MySQL 트랜잭션 밖, 실패해도 탈퇴는 유지)
 		// user_status는 "접속 중 여부"라 다른 기기에서 소켓 재연결 시 'Y'로 돌아감 → 실제 채팅 차단은 별도 단계
-		$this->setMongoUserStatus($mem_info["mm_id"], "N");
 
 		// 채팅방 이름/사진을 "탈퇴회원"으로 즉시 익명화 (15일 뒤 정리 배치까지 기다리지 않음)
 		// 채팅 목록·채팅방은 매번 이 user 컬렉션에서 이름/사진을 실시간으로 가져오므로(chat_model.js getRoom/getRoomList),
@@ -584,7 +583,6 @@ class memberModel extends MY_Model
 		}
 
 		// 채팅: 접속상태 오프라인, 나감 처리, 이름/사진 익명화 (대화 메시지는 상대방을 위해 유지)
-		$this->setMongoUserStatus($mem_info["mm_id"], "N");
 		$this->_exitChatRoomsOnWithdraw($mem_info["mm_id"]);
 
 		
@@ -689,15 +687,6 @@ class memberModel extends MY_Model
 		}
 
 		return ["code" => "00", "msg" => ""];
-	}
-
-	# 채팅서버(MongoDB user) 접속상태 변경 (로그아웃·탈퇴 공통, Y=접속중 / N=비접속)
-	function setMongoUserStatus($mm_id, $user_status)
-	{
-		if (empty($mm_id)) {
-			return;
-		}
-		// 채팅 저장소 제거(2026-11-23): 접속상태를 저장할 곳이 없으므로 아무 일도 하지 않는다
 	}
 
 	# 15일 지난 탈퇴 회원 데이터 실제 정리 (매일 배치, cron_proc.php::cleanup_withdrawn_members에서 호출)
@@ -1301,93 +1290,6 @@ class memberModel extends MY_Model
 		return $this->db_count("st_resume", $where);
 	}
 
-	# 다이렉트 채팅용 채용공고 자동 생성/재사용 (해당 기업의 전용 더미 공고 — 실제 공고와 무관)
-	function insertDirectChatRecruit($mm_idx)
-	{
-		// 이미 이 기업의 "채팅 전용" 더미 공고가 있으면 재사용 (실제로 등록한 진짜 공고는 절대 재사용 대상이 아님)
-		$existing_auto = $this->db_row("st_recruit", array("mm_idx" => $mm_idx, "rc_auto_yn" => "Y"));
-		if ($existing_auto) {
-			return $existing_auto["rc_idx"];
-		}
-
-		$member = $this->getMember(array("mm_idx" => $mm_idx));
-		if (!$member) {
-			return null;
-		}
-
-		$today = get_today();
-		$data = array(
-			"mm_idx" => $mm_idx,
-			"rc_status" => "Y",
-			"rc_auto_yn" => "Y",   // 더미 표식 — 모든 목록 화면에서 제외됨
-			"rc_show_yn" => "N",   // 공개 목록에도 노출 안 함 (이중 안전장치)
-			"rc_name" => trim($member["mm_comp_name"]) != "" ? $member["mm_comp_name"] . " 채용공고" : "채용공고",
-			"rc_sdate" => $today,
-			"rc_edate" => date("Y-m-d", strtotime("+2 months")),
-			"rc_work" => "생산",
-			"rc_work_type" => "주간,야간,2교대",
-			"rc_price_type" => "일급,주급,월급",
-			"up_dt" => $today,
-		);
-
-		if ($this->db->insert("st_recruit", $data)) {
-			$rc_idx = $this->db->insert_id();
-
-			if ($rc_idx && !empty($member["mm_addr"])) {
-				$this->insertAddress(array(
-					"ad_type" => "RECRUIT",
-					"ad_key" => $rc_idx,
-					"ad_addr" => $member["mm_addr"],
-					"ad_zipcode" => isset($member["mm_zipcode"]) ? $member["mm_zipcode"] : "",
-					"ad_doro" => isset($member["mm_doro"]) ? $member["mm_doro"] : "",
-					"ad_jibun" => isset($member["mm_jibun"]) ? $member["mm_jibun"] : "",
-				));
-			}
-
-			return $rc_idx;
-		} else {
-			$error = $this->db->error();
-			$error_msg = isset($error["message"]) ? $error["message"] : "Unknown error";
-			return null;
-		}
-	}
-
-	# 다이렉트 채팅용 이력서 자동 생성/재사용 (해당 개인의 전용 더미 이력서 — 실제 이력서와 무관)
-	function insertDirectChatResume($mm_idx)
-	{
-		// 이미 이 개인의 "채팅 전용" 더미 이력서가 있으면 재사용 (실제로 작성한 진짜 이력서는 절대 재사용 대상이 아님)
-		$existing_auto = $this->db_row("st_resume", array("mm_idx" => $mm_idx, "ru_auto_yn" => "Y"));
-		if ($existing_auto) {
-			return $existing_auto["ru_idx"];
-		}
-
-		$member = $this->getMember(array("mm_idx" => $mm_idx));
-		if (!$member) {
-			return null;
-		}
-
-		$data = array(
-			"mm_idx" => $mm_idx,
-			"ru_name" => $member["mm_name"],
-			"ru_work" => "생산",
-			"ru_work_type" => "주간,야간,2교대",
-			"ru_status" => "Y",
-			"ru_show_yn" => "N",    // 공개 인재목록에 노출 안 함
-			"ru_auto_yn" => "Y",    // 더미 표식 — "내 이력서" 관리화면에서 제외됨
-			"reg_dt" => get_today(),
-			"up_dt" => get_today()
-		);
-
-		if ($this->db->insert("st_resume", $data)) {
-			$ru_idx = $this->db->insert_id();
-			return $ru_idx;
-		} else {
-			$error = $this->db->error();
-			$error_msg = isset($error["message"]) ? $error["message"] : "Unknown error";
-			return null;
-		}
-	}
-
 	# 다이렉트 채팅방에 넣을 개인회원의 실제 이력서 선택 (대표이력서 우선 → 최신 실제 이력서, 없으면 null)
 	function getChatResumeIdx($mem_mm_idx)
 	{
@@ -1402,22 +1304,6 @@ class memberModel extends MY_Model
 			array($mem_mm_idx)
 		)->row_array();
 		return $row ? $row["ru_idx"] : null;
-	}
-
-	# 다이렉트 채팅방에 넣을 기업회원의 진행중인 실제 채용공고 선택 (가장 최근 공고, 없으면 null)
-	function getChatRecruitIdx($comp_mm_idx)
-	{
-		if (empty($comp_mm_idx)) {
-			return null;
-		}
-		$row = $this->db->query(
-			"SELECT rc_idx FROM st_recruit
-			 WHERE mm_idx = ? AND rc_status = 'Y' AND rc_auto_yn != 'Y' AND rc_edate >= CURDATE()
-			 ORDER BY rc_idx DESC
-			 LIMIT 1",
-			array($comp_mm_idx)
-		)->row_array();
-		return $row ? $row["rc_idx"] : null;
 	}
 
 	# 같은 기업(공고 주인) ↔ 개인(이력서 주인) 쌍의 채팅방 조회
@@ -1445,32 +1331,9 @@ class memberModel extends MY_Model
 		return ($row && !empty($row["rm_idx"])) ? $row["rm_idx"] : null;
 	}
 
-	# 채팅방 요청 기록 상태 (방 분류 기준)
-	# formal: 정식(RECRUIT/RESUME) 요청이 1건 이상 있으면 true → 정식 방, 없으면 순수 채팅방
-	# any: 요청 기록(레거시 _DIRECT 포함)이 1건이라도 있으면 true
-	function getRoomRequestState($rm_idx)
-	{
-		$state = array("formal" => false, "any" => false);
-		if (empty($rm_idx)) {
-			return $state;
-		}
-		$row = $this->db->query(
-			"SELECT SUM(CASE WHEN mq_type IN ('RECRUIT', 'RESUME') THEN 1 ELSE 0 END) AS formal_cnt,
-			        COUNT(*) AS any_cnt
-			 FROM st_member_request WHERE rm_idx = ?",
-			array($rm_idx)
-		)->row_array();
-		if ($row) {
-			$state["formal"] = ((int)$row["formal_cnt"] > 0);
-			$state["any"] = ((int)$row["any_cnt"] > 0);
-		}
-		return $state;
-	}
-
 	# 같은 정식 요청(같은 공고 + 같은 이력서)을 이미 보냈는지 확인하고, 이동할 채팅방 번호를 반환
 	# - 지원취소(mq_status='cancel')된 요청은 제외
 	# - 요청 기록에 rm_idx가 없으면(레거시) 쌍 기준 방으로 대체
-	# - exit_yn 상태와 무관하게 항상 rm_idx를 반환한다 (나간 이력 유무는 has_room_exit_history()가 별도로 판단)
 	function findActiveRequestRoom($mq_type, $mm_idx, $rc_idx, $ru_idx, $user_id, $user_phone = null)
 	{
 		if (empty($mq_type) || empty($mm_idx) || empty($rc_idx) || empty($ru_idx)) {
@@ -4473,35 +4336,13 @@ class memberModel extends MY_Model
 			}
 		}
 
-		// 나간 방(exit_yn='Y')을 배치로 조회
-		$rm_idxs_to_check = array();
-		foreach ($room_by_mm_idx as $room_info) {
-			if (!empty($room_info['rm_idx'])) {
-				$rm_idxs_to_check[] = $room_info['rm_idx'];
-			}
-		}
-
-		$exited_rm_idxs = array();
-		if (!empty($rm_idxs_to_check)) {
-			$exited_rm_idxs = get_exited_rm_idxs($rm_idxs_to_check, $user_id, $user_phone);
-		}
-		$exited_set = array_flip($exited_rm_idxs);
-
 		// 목록에 chat_rm_idx와 chat_type 추가 (mm_idx로 직접 조회)
 		foreach ($list as &$row) {
 			$owner_mm_idx = $row['mm_idx'];
 
 			if (isset($room_by_mm_idx[$owner_mm_idx])) {
-				$rm_idx = $room_by_mm_idx[$owner_mm_idx]['rm_idx'];
-
-				// 나간 방이면 배지 숨김
-				if (isset($exited_set[$rm_idx])) {
-					$row['chat_rm_idx'] = '';
-					$row['chat_type'] = '';
-				} else {
-					$row['chat_rm_idx'] = $rm_idx;
-					$row['chat_type'] = $room_by_mm_idx[$owner_mm_idx]['chat_type'];
-				}
+				$row['chat_rm_idx'] = $room_by_mm_idx[$owner_mm_idx]['rm_idx'];
+				$row['chat_type'] = $room_by_mm_idx[$owner_mm_idx]['chat_type'];
 			} else {
 				$row['chat_rm_idx'] = '';
 				$row['chat_type'] = '';
@@ -5910,38 +5751,6 @@ private function _likeLiteral($value)
 		return $this->db_paging_list($cols, $body, $where, $order_by, $params["page"], $params["pagesize"]);
 	}
 
-	# 마이페이지 북마크 : 중고상품 블겨찾기
-	function getBookMarkTradeList($params)
-	{
-		//컬럼
-		$cols = [
-			"aa.*
-				,(case when cc.bk_idx is not null then 'Y' else 'N' end) as book_yn
-                ,group_concat(bb.ad_addr) as ad_addr"
-		];
-
-		//바디
-		$body = "
-                st_trade aa
-                inner join st_bookmark bk
-                    on aa.td_idx = bk.bk_key and bk.bk_type = 'TRADE'
-                left join st_bookmark cc
-                    on aa.td_idx = cc.bk_key and cc.bk_type = 'TRADE' and cc.mm_idx = '$mm_idx'
-                left join st_address bb
-					on aa.td_idx = bb.ad_key and bb.ad_type = 'TRADE'
-		";
-
-		# 조건
-		$where = [];
-		$where[] = 	" and bk.mm_idx = '" . $this->inject($params["mm_idx"]) . "' ";
-
-		//정렬
-		$order_by = "bk.bk_idx desc";
-		$group_by = "group by aa.td_idx";
-
-		return $this->db_paging_list($cols, $body, $where, $order_by, $params["page"], $params["pagesize"], $group_by);
-	}
-
 
 	# 채팅방 : 지원한 공고에서
 	// 연결된 채용공고에 지원한 이력서 목록을 반환
@@ -6903,25 +6712,6 @@ LIMIT 0 , 200
 		return $this->db_paging_list($cols, $body, $where, $order_by, $params["page"], $params["pagesize"], $group_by);
 	}
 
-	# 채팅방 목록 - 공고, 이력서가 모두 오픈상태인
-	# 마감된 공고의 채팅방도 목록에 표시되도록 rc_edate 조건 제거
-	function getRoomListActaive($mm_idx)
-	{
-
-		$sql = "  SELECT rm.rm_idx
-              FROM st_room rm
-              LEFT JOIN st_recruit rc
-                 ON  rc.rc_show_yn = 'Y' AND rc.rc_status = 'Y'
-              LEFT JOIN st_resume ru
-                 ON  ru.ru_show_yn = 'Y' AND ru.ru_status = 'Y'
-              WHERE rm.rc_idx = rc.rc_idx
-              AND   rm.ru_idx = ru.ru_idx ";
-
-		//error_log("\n".$sql."\n", "3", "/testlog/php_log");
-		$query = $this->db->query($sql);
-		return $query->result_array();
-	}
-
 	# A.I 매칭 리스트 - 기업회원용 (이력서) - 날짜그룹 기준 페이징 조회
 	function getMatchResumeListByDate($mm_idx, $page = 1, $day_group_size = 3, $cutoff_days = 14)
 	{
@@ -7318,141 +7108,6 @@ LIMIT 0 , 200
 	function insertBizcallLog($data)
 	{
 		return $this->db_insert("bizcall_logs", $data);
-	}
-
-	# 순수 채팅방(다이렉트) 목록 공통 조건
-	# 순수 채팅방 = 정식(RECRUIT/RESUME) 요청 기록이 하나도 없는 recruit 방
-	# (새 다이렉트 채팅방은 요청 기록이 없고, 레거시 다이렉트 방은 _DIRECT 기록만 있음)
-	# 정식 요청이 1건이라도 생기면 정식 목록 쿼리 쪽으로 넘어가므로 한 방은 한 목록에만 나온다.
-	private function _pureChatRoomCondition()
-	{
-		return "
-			room.rm_type = 'recruit'
-			AND NOT EXISTS (
-				SELECT 1 FROM st_member_request f
-				WHERE f.rm_idx = room.rm_idx AND f.mq_type IN ('RECRUIT', 'RESUME')
-			)
-		";
-	}
-
-	# 개인회원이 보낸(내가 만든) 순수 채팅방 목록 조회
-	function getDirectChatListSentMem($mm_idx)
-	{
-		$sql = "
-			SELECT
-				room.rm_idx,
-				'채팅방' AS rc_name,
-				IFNULL(rc.rc_thumb, '') AS rc_thumb,
-				rc.rc_work,
-				IFNULL(comp.mm_id, 'Unknown') AS mm_id,
-				IFNULL(comp.mm_comp_name, 'Unknown') AS mm_comp_name,
-				IFNULL(comp.mm_thumb, '') AS target_img,
-				rc.mm_idx AS target_mm_idx,
-				'' AS rt_recom_badge,
-				'' AS rt_work_img,
-				IFNULL(NULLIF(room.up_dt, '0000-00-00 00:00:00'), room.reg_dt) AS reg_dt
-			FROM st_room room
-			INNER JOIN st_recruit rc ON rc.rc_idx = room.rc_idx
-			INNER JOIN st_resume ru ON ru.ru_idx = room.ru_idx
-			LEFT JOIN st_member comp ON comp.mm_idx = rc.mm_idx
-			WHERE " . $this->_pureChatRoomCondition() . "
-			AND ru.mm_idx = ?
-			AND room.mm_idx = ?
-			ORDER BY reg_dt DESC
-		";
-		$query = $this->db->query($sql, [$mm_idx, $mm_idx]);
-		return $query->result_array();
-	}
-
-	# 개인회원이 받은(기업이 만든) 순수 채팅방 목록 조회
-	function getDirectChatListReceivedMem($mm_idx)
-	{
-		$sql = "
-			SELECT
-				room.rm_idx,
-				'채팅방' AS rc_name,
-				IFNULL(rc.rc_thumb, '') AS rc_thumb,
-				rc.rc_work,
-				comp.mm_id AS target_id,
-				comp.mm_name AS target_name,
-				IFNULL(comp.mm_thumb, '') AS target_img,
-				rc.mm_idx AS target_mm_idx,
-				comp.mm_sex,
-				comp.mm_comp_name AS mm_comp_name,
-				IFNULL(NULLIF(room.up_dt, '0000-00-00 00:00:00'), room.reg_dt) AS reg_dt
-			FROM st_room room
-			INNER JOIN st_recruit rc ON rc.rc_idx = room.rc_idx
-			INNER JOIN st_resume ru ON ru.ru_idx = room.ru_idx
-			INNER JOIN st_member comp ON comp.mm_idx = rc.mm_idx
-			WHERE " . $this->_pureChatRoomCondition() . "
-			AND ru.mm_idx = ?
-			AND room.mm_idx != ?
-			ORDER BY reg_dt DESC
-		";
-		$query = $this->db->query($sql, [$mm_idx, $mm_idx]);
-		return $query->result_array();
-	}
-
-	# 기업회원이 보낸(내가 만든) 순수 채팅방 목록 조회
-	function getDirectChatListSentComp($mm_idx)
-	{
-		$sql = "
-			SELECT
-				room.rm_idx,
-				room.rc_idx,
-				room.ru_idx,
-				'채팅방' AS rc_name,
-				IFNULL(rc.rc_thumb, '') AS rc_thumb,
-				rc.rc_work,
-				mem.mm_id AS target_id,
-				mem.mm_name AS target_name,
-				ru.ru_name AS ru_name,
-				IFNULL(ru.ru_img1, '') AS target_img,
-				ru.mm_idx AS target_mm_idx,
-				mem.mm_sex,
-				IFNULL(NULLIF(room.up_dt, '0000-00-00 00:00:00'), room.reg_dt) AS reg_dt
-			FROM st_room room
-			INNER JOIN st_recruit rc ON rc.rc_idx = room.rc_idx
-			INNER JOIN st_resume ru ON ru.ru_idx = room.ru_idx
-			LEFT JOIN st_member mem ON mem.mm_idx = ru.mm_idx
-			WHERE " . $this->_pureChatRoomCondition() . "
-			AND rc.mm_idx = ?
-			AND room.mm_idx = ?
-			ORDER BY reg_dt DESC
-		";
-		$query = $this->db->query($sql, [$mm_idx, $mm_idx]);
-		return $query->result_array();
-	}
-
-	# 기업회원이 받은(개인이 만든) 순수 채팅방 목록 조회
-	function getDirectChatListReceivedComp($mm_idx)
-	{
-		$sql = "
-			SELECT
-				room.rm_idx,
-				room.rc_idx,
-				room.ru_idx,
-				'채팅방' AS rc_name,
-				IFNULL(rc.rc_thumb, '') AS rc_thumb,
-				rc.rc_work,
-				mem.mm_id AS target_id,
-				mem.mm_name AS target_name,
-				ru.ru_name AS ru_name,
-				IFNULL(mem.mm_thumb, '') AS target_img,
-				ru.mm_idx AS target_mm_idx,
-				mem.mm_sex,
-				IFNULL(NULLIF(room.up_dt, '0000-00-00 00:00:00'), room.reg_dt) AS reg_dt
-			FROM st_room room
-			INNER JOIN st_recruit rc ON rc.rc_idx = room.rc_idx
-			INNER JOIN st_resume ru ON ru.ru_idx = room.ru_idx
-			LEFT JOIN st_member mem ON mem.mm_idx = ru.mm_idx
-			WHERE " . $this->_pureChatRoomCondition() . "
-			AND rc.mm_idx = ?
-			AND room.mm_idx != ?
-			ORDER BY reg_dt DESC
-		";
-		$query = $this->db->query($sql, [$mm_idx, $mm_idx]);
-		return $query->result_array();
 	}
 
 	// 5분 제한: 최근 5분 이내 중복 제안/지원 여부 확인

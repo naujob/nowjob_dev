@@ -2,18 +2,6 @@
 	exit('No direct script access allowed');
 }
 
-function get_mongo_uri()
-{
-	$CI = &get_instance();
-	return isset($CI->config->config['mongo_uri']) ? $CI->config->config['mongo_uri'] : 'mongodb://localhost';
-}
-
-function get_mongo_db_name()
-{
-	$CI = &get_instance();
-	return isset($CI->config->config['mongo_db']) ? $CI->config->config['mongo_db'] : 'chat';
-}
-
 # 모바일 이니시스 Hash Key 선택 (P_CHKFAKE 계산용)
 # 웹 SIGN KEY(sp_shop_key, sp_test_key)와 다른 값이라 별도 컬럼을 쓴다
 # 테스트/실제 판별은 웹 키 선택과 같은 조건(sp_test_yn == 'N' → 테스트)을 따른다
@@ -1984,20 +1972,6 @@ function removeBigAddr($addr) {
 
 	// 3개 미만의 토큰이면 그대로 반환
 	return trim($firstPart);
-}
-
-/**
- * 사용자가 현재 채팅방에 있는지 확인
- * Node.js 소켓 서버의 REST API를 호출하여 확인
- *
- * @param string $user_id 사용자 ID
- * @param int $rm_idx 채팅방 번호
- * @return bool 채팅방 접속 상태
- */
-function isUserInChatRoom($user_id, $rm_idx)
-{
-	// 채팅 기능 제거(2026-11-23): 채팅 서버에 묻지 않는다. 항상 "채팅방에 없음"이라 지원·제안 푸시는 언제나 발송된다
-	return false;
 }
 
 /**

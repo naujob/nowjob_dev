@@ -67,9 +67,6 @@ include(get_base_url() . '/application/shop/views/web/_partial/mypage_band.php')
         <li class="<?= $tab_on == "tab4" ? "on" : "" ?>">
             <a href="/mypage/coupon_list" class="tab"><span><?= t('쿠폰관리') ?></span></a>
         </li>
-        <!-- li class="<?= $tab_on == "tab5" ? "on" : "" ?>">
-            <a href="/mypage/trade_list" class="tab"><span>중고거래 관리</span></a>
-        </li -->
         <li class="<?= $tab_on == "tab6" ? "on" : "" ?>">
             <a href="/mypage/qna_list" class="tab js-toggle"><span><?= t('고객센터') ?></span></a>
             <?php if ($tab_on == "tab6") { ?>

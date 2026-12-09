@@ -1570,23 +1570,10 @@ private function _likeLiteral($value)
 			}
 		}
 
-		// 나간 방(exit_yn='Y')을 배치로 조회
-		$rm_idxs_to_check = array();
-		foreach ($room_by_rc_idx as $room_info) {
-			if (!empty($room_info['rm_idx'])) {
-				$rm_idxs_to_check[] = $room_info['rm_idx'];
-			}
-		}
-		$exited_rm_idxs = array();
-		if (!empty($rm_idxs_to_check)) {
-			$exited_rm_idxs = get_exited_rm_idxs($rm_idxs_to_check, $user_id, $user_phone);
-		}
-		$exited_set = array_flip($exited_rm_idxs);
-
-		// 목록에 chat_rm_idx와 chat_type 추가 (rc_idx로 정확히 매칭, 나간 방이면 배지 숨김)
+		// 목록에 chat_rm_idx와 chat_type 추가 (rc_idx로 정확히 매칭)
 		foreach ($list as &$row) {
 			$target_rc_idx = $row['rc_idx'];
-			if (isset($room_by_rc_idx[$target_rc_idx]) && !isset($exited_set[$room_by_rc_idx[$target_rc_idx]['rm_idx']])) {
+			if (isset($room_by_rc_idx[$target_rc_idx])) {
 				$row['chat_rm_idx'] = $room_by_rc_idx[$target_rc_idx]['rm_idx'];
 				$row['chat_type'] = $room_by_rc_idx[$target_rc_idx]['chat_type'];
 			} else {

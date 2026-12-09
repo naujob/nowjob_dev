@@ -174,7 +174,6 @@
         comAjax("/member_proc/login", params, function(ret) {
             console.log("로그인 응답:", ret); // 디버깅용
             if (ret.code == "00") {
-                sessionStorage.removeItem("chat_user_connect");
                 //location.href = "/";
                 _replace("/");
             } else {

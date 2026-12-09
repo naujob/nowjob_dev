@@ -661,59 +661,6 @@ class commonModel extends MY_Model
 		return $ids;
 	}
 
-	# 중고거래  : 메인하면용
-	function getHomeTradeList($ad_addr, $mm_idx, $length = 6)
-	{
-		$addr = $ad_addr["ad_addr"];
-		$gps_x = $ad_addr["ad_gps_x"];
-		$gps_y = $ad_addr["ad_gps_y"];
-
-		$sql_data = "
-			select *
-				,group_concat(bb.ad_addr) as ad_addr
-				,(case when cc.bk_idx is not null then 'Y' else 'N' end) as book_yn
-			FROM st_trade aa
-				left join st_bookmark cc
-					on aa.td_idx = cc.bk_key and cc.bk_type = 'TRADE' and cc.mm_idx = '$mm_idx'
-				left join st_address bb
-					on aa.td_idx = bb.ad_key and bb.ad_type = 'TRADE'
-			where 1=1
-			and aa.td_status = 'Y'
-			group by aa.td_idx
-			order by aa.td_idx desc
-			limit 0,$length;
-		";
-
-		$result = $this->db->query($sql_data);
-		return $result->result_array();
-	}
-
-	# 중고거래  : 메인하면용
-	function getFavTradeList($ad_addr, $mm_idx, $length = 5)
-	{
-		$addr = $ad_addr["ad_addr"];
-		$gps_x = $ad_addr["ad_gps_x"];
-		$gps_y = $ad_addr["ad_gps_y"];
-
-		$sql_data = "
-			select *
-				,group_concat(bb.ad_addr) as ad_addr
-				,(case when cc.bk_idx is not null then 'Y' else 'N' end) as book_yn
-			FROM st_trade aa
-				left join st_bookmark cc
-					on aa.td_idx = cc.bk_key and cc.bk_type = 'TRADE' and cc.mm_idx = '$mm_idx'
-				left join st_address bb
-					on aa.td_idx = bb.ad_key and bb.ad_type = 'TRADE'
-			where aa.td_status = 'Y'
-			group by aa.td_idx
-			order by aa.td_idx desc
-			limit 0,$length;
-		";
-
-		$result = $this->db->query($sql_data);
-		return $result->result_array();
-	}
-
 	# 업체 리스트 조회 : 메인화면용
 	function getHomeResumeList($ad_addr, $params)
 	{
@@ -976,18 +923,6 @@ class commonModel extends MY_Model
 		return $query->result_array();
 	}
 
-	# 채팅룸 셋팅
-	function setRoom($info, $where)
-	{
-		$check = $this->getRoom($where);
-		if ($check != null) {
-			$info["up_dt"] = get_today();
-			return $this->updateRoom($info, $where);
-		} else {
-			return $this->insertRoom($info);
-		}
-	}
-
 	# 채팅룸 등록
 	function insertRoom($info)
 	{
@@ -1004,12 +939,6 @@ class commonModel extends MY_Model
 	function getRoom($where)
 	{
 		return $this->db_row("st_room", $where);
-	}
-
-	# 채팅룸 등록
-	function insertRoomHistory($info)
-	{
-		return $this->db_insert("st_room_history", $info);
 	}
 
 	# 면접 관리 등록

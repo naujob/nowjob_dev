@@ -67,17 +67,6 @@
                     </a>
                 </li>
                 <?php endif; ?>
-                <!-- li>
-                    <a href="/mypage/bookmark_list" class="angle-link menu4" onclick="return false;">
-                        <strong style="color:#ccc;">즐겨찾기</strong>
-                    </a>
-                </li>
-
-                <li>
-                    <a href="/mypage/trade_list" class="angle-link menu3" onclick="return false;">
-                        <strong style="color:#ccc;">중고거래</strong>
-                    </a>
-                </li -->
             </ul>
         </div>
 
@@ -162,7 +151,6 @@
                                             openPopup('confirm', {
                                                 content:'로그아웃 하시겠습니까?',
                                                 secondCallback: function () {
-                                                    sessionStorage.removeItem("chat_user_connect");
                                                     location.href="/member/logout";
                                                 }
                                             });

@@ -985,7 +985,7 @@ if (!$isLogin) {
 
     <!-- 페이지 2: 지원하기 -->
     <div class="tutorial-propose-wrapper jp-page-2" style="display:none;">
-        <p class="tutorial-propose-text">나우잡 채팅으로 시작하는 구인구직<br>출근하고 싶은 채용공고에, <span class="highlight-text-arrow">지원하기</span></p>
+        <p class="tutorial-propose-text">나우잡으로 시작하는 구인구직<br>출근하고 싶은 채용공고에, <span class="highlight-text-arrow">지원하기</span></p>
         <img src="/resource/shop/mobile/img/tutorial/apply.png" class="tutorial-propose-img" alt="지원하기">
     </div>
 </div>

@@ -67,15 +67,9 @@ include(get_base_url() . '/application/shop/views/web/_partial/mypage_band.php')
                     </ul>
                 <?php } ?>
             </li>
-            <!-- <li class="<?= $tab_on == "tab4" ? "on" : "" ?>">
-            <a href="/compage/bookmark_list" class="tab"><span>즐겨찾기 관리</span></a>
-        </li> -->
             <li class="<?= $tab_on == "tab6" ? "on" : "" ?>">
                 <a href="/compage/coupon_list" class="tab"><span><?= t('쿠폰관리') ?></span></a>
             </li>
-            <!-- li class="<?= $tab_on == "tab5" ? "on" : "" ?>">
-            <?php // 중고거래 관리 탭은 기능 제거(2026-11-23)로 삭제 ?>
-        </li -->
 
             <!-- <li class="<?= $tab_on == "tab7" ? "on" : "" ?>">
                 <a href="/compage/interv_list" class="tab"><span>아웃소싱 관리</span></a>

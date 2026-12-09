@@ -575,32 +575,6 @@ function getWorkBadge($work, $src = null)
 	return "<span class='category-label work-badge' style='--wb:" . $colors[$work] . ";background-color:" . $colors[$work] . "'>" . htmlspecialchars(t($label), ENT_QUOTES, 'UTF-8') . "</span>";
 }
 
-# 이력서 정보를 채팅화면 카드용으로 가공 (이미지/뱃지/근무조건/공개상태 변환)
-# chat.php(최초 로딩)와 chat_proc.php(제안/지원 후 실시간 갱신) 양쪽에서 공용으로 사용
-function enrichResumeForChatCard($resume)
-{
-	if (empty($resume)) {
-		return $resume;
-	}
-
-	$row = $resume;
-	$resume["ru_resume_img"] = getResumeImg($row);
-	$resume["ru_work_img"] = getWorkingImg(isset($row["ru_work"]) ? $row["ru_work"] : "");
-	$resume["ru_work_type"] = getWorkTypeWithColor(isset($row["ru_work_type"]) ? $row["ru_work_type"] : "");
-	$resume["ru_price_type"] = getPriceType(isset($row["ru_price_type"]) ? $row["ru_price_type"] : "");
-
-	$ru_week = isset($row["ru_week"]) ? trim($row["ru_week"]) : "";
-	if ($ru_week === "") {
-		$ru_week = "월,화,수,목,금";
-	}
-	$resume["ru_week"] = getWeekYoil($ru_week);
-
-	$resume["ru_recom_badge"] = getRecomBadgeHtml(isset($row["pm_idx"]) ? $row["pm_idx"] : null);
-	$resume["status_label"] = (isset($row["ru_status"]) && $row["ru_status"] === "Y") ? "공개" : "비공개";
-
-	return $resume;
-}
-
 # 가능 요일
 function getWeekYoil($week)
 {
@@ -2111,33 +2085,6 @@ if (!function_exists('formatRecruitListRows')) {
 	}
 }
 
-/**
- * 채팅방 참여자 배열(rm_users)에서 특정 사용자가 나간 상태(exit_yn='Y')인지 판단
- * @param array $rm_users MongoDB room 문서의 rm_users 배열
- * @param string $user_id 로그인 사용자 ID (mm_id)
- * @param string|null $user_phone 로그인 사용자 전화번호 (mm_phone, 선택)
- * @return bool
- */
-if (!function_exists('is_room_user_exited')) {
-	function is_room_user_exited($rm_users, $user_id, $user_phone = null)
-	{
-		if (empty($rm_users) || !is_array($rm_users)) {
-			return false;
-		}
-		foreach ($rm_users as $room_user) {
-			$room_user_id = isset($room_user["user_id"]) ? $room_user["user_id"] : "";
-			$is_match = ($room_user_id == $user_id);
-			if (!$is_match && $user_phone !== null && $user_phone !== "") {
-				$is_match = ($room_user_id == $user_phone);
-			}
-			if ($is_match) {
-				return isset($room_user["exit_yn"]) && $room_user["exit_yn"] == "Y";
-			}
-		}
-		return false;
-	}
-}
-
 // 탈퇴 후 같은 정보(전화번호·DI·SNS계정)로 로그인·재가입을 막는 기간(일)
 // 이 기간이 지나면 정리 배치(cleanup_withdrawn_members)가 개인정보를 삭제한다 - 차단 기간과 정리 시점은 항상 같은 값이어야 함
 // (2026-10-21 15일 → 5일로 변경. 코드 주석의 "15일"은 이 상수를 뜻함. 화면 안내 문구도 이 상수를 출력)
@@ -2182,80 +2129,5 @@ if (!function_exists('withdrawn_message')) {
 			return t("탈퇴한 회원입니다.");
 		}
 		return t("탈퇴한 회원입니다.") . "\n(" . $rejoin_dt . t(" 이후 재가입 가능합니다.)");
-	}
-}
-
-/**
- * 채팅방 참여자(user_id = mm_id 또는 전화번호)가 탈퇴 회원인지 확인
- * - 탈퇴(N)/관리자삭제(H)면 true
- * - 회원 행이 없으면(탈퇴 정리 후 mm_id가 del_{mm_idx}로 바뀌고 전화번호가 비워진 경우) true
- * - 조회 실패 시 false (오류 때문에 정상 회원의 복구를 막지 않음)
- * @param string $user_id 채팅 user_id
- * @return bool
- */
-if (!function_exists('is_withdrawn_chat_user')) {
-	function is_withdrawn_chat_user($user_id)
-	{
-		if ($user_id === "" || $user_id === null) {
-			return false;
-		}
-		try {
-			$CI =& get_instance();
-			$row = $CI->db->query(
-				"SELECT mm_status FROM st_member WHERE mm_id = ? OR mm_phone = ? ORDER BY (mm_status = 'Y') DESC LIMIT 1",
-				array($user_id, $user_id)
-			)->row_array();
-			if (!$row) {
-				return true;
-			}
-			return in_array($row["mm_status"], array("N", "H"), true);
-		} catch (Exception $e) {
-			return false;
-		}
-	}
-}
-
-/**
- * MongoDB room의 exit_yn 상태를 Y→N으로 복구 (나간 사용자 복구)
- * @param string $mongo_uri MongoDB 연결 URI
- * @param string $mongo_db MongoDB 데이터베이스명
- * @param int $rm_idx 채팅방 ID
- */
-if (!function_exists('reset_room_exit_status')) {
-	function reset_room_exit_status($mongo_uri, $mongo_db, $rm_idx)
-	{
-		// 채팅 기능 제거(2026-11-23): 채팅 저장소를 쓰지 않으므로 아무 일도 하지 않는다 (호출부가 남아 있어 함수는 유지)
-		return;
-	}
-}
-
-/**
- * 방의 rm_users 중 exit_dt가 한 번이라도 설정된 적 있는 참여자가 있는지 확인
- * (현재 exit_yn 상태는 보지 않음 - 본인/상대방 구분 없이 둘 중 한쪽이라도 나간 적 있으면 true.
- *  exit_dt는 reset_room_exit_status()가 exit_yn만 복구하고 절대 지우지 않으므로
- *  "과거에 나간 적 있는지"를 판별하는 영구적인 신호로 쓸 수 있다)
- * @param int $rm_idx 채팅방 ID
- * @return bool
- */
-if (!function_exists('has_room_exit_history')) {
-	function has_room_exit_history($rm_idx)
-	{
-		// 채팅 기능 제거(2026-11-23): 채팅방을 나간다는 개념이 없으므로 항상 "나간 적 없음"
-		return false;
-	}
-}
-
-/**
- * 여러 rm_idx를 한 번에 MongoDB에서 조회해 현재 사용자가 나간 방 id 목록만 반환
- * @param array $rm_idxs rm_idx 배열
- * @param string $user_id 사용자 ID (mm_id)
- * @param string $user_phone 사용자 전화번호 (대체 매칭용)
- * @return array 나간 방 rm_idx 배열
- */
-if (!function_exists('get_exited_rm_idxs')) {
-	function get_exited_rm_idxs($rm_idxs, $user_id, $user_phone = null)
-	{
-		// 채팅 기능 제거(2026-11-23): 채팅방을 나간다는 개념이 없으므로 항상 "나간 방 없음"
-		return array();
 	}
 }

@@ -2133,22 +2133,10 @@ class Compage extends CI_Controller
 		$this->layout->shop('/compage/coupon_list', $data);
 	}
 
-	# 즐겨찾기 관리
+	// 중고거래 즐겨찾기 화면은 기능 제거(2026-11-23)로 없어졌다. 옛 주소로 들어오면 마이페이지로 넘긴다
 	function bookmark_list()
 	{
-		$data = [];
-
-		//데이터 설정
-		$params = [
-			"pagesize" => 200,
-			"page" => 1,
-			"mm_idx" => $this->mm_idx,
-		];
-		$result = $this->member_model->getBookMarkTradeList($params);
-
-		$data["list"] = $result["list"];
-		$data["count"] = $result["count"];
-		$this->layout->shop('/compage/bookmark_list', $data);
+		redirect("/compage/index");
 	}
 
 	// 중고거래 기능 제거(2026-11-23): 옛 주소로 들어오면 마이페이지로 넘긴다

@@ -61,11 +61,6 @@
                     </a>
                 </li>
                 <li>
-                    <a href="/mypage/bookmark_list" class="angle-link menu4">
-                        <strong><?= t('즐겨찾기 관리') ?></strong>
-                    </a>
-                </li>
-                <li>
                     <a href="/mypage/coupon_list" class="angle-link menu5">
                         <strong><?= t('쿠폰관리') ?></strong>
                     </a>
@@ -128,7 +123,6 @@
                                             openPopup('confirm', {
                                                 content: t('로그아웃 하시겠습니까?'),
                                                 secondCallback: function () {
-                                                    sessionStorage.removeItem("chat_user_connect");
                                                     location.href="/member/logout";
                                                 }
                                             });

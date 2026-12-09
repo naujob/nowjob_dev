@@ -65,44 +65,6 @@ class Home extends CI_Controller
 				$this->index_mem();
 			}
 		}
-
-		/*
-            $orig_date = get_today();
-            # or you can use any other way to construct with (int timestamp)
-            $dt = new DateTime(date('Y-m-d'), new DateTimeZone('UTC'));
-            $ts = get_today();
-            $today = new MongoDate($ts);
-            echo $today;
-
-            $tbl_alarm = get_mongodb("alarm");
-
-            //알림 추가
-            $alarm = [
-                "user_id" => "underdragon@naver.com",
-                "al_type" => "recruit",
-                "al_key" => "" . 12,
-                "al_text" => "<strong>즐겨찾기한 <em>" . "현종상회" . "</em>에서 <em>일자리를 등록</em>했습니다.</strong>",
-                "al_etc" => "",
-                "al_url" => "",
-                "show_yn" => "N",
-                "reg_dt"=>new MongoDate()
-            ];
-
-            $tbl_alarm->insert($alarm);
-			*/
-		//$seq = key_mongodb("user");
-		//echo "회원키값 : " . $seq;
-
-		/*
-			try {
-		       	$tbl_user = get_mongodb("user");
-				$document = $tbl_user->find([]);
-
-		    }
-		    catch (Exception $e) {
-		        echo $e->getMessage();
-			}
-    		*/
 	}
 
 	# PC 홈(검토용)

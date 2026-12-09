@@ -45,11 +45,6 @@
                     </a>
                 </li>
                 <li>
-                    <a href="/compage/bookmark_list" class="angle-link menu4">
-                        <strong><?= t('즐겨찾기 관리') ?></strong>
-                    </a>
-                </li>
-                <li>
                     <a href="/compage/coupon_list" class="angle-link menu5">
                         <strong><?= t('쿠폰관리') ?></strong>
                     </a>

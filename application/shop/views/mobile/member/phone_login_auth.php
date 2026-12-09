@@ -149,7 +149,6 @@ $formatted_phone = preg_replace('/^(\d{3})(\d{3,4})(\d{4})$/', '$1-$2-$3', $norm
     comAjax("/member_proc/check_phone_login_auth", params, function(ret) {
       if (ret.code == "00") {
         // 로그인 성공 (기존 회원)
-        sessionStorage.removeItem("chat_user_connect");
 
         // 최근 로그인 타입을 세션에 저장 (휴대폰 OTP 로그인)
         comAjax("/member_proc/set_last_login_type", { login_type: "WEB" }, function() {

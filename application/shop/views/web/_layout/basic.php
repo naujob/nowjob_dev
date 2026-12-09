@@ -136,7 +136,6 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
     <?= getCashJs(RES_PATH . "/js/lib/proj4.js") ?>
     <?= getCashJs(RES_PATH . "/js/lib/preview/jquery.magnific-popup.min.js") ?>
     <?= getCashJs(RES_PATH . "/js/add.js") ?>
-    <!-- 채팅 기능 제거(2026-11-23): 소켓 코드 제거. 공통 함수만 남김 -->
     <script src="/resource/shop/common/js/common.js?vs=<?= getFileVersion('/resource/shop/common/js/common.js') ?>"></script>
 
 
@@ -186,7 +185,6 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                 event.preventDefault(); // 기본 동작 방지
                 event.stopPropagation(); // 이벤트 전파 중지
                 //location.reload();
-                $('.btn-close-chat').trigger('click');
 
 
             }
@@ -869,7 +867,6 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
     <?php
     // URL에 따라 광고를 표시하지 않을 페이지 목록
     $hide_ad_urls = array(
-        '/chat/', // 채팅 관련 페이지
         '/member/', // 로그인 페이지
         '/compage/recruit_write', // 마이페이지
         '/mypage/resume_write', // 기업 페이지
@@ -965,7 +962,8 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
     </script>
 
 
-    <a href="#chat" id="bottomchatbtn" role="button" aria-haspopup="dialog" aria-controls="chatPopup" class="btn-chat js-open-chat" style="display:none;"><span class="sr-text"><?= t('채팅열기') ?></span><span id="noreadcountall" style="display:none;right: 0; position: absolute; background-color: #F86048; color: #fff; padding: 5px; border-radius: 15px; width: 30px; text-align: center;"></span></a>
+    <?php // 지도 버튼(.btn-map)을 끼워 넣는 위치 기준점. 옛 채팅 버튼 자리라 id를 그대로 둔다 (여러 목록 화면이 #bottomchatbtn 앞에 삽입) ?>
+    <span id="bottomchatbtn" hidden></span>
 
     <!-- 알림목록 -->
     <?php include_once(get_base_url() . '/application/shop/views/web/_layout/popup_alarm.php'); ?>
@@ -973,7 +971,6 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
 
 
 
-    <!-- //채팅팝업 -->
     <a href="#header" role="button" class="btn-top js-goto-top"><span class="sr-text"><?= t('맨위로') ?></span></a>
 
 
@@ -1064,19 +1061,6 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
         }
     }
 
-    // 웹 채팅 버튼 - 모바일 전용 안내 메시지 (팝업 열기 방지)
-    document.addEventListener('DOMContentLoaded', function() {
-        var chatBtn = document.getElementById('bottomchatbtn');
-        if (chatBtn) {
-            chatBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                commonAlert(t('채팅 서비스는 모바일에서 이용가능한 서비스입니다.'), function() {});
-                return false;
-            });
-
-        }
-    });
 </script>
 
 </html>

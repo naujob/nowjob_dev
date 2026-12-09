@@ -13,24 +13,6 @@ class Cron_proc extends CI_Controller
         $this->load->model('ppuriokatalksettingmodel', 'ppurio_setting_model');
     }
 
-    // 지원 미확인 기업회원에게 알림톡 발송 (설정값 기반)
-    public function check_unread_alimtalk()
-    {
-        // 채팅 기능 제거(2026-11-23): 채팅 메시지의 읽음 여부로 대상을 고르던 작업이라 더 이상 할 일이 없다
-        echo "채팅 기능 제거로 중단된 작업입니다.\n";
-        return;
-
-    }
-
-    // 공고 미확인 개인회원에게 알림톡 발송 (설정값 기반)
-    public function check_unread_alimtalk_mem()
-    {
-        // 채팅 기능 제거(2026-11-23): 채팅 메시지의 읽음 여부로 대상을 고르던 작업이라 더 이상 할 일이 없다
-        echo "채팅 기능 제거로 중단된 작업입니다.\n";
-        return;
-
-    }
-
     // 조건 기반 매칭 알림톡 발송 (설정값 기반)
     public function weekly_match_alimtalk()
     {

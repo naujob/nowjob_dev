@@ -1586,68 +1586,6 @@ class Recruit extends CI_Controller
     $this->db->trans_commit();
   }
 
-  function chat_server_check()
-  {
-    echo "<br>" . date("Y-m-d H:i:s") . "start ";
-
-    // now check start
-    $url = "https://nowjob.co.kr:3030/socket.io/socket.io.js?v=0001";
-
-    // cURL 세션 초기화
-    $ch = curl_init();
-
-    // 옵션 설정
-    curl_setopt($ch, CURLOPT_URL, $url);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // SSL 인증서 검사 비활성화
-    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false); // SSL 호스트 이름 검사 비활성화
-
-    // URL 호출하고 응답 받기
-    $response = curl_exec($ch);
-
-    // 상태 코드 확인
-    $http_status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curl_error = curl_error($ch);
-
-    // cURL 세션 종료
-    curl_close($ch);
-
-    // 상태 코드 확인 및 출력
-    if ($http_status == 200) {
-      echo "<br>" . "응답 성공: "; // . $response;
-    } else {
-      echo "<br>" . "응답 실패, 상태 코드: " . $http_status;
-      if ($curl_error) {
-        echo "<br>" . " cURL 오류: " . $curl_error;
-      }
-
-      //telegram send start
-      //$chatId = "7871633xx"; //"lee"
-      //$msg = "나우잡 채팅서버가 중지되었습니다.";
-
-      //$msg = urlencode($msg);
-      //$url = "https://api.telegram.org/bot5855109xxx:AAF8G7K1Q5oFxxx_yXBSqoxxx-dOZx-Ao/sendMessage?chat_id=$chatId&text=" . $msg;
-
-      //$ch = curl_init();                                 //curl 초기화
-      //curl_setopt($ch, CURLOPT_URL, $url);               //URL 지정하기
-      //curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);    //요청 결과를 문자열로 반환
-      //curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);      //connection timeout 10초
-      //curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);   //원격 서버의 인증서가 유효한지 검사 안함
-
-      //$response = curl_exec($ch);
-      //curl_close($ch);
-
-      //chat id 확인
-      // lee 운영중인 다른 계정 참고
-
-      //telegram send end
-
-    }
-
-    // now check end
-    echo "<br>" . date("Y-m-d H:i:s") . "end ";
-  }
-
   // retiremem15day()는 삭제됨: mm_id/전화/DI 뒤에 x1만 붙이는 흉내만 내는 정리였음(실제 데이터 삭제 없음).
   // cron_proc.php::cleanup_withdrawn_members()가 공고/이력서/중고/파일/주문 등을 실제로 정리하는 역할을 대신한다.
 

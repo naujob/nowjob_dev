@@ -762,15 +762,11 @@ class Resume extends CI_Controller
       ", array_merge($ru_idx_candidates, array($this->mm_idx, $this->mm_idx)))->row_array();
 
       if ($latest_request && !empty($latest_request["rm_idx"])) {
-        // 나간 방 확인
-        $exited_rm_idxs = get_exited_rm_idxs(array($latest_request["rm_idx"]), $this->user->getUserId(), $this->user->getUserPhone());
-        if (empty($exited_rm_idxs)) {
-          $data["already_requested"] = true;
-          $data["chat_rm_idx"] = $latest_request["rm_idx"];
-          $data["chat_rc_idx"] = $latest_request["rc_idx"];
-          // RESUME/RESUME_DIRECT(기업이 제안): 탭2(제안한 인재) / RECRUIT/RECRUIT_DIRECT(인재가 지원): 탭1(지원자 목록)
-          $data["chat_tab"] = in_array($latest_request["mq_type"], ["RESUME","RESUME_DIRECT"]) ? "2" : "1";
-        }
+        $data["already_requested"] = true;
+        $data["chat_rm_idx"] = $latest_request["rm_idx"];
+        $data["chat_rc_idx"] = $latest_request["rc_idx"];
+        // RESUME/RESUME_DIRECT(기업이 제안): 탭2(제안한 인재) / RECRUIT/RECRUIT_DIRECT(인재가 지원): 탭1(지원자 목록)
+        $data["chat_tab"] = in_array($latest_request["mq_type"], ["RESUME","RESUME_DIRECT"]) ? "2" : "1";
       }
     }
 

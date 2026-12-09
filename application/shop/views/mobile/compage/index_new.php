@@ -93,16 +93,6 @@ function fBizNoMasking($bizNo){
                 </li>
                 <?php endif; ?>
 
-                <!-- li>
-                    <a href="/compage/bookmark_list" class="angle-link menu4" onclick="return false;">
-                        <strong style="color:#ccc;">즐겨찾기</strong>
-                    </a>
-                </li>
-                <li>
-                    <a href="/compage/trade_list" class="angle-link menu3" onclick="return false;">
-                        <strong style="color:#ccc;">중고거래</strong>
-                    </a>
-                </li -->
                 <?php if($mem_info["mm_comp_type"]=="OUT" && $mem_info["mm_comp_out_yn"]=="Y") : ?>
                 <li>
                     <a href="/compage/out_member" class="angle-link menu7">

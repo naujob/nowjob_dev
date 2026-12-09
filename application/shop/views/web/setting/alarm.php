@@ -26,15 +26,8 @@
 
                             <!-- 하위 옵션 목록 -->
                             <ul id="pushOpt" class="options-list" <?=$alarm_all_checked=="checked" ? "":"hidden"?>>
-                                <li>
-                                    <span class="label"><?= t('채팅메세지 알림') ?></span>
-                                    <span class="value">
-                                        <label class="btn-toggle">
-                                            <input type="checkbox" name="alarm_chat" value="Y" <?=$mem_info["alarm_chat"]=="Y" ? "checked":""?>>
-                                            <span class="btn"></span>
-                                        </label>
-                                    </span>
-                                </li>
+                                <?php // 채팅 알림 스위치는 채팅 제거로 숨김. 저장 로직이 값을 읽으므로 입력만 남긴다 (모바일 화면과 동일) ?>
+                                <input type="checkbox" name="alarm_chat" value="Y" hidden <?=$mem_info["alarm_chat"]=="Y" ? "checked":""?>>
                                 <li>
                                     <span class="label">
                                         <?= ($mem_info["mm_type"] == "COMP") ? t("이력서 매칭 알림") : t("채용공고 매칭 알림") ?>
