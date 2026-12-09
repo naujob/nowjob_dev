@@ -4,7 +4,24 @@ application/api/
 application/cache/
 application/design/
 application/vendor/
-application/common/config/
+# 공용 설정 폴더: 비밀값(키·비밀번호)이나 서버별로 다른 값이 든 파일이 있어 기본은 무시하고,
+# 비밀값이 없고 개발·운영이 같은 파일만 아래에서 골라 추적한다.
+# 계속 무시되는 파일: config.php, constants.php, database.php, development/, production/,
+#                     bizcall.php, ppurio.php, sweettracker.php, rest.php
+application/common/config/*
+!application/common/config/autoload.php
+!application/common/config/routes.php
+!application/common/config/hooks.php
+!application/common/config/menu.php
+!application/common/config/migration.php
+!application/common/config/mimes.php
+!application/common/config/doctypes.php
+!application/common/config/foreign_chars.php
+!application/common/config/memcached.php
+!application/common/config/profiler.php
+!application/common/config/smileys.php
+!application/common/config/user_agents.php
+!application/common/config/views.php
 phpmyadmin/
 
 resource/fonts/
@@ -98,10 +115,15 @@ reflect-system/
 # =========================
 # 모든 숨김 폴더/파일 (.github 제외)
 # =========================
-.*              # 모든 .붙은 것 무시
-!.github        # .github 폴더는 제외
-!.gitignore     # .gitignore 자체는 제외
-!.env.example   # .env.example은 제외 (선택)
+# 주의: gitignore는 줄 중간 주석을 지원하지 않는다. 설명은 반드시 별도 줄에 쓴다.
+# 이름이 .으로 시작하는 파일·폴더는 모두 무시
+.*
+# 아래는 예외로 추적한다
+!.github
+!.gitignore
+!.htaccess
+!.well-known
+!.env.example
 
 # =========================
 # md 파일 제외
@@ -109,8 +131,8 @@ reflect-system/
 .worktrees
 .claude
 
-# 파일이든 폴더든 이름에 'config'가 들어가면 모두 무시
-*config*
+# 루트의 config 폴더 (예전 '*config*' 규칙은 이름에 config가 든 새 파일을 전부 조용히 빼 버려서 제거함)
+/config/
 # 크론(generate_sitemap)이 매일 다시 만드는 사이트맵 생성물
 /sitemap.xml
 /sitemap_static.xml
