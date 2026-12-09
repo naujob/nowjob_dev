@@ -5,112 +5,119 @@ $comp_popup_reqgbn = isset($comp_popup_reqgbn) ? $comp_popup_reqgbn : null;
 ?>
 <div id="dimwrap" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; background-color: rgba(0,0,0,0.4);"></div>
 <style>
-    /* 사업자등록 팝업 전용 스타일 */
-    .comp-popup-wrap {
-        display: none;
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 420px;
-        max-width: calc(100% - 32px);
-        background: #fff;
-        z-index: 20;
-        border-radius: 16px;
-        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.18);
-        padding: 32px 28px 24px;
-        box-sizing: border-box;
-        font-family: inherit;
-    }
-
-    .comp-popup-header {
-        position: relative;
-        text-align: center;
-        margin-bottom: 20px;
-    }
-
-    .comp-popup-title {
-        font-size: 20px;
-        font-weight: 700;
-        color: #2b2b2b;
-        margin: 0;
-        line-height: 1.3;
-    }
-
-    .comp-popup-close {
-        position: absolute;
-        right: -21px;
-        top: -28px;
-        width: 32px;
-        height: 32px;
-        border: none;
-        background: transparent;
-        font-size: 26px;
-        line-height: 1;
-        color: #333;
-        cursor: pointer;
-        padding: 0;
-    }
-
-    .comp-popup-body {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-    }
-
-    .comp-popup-input {
-        width: 100%;
-        height: 48px;
-        border: 1px solid #dedede;
-        border-radius: 12px;
-        padding: 0 14px;
-        font-size: 15px;
-        box-sizing: border-box;
-        background: #fff;
-        color: #333;
-    }
-
-    .comp-popup-input::placeholder {
-        color: #b0b0b0;
-    }
-
-    .comp-popup-footer {
-        margin-top: 24px;
-    }
-
-    .comp-popup-button {
-        width: 100%;
-        height: 52px;
-        background-color: #3ad1bc;
-        color: #fff;
-        border: none;
-        border-radius: 12px;
-        font-size: 16px;
-        font-weight: 600;
-        cursor: pointer;
-        box-sizing: border-box;
-    }
+    /* 사업자정보 인증 팝업 */
+    .comp-popup-wrap{display:none;position:fixed;top:50%;left:50%;z-index:20;width:480px;max-width:calc(100% - 32px);padding:36px 32px 28px;border-radius:20px;background:#fff;box-shadow:0 24px 60px rgba(0,0,0,.22);box-sizing:border-box;font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;letter-spacing:-.2px;text-align:left;transform:translate(-50%,-50%)}
+    .comp-popup-wrap *{box-sizing:border-box}
+    .comp-popup-ic{display:flex;width:56px;height:56px;align-items:center;justify-content:center;border-radius:16px;background:#E6F5EF;color:#1B9D7D}
+    .comp-popup-ic svg{width:30px;height:30px}
+    .comp-popup-title{margin:18px 0 0;font-size:21px;font-weight:700;line-height:1.4;letter-spacing:-.4px;color:#222}
+    .comp-popup-lead{margin:6px 0 0;font-size:15px;line-height:1.6;color:#6B7773}
+    .comp-popup-body{display:grid;gap:18px;margin-top:24px}
+    .comp-popup-f label{display:block;margin-bottom:8px;font-size:15px;font-weight:700;color:#444}
+    .comp-popup-in{display:flex;align-items:center;height:56px;padding:0 16px;border:1px solid #D3DCD8;border-radius:12px;background:#fff;transition:border-color .12s,box-shadow .12s}
+    .comp-popup-in:focus-within{border-color:#1B9D7D;box-shadow:0 0 0 3px rgba(27,157,125,.15)}
+    .comp-popup-in input{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;font:inherit;font-size:17px;color:#222;outline:0}
+    .comp-popup-in input::placeholder{color:#A3ADA9}
+    .comp-popup-in .ok{display:none;flex:none;width:22px;height:22px;color:#1B9D7D}
+    .comp-popup-f.is-ok .ok{display:block}
+    .comp-popup-msg{display:none;align-items:center;gap:6px;margin:8px 0 0;font-size:15px;color:#D2483B}
+    .comp-popup-msg svg{flex:none;width:18px;height:18px}
+    .comp-popup-f.is-err .comp-popup-in{border-color:#D2483B;box-shadow:0 0 0 3px rgba(210,72,59,.12)}
+    .comp-popup-f.is-err .comp-popup-msg{display:flex}
+    .comp-popup-footer{display:flex;gap:10px;margin-top:28px}
+    .comp-popup-footer button{flex:1;height:56px;border:1px solid #D3DCD8;border-radius:12px;background:#fff;font:inherit;font-size:17px;font-weight:700;color:#444;cursor:pointer}
+    .comp-popup-footer button:hover{background:#F6F8F7}
+    .comp-popup-footer .comp-popup-button{flex:1.6;display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:#1B9D7D;color:#fff}
+    .comp-popup-footer .comp-popup-button:hover{background:#178A6E}
+    .comp-popup-footer .comp-popup-button:disabled{background:#C5CFCB;cursor:default}
+    .comp-popup-wrap.is-load .comp-popup-footer .comp-popup-button:disabled{background:#1B9D7D;opacity:.85;cursor:progress}
+    .comp-popup-sp{display:none;width:20px;height:20px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:compPopSpin .8s linear infinite}
+    .comp-popup-wrap.is-load .comp-popup-sp{display:block}
+    @keyframes compPopSpin{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){.comp-popup-sp{animation:none}}
 </style>
-
-<div id="dimcont" class="comp-popup-wrap">
+<div id="dimcont" class="comp-popup-wrap" role="dialog" aria-modal="true" aria-labelledby="compPopTitle">
     <form id="frm1" name="frm1" onsubmit="return false">
         <input type="hidden" id="compUpdateType" name="compUpdateType">
         <input type="hidden" id="biznoauth">
         <input type="hidden" name="comp_type" id="comp_type" value="COMP">
-        <div class="comp-popup-header">
-            <h3 class="comp-popup-title">사업자정보 인증</h3>
-            <button type="button" class="comp-popup-close" aria-label="닫기" onclick="$('#dimwrap,#dimcont').hide();">&times;</button>
-        </div>
+        <span class="comp-popup-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V7l6-3v17M10 21h10V10l-6-2"/><path d="M7 9v.01M7 12v.01M7 15v.01M14 13h2M14 16h2"/></svg></span>
+        <h3 class="comp-popup-title" id="compPopTitle"><?= t('사업자정보 인증') ?></h3>
+        <p class="comp-popup-lead"><?= t('채용공고를 올리려면 사업자 인증이 필요해요.') ?></p>
         <div class="comp-popup-body">
-            <input type="text" name="comp_num" id="bizno" class="comp-popup-input" placeholder="사업자 등록번호를 입력해 주세요">
-            <input type="text" name="comp_name" id="comp_name" class="comp-popup-input" placeholder="사업자명을 입력해 주세요">
+            <div class="comp-popup-f" id="compPopNo">
+                <label for="biznoView"><?= t('사업자 등록번호') ?></label>
+                <div class="comp-popup-in">
+                    <input type="text" id="biznoView" inputmode="numeric" maxlength="12" placeholder="000-00-00000" autocomplete="off">
+                    <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                </div>
+                <input type="hidden" name="comp_num" id="bizno">
+                <p class="comp-popup-msg" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg><span></span></p>
+            </div>
+            <div class="comp-popup-f" id="compPopNm">
+                <label for="comp_name"><?= t('상호(사업자명)') ?></label>
+                <div class="comp-popup-in">
+                    <input type="text" name="comp_name" id="comp_name" placeholder="<?= t('사업자등록증에 적힌 상호') ?>" autocomplete="organization">
+                </div>
+                <p class="comp-popup-msg" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg><span></span></p>
+            </div>
             <input type="hidden" name="mm_comp_type">
         </div>
     </form>
     <div class="comp-popup-footer">
-        <button id="btnSave" class="comp-popup-button">확인</button>
+        <button type="button" class="comp-popup-cancel" onclick="compPopClose();"><?= t('취소') ?></button>
+        <button type="button" id="btnSave" class="comp-popup-button" disabled><span class="comp-popup-sp" aria-hidden="true"></span><span class="comp-popup-go"><?= t('인증하기') ?></span></button>
     </div>
 </div>
+<script>
+    // 사업자정보 인증 팝업: 번호 하이픈 표시(보낼 땐 숫자만), 칸 아래 오류, 확인 중 표시
+    function compPopDigits() {
+        return ($("#biznoView").val() || "").replace(/[^0-9]/g, "").slice(0, 10);
+    }
+
+    function compPopCheck() {
+        var d = compPopDigits();
+        $("#bizno").val(d);
+        $("#compPopNo").toggleClass("is-ok", d.length === 10 && !$("#compPopNo").hasClass("is-err"));
+        $("#btnSave").prop("disabled", !(d.length === 10 && $.trim($("#comp_name").val()) !== ""));
+    }
+
+    function compPopErr(which, msg) {
+        var $f = $(which === "name" ? "#compPopNm" : "#compPopNo");
+        $f.addClass("is-err").removeClass("is-ok").find(".comp-popup-msg span").text(msg);
+        $f.find("input:not([type=hidden])").focus();
+    }
+
+    function compPopLoad(on) {
+        $("#dimcont").toggleClass("is-load", on);
+        $("#dimcont .comp-popup-go").text(on ?("확인하고 있어요") :("인증하기"));
+        $("#biznoView, #comp_name").prop("disabled", on);
+        if (on) $("#btnSave").prop("disabled", true);
+        else compPopCheck();
+    }
+
+    function compPopClose() {
+        $("#dimwrap, #dimcont").hide();
+        $("#dimcont").removeData("from-recruit-write");
+    }
+
+    $(document).on("input", "#biznoView", function() {
+        var d = compPopDigits();
+        this.value = d.length > 5 ? d.slice(0, 3) + "-" + d.slice(3, 5) + "-" + d.slice(5) : (d.length > 3 ? d.slice(0, 3) + "-" + d.slice(3) : d);
+        $("#compPopNo").removeClass("is-err");
+        compPopCheck();
+    });
+    $(document).on("input", "#comp_name", function() {
+        $("#compPopNm").removeClass("is-err");
+        compPopCheck();
+    });
+    $(document).on("keydown", function(e) {
+        if (e.keyCode === 27 && $("#dimcont").is(":visible") && !$("#dimcont").hasClass("is-load")) compPopClose();
+    });
+    $(document).on("click", "#dimwrap", function() {
+        if ($("#dimcont").is(":visible") && !$("#dimcont").hasClass("is-load")) compPopClose();
+    });
+</script>
 
 <?php /* 사용하지 않는 코드 - 주석 처리
 <form name="form_chk" method="post">
@@ -412,9 +419,7 @@ $comp_popup_reqgbn = isset($comp_popup_reqgbn) ? $comp_popup_reqgbn : null;
         $(document).off('click', '#btnSave').on('click', '#btnSave', function() {
             // 사업자명 입력 확인 (항상 필수)
             if ($("[name=comp_name]").val() == "" || $("[name=comp_name]").val().trim() == "") {
-                commonAlert("사업자명을 입력해주세요.", function() {
-                    $("[name=comp_name]").focus();
-                });
+                compPopErr("name",("상호를 입력해 주세요."));
                 return;
             }
 
@@ -474,7 +479,9 @@ $comp_popup_reqgbn = isset($comp_popup_reqgbn) ? $comp_popup_reqgbn : null;
 */ ?>
                 var form = $('#frm1');
                 var params = new FormData(form[0]);
+                compPopLoad(true);
                 fileAjax("/compage_proc/com_biz_update", params, function(ret) {
+                    compPopLoad(false);
                     if (ret.code == "00") {
                         // 채용공고 등록 버튼을 통해 열렸는지 확인
                         var fromRecruitWrite = $('#dimcont').data('from-recruit-write');
@@ -716,16 +723,16 @@ $comp_popup_reqgbn = isset($comp_popup_reqgbn) ? $comp_popup_reqgbn : null;
 
     function fBizAuth(onSuccess) {
 
-        if ($('#bizno').val() == '') {
-            commonAlert("사업자 등록번호를 입력해주세요.", function() {
-                $("#bizno").focus();
-            });
+        compPopCheck();
+        if ($('#bizno').val().length !== 10) {
+            compPopErr("no",("사업자 등록번호 10자리를 입력해 주세요."));
             return;
         }
 
         var data = {
             "b_no": [$("#bizno").val()]
         };
+        compPopLoad(true);
         $.ajax({
             url: "https://api.odcloud.kr/api/nts-businessman/v1/status?serviceKey=nbqW%2FFUs8GPs9gugbRl6wK2fqyEhU%2F4kDV1UzIEmA%2BgNYC9C1IyNsLwER%2FR5ALL5p20DpErEsQ2QlWm38oD%2FGA%3D%3D",
             type: "POST",
@@ -734,35 +741,33 @@ $comp_popup_reqgbn = isset($comp_popup_reqgbn) ? $comp_popup_reqgbn : null;
             contentType: "application/json",
             accept: "application/json",
             success: function(result) {
+                compPopLoad(false);
                 if (result.status_code == "OK") {
-                    if (result.data[0].b_stt_cd == "01" || result.data[0].b_stt_cd == "01") {
+                    if (result.data[0].b_stt_cd == "01") {
                         bus_yn = true;
                         $("#biznoauth").val($("#bizno").val());
                         if (typeof onSuccess === 'function') {
                             onSuccess();
                         } else {
-                            commonAlert("사업자번호 인증완료", function() {});
+                            $("#compPopNo").addClass("is-ok");
                         }
                         return;
                     } else if (result.data[0].b_stt_cd == "03") {
                         bus_yn = false;
-                        commonAlert("폐업된 사업자 번호입니다.", function() {
-                            $("#bizno").focus();
-                        });
+                        compPopErr("no",("폐업한 사업자 번호예요. 번호를 다시 확인해 주세요."));
                         return;
                     } else {
                         bus_yn = false;
-                        commonAlert("등록되지 않은 사업자 번호입니다.", function() {
-                            $("#bizno").focus();
-                        });
+                        compPopErr("no",("등록되지 않은 사업자 번호예요. 번호를 다시 확인해 주세요."));
                         return;
                     }
                 } else {
                     bus_yn = false;
-                    commonAlert("사업자 번호가 유효 하지 않습니다.", function() {});
+                    compPopErr("no",("사업자 번호를 확인할 수 없어요. 번호를 다시 확인해 주세요."));
                 }
             },
             error: function(result) {
+                compPopLoad(false);
                 bus_yn = true;
             }
         });

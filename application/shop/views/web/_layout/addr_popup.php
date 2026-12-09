@@ -1,63 +1,39 @@
-<!-- 현재위치 변경 레이어팝업 -->
+<!-- 주소 찾기 레이어팝업 -->
+<?= getCachCss(RES_PATH . "/css/nv_addr_popup.css") ?>
+<?php $addr_popup_title = $addr_popup_title ?? t('주소 찾기'); ?>
 <div id="changeArea" class="layer-panel card-type" data-target="" tabindex="-1" style="position:fixed;">
-    <div class="panel-container" style="max-width:500px;margin:0 auto;top:50%;left:20%;transform:translate(-50%, -50%);bottom:auto;">
-        <div class="panel-header">
-            <h2 class="sr-text"><?= t('현재 위치 변경') ?></h2>
-            <button type="button" aria-controls="changeArea" class="btn-close-popup btnCloseArea"><span class="sr-text"><?= t('닫기') ?></span></button>
+    <div class="panel-container nv-ap" role="dialog" aria-modal="true" aria-labelledby="nvApTitle">
+        <button type="button" aria-controls="changeArea" class="btn-close-popup btnCloseArea" aria-label="<?= t('닫기') ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="nv-ap-h">
+            <h2 id="nvApTitle"><?= $addr_popup_title ?></h2>
+            <p><?= t('도로명이나 동 이름으로 찾아 주세요.') ?></p>
         </div>
-        <div class="panel-body">
-            <div class="panel-content">
-
-                <div class="page-join">
-                    <h2 class="primary-title align-center"><em><?= t('위치를 설정') ?></em><?= t('해주세요!') ?></h2>
-                    <div class="find-loc-form">
-                        <form id="frm" onsubmit="return false" autocomplete="off">
-                            <div class="form-row">
-                                <label class="search-cont">
-                                    <span class="form-label"><?= t('도로명주소') ?></span>
-                                    <div class="search-input">
-                                        <input type="text" id="txt_addr_popup" name="txt_addr" placeholder="예시 : 주흥1길 12, 부산 센텀중앙로 97" autocomplete="off" aria-required="true" required class="form-text">
-                                        <a id="btnSearchAddr" class="icon" href="javascript:void(0);">
-                                            <img src="/resource/shop/mobile/img/common/search.png" alt="<?= t('주소 검색') ?>" />
-                                        </a>
-                                    </div>
-                                </label>
-                            </div>
-
-                            <!-- 현재 위치로 주소찾기 기능 사용 안함 -->
-                            <!-- <button type="button" id="btnGps" class="btn-primary btn-find-loc">현재 위치로 주소찾기</button> -->
-
-                            <!-- 검색결과 -->
-                            <div class="result-wrap">
-                                <!-- 조회목록 -->
-                                <ol class="post-list hidden">
-
-                                </ol>
-                                <!-- //조회목록 -->
-                                <div class="post-tip tip">
-                                    <p class="title"><?= t('주소입력TIP') ?></p>
-                                    <p><?= t('아래의 조합으로 검색하시면 더 정확한 결과로 검색됩니다.') ?></p>
-                                    <dl>
-                                        <dt><?= t('도로명+건물번호') ?></dt>
-                                        <dd>예시 : 주흥1길 12, 부산 센텀중앙로 97</dd>
-                                        <dt><?= t('동/읍/면/리 + 번지') ?></dt>
-                                        <dd>예시 : 반포동 742-16, 재송동 1208-2</dd>
-                                        <dt><?= t('건물명, 아파트명') ?></dt>
-                                        <dd>예시 : 반포자이아파트, 센텀스카이비즈</dd>
-                                    </dl>
-                                    <p class="desc"><?= t('2014년부터 도로명주소 전면 시행으로 인해 도로명주소가') ?><br> <?= t('기본으로 보여집니다') ?><br> <?= t('도로명 주소 확인 :') ?> https://www.juso.go.kr</p>
-                                </div>
-                            </div>
-
-                        </form>
-                    </div>
+        <form id="frm" class="nv-ap-f" onsubmit="return false" autocomplete="off">
+            <label class="in">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+                <input type="text" id="txt_addr_popup" name="txt_addr" placeholder="<?= t('예) 공단1대로 204, 정왕동 1234') ?>" autocomplete="off" aria-required="true" required>
+            </label>
+            <button type="button" id="btnSearchAddr" class="go"><?= t('검색') ?></button>
+        </form>
+        <div class="panel-body nv-ap-b">
+            <div class="result-wrap">
+                <p class="nv-ap-cnt hidden"></p>
+                <ol class="post-list hidden"></ol>
+                <div class="nv-ap-none hidden"></div>
+                <div class="post-tip tip">
+                    <h3><?= t('이렇게 검색해 보세요') ?></h3>
+                    <ul>
+                        <li><b><?= t('도로명 + 건물번호') ?></b><span>공단1대로 204, 센텀중앙로 97</span></li>
+                        <li><b><?= t('동·읍·면·리 + 번지') ?></b><span>정왕동 1234-5, 반포동 742-16</span></li>
+                        <li><b><?= t('건물명·아파트명') ?></b><span>시화MTV, 센텀스카이비즈</span></li>
+                    </ul>
+                    <p class="note"><?= t('2014년부터 도로명주소 전면 시행으로 인해 도로명주소가 기본으로 보여집니다') ?><br><?= t('도로명 주소 확인 :') ?> <a href="https://www.juso.go.kr" target="_blank" rel="noopener">https://www.juso.go.kr</a></p>
                 </div>
-
             </div>
         </div>
     </div>
 </div>
-<!-- //현재위치 변경 레이어팝업 -->
+<!-- //주소 찾기 레이어팝업 -->
 <script>
     $(document).ready(function() {
         $(".btnCloseArea").click(function(e) {
@@ -103,16 +79,26 @@
     }
 
     function searchApi(keyword) {
+        var $pop = $("#changeArea");
         getSearchApi($("#txt_addr_popup").val(), "search", 0, 0, function(html) {
-            $(".post-list").html("");
-            $(".post-list").append(html);
-
+            var $list = $pop.find(".post-list");
+            $list.html(html);
+            var n = $list.children(".post-item").length;
+            $pop.find(".nv-ap-none").addClass("hidden").html("");
             if (html == "") {
-                $(".post-list").addClass("hidden");
-                $(".post-tip").removeClass("hidden");
+                $list.addClass("hidden");
+                $pop.find(".nv-ap-cnt").addClass("hidden");
+                $pop.find(".post-tip").removeClass("hidden");
+            } else if (n == 0) {
+                // 결과 없음 안내
+                $list.addClass("hidden");
+                $pop.find(".nv-ap-cnt, .post-tip").addClass("hidden");
+                $pop.find(".nv-ap-none").removeClass("hidden").html(html);
             } else {
-                $(".post-tip").addClass("hidden");
-                $(".post-list").removeClass("hidden");
+                $pop.find(".post-tip").addClass("hidden");
+                $pop.find(".nv-ap-cnt").removeClass("hidden").html(t("검색 결과") + " <b>" + n + "</b>" + t("건"));
+                $list.removeClass("hidden");
+                $pop.find(".nv-ap-b").scrollTop(0);
             }
         })
     }

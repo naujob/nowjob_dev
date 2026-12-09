@@ -32,6 +32,8 @@
                 } else {
                     if (jsonStr != null && jsonStr.results.juso.length > 0) { //false
                         makeListJson(type, jsonStr, callback);
+                    } else if (jsonStr != null && jsonStr.results.juso.length == 0 && isNvAddrPopup()) {
+                        callback(nvAddrNone(document.searchApiFrm.keyword.value));
                     } else if (jsonStr != null && jsonStr.results.juso.length == 0) { // true
                         //alert(xpos);
                         //alert(ypos);
@@ -114,6 +116,15 @@
 
                 }
 
+            } else if (isNvAddrPopup()) {
+                htmlStr += "<li class='post-item btnItem' " + item_var + " >";
+                htmlStr += "<button type='button' class='btn gps_search nv-ar'>";
+                htmlStr += "<span class='zp'>" + nvEsc(this.zipNo) + "</span>";
+                htmlStr += "<span class='tx'><span class='dr'>" + nvMark(this.roadAddr, document.searchApiFrm.keyword.value) + "</span>";
+                htmlStr += "<span class='jb'><i>" + t('지번') + "</i>" + nvEsc(this.jibunAddr) + "</span>";
+                if (this.bdNm) htmlStr += "<span class='bd'>" + nvEsc(this.bdNm) + "</span>";
+                htmlStr += "</span><span class='pk'>" + t('선택') + "</span></button>";
+                htmlStr += "</li>";
             } else {
                 htmlStr += "<li class='post-item btnItem' style='cursor:pointer;' " + item_var + " >";
                 htmlStr += "<dl class='post-info'>";
@@ -336,6 +347,31 @@ zipcode
             }
         });
     });
+
+    // 새 주소 찾기 팝업(addr_popup.php) 결과 카드용
+    function isNvAddrPopup() {
+        return $("#changeArea .nv-ap").length > 0;
+    }
+
+    function nvEsc(v) {
+        return String(v == null ? "" : v).replace(/[&<>"']/g, function(c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+    }
+
+    function nvMark(addr, keyword) {
+        var out = nvEsc(addr);
+        String(keyword || "").split(" ").forEach(function(w) {
+            var e = nvEsc(w), i = out.indexOf(e);
+            if (e.length < 2 || i < 0) return;
+            out = out.slice(0, i) + "<em>" + e + "</em>" + out.slice(i + e.length);
+        });
+        return out;
+    }
+
+    function nvAddrNone(keyword) {
+        return "<b>“" + nvEsc(keyword) + "” " + t('검색 결과가 없어요') + "</b><p>" + t('도로명과 건물번호를 띄어서 적거나,') + "<br>" + t('동 이름과 번지로 다시 찾아보세요.') + "</p>";
+    }
 
     //특수문자, 특정문자열(sql예약어의 앞뒤공백포함) 제거
     function checkSearchedWord(obj) {
