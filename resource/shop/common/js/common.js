@@ -16,20 +16,6 @@ if (typeof firebase !== 'undefined') {
 }
 
 // 채팅 기능 제거(2026-11-23): 소켓 대기·상태 전송(updateSocket) 제거
-registerFCMToken(); // FCM 토큰 등록 추가
-
-// FCM 토큰 등록 함수 (안드로이드 앱에서만 실행)
-function registerFCMToken(){
-	// 안드로이드 앱에서만 FCM 토큰 등록
-	if($("#os_type").val() == "android" && typeof APP_NOWAPK !== 'undefined'){
-		// 안드로이드 앱의 FCM 토큰 등록 함수 호출
-		if(typeof APP_NOWAPK.register_fcm_token === 'function'){
-			APP_NOWAPK.register_fcm_token();
-		}
-	} else {
-		console.log('PC 환경이므로 FCM 토큰 등록을 건너뜁니다.');
-	}
-}
 
 //ajax 호출 처리
 function nodeAjax(url,params,callback) {
