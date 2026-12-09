@@ -481,51 +481,24 @@
             geocoder.coord2RegionCode(coords.getLng(), coords.getLat(), callback);
           }
 
-          // 지오코더 응답에서 법정동 이름(region_type 'B')을 뽑는다 (실패 시 빈 문자열)
-          function parseDongName(result, status) {
-            if (status !== kakao.maps.services.Status.OK) {
-              return '';
-            }
-            for (var i = 0; i < result.length; i++) {
-              if (result[i].region_type === 'B') {
-                var tmp = result[i].region_1depth_name ? result[i].region_1depth_name + " " : "";
-                tmp += result[i].region_2depth_name ? result[i].region_2depth_name + " " : "";
-                tmp += result[i].region_3depth_name ? result[i].region_3depth_name : "";
-                return tmp;
-              }
-            }
-            return '';
-          }
-
-          // 위치 허용 여부 (localStorage 값이 granted일 때만 true)
-          function isLocationPermissionGranted() {
-            try {
-              return localStorage.getItem("nowjob_location_permission_status") === "granted";
-            } catch (e) {
-              return false;
-            }
-          }
-
-          // 지도 중심 기준 동 이름: 항상 currentDong에 보관하고, 위치 허용 시에만 상단에 표시한다
-          // 위치 미허용이면 상단은 저장된 주소를 그대로 둔다
           function displayCenterInfo(result, status) {
-            var dong = parseDongName(result, status);
-            if (!dong) {
-              return;
-            }
-            currentDong = dong;
-            if (isLocationPermissionGranted()) {
-              $('#myLocation').html(fRemoveBigAdrJS(dong)).removeAttr('data-loading');
+            if (status === kakao.maps.services.Status.OK) {
+              var tmp = "";
+              for (var i = 0; i < result.length; i++) {
+                if (result[i].region_type === 'B') {
+                  tmp = result[i].region_1depth_name ? result[i].region_1depth_name + " " : "";
+                  tmp += result[i].region_2depth_name ? result[i].region_2depth_name + " " : "";
+                  tmp += result[i].region_3depth_name ? result[i].region_3depth_name : "";
+                  currentDong = tmp;
+                  break;
+                }
+              }
+              $('#myLocation').html(fRemoveBigAdrJS(currentDong));
+              // 지도 기준 동 이름이 채워졌음을 표시 (저장 주소 AJAX가 나중에 덮어쓰지 않도록)
               myLocationFilledByMap = true;
-            }
-          }
-
-          // 기기 위치의 동 이름을 상단 #myLocation에 표시 (기기 위치를 받은 경우에만 호출됨)
-          function showDeviceLocationLabel(result, status) {
-            var dong = parseDongName(result, status);
-            if (dong) {
-              $('#myLocation').html(fRemoveBigAdrJS(dong)).removeAttr('data-loading');
-              myLocationFilledByMap = true;
+              var jibun = !!result[0].address ? result[0].address.address_name : '';
+              var doro = !!result[0].road_address ? result[0].road_address.address_name : '';
+              // updateAddrInfo('', doro, jibun, currentDong, currentLongitude, currentLatitude);
             }
           }
 
@@ -578,8 +551,6 @@
             }
             currentLatitude = nLat;
             currentLongitude = nLng;
-            // 위치 허용 상태에서 받은 기기 위치의 동 이름을 상단에 표시
-            searchAddrFromCoords(new kakao.maps.LatLng(nLat, nLng), showDeviceLocationLabel);
             // 지도를 옮긴 직후의 클러스터 목록은 "이동 전 화면" 기준이므로,
             // 새 위치 기준으로 다시 계산된 뒤(clustered)에 선택하도록 예약
             requestAutoSelect();
@@ -769,7 +740,7 @@
 
 <input type="hidden" name="resume_yn" value="<?= $resume == null ? "N" : "Y" ?>" />
 <script>
-  // 기기 위치 동 이름이 이미 상단에 표시됐는지 여부 (true면 저장 주소 AJAX가 덮어쓰지 않음)
+  // 지도 지오코더(displayCenterInfo)가 동 이름을 이미 채웠는지 여부
   var myLocationFilledByMap = false;
 
   // 저장 주소 AJAX 결과를 #myLocation에 반영 (지도 기준 값이 이미 있으면 덮어쓰지 않음)
