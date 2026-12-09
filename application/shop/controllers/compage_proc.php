@@ -333,18 +333,27 @@ class Compage_proc extends CI_Controller
       json_return("91", "권한이 없습니다.");
     }
 
+    // 이미 취소됐거나 이미 시작된(사용 중·종료) 광고는 취소할 수 없다. 화면의 취소 버튼 조건(시작 전)과 같다
+    if ($promotion_info["pm_status"] != "Y" || strtotime((string) $promotion_info["pm_sdate"]) <= time()) {
+      json_return("92", "이미 취소되었거나 취소할 수 없는 광고입니다.");
+    }
+
     # 트랙젝션 시작
     $this->db->trans_begin();
 
-    # 프로모션 데이터 등록
-    $result_promotion = $this->site_model->updatePromotionInfo(["pm_status" => "N"], ["pm_idx" => $pm_idx]);
-
-    if ($result_promotion["code"] != "00") {
+    # 프로모션 취소 처리: 아직 정상(Y)이고 시작 전인 내 광고일 때만 바뀐다
+    # 같은 요청이 동시에 두 번 와도 한 번만 성공하므로 포인트가 한 번만 돌아간다
+    $this->db->query(
+      "UPDATE st_promotion SET pm_status = 'N' WHERE pm_idx = ? AND mm_idx = ? AND pm_status = 'Y' AND pm_sdate > NOW()",
+      array($pm_idx, $this->mm_idx)
+    );
+    if ($this->db->affected_rows() != 1) {
       $this->db->trans_rollback();
-      json_return("91", "데이터 처리시 오류가 발생하였습니다. 관리자에게 문의 부탁드립니다.");
+      json_return("92", "이미 취소되었거나 취소할 수 없는 광고입니다.");
     }
 
-    # 포인트 취소
+    # 포인트 취소 (최신 보유 포인트를 다시 읽어 계산)
+    $mem_info = $this->member_model->getMember(["mm_idx" => $this->mm_idx]);
     $last_point = $mem_info["mm_point"] + $promotion_info["pm_point"];
     $insert = [
       "mm_idx" => $this->mm_idx,
