@@ -6,21 +6,51 @@
 require_once __DIR__ . '/bottom_sheet_template.php';
 ?>
 <style>
+  /* 사업자정보 인증 시트 */
+  #compInfoPanel .bottom-sheet-container{font-family:Pretendard,'Noto Sans KR',sans-serif;letter-spacing:-.2px;color:#222}
+  #compInfoPanel .bottom-sheet-handlebar{margin-top:0;padding:14px 0 10px}
+  #compInfoPanel .cip-head{padding:4px 20px 0;text-align:left}
+  #compInfoPanel .cip-title{margin:0;font-size:21px;font-weight:700;line-height:1.4;letter-spacing:-.4px;color:#222}
+  #compInfoPanel .cip-lead{margin:6px 0 0;font-size:15px;line-height:1.6;color:#6B7773}
+  #compInfoPanel .bottom-sheet-body{padding:0 20px}
+  #compInfoPanel .cip-fields{display:grid;gap:16px;margin-top:22px}
+  #compInfoPanel .cip-f label{display:block;margin-bottom:8px;font-size:15px;font-weight:700;color:#444}
+  #compInfoPanel .cip-in{display:flex;align-items:center;height:56px;padding:0 16px;border:1px solid #D3DCD8;border-radius:12px;background:#fff;transition:border-color .12s,box-shadow .12s}
+  #compInfoPanel .cip-in:focus-within{border-color:#1B9D7D;box-shadow:0 0 0 3px rgba(27,157,125,.15)}
+  #compInfoPanel .cip-in input{flex:1;min-width:0;height:100%;margin:0;padding:0;border:0;background:none;font:inherit;font-size:17px;color:#222;text-align:left;outline:0;-webkit-appearance:none;appearance:none}
+  #compInfoPanel .cip-in input::placeholder{font-size:17px;font-weight:400;color:#A3ADA9;text-align:left;text-indent:0}
+  #compInfoPanel .cip-in input:disabled{color:#8A9591;-webkit-text-fill-color:#8A9591;opacity:1}
+  #compInfoPanel .cip-in .ok{display:none;flex:none;width:22px;height:22px;color:#1B9D7D}
+  #compInfoPanel .cip-f.is-ok .ok{display:block}
+  #compInfoPanel .cip-msg{display:none;align-items:center;gap:6px;margin:8px 0 0;font-size:15px;line-height:1.4;color:#D2483B}
+  #compInfoPanel .cip-msg svg{flex:none;width:18px;height:18px}
+  #compInfoPanel .cip-f.is-err .cip-in{border-color:#D2483B;box-shadow:0 0 0 3px rgba(210,72,59,.12)}
+  #compInfoPanel .cip-f.is-err .cip-msg{display:flex}
+  #compInfoPanel .bottom-sheet-footer{padding:24px 20px max(24px,env(safe-area-inset-bottom))}
+  #compInfoPanel .cip-btns{display:flex;gap:10px}
+  #compInfoPanel .cip-btns button{display:flex;align-items:center;justify-content:center;gap:8px;height:56px;margin:0;border-radius:12px;font:inherit;font-size:17px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #compInfoPanel .cip-cancel{flex:1;border:1px solid #D3DCD8;background:#fff;color:#444}
+  #compInfoPanel .cip-cancel:active{background:#F2F5F4}
+  #compInfoPanel .cip-btns .cip-go{flex:2;border:0;background:#1B9D7D;color:#fff}
+  #compInfoPanel .cip-btns .cip-go:active{background:#158a6f}
+  #compInfoPanel .cip-btns .cip-go:disabled{background:#C5CFCB;cursor:default}
+  #compInfoPanel.is-load .cip-btns .cip-go:disabled{background:#1B9D7D;opacity:.85}
+  #compInfoPanel .cip-sp{display:none;width:20px;height:20px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:cipSpin .8s linear infinite}
+  #compInfoPanel.is-load .cip-sp{display:block}
+  @keyframes cipSpin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){#compInfoPanel .cip-sp{animation:none}}
 </style>
 
 <!-- 기업정보 입력 바텀시트 -->
-<div id="compInfoPanel" class="layer-panel card-type" tabindex="-1">
+<div id="compInfoPanel" class="layer-panel card-type" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="cipTitle">
   <div class="bottom-sheet-container">
     <!-- 드래그 핸들바 -->
     <div class="bottom-sheet-handlebar"></div>
 
-    <!-- 우측 상단 X 닫기 버튼 -->
-    <button type="button" class="bottom-sheet-close-btn" aria-label="<?= t('닫기') ?>" onclick="event.stopPropagation(); closePanel(this.closest('.layer-panel'));"></button>
-
     <!-- 헤더 -->
-    <div class="bottom-sheet-header">
-      <?php // 화면 문구는 t()로 번역. 입력값(사업자번호·사업자명)과 hidden 값은 그대로 둔다 ?>
-      <h2 class="bottom-sheet-title"><?= t('사업자정보 인증') ?></h2>
+    <div class="cip-head">
+      <h2 class="cip-title" id="cipTitle"><?= t('사업자정보 인증') ?></h2>
+      <p class="cip-lead"><?= t('채용공고를 올리려면 사업자 인증이 필요해요.') ?></p>
     </div>
 
     <!-- 본문 -->
@@ -29,17 +59,29 @@ require_once __DIR__ . '/bottom_sheet_template.php';
         <form id="frm1" name="frm1" onsubmit="return false" onclick="event.stopPropagation();">
           <input type="hidden" id="compUpdateType" name="compUpdateType">
 
-          <!-- 사업자 등록번호 -->
-          <div class="biznobox" style="margin-top: 0;">
-            <input type="text" name="comp_num" id="bizno" placeholder="<?= t('사업자 등록번호를 입력해 주세요') ?>" style="width: 100%; height: 50px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 16px; padding: 0 15px; box-sizing: border-box; background-color: #fff;" onclick="event.stopPropagation();">
-            <input type="hidden" id="biznoauth">
-            <input type="hidden" name="comp_type" id="comp_type" value="COMP">
-          </div>
+          <div class="cip-fields">
+            <!-- 사업자 등록번호: 보이는 칸은 하이픈, 보내는 값(#bizno)은 숫자만 -->
+            <div class="biznobox cip-f" id="cipNo">
+              <label for="biznoView"><?= t('사업자 등록번호') ?></label>
+              <div class="cip-in">
+                <input type="text" id="biznoView" inputmode="numeric" maxlength="12" placeholder="000-00-00000" autocomplete="off">
+                <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+              </div>
+              <p class="cip-msg" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg><span></span></p>
+              <input type="hidden" name="comp_num" id="bizno">
+              <input type="hidden" id="biznoauth">
+              <input type="hidden" name="comp_type" id="comp_type" value="COMP">
+            </div>
 
-          <!-- 사업자명 -->
-          <div class="compnamebox" style="margin-top: 10px;">
-            <input type="text" name="comp_name" id="comp_name" placeholder="<?= t('사업자명을 입력해 주세요') ?>" style="width: 100%; height: 50px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 16px; padding: 0 15px; box-sizing: border-box; background-color: #fff;" onclick="event.stopPropagation();">
-            <input type="hidden" name="mm_comp_type">
+            <!-- 사업자명 -->
+            <div class="compnamebox cip-f" id="cipNm">
+              <label for="comp_name"><?= t('상호(사업자명)') ?></label>
+              <div class="cip-in">
+                <input type="text" name="comp_name" id="comp_name" placeholder="<?= t('사업자등록증에 적힌 상호') ?>" autocomplete="organization">
+              </div>
+              <p class="cip-msg" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg><span></span></p>
+              <input type="hidden" name="mm_comp_type">
+            </div>
           </div>
 
           <?php /* 주석처리 - 사업자 등록번호와 사업장명만 사용
@@ -121,7 +163,10 @@ require_once __DIR__ . '/bottom_sheet_template.php';
     <!-- 푸터 -->
     <div class="bottom-sheet-footer">
       <div class="bottom-sheet-sticky-bottom">
-        <button type="button" id="btnBizAuth" onclick="fBizAuth();" class="btn-bottom-sheet btn-bottom-sheet-primary bottom-sheet-action"><?= t('확인') ?></button>
+        <div class="cip-btns">
+          <button type="button" class="cip-cancel" onclick="closeCompInfoPanel();"><?= t('취소') ?></button>
+          <button type="button" id="btnBizAuth" onclick="fBizAuth();" class="cip-go" disabled><span class="cip-sp" aria-hidden="true"></span><span class="cip-go-t"><?= t('인증하기') ?></span></button>
+        </div>
         <?php /* 주석처리 - 완료 버튼
         <button id="btnSave" class="btn-bottom-sheet-primary" style="width: 100%; height: 50px; font-size: 16px; border-radius: 8px;">완료</button>
         */ ?>
@@ -130,18 +175,6 @@ require_once __DIR__ . '/bottom_sheet_template.php';
   </div>
 </div>
 
-<?php
-// 폐업된 사업자 번호 바텀시트
-renderBottomSheet(
-  'bizAuthClosedPanel',
-  t('사업자등록 인증'),
-  '<p>' . t('폐업된 사업자 번호입니다.') . '</p><p>' . t('새로운 사업자번호를 등록해주세요.') . '</p>',
-  t('수정'),
-  'btnAuthClosedModify',
-  'closeBizAuthClosedPanelAndReopen();'
-);
-
-?>
 
 <script>
   // 파일명 업데이트 함수
@@ -154,31 +187,72 @@ renderBottomSheet(
   // 바텀시트 스와이프 기능 초기화
   if (typeof initPanelSwipe === 'function') {
     initPanelSwipe('compInfoPanel');
-    initPanelSwipe('bizAuthClosedPanel');
   }
 </script>
 
 <script>
+  // 사업자정보 인증 시트: 번호 하이픈 표시, 칸 아래 오류, 확인 중 표시
+  function cipShown(sel) {
+    return $(sel).css('display') !== 'none';
+  }
+
+  function cipDigits() {
+    return ($('#biznoView').val() || '').replace(/[^0-9]/g, '').slice(0, 10);
+  }
+
+  function cipCheck() {
+    var d = cipDigits();
+    var needNo = cipShown('#cipNo'), needNm = cipShown('#cipNm');
+    $('#bizno').val(d);
+    $('#cipNo').toggleClass('is-ok', d.length === 10 && !$('#cipNo').hasClass('is-err'));
+    $('#btnBizAuth').prop('disabled', (needNo && d.length !== 10) || (needNm && $.trim($('#comp_name').val()) === ''));
+  }
+
+  function cipErr(which, msg) {
+    var $f = $(which === 'name' ? '#cipNm' : '#cipNo');
+    $f.addClass('is-err').removeClass('is-ok').find('.cip-msg span').text(msg);
+    $f.find('.cip-in input').focus();
+  }
+
+  function cipLoad(on) {
+    $('#compInfoPanel').toggleClass('is-load', on);
+    $('#compInfoPanel .cip-go-t').text(on ? t('확인하고 있어요') : t('인증하기'));
+    $('#biznoView, #comp_name').prop('disabled', on);
+    if (on) $('#btnBizAuth').prop('disabled', true);
+    else cipCheck();
+  }
+
+  $(document).on('input', '#biznoView', function() {
+    var d = cipDigits();
+    this.value = d.length > 5 ? d.slice(0, 3) + '-' + d.slice(3, 5) + '-' + d.slice(5) : (d.length > 3 ? d.slice(0, 3) + '-' + d.slice(3) : d);
+    $('#cipNo').removeClass('is-err');
+    cipCheck();
+  });
+  $(document).on('input', '#comp_name', function() {
+    $('#cipNm').removeClass('is-err');
+    cipCheck();
+  });
+
   // 사업자번호 인증 함수
   function fBizAuth() {
-    if ($('#bizno').val() == '') {
-      commonAlert(t("사업자 등록번호를 입력해주세요."), function() {
-        $("#bizno").focus();
-      });
+    cipCheck();
+    if (cipShown('#cipNo') && $('#bizno').val().length !== 10) {
+      cipErr('no', t('사업자 등록번호 10자리를 입력해 주세요.'));
       return;
     }
-
-    // 사업자명은 외부 API 호출 전에 먼저 검사
-    if ($("#comp_name").val() == '' || $("#comp_name").val().trim() == '') {
-      commonAlert(t("사업자명을 입력해주세요."), function() {
-        $("#comp_name").focus();
-      });
+    if (cipShown('#cipNm') && $.trim($('#comp_name').val()) === '') {
+      cipErr('name', t('상호를 입력해 주세요.'));
+      return;
+    }
+    if (!cipShown('#cipNo')) {
+      fBizSave();
       return;
     }
 
     var data = {
       "b_no": [$("#bizno").val()]
     };
+    cipLoad(true);
     $.ajax({
       url: "/common_proc/nts_biz_status",
       type: "POST",
@@ -187,68 +261,29 @@ renderBottomSheet(
       contentType: "application/json",
       accept: "application/json",
       success: function(result) {
-        console.log(result);
         if (result.status_code == "OK") {
           if (result.data[0].b_stt_cd == "01") {
-            // 정상적인 사업자 번호인 경우 - 완료 바텀시트 없이 바로 저장
+            // 정상적인 사업자 번호: 바로 저장
             $("#biznoauth").val($("#bizno").val());
             fBizSave();
             return;
-          } else if (result.data[0].b_stt_cd == "03") {
-            // 폐업된 사업자 번호인 경우
-            openBizAuthClosedPanel();
-            return;
+          }
+          cipLoad(false);
+          if (result.data[0].b_stt_cd == "03") {
+            cipErr('no', t('폐업한 사업자 번호예요. 번호를 다시 확인해 주세요.'));
           } else {
-            // 등록되지 않은 사업자 번호인 경우 - 알림 후 사업자등록번호 입력란 초기화
-            commonAlert(t("등록되지 않은 사업자등록번호입니다.") + "<br>" + t("사업자등록번호를 다시 입력해주세요."), function() {
-              $('#bizno').val('');
-              $('#biznoauth').val('');
-              $('#bizno').focus();
-            });
-            return;
+            cipErr('no', t('등록되지 않은 사업자 번호예요. 번호를 다시 확인해 주세요.'));
           }
         } else {
-          commonAlert(t("사업자 번호가 유효 하지 않습니다."), function() {});
+          cipLoad(false);
+          cipErr('no', t('사업자 번호를 확인할 수 없어요. 번호를 다시 확인해 주세요.'));
         }
       },
-      error: function(result) {
-        commonAlert(t("사업자번호 인증 중 오류가 발생했습니다."), function() {});
+      error: function() {
+        cipLoad(false);
+        cipErr('no', t('확인 중 문제가 생겼어요. 잠시 후 다시 해 주세요.'));
       }
     });
-  }
-
-  // 폐업된 사업자 번호 바텀시트 열기 함수
-  function openBizAuthClosedPanel() {
-    var $panel = document.getElementById('bizAuthClosedPanel');
-    if ($panel && typeof openPanel === 'function') {
-      openPanel($panel);
-    }
-  }
-
-  // 폐업된 사업자 번호 바텀시트 닫기 및 사업자등록 인증 팝업 다시 열기
-  function closeBizAuthClosedPanelAndReopen() {
-    var $closedPanel = document.getElementById('bizAuthClosedPanel');
-    var $compInfoPanel = document.getElementById('compInfoPanel');
-
-    // 현재 바텀시트 닫기
-    if ($closedPanel && typeof closePanel === 'function') {
-      closePanel($closedPanel);
-    }
-
-    // 사업자번호 입력 필드 초기화
-    $('#bizno').val('');
-    $('#biznoauth').val('');
-
-    // 사업자등록 인증 팝업 다시 열기
-    setTimeout(function() {
-      if ($compInfoPanel && typeof openPanel === 'function') {
-        openPanel($compInfoPanel);
-        // 포커스 설정
-        setTimeout(function() {
-          $('#bizno').focus();
-        }, 300);
-      }
-    }, 300);
   }
 
   // 기업정보 수정 타입 설정 함수
@@ -286,6 +321,8 @@ renderBottomSheet(
       $('input[name="comp_type"]').val('COMP');
     }
     $('#compUpdateType').val(type);
+    $('#cipNo, #cipNm').removeClass('is-err');
+    cipCheck();
 
     // 바텀시트 열기
     if ($panel && typeof openPanel === 'function') {
@@ -320,11 +357,14 @@ renderBottomSheet(
     // 기본값 설정
     $('input[name="comp_type"]').val('COMP');
 
-    // 폼 데이터 전송
+    // 폼 데이터 전송 (확인 중 잠근 칸은 값이 빠지므로 풀고 담음)
+    $('#biznoView, #comp_name').prop('disabled', false);
     var form = $('#frm1');
     var params = new FormData(form[0]);
 
+    cipLoad(true);
     fileAjax("/compage_proc/com_biz_update", params, function(ret) {
+      cipLoad(false);
       if (ret.code == "00") {
         // 기업정보 입력 바텀시트 닫기
         closeCompInfoPanel();
@@ -341,17 +381,12 @@ renderBottomSheet(
           location.reload();
         }
       } else {
-        commonAlert(ret.msg || t("인증 처리 중 오류가 발생했습니다."), function() {});
+        cipErr('no', ret.msg || t('인증 처리 중 오류가 발생했습니다.'));
       }
     });
   }
 
   $(document).ready(function() {
-    // 폐업된 사업자 번호 수정 버튼 클릭 이벤트
-    $(document).on('click', '#btnAuthClosedModify', function() {
-      closeBizAuthClosedPanelAndReopen();
-    });
-
 
     // 기업정보 저장 버튼 클릭 이벤트 (주석처리됨 - 완료 버튼이 주석처리되어 있음)
     /*

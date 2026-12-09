@@ -3283,93 +3283,14 @@
     }
   });
 
-  // 공고노출지역 검색 아이콘 클릭 (expose1 구역)
-  $(document).on("click", ".form-row:has(#expose_addr1_doro) .addr-search-icon", function() {
-    window.__addrPopupPageType = 'expose1';
-    var $panel = $("#changeAreaExpose");
-    $panel[0].hidden = false;
-    $panel.addClass("on");
-    document.body.style.overflow = 'hidden';
-    // 팝업 UI 초기화 (선택 항목, 검색창, 리스트 비우기)
-    setTimeout(function() {
-      if (window.resetExposeAddrPopup) {
-        window.resetExposeAddrPopup(); // expose1 구역  ui 초기화
-      }
-    }, 50);
-    var $popupAddrInput = $("#changeAreaExpose").find("#txt_addr_expose");
-    if ($popupAddrInput.length) {
-      setTimeout(function() {
-        $popupAddrInput.focus();
-        $panel[0].focus();
-      }, 100);
-    }
-  });
-
-  // 공고노출지역 검색 아이콘 클릭 (expose2 구역)
-  $(document).on("click", ".form-row:has(#expose_addr2_doro) .addr-search-icon", function() {
-    window.__addrPopupPageType = 'expose2';
-    var $panel = $("#changeAreaExpose");
-    $panel[0].hidden = false;
-    $panel.addClass("on");
-    document.body.style.overflow = 'hidden';
-    // 팝업 UI 초기화 (선택 항목, 검색창, 리스트 비우기)
-    setTimeout(function() {
-      if (window.resetExposeAddrPopup) {
-        window.resetExposeAddrPopup();
-      }
-    }, 50);
-    var $popupAddrInput = $("#changeAreaExpose").find("#txt_addr_expose");
-    if ($popupAddrInput.length) {
-      setTimeout(function() {
-        $popupAddrInput.focus();
-        $panel[0].focus();
-      }, 100);
-    }
-  });
-
-  // 노출지역 1, 2 입력창 클릭 시 팝업 열기 (각각 독립적 처리)
-  $(document).on("click", "#expose_addr1_doro", function() {
-    window.__addrPopupPageType = 'expose1';
-    var $panel = $("#changeAreaExpose");
-    $panel[0].hidden = false;
-    $panel.addClass("on");
-    document.body.style.overflow = 'hidden';
+  // 공고노출지역 칸 클릭 시 지역 선택 팝업
+  $(document).on("click", "#expose_addr1_doro, #expose_addr2_doro", function() {
+    window.__addrPopupPageType = this.id === "expose_addr2_doro" ? "expose2" : "expose1";
     $(this).blur();
-    // 팝업 UI 초기화 (선택 항목, 검색창, 리스트 비우기)
-    setTimeout(function() {
-      if (window.resetExposeAddrPopup) {
-        window.resetExposeAddrPopup();
-      }
-    }, 50);
-    var $popupAddrInput = $("#changeAreaExpose").find("#txt_addr_expose");
-    if ($popupAddrInput.length) {
-      setTimeout(function() {
-        $popupAddrInput.focus();
-        $panel[0].focus();
-      }, 100);
-    }
+    NvRegionPop.open({ title: t("공고노출지역 선택"), max: 1 });
   });
-
-  $(document).on("click", "#expose_addr2_doro", function() {
-    window.__addrPopupPageType = 'expose2';
-    var $panel = $("#changeAreaExpose");
-    $panel[0].hidden = false;
-    $panel.addClass("on");
-    document.body.style.overflow = 'hidden';
-    $(this).blur();
-    // 팝업 UI 초기화 (선택 항목, 검색창, 리스트 비우기)
-    setTimeout(function() {
-      if (window.resetExposeAddrPopup) {
-        window.resetExposeAddrPopup();
-      }
-    }, 50);
-    var $popupAddrInput = $("#changeAreaExpose").find("#txt_addr_expose");
-    if ($popupAddrInput.length) {
-      setTimeout(function() {
-        $popupAddrInput.focus();
-        $panel[0].focus();
-      }, 100);
-    }
+  $(document).on("click", ".expose-addr-row .addr-search-icon", function() {
+    $(this).closest(".addr-search-wrap").find("input[id^=expose_addr]").trigger("click");
   });
 
   // 주소 선택 영역 초기화 - 패널이 닫힐 때 스크롤 복원
@@ -4561,4 +4482,4 @@
 
 <?php $addr_popup_title = t('근무지 주소 찾기'); ?>
 <?php include_once(get_base_url() . '/application/shop/views/web/_layout/addr_popup.php'); ?>
-<?php include_once(get_base_url() . '/application/shop/views/web/_layout/addr_popup2025_new_web.php'); ?>
+<?php include_once(get_base_url() . '/application/shop/views/web/_layout/region_popup.php'); ?>
