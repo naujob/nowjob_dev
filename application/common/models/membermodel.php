@@ -5087,18 +5087,23 @@ private function _likeLiteral($value)
 		return $where_category;
 	}
 
+	// "^"로 이어진 선택값 중 하나라도 포함하면 맞는 것으로 보는 검색 조건을 만든다
+	// $arry: 사용자가 보낸 선택값 문자열 (예: "서빙^주방"), $col_name: 조건을 걸 컬럼 (코드에서 고정으로 넘긴다)
+	// 선택값은 이스케이프해서 넣는다 (SQL 인젝션 차단). 검색 방식(부분 일치)은 그대로다
 	function getMultiAnd($arry, $col_name)
 	{
-		$arr_category = explode("^", $arry);
+		$arr_category = explode("^", (string) $arry);
 
 		$where_category = "";
 		if (count($arr_category) > 0) {
 			$where_category .= " and (";
 			foreach ($arr_category as $key => $row) {
+				// 값 안의 따옴표·%·_ 를 글자로 취급하게 바꾼 LIKE 값
+				$like_value = "'%" . $this->db->escape_like_str($row) . "%' ESCAPE '!'";
 				if ($key == 0) {
-					$where_category .= " $col_name like '%" . $row . "%' ";
+					$where_category .= " $col_name like " . $like_value . " ";
 				} else {
-					$where_category .= " or $col_name like '%" . $row . "%' ";
+					$where_category .= " or $col_name like " . $like_value . " ";
 				}
 			}
 			$where_category .= " )";
@@ -5106,18 +5111,22 @@ private function _likeLiteral($value)
 		return $where_category;
 	}
 
+	// "^"로 이어진 연령대(예: "20^30")의 첫 글자로 시작하는 나이를 찾는 검색 조건을 만든다
+	// 선택값은 이스케이프해서 넣는다 (SQL 인젝션 차단)
 	function getMultiAndAge($arry, $col_name)
 	{
-		$arr_category = explode("^", $arry);
+		$arr_category = explode("^", (string) $arry);
 
 		$where_category = "";
 		if (count($arr_category) > 0) {
 			$where_category .= " and (";
 			foreach ($arr_category as $key => $row) {
+				// 연령대의 첫 글자만 쓰고, 그 글자도 이스케이프한다
+				$like_value = "'" . $this->db->escape_like_str(substr($row, 0, 1)) . "%' ESCAPE '!'";
 				if ($key == 0) {
-					$where_category .= " $col_name like '" . substr($row, 0, 1) . "%' ";
+					$where_category .= " $col_name like " . $like_value . " ";
 				} else {
-					$where_category .= " or $col_name like '" . substr($row, 0, 1) . "%' ";
+					$where_category .= " or $col_name like " . $like_value . " ";
 				}
 			}
 			$where_category .= " )";
