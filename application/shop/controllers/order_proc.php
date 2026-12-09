@@ -552,6 +552,13 @@
 
 		//온라인 주문처리
 		function order_online_proc($o_num){
+			// 내 주문만 완료 처리할 수 있다 (남의 주문번호로 호출해 포인트를 지급시키는 것 차단)
+			$my_order = $this->order_model->getOrderMaster($o_num);
+			if($my_order==null || (int)$my_order["mm_idx"] !== (int)$this->mm_idx){
+				$this->common->scriptReplace($this->fail_url,"주문 정보가 올바르지 않습니다.\\n다시 주문을 진행해주세요.");
+				return;
+			}
+
 			$update_info = [
 				"o_num"=>$o_num
 			];

@@ -463,18 +463,38 @@ class orderModel extends MY_Model {
 				return true;
 			}else if($order["o_paymethod"]=="COUPON" || $order["o_paymethod"]=="IOS"){
 
+				// 이미 결제완료된 주문을 다시 부르면 포인트를 또 주지 않고 성공으로만 돌려준다 (새로고침·중복 호출 대비)
+				if($order["o_status"]=="결제완료"){
+					return true;
+				}
+
+				// IOS: 애플 영수증 검증이 아직 없어 완료 처리를 열어 두지 않는다 (운영에 IOS 주문 0건)
+				if($order["o_paymethod"]=="IOS"){
+					error_log("[ORDER_BLOCK] IOS 결제 완료 처리는 영수증 검증 전까지 막혀 있음 o_num=" . $order["o_num"]);
+					return false;
+				}
+
+				// COUPON: 쿠폰으로 전액 할인돼 결제 금액이 0원인 주문만 완료할 수 있다
+				if($order["o_status"]!="XXXX" || $order["o_total_price"] > 0){
+					error_log("[ORDER_BLOCK] COUPON 주문 완료 조건 불일치 o_num=" . $order["o_num"]);
+					return false;
+				}
+
 				$upt_data = array(
 				 	 "o_status" => ("결제완료")
 				);
 
-				if($order["o_paymethod"]=="COUPON" || $order["o_paymethod"]=="IOS"){
-					$upt_data["o_pay_dt"] = date("Y-m-d H:i:s");
-					$upt_data["o_pay_yn"] = "Y";
-					$upt_data["o_refund_allow_dt"] = $refund_allow_dt;
-				}
+				$upt_data["o_pay_dt"] = date("Y-m-d H:i:s");
+				$upt_data["o_pay_yn"] = "Y";
+				$upt_data["o_refund_allow_dt"] = $refund_allow_dt;
 
+				// 미결제(XXXX) 상태일 때만 바꾼다. 동시에 두 번 불려도 한 번만 성공해 포인트가 한 번만 지급된다
 				$this->db->where('o_num',$info["o_num"]);
+				$this->db->where('o_status','XXXX');
 		        $this->db->update('st_order',$upt_data);
+				if($this->db->affected_rows() != 1){
+					return true;
+				}
 
 				//쿠폰사용처리 : 쿠폰을 사용한이력이 있으면 고객 쿠폰 사용처리한다.
 				if($order["o_coupon_idx"]!=0){
