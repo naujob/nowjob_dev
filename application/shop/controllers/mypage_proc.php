@@ -300,6 +300,11 @@ class Mypage_proc extends CI_Controller
       json_return("91", "처리할 데이터가 존재하지 않습니다.");
     }
 
+    // 소유자 확인: 내가 구매한 상품만 취소할 수 있다
+    if ((int) $promotion_info["mm_idx"] !== (int) $this->mm_idx) {
+      json_return("91", "권한이 없습니다.");
+    }
+
     # 트랙젝션 시작
     $this->db->trans_begin();
 
@@ -1189,6 +1194,14 @@ class Mypage_proc extends CI_Controller
     $ru_idx = input_post("ru_idx", 0);
     $preview_mode = input_post("preview_mode", 0);
 
+    // 소유자 확인: 기존 이력서를 고칠 때는 내 이력서여야 한다 (없는 번호나 남의 번호는 거부)
+    if ($ru_idx != 0) {
+      $owner_resume = $this->member_model->getResume(["ru_idx" => $ru_idx]);
+      if ($owner_resume == null || (int) $owner_resume["mm_idx"] !== (int) $this->mm_idx) {
+        json_return("91", "권한이 없습니다.");
+      }
+    }
+
     $list = $this->site_model->getSiteLogList(
       ["mm_idx" => $this->mm_idx, "session_id" => session_id(), "sl_type" => "RESUME"]
     );
@@ -1730,7 +1743,8 @@ class Mypage_proc extends CI_Controller
   function resume_delete()
   {
     $ru_idx = input_post("ru_idx");
-    $result = $this->member_model->updateResume(["ru_status" => "N"], ["ru_idx" => $ru_idx]);
+    // 내 이력서만 삭제 상태로 바뀐다
+    $result = $this->member_model->updateResume(["ru_status" => "N"], ["ru_idx" => $ru_idx, "mm_idx" => $this->mm_idx]);
     json_return($result["code"], $result["msg"]);
   }
 
@@ -1759,7 +1773,8 @@ class Mypage_proc extends CI_Controller
   {
     $ru_idx = input_post("ru_idx");
     $this->member_model->updateResume(["ru_show_yn" => "N"], ["mm_idx" => $this->mm_idx]);
-    $result = $this->member_model->updateResume(["ru_show_yn" => "Y"], ["ru_idx" => $ru_idx]);
+    // 내 이력서만 대표로 지정된다
+    $result = $this->member_model->updateResume(["ru_show_yn" => "Y"], ["ru_idx" => $ru_idx, "mm_idx" => $this->mm_idx]);
 
     json_return($result["code"], $result["msg"]);
   }

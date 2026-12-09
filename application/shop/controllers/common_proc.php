@@ -1371,14 +1371,25 @@ class Common_proc extends CI_Controller
 		$proc_type = input_post("proc_type");
 		$mq_idxs = input_post("mq_idxs");
 
+		// 로그인한 회원만 처리한다
+		if ($this->user->isLogin() == false) {
+			json_return("99", "로그인후 이용가능한 기능입니다.");
+		}
+		// $login_mm_idx: 로그인한 회원 번호. 아래 처리에서 "내 것"만 건드리도록 조건에 넣는다
+		$login_mm_idx = $this->user->getUserIdx();
+		if (!is_array($mq_idxs)) {
+			$mq_idxs = array();
+		}
+
 		if ($proc_type == "member_request") {
 			// 트랙젝션 시작
 			$this->db->trans_begin();
 
 			foreach ($mq_idxs as $idx) {
 				// MySQL에서 지원 정보 상태를 'cancel'로 변경 (삭제 대신 상태 변경)
-				$sql = "UPDATE st_member_request SET mq_status = 'cancel' WHERE mq_idx = '" . $this->db->escape_str($idx) . "'";
-				$query = $this->db->query($sql);
+				// 내가 보낸 지원(mm_idx = 로그인 회원)만 취소된다. 남의 번호를 넣으면 0건이라 아래에서 오류로 끝난다
+				$sql = "UPDATE st_member_request SET mq_status = 'cancel' WHERE mq_idx = ? AND mm_idx = ?";
+				$query = $this->db->query($sql, array($idx, $login_mm_idx));
 				$affectedRows = $this->db->affected_rows();
 
 				if (!$query || $affectedRows != 1) {
@@ -1393,7 +1404,8 @@ class Common_proc extends CI_Controller
 			$this->db->trans_commit();
 		} else if ($proc_type == "bookmark") {
 			foreach ($mq_idxs as $idx) {
-				$result = $this->member_model->deleteBookmark(["bk_idx" => $idx]);
+				// 내 즐겨찾기만 삭제된다
+				$result = $this->member_model->deleteBookmark(["bk_idx" => $idx, "mm_idx" => $login_mm_idx]);
 			}
 		}
 

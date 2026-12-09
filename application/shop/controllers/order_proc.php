@@ -700,6 +700,11 @@
 				json_return("91","결제 정보가 존재하지 않습니다.");
 			}
 
+			// 소유자 확인: 내 주문만 환불할 수 있다
+			if((int)$order_info["mm_idx"] !== (int)$this->mm_idx){
+				json_return("91","권한이 없습니다.");
+			}
+
 			if($mem_info==null){
 				json_return("91","회원 정보가 존재하지 않습니다.");
 			}

@@ -328,6 +328,11 @@ class Compage_proc extends CI_Controller
       json_return("91", "처리할 데이터가 존재하지 않습니다.");
     }
 
+    // 소유자 확인: 내가 구매한 상품만 취소할 수 있다
+    if ((int) $promotion_info["mm_idx"] !== (int) $this->mm_idx) {
+      json_return("91", "권한이 없습니다.");
+    }
+
     # 트랙젝션 시작
     $this->db->trans_begin();
 
@@ -3646,7 +3651,8 @@ class Compage_proc extends CI_Controller
   function recruit_delete()
   {
     $rc_idx = input_post("rc_idx");
-    $result = $this->member_model->updateRecruit(["rc_status" => "N"], ["rc_idx" => $rc_idx]);
+    // 내 공고만 삭제 상태로 바뀐다
+    $result = $this->member_model->updateRecruit(["rc_status" => "N"], ["rc_idx" => $rc_idx, "mm_idx" => $this->mm_idx]);
     json_return($result["code"], $result["msg"]);
   }
 
@@ -3670,7 +3676,8 @@ class Compage_proc extends CI_Controller
 
     $result = $this->member_model->updateRecruit(["rc_show_yn" => "N"], ["mm_idx" => $this->mm_idx]);
     foreach ($arr_idx as $idx) {
-      $result = $this->member_model->updateRecruit(["rc_show_yn" => "Y"], ["rc_idx" => $idx]);
+      // 내 공고만 공개로 바뀐다
+      $result = $this->member_model->updateRecruit(["rc_show_yn" => "Y"], ["rc_idx" => $idx, "mm_idx" => $this->mm_idx]);
     }
 
     json_return($result["code"], $result["msg"]);
@@ -3683,7 +3690,8 @@ class Compage_proc extends CI_Controller
     $arr_idx = explode(",", $rc_idx_list);
 
     foreach ($arr_idx as $idx) {
-      $result = $this->member_model->updateRecruit(["rc_show_yn" => "Y"], ["rc_idx" => $idx]);
+      // 내 공고만 공개로 바뀐다
+      $result = $this->member_model->updateRecruit(["rc_show_yn" => "Y"], ["rc_idx" => $idx, "mm_idx" => $this->mm_idx]);
     }
 
     json_return($result["code"], $result["msg"]);
@@ -3696,7 +3704,8 @@ class Compage_proc extends CI_Controller
     $arr_idx = explode(",", $rc_idx_list);
 
     foreach ($arr_idx as $idx) {
-      $result = $this->member_model->updateRecruit(["rc_show_yn" => "N"], ["rc_idx" => $idx]);
+      // 내 공고만 비공개로 바뀐다
+      $result = $this->member_model->updateRecruit(["rc_show_yn" => "N"], ["rc_idx" => $idx, "mm_idx" => $this->mm_idx]);
     }
 
     json_return($result["code"], $result["msg"]);
@@ -3847,15 +3856,16 @@ class Compage_proc extends CI_Controller
          rc_pm_etime, rc_work_dt, rc_price_type, rc_month_price, rc_life_type, rc_desc, rc_hash, rc_thumb,
          rc_img1, rc_img2, rc_img3, rc_img4, rc_img5, rc_status, stop_desc, stop_dt, rc_hit, reg_dt, up_dt,
          rc_price_rep, rc_week_price, rc_price_pay
-        from st_recruit where rc_idx = '" . $idx . "'";
-      $query1 = $this->db->query($sql1);
+        from st_recruit where rc_idx = ? and mm_idx = ?";
+      // 내 공고만 백업·삭제 대상이 된다 (값은 바인딩으로 넘긴다)
+      $query1 = $this->db->query($sql1, array($idx, $this->mm_idx));
 
       // 영향 받은 행의 수를 얻기
       $affectedRows1 = $this->db->affected_rows();
       if ($query1 && $affectedRows1 == 1) {
 
-        $sql2 = "delete from st_recruit where rc_idx = '" . $idx . "' ";
-        $query2 = $this->db->query($sql2);
+        $sql2 = "delete from st_recruit where rc_idx = ? and mm_idx = ?";
+        $query2 = $this->db->query($sql2, array($idx, $this->mm_idx));
         $affectedRows2 = $this->db->affected_rows();
 
         if ($query2 && $affectedRows2 == 1) {
@@ -3882,6 +3892,8 @@ class Compage_proc extends CI_Controller
   {
     $iv_idx = input_post("iv_idx", "");
     $iv_status = input_post("iv_status", "");
+    // $iv_where: 내 공고(rc_mm_idx = 로그인 회원)의 면접 기록만 대상으로 삼는 조건
+    $iv_where = ["iv_idx" => $iv_idx, "rc_mm_idx" => $this->mm_idx];
 
     if ($iv_status == "평가완료") {
       $iv_eval_num1 = input_post("iv_eval_num1", "");
@@ -3895,7 +3907,7 @@ class Compage_proc extends CI_Controller
         "iv_eval_num3" => $iv_eval_num3,
         "iv_eval_yn" => "Y",
       ];
-      $result = $this->common_model->updateInterview($info, ["iv_idx" => $iv_idx]);
+      $result = $this->common_model->updateInterview($info, $iv_where);
     } else if ($iv_status == "출근") {
       $iv_hire_dt = input_post("iv_hire_dt", "");
 
@@ -3903,35 +3915,35 @@ class Compage_proc extends CI_Controller
         "iv_status" => $iv_status,
         "iv_hire_dt" => $iv_hire_dt,
       ];
-      $result = $this->common_model->updateInterview($info, ["iv_idx" => $iv_idx]);
+      $result = $this->common_model->updateInterview($info, $iv_where);
     } else if ($iv_status == "면접불참") {
-      $data = $this->common_model->getInterview(["iv_idx" => $iv_idx]);
+      $data = $this->common_model->getInterview($iv_where);
       $info = [
         "iv_non_cnt" => $data["iv_non_cnt"] + 1,
         "iv_hire_dt" => $iv_hire_dt,
       ];
-      $result = $this->common_model->updateInterview($info, ["iv_idx" => $iv_idx]);
+      $result = $this->common_model->updateInterview($info, $iv_where);
     } else if ($iv_status == "미출근") {
-      $data = $this->common_model->getInterview(["iv_idx" => $iv_idx]);
+      $data = $this->common_model->getInterview($iv_where);
       $info = [
         "iv_abs_cnt" => $data["iv_abs_cnt"] + 1,
         "iv_hire_dt" => $iv_hire_dt,
       ];
-      $result = $this->common_model->updateInterview($info, ["iv_idx" => $iv_idx]);
+      $result = $this->common_model->updateInterview($info, $iv_where);
     } else if ($iv_status == "무단퇴사") {
-      $data = $this->common_model->getInterview(["iv_idx" => $iv_idx]);
+      $data = $this->common_model->getInterview($iv_where);
       $info = [
         "iv_lv_cnt" => $data["iv_lv_cnt"] + 1,
         "iv_hire_dt" => $iv_hire_dt,
       ];
-      $result = $this->common_model->updateInterview($info, ["iv_idx" => $iv_idx]);
+      $result = $this->common_model->updateInterview($info, $iv_where);
     } else {
       $info = ["iv_status" => $iv_status];
-      $result = $this->common_model->updateInterview($info, ["iv_idx" => $iv_idx]);
+      $result = $this->common_model->updateInterview($info, $iv_where);
     }
 
 
-    $result = $this->common_model->updateInterview(["iv_status" => $iv_status], ["iv_idx" => $iv_idx]);
+    $result = $this->common_model->updateInterview(["iv_status" => $iv_status], $iv_where);
     json_return($result["code"], $result["msg"]);
   }
 
@@ -4223,8 +4235,10 @@ class Compage_proc extends CI_Controller
     # 트랙젝션 시작
     $this->db->trans_begin();
 
-    $sql = "update st_member_request set mq_status = '" . $mq_status . "', mq_memo = '" . $mq_memo . "' where mq_idx = '" . $mq_idx . "' ";
-    $query = $this->db->query($sql);
+    // 내 공고에 들어온 지원이거나 내가 보낸 제안일 때만 바뀐다 (값은 바인딩으로 넘긴다)
+    $sql = "update st_member_request set mq_status = ?, mq_memo = ?"
+      . " where mq_idx = ? and (rc_idx in (select rc_idx from st_recruit where mm_idx = ?) or (mm_idx = ? and mq_type in ('RESUME','RESUME_DIRECT')))";
+    $query = $this->db->query($sql, array($mq_status, $mq_memo, $mq_idx, $this->mm_idx, $this->mm_idx));
     $affectedRows = $this->db->affected_rows();
 
     if ($query && $affectedRows == 1) {
@@ -4243,14 +4257,21 @@ class Compage_proc extends CI_Controller
     $mq_idx_array = input_post("mq_idx", []); // mq_idx를 배열로 받음
     $mq_status = input_post("mq_status", "");
     //$mq_memo = input_post("mq_memo","");
+    // 여러 건 처리에서는 메모를 받지 않아 기존처럼 빈 값으로 저장한다
+    $mq_memo = "";
+    if (!is_array($mq_idx_array)) {
+      $mq_idx_array = [];
+    }
 
     # 트랙젝션 시작
     $this->db->trans_begin();
 
     // 배열의 갯수만큼 반복하여 쿼리 실행
     foreach ($mq_idx_array as $mq_idx) {
-      $sql = "update st_member_request set mq_status = '" . $mq_status . "', mq_memo = '" . $mq_memo . "' where mq_idx = '" . $mq_idx . "' ";
-      $query = $this->db->query($sql);
+      // 내 공고에 들어온 지원이거나 내가 보낸 제안일 때만 바뀐다 (값은 바인딩으로 넘긴다)
+      $sql = "update st_member_request set mq_status = ?, mq_memo = ?"
+        . " where mq_idx = ? and (rc_idx in (select rc_idx from st_recruit where mm_idx = ?) or (mm_idx = ? and mq_type in ('RESUME','RESUME_DIRECT')))";
+      $query = $this->db->query($sql, array($mq_status, $mq_memo, $mq_idx, $this->mm_idx, $this->mm_idx));
       $affectedRows = $this->db->affected_rows();
 
       if ($query && $affectedRows == 1) {
