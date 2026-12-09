@@ -8,9 +8,7 @@ $comp_popup_reqgbn = isset($comp_popup_reqgbn) ? $comp_popup_reqgbn : null;
     /* 사업자정보 인증 팝업 */
     .comp-popup-wrap{display:none;position:fixed;top:50%;left:50%;z-index:20;width:480px;max-width:calc(100% - 32px);padding:36px 32px 28px;border-radius:20px;background:#fff;box-shadow:0 24px 60px rgba(0,0,0,.22);box-sizing:border-box;font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;letter-spacing:-.2px;text-align:left;transform:translate(-50%,-50%)}
     .comp-popup-wrap *{box-sizing:border-box}
-    .comp-popup-ic{display:flex;width:56px;height:56px;align-items:center;justify-content:center;border-radius:16px;background:#E6F5EF;color:#1B9D7D}
-    .comp-popup-ic svg{width:30px;height:30px}
-    .comp-popup-title{margin:18px 0 0;font-size:21px;font-weight:700;line-height:1.4;letter-spacing:-.4px;color:#222}
+    .comp-popup-title{margin:0;font-size:21px;font-weight:700;line-height:1.4;letter-spacing:-.4px;color:#222}
     .comp-popup-lead{margin:6px 0 0;font-size:15px;line-height:1.6;color:#6B7773}
     .comp-popup-body{display:grid;gap:18px;margin-top:24px}
     .comp-popup-f label{display:block;margin-bottom:8px;font-size:15px;font-weight:700;color:#444}
@@ -41,7 +39,6 @@ $comp_popup_reqgbn = isset($comp_popup_reqgbn) ? $comp_popup_reqgbn : null;
         <input type="hidden" id="compUpdateType" name="compUpdateType">
         <input type="hidden" id="biznoauth">
         <input type="hidden" name="comp_type" id="comp_type" value="COMP">
-        <span class="comp-popup-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V7l6-3v17M10 21h10V10l-6-2"/><path d="M7 9v.01M7 12v.01M7 15v.01M14 13h2M14 16h2"/></svg></span>
         <h3 class="comp-popup-title" id="compPopTitle"><?= t('사업자정보 인증') ?></h3>
         <p class="comp-popup-lead"><?= t('채용공고를 올리려면 사업자 인증이 필요해요.') ?></p>
         <div class="comp-popup-body">
