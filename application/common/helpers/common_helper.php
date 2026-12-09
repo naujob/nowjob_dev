@@ -171,6 +171,38 @@ function json_return($code, $msg = "", $arr_data = array())
 	exit;
 }
 
+/**
+ * 국세청 사업자등록 상태조회 API 서비스키 (키 값은 코드·뷰에 두지 않는다)
+ * 우선순위: 1) st_setting 테이블 (st_group='국세청', st_key='SERVICE_KEY')
+ *          2) 환경변수 (환경별 _DEV/_PROD 우선, 공통 NTS_BUSINESS_SERVICE_KEY)
+ * 값은 공공데이터포털에서 받은 "Encoding" 키를 그대로 넣는다 (URL에 그대로 붙여 쓴다)
+ * @return string 서비스키, 설정되어 있지 않으면 빈 문자열
+ */
+function get_nts_service_key()
+{
+	// 1순위: DB 설정 (카카오 키와 같은 st_setting 방식)
+	$nts_setting = getSettingInfo(["st_group" => "국세청"]);
+	if (!empty($nts_setting["SERVICE_KEY"])) {
+		return $nts_setting["SERVICE_KEY"];
+	}
+
+	// 2순위: 환경변수
+	$environment = defined('ENVIRONMENT') ? strtolower(ENVIRONMENT) : '';
+	$is_dev_env = in_array($environment, ['development', 'dev', 'local', 'test', 'testing', 'stage', 'staging'], true);
+
+	$candidates = [
+		getenv($is_dev_env ? 'NTS_BUSINESS_SERVICE_KEY_DEV' : 'NTS_BUSINESS_SERVICE_KEY_PROD'),
+		getenv('NTS_BUSINESS_SERVICE_KEY'),
+	];
+
+	foreach ($candidates as $candidate) {
+		if (!empty($candidate)) {
+			return $candidate;
+		}
+	}
+	return '';
+}
+
 # 최근 로그인 방식 허용 목록 (로그인 화면 배지 표시 기준)
 function get_allowed_last_login_types()
 {

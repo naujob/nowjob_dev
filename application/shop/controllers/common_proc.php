@@ -2175,4 +2175,76 @@ ORDER BY distance_km ASC;
 	{
 		reset_room_exit_status($this->mongo_uri, $this->mongo_db, $rm_idx);
 	}
+
+	/**
+	 * 국세청 사업자등록 상태조회 중계
+	 * 서비스키를 브라우저에 내리지 않도록 서버가 대신 호출한다.
+	 * 요청: POST JSON {"b_no": ["1234567890"]} (사업자번호 1개, 하이픈 허용)
+	 * 응답: 국세청 API 응답 JSON 그대로 (status_code, data)
+	 * 회원가입 단계에서도 호출하므로 로그인 검사는 하지 않는다.
+	 */
+	function nts_biz_status()
+	{
+		header('Content-type: application/json');
+
+		$request_method = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : '';
+		if ($request_method !== 'POST') {
+			http_response_code(405);
+			echo json_encode(["status_code" => "ERROR", "msg" => "POST 요청만 가능합니다."]);
+			exit;
+		}
+
+		// 요청 본문(JSON)에서 사업자번호를 꺼내 숫자 10자리만 남긴다
+		$body = json_decode(file_get_contents('php://input'), true);
+		$raw_list = (is_array($body) && isset($body['b_no']) && is_array($body['b_no'])) ? $body['b_no'] : [];
+
+		$clean_list = [];
+		foreach ($raw_list as $raw_no) {
+			$digits = preg_replace('/[^0-9]/', '', (string) $raw_no);
+			if (strlen($digits) === 10) {
+				$clean_list[] = $digits;
+			}
+		}
+
+		// 조회는 1건씩만 허용 (대량 조회 방지)
+		if (count($clean_list) !== 1) {
+			http_response_code(400);
+			echo json_encode(["status_code" => "ERROR", "msg" => "사업자등록번호 형식이 올바르지 않습니다."]);
+			exit;
+		}
+
+		$service_key = get_nts_service_key();
+		if ($service_key === '') {
+			// 키 값은 로그에 남기지 않는다 (설정 누락 여부만 기록)
+			error_log('[NTS] 서비스키 환경변수가 설정되지 않았습니다.');
+			http_response_code(500);
+			echo json_encode(["status_code" => "ERROR", "msg" => "사업자번호 조회 설정이 없습니다."]);
+			exit;
+		}
+
+		$ch = curl_init('https://api.odcloud.kr/api/nts-businessman/v1/status?serviceKey=' . $service_key);
+		curl_setopt_array($ch, [
+			CURLOPT_POST           => true,
+			CURLOPT_POSTFIELDS     => json_encode(["b_no" => $clean_list]),
+			CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Accept: application/json'],
+			CURLOPT_RETURNTRANSFER => true,
+			CURLOPT_TIMEOUT        => 10,
+			CURLOPT_SSL_VERIFYPEER => true,
+		]);
+		$response  = curl_exec($ch);
+		$http_code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+		$curl_errno = curl_errno($ch);
+		curl_close($ch);
+
+		// 통신 실패·국세청 오류 응답은 502로 넘겨 JS의 error 콜백이 처리하게 한다
+		if ($response === false || $curl_errno !== 0 || $http_code !== 200) {
+			error_log('[NTS] 국세청 API 호출 실패 http=' . $http_code . ' curl_errno=' . $curl_errno);
+			http_response_code(502);
+			echo json_encode(["status_code" => "ERROR", "msg" => "국세청 조회에 실패했습니다."]);
+			exit;
+		}
+
+		echo $response;
+		exit;
+	}
 }

@@ -197,7 +197,7 @@
             }
 
             $.ajax({
-                url: "https://api.odcloud.kr/api/nts-businessman/v1/status?serviceKey=<?=$bus_key["인증키"]?>",  // serviceKey 값을 xxxxxx에 입력
+                url: "/common_proc/nts_biz_status",  // serviceKey 값을 xxxxxx에 입력
                 type: "POST",
                 data: JSON.stringify(data), // json 을 string으로 변환하여 전송
                 dataType: "JSON",
