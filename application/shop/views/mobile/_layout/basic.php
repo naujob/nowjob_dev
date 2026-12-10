@@ -204,7 +204,8 @@ $skip_date_libs = in_array(strtolower($this->router->fetch_class()), array('recr
   $lang_switch_fetch_class = strtolower($this->router->fetch_class());
   $lang_switch_fetch_method = strtolower($this->router->fetch_method());
   $lang_switch_float_page = (isset($lang_switch_float_pages[$lang_switch_fetch_class]) && in_array($lang_switch_fetch_method, $lang_switch_float_pages[$lang_switch_fetch_class], true));
-  // 보일 버튼이 없으면(외국어 이력 없는 ko 사용자) partial이 아무것도 그리지 않는다
+  // 플로팅 스위치 출력 조건: 본문에 스위치가 없고($lang_switch_drawn = false) 현재 화면이 플로팅 대상($lang_switch_float_page = true)일 때만 그린다
+  // 두 조건이 모두 참일 때만 partial 을 'float' 모드로 include 한다 (보일 버튼이 없으면 partial 이 아무것도 그리지 않음)
   if (!$lang_switch_drawn && $lang_switch_float_page) :
     $lang_switch_variant = 'float';
     $lang_switch_nav = $has_bottom_nav;
