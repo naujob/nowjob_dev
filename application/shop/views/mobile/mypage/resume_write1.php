@@ -932,6 +932,7 @@ $_draft_ru_idx = (int) (isset($info["ru_idx"]) ? $info["ru_idx"] : 0);
         var doro = addrData.ad_doro ? addrData.ad_doro : "";
         var gpsX = addrData.ad_gps_x ? addrData.ad_gps_x : "";
         var gpsY = addrData.ad_gps_y ? addrData.ad_gps_y : "";
+        var bcode = addrData.ad_bcode ? addrData.ad_bcode : ""; // 법정동코드 10자리
         var detailValue = detail ? detail : "";
         
         // 주소 정리 함수로 지번 주소를 정리하여 표시
@@ -949,6 +950,7 @@ $_draft_ru_idx = (int) (isset($info["ru_idx"]) ? $info["ru_idx"] : 0);
             '<input type="hidden" name="ad_detail[]" value="' + detailValue + '" />' +
             '<input type="hidden" name="ad_gps_x[]" value="' + gpsX + '" />' +
             '<input type="hidden" name="ad_gps_y[]" value="' + gpsY + '" />' +
+            '<input type="hidden" name="ad_bcode[]" value="' + bcode + '" />' +
             '<span class="location-text">' + displayAddr + '</span>' +
             '<button type="button" class="btn-clear js-del-item"><span class="sr-text">' + t('삭제') + '</span></button>' +
             '</li>';
@@ -1024,7 +1026,8 @@ $_draft_ru_idx = (int) (isset($info["ru_idx"]) ? $info["ru_idx"] : 0);
                     ad_addr: $item.find("input[name='ad_addr[]']").val() || "",
                     ad_detail: $item.find("input[name='ad_detail[]']").val() || "",
                     ad_gps_x: $item.find("input[name='ad_gps_x[]']").val() || "",
-                    ad_gps_y: $item.find("input[name='ad_gps_y[]']").val() || ""
+                    ad_gps_y: $item.find("input[name='ad_gps_y[]']").val() || "",
+                    ad_bcode: $item.find("input[name='ad_bcode[]']").val() || ""
                 });
             });
 
@@ -1520,7 +1523,8 @@ $_draft_ru_idx = (int) (isset($info["ru_idx"]) ? $info["ru_idx"] : 0);
                 ad_addr: payload.ad_addr || adAddr,
                 ad_detail: "",
                 ad_gps_x: payload.ad_gps_x || "",
-                ad_gps_y: payload.ad_gps_y || ""
+                ad_gps_y: payload.ad_gps_y || "",
+                ad_bcode: payload.ad_bcode || ""
             };
             rebuildAddressList([addrItem]);
         }
@@ -1571,8 +1575,8 @@ $_draft_ru_idx = (int) (isset($info["ru_idx"]) ? $info["ru_idx"] : 0);
         }, 150);
     }
 
-    // 팝업에서 선택한 주소를 이력서에 추가
-    function selectAddrInfo(zipcode, doro, jibun, addr, x, y, detail) {
+    // 팝업에서 선택한 주소를 이력서에 추가 (bcode: juso 주소검색이 넘겨주는 법정동코드 10자리, 없으면 "")
+    function selectAddrInfo(zipcode, doro, jibun, addr, x, y, detail, bcode) {
         var currentCount = $("#addr_location .location-field-item:not(.location-field-add)").length;
 
         if (currentCount >= 2) {
@@ -1624,7 +1628,8 @@ $_draft_ru_idx = (int) (isset($info["ru_idx"]) ? $info["ru_idx"] : 0);
                 ad_addr: addr_short,
                 ad_detail: detail,
                 ad_gps_x: finalX,
-                ad_gps_y: finalY
+                ad_gps_y: finalY,
+                ad_bcode: bcode || ""
             };
             var html = createAddressListItem(item);
             if (html === "") {
@@ -1691,7 +1696,8 @@ $_draft_ru_idx = (int) (isset($info["ru_idx"]) ? $info["ru_idx"] : 0);
 
         var geocoderAvailable = (window.kakao && kakao.maps && kakao.maps.services && kakao.maps.services.Geocoder);
 
-        function addAddrFromRegion(addr, x, y) {
+        // 동네 주소(동·구 단위): 우편번호·도로명은 없으므로 빈 값, 법정동코드는 지오코더 응답의 b_code
+        function addAddrFromRegion(addr, x, y, bcode) {
             var addr_short = (typeof fRemoveBigAdrJS === 'function') ? (fRemoveBigAdrJS(addr) || addr) : addr;
             var item = {
                 ad_zipcode: "",
@@ -1700,7 +1706,8 @@ $_draft_ru_idx = (int) (isset($info["ru_idx"]) ? $info["ru_idx"] : 0);
                 ad_addr: addr_short,
                 ad_detail: "",
                 ad_gps_x: x,
-                ad_gps_y: y
+                ad_gps_y: y,
+                ad_bcode: bcode || ""
             };
             var html = createAddressListItem(item);
             if (html === "") return;
@@ -1723,17 +1730,18 @@ $_draft_ru_idx = (int) (isset($info["ru_idx"]) ? $info["ru_idx"] : 0);
 
         function processItem(addr) {
             if (!geocoderAvailable) {
-                addAddrFromRegion(addr, "", "");
+                addAddrFromRegion(addr, "", "", "");
                 return;
             }
             var geocoder = new kakao.maps.services.Geocoder();
             geocoder.addressSearch(addr, function(result, status) {
-                var x = "", y = "";
+                var x = "", y = "", bcode = "";
                 if (status === kakao.maps.services.Status.OK && result[0]) {
                     x = result[0].x;
                     y = result[0].y;
+                    bcode = (result[0].address && result[0].address.b_code) || "";
                 }
-                addAddrFromRegion(addr, x, y);
+                addAddrFromRegion(addr, x, y, bcode);
             });
         }
 

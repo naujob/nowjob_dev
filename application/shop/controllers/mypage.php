@@ -512,6 +512,8 @@
 				$ad_gps_x_arr = is_array($ad_gps_x_raw) ? $ad_gps_x_raw : ($ad_gps_x_raw != "" ? [$ad_gps_x_raw] : []);
 				$ad_gps_y_raw = isset($step1["ad_gps_y"]) ? $step1["ad_gps_y"] : "";
 				$ad_gps_y_arr = is_array($ad_gps_y_raw) ? $ad_gps_y_raw : ($ad_gps_y_raw != "" ? [$ad_gps_y_raw] : []);
+				$ad_bcode_raw = $step1["ad_bcode"] ?? "";
+				$ad_bcode_arr = is_array($ad_bcode_raw) ? $ad_bcode_raw : ($ad_bcode_raw != "" ? [$ad_bcode_raw] : []);
 
 				$addr_list = [];
 				foreach ($ad_addr_arr as $idx => $addrVal) {
@@ -523,6 +525,7 @@
 						"ad_addr" => $addrVal,
 						"ad_gps_x" => isset($ad_gps_x_arr[$idx]) ? $ad_gps_x_arr[$idx] : "",
 						"ad_gps_y" => isset($ad_gps_y_arr[$idx]) ? $ad_gps_y_arr[$idx] : "",
+						"ad_bcode" => $ad_bcode_arr[$idx] ?? "",
 					];
 				}
 			} else {
@@ -640,6 +643,7 @@
 						"ad_addr"=>$addrVal,
 						"ad_gps_x"=>isset($step1["ad_gps_x"][$idx]) ? $step1["ad_gps_x"][$idx] : "",
 						"ad_gps_y"=>isset($step1["ad_gps_y"][$idx]) ? $step1["ad_gps_y"][$idx] : "",
+						"ad_bcode"=>$step1["ad_bcode"][$idx] ?? "",
 					];
 				}
 			}else if($ru_idx !=0 && $resume_info!=null){

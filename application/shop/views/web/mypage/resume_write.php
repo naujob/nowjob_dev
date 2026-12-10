@@ -1770,11 +1770,13 @@
     // 주소 아이템 HTML 생성
     function createAddressListItem(addrData) {
         if (!addrData || !addrData.ad_addr) return "";
-        var zipcode = addrData.ad_zip_code ? addrData.ad_zip_code : "";
+        // 서버·저장 데이터 키는 ad_zipcode (과거 ad_zip_code 오타로 우편번호가 빈 값으로 다시 그려지던 문제 수정)
+        var zipcode = addrData.ad_zipcode ? addrData.ad_zipcode : "";
         var jibun = addrData.ad_jibun ? addrData.ad_jibun : "";
         var doro = addrData.ad_doro ? addrData.ad_doro : "";
         var gpsX = addrData.ad_gps_x ? addrData.ad_gps_x : "";
         var gpsY = addrData.ad_gps_y ? addrData.ad_gps_y : "";
+        var bcode = addrData.ad_bcode ? addrData.ad_bcode : ""; // 법정동코드 10자리
 
         // 주소 정리 함수로 지번 주소를 정리하여 표시
         var displayAddr = (typeof fRemoveBigAdrJS === 'function') ? fRemoveBigAdrJS(jibun) : jibun;
@@ -1788,6 +1790,7 @@
             '<input type="hidden" name="ad_addr[]" value="' + addr_short + '" />' +
             '<input type="hidden" name="ad_gps_x[]" value="' + gpsX + '" />' +
             '<input type="hidden" name="ad_gps_y[]" value="' + gpsY + '" />' +
+            '<input type="hidden" name="ad_bcode[]" value="' + bcode + '" />' +
             '<span class="location-text">' + displayAddr + '</span>' +
             '<button type="button" class="btn-clear js-del-item"><span class="sr-text">' + t('삭제') + '</span></button>' +
             '</li>';
@@ -1830,8 +1833,8 @@
         ensureAddressAddButton(count);
     }
 
-    // 검색 완료 선택 처리
-    function selectAddrInfo(zipcode, doro, jibun, addr, x, y) {
+    // 검색 완료 선택 처리 (bcode: juso 주소검색이 넘겨주는 법정동코드 10자리, 없으면 "")
+    function selectAddrInfo(zipcode, doro, jibun, addr, x, y, detail, bcode) {
         var currentCount = $("#addr_location .rw-location-field-item:not(.rw-location-field-add)").length;
 
         if (currentCount >= 2) {
@@ -1873,12 +1876,13 @@
         function finalizeAddrInfo(finalX, finalY) {
             var addr_short = (typeof fRemoveBigAdrJS === 'function') ? (fRemoveBigAdrJS(jibun) || jibun) : jibun;
             var item = {
-                ad_zip_code: zipcode,
+                ad_zipcode: zipcode,
                 ad_jibun: jibun,
                 ad_doro: doro,
                 ad_addr: addr_short,
                 ad_gps_x: finalX,
-                ad_gps_y: finalY
+                ad_gps_y: finalY,
+                ad_bcode: bcode || ""
             };
             var html = createAddressListItem(item);
             if (html === "") {
@@ -1921,15 +1925,17 @@
 
         var geocoderAvailable = (window.kakao && kakao.maps && kakao.maps.services && kakao.maps.services.Geocoder);
 
-        function addAddrFromRegion(addr, x, y) {
+        // 동네 주소(동·구 단위): 우편번호·도로명은 없으므로 빈 값, 법정동코드는 지오코더 응답의 b_code
+        function addAddrFromRegion(addr, x, y, bcode) {
             var addr_short = (typeof fRemoveBigAdrJS === 'function') ? (fRemoveBigAdrJS(addr) || addr) : addr;
             var item = {
-                ad_zip_code: "",
+                ad_zipcode: "",
                 ad_jibun: addr,
                 ad_doro: "",
                 ad_addr: addr_short,
                 ad_gps_x: x,
-                ad_gps_y: y
+                ad_gps_y: y,
+                ad_bcode: bcode || ""
             };
             var html = createAddressListItem(item);
             if (html === "") return;
@@ -1945,17 +1951,18 @@
 
         function processItem(addr) {
             if (!geocoderAvailable) {
-                addAddrFromRegion(addr, "", "");
+                addAddrFromRegion(addr, "", "", "");
                 return;
             }
             var geocoder = new kakao.maps.services.Geocoder();
             geocoder.addressSearch(addr, function(result, status) {
-                var x = "", y = "";
+                var x = "", y = "", bcode = "";
                 if (status === kakao.maps.services.Status.OK && result[0]) {
                     x = result[0].x;
                     y = result[0].y;
+                    bcode = (result[0].address && result[0].address.b_code) || "";
                 }
-                addAddrFromRegion(addr, x, y);
+                addAddrFromRegion(addr, x, y, bcode);
             });
         }
 
@@ -2048,7 +2055,9 @@
                     payload.ad_jibun || "",
                     payload.ad_addr || "",
                     payload.ad_gps_x || "",
-                    payload.ad_gps_y || ""
+                    payload.ad_gps_y || "",
+                    "",
+                    payload.ad_bcode || ""
                 );
             }
 
