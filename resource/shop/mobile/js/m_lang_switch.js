@@ -261,6 +261,8 @@
         if (typeof window.onSearchTextSynced === 'function') {
           try { window.onSearchTextSynced(); } catch (err) {}
         }
+        // 검색 바 칩처럼 서버 글자를 바탕으로 JS가 다시 그리는 칸을 위해 글자 옮기기 끝을 알린다
+        window.dispatchEvent(new CustomEvent('site-lang-synced'));
         if (onDone) onDone(ok);
       })
       .catch(function () {
@@ -393,7 +395,12 @@
     }
 
     flipSingleToggle(btn);
-    if (!scope) syncBoxes(nextLang);
+    if (!scope) {
+      syncBoxes(nextLang);
+      // JS가 그린 문구(tr 번역)가 새 언어를 따르도록 화면 언어를 먼저 바꾸고 알린다 (m_list_v2.js 등이 다시 그린다)
+      window.I18N_LANG = nextLang === 'zh' ? 'zh' : 'ko';
+      window.dispatchEvent(new CustomEvent('site-lang-change', { detail: nextLang }));
+    }
     // KO로 바뀌면 data-hide-when-ko 가 붙은 스위치(job_post·hr_post·job_map·hr_map)를 바로 숨긴다 (서버 렌더 규칙과 같은 결과)
     if (nextLang === 'ko') {
       var hideEls = document.querySelectorAll('[data-hide-when-ko="true"]');

@@ -203,7 +203,8 @@
       bar.classList.toggle('is-sel', on);
       bar.classList.toggle('has-cond', conds.length > 0 || kw !== '' || period !== '');
 
-      var sig = JSON.stringify([regions, conds, kw, period]);
+      // 화면 언어(I18N_LANG)도 넣어, 언어를 바꾸면 칩 글자를 새 언어로 다시 그린다
+      var sig = JSON.stringify([regions, conds, kw, period, window.I18N_LANG || '']);
       if (sig === lastSig) return;
       lastSig = sig;
       row.innerHTML = '';
@@ -329,6 +330,9 @@
       if (tabList) observer.observe(tabList, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
       if (regionList) observer.observe(regionList, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-has-regions'] });
     }
+    // 언어 전환 때(새로고침 없이) 칩을 새 언어로 다시 그린다 (m_lang_switch.js 가 알린다)
+    window.addEventListener('site-lang-change', schedule);
+    window.addEventListener('site-lang-synced', schedule);
     render();
     setTimeout(schedule, 400);
   }

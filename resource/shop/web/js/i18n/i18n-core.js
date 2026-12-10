@@ -15,8 +15,13 @@
         return document.documentElement.lang === 'zh-CN';
     }
 
+    // 지금 화면 언어 ('zh' | 'ko'). 모바일은 언어를 바꿔도 페이지를 새로 받지 않으므로
+    // m_lang_switch.js 가 누른 언어로 이 값을 바꾼다. 사전이 올라와 있어도 'ko' 면 원문을 쓴다
+    window.I18N_LANG = isZhPage() ? 'zh' : 'ko';
+
     // 번역 함수: 공백 제거한 문구를 사전에서 찾고, 없으면 원문을 돌려준다
     window.t = function (s) {
+        if (window.I18N_LANG === 'ko') return s;
         var d = window.I18N_ZH;
         var k = String(s).trim();
         return (d && Object.prototype.hasOwnProperty.call(d, k)) ? d[k] : s;

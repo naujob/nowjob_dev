@@ -569,9 +569,11 @@ if (!function_exists('site_lang_head_tags')) {
      *  - canonical / hreflang(ko, zh-CN) 링크
      *  - JS 공통 함수(t, lang_url) 정적 파일 로드 (i18n-core.js) + 중국어일 때만 JS 사전 파일(zh.js) 로드
      * @param string $base_url 사이트 기본 URL (예: https://nowjob.co.kr)
+     * @param bool $always_load_dict true면 한국어 페이지에도 사전(zh.js)을 올린다.
+     *        모바일은 목록에서 언어를 바꿀 때 새로고침 없이 JS 문구를 번역하므로 사전이 미리 있어야 한다
      * @return string
      */
-    function site_lang_head_tags($base_url)
+    function site_lang_head_tags($base_url, $always_load_dict = false)
     {
         $base_url = rtrim($base_url, '/');
         // index.php 가 /zh 를 이미 떼어 냈으므로 언어 없는 경로
@@ -598,8 +600,8 @@ if (!function_exists('site_lang_head_tags')) {
         $core_ver = function_exists('getFileVersion') ? getFileVersion($core_path) : '';
         $html .= '    <script src="' . $core_path . '?v=' . $esc($core_ver) . '"></script>' . "\n";
 
-        // 중국어 페이지에서만 문구 사전(window.I18N_ZH) 로드
-        if (site_lang() === 'zh') {
+        // 중국어 페이지에서만 문구 사전(window.I18N_ZH) 로드 (모바일은 항상 로드 — 아래 주석 참고)
+        if (site_lang() === 'zh' || $always_load_dict) {
             $js_path = '/resource/shop/web/js/i18n/zh.js';
             $ver = function_exists('getFileVersion') ? getFileVersion($js_path) : '';
             $html .= '    <script src="' . $js_path . '?v=' . $esc($ver) . '"></script>' . "\n";
