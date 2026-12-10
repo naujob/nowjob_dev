@@ -319,6 +319,11 @@
 
 			// 중국어 페이지: 이력서 이름(ru_name)을 번역문으로 (한국어 페이지면 원문 그대로, 처음 보는 이름은 바로 번역)
 				$data["resume_list"] = translate_rows_now($this->member_model->getResumeList(["mm_idx"=>$this->mm_idx,"ru_status"=>"Y","ru_auto_yn !="=>"Y"]), array('ru_name' => 'T'));
+			// 이력서별 희망지역
+			$data["resume_addr"] = [];
+			foreach ($data["resume_list"] as $rs_row) {
+				$data["resume_addr"][$rs_row["ru_idx"]] = $this->member_model->getAddressList(["ad_type"=>"RESUME","ad_key"=>$rs_row["ru_idx"]]);
+			}
 			$this->layout->shop('/mypage/resume_list',$data);
 		}
 

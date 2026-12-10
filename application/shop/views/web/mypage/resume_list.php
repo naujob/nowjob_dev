@@ -1,3 +1,4 @@
+<?= getCachCss(RES_PATH . "/css/nv_resume_list.css") ?>
 <div id="content" class="page page-mypage">
     <main class="page-content">
         <div class="container">
@@ -5,55 +6,63 @@
             <?php $tab_on2 = "menu1"; ?>
             <?php include_once(get_base_url() . '/application/shop/views/web/mypage/top_line.php'); ?>
             <div class="tab-panel on">
-                <div class="manage-my-content">
-                    <form action="/">
-                        <h3 class="sr-text"><?= t('이력서 관리') ?></h3>
-                        <div class="board-wrap">
-                            <table class="board-list">
-                                <colgroup>
-                                    <col>
-                                    <col style="width:12%">
-                                    <col style="width:11%">
-                                    <col>
-                                </colgroup>
-                                <tbody>
-                                    <?php foreach ($resume_list as $row) : ?>
-
-                                        <tr>
-                                            <td class="selectable-item">
-                                                <label class="form-checkbox lg">
-                                                    <input type="radio" name="rd_show_yn" value="<?= $row["ru_idx"] ?>" data-ru_name="<?= $row["ru_name"] ?>" <?= $row["ru_show_yn"] == "Y" ? "checked" : "" ?>>
-                                                    <span class="label"><?= $row["ru_name"] ?></span>
-                                                    <span class="sr-text"><?= t('선택') ?></span>
-                                                </label>
-                                                <?php if ($row["ru_show_yn"] == "Y") : ?>
-                                                    <em class="important-label"><?= t('대표이력서') ?></em>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td class="promo"><?= t('점프업') ?></td>
-                                            <td class="regdate"><?= get_yyyymmdd($row["reg_dt"]) ?></td>
-                                            <td class="action">
-                                                <a href="/mypage/resume_view/<?= $row["ru_idx"] ?>" class="btn"><?= t('상세보기') ?></a>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                </tbody>
-                            </table>
-                            <?php if (count($resume_list) > 0) : ?>
-                                <p class="help-msg"><?= t('이력서 등록은 최대 2개까지만 가능합니다.') ?></p>
-                            <?php else : ?>
-                                <p style="padding:20px;text-align:center;line-height:120px;width:100%;background:#eee;border-radius:10px;"><?= t('등록된 이력서가 없습니다.') ?></p>
+                <?php
+                $rs_cnt = count($resume_list);
+                $rs_max = 2;
+                $rs_addr = isset($resume_addr) && is_array($resume_addr) ? $resume_addr : [];
+                ?>
+                <!-- 이력서 관리 목록 -->
+                <div class="nv-rs">
+                    <div class="nv-rs-h">
+                        <h3><?= t('이력서 관리') ?></h3>
+                        <a href="/mypage/resume_write" class="nv-rs-add<?= $rs_cnt >= $rs_max ? ' dis' : '' ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><?= t('이력서 등록') ?></a>
+                    </div>
+                    <?php if ($rs_cnt == 0) : ?>
+                        <div class="nv-rs-emp">
+                            <b><?= t('아직 등록한 이력서가 없어요') ?></b>
+                            <p><?= t('이력서를 올리면 기업이 보고 먼저 연락해요.') ?></p>
+                            <a href="/mypage/resume_write" class="nv-rs-add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><?= t('이력서 등록') ?></a>
+                        </div>
+                    <?php else : ?>
+                        <div class="nv-rs-grid">
+                            <?php foreach ($resume_list as $row) : ?>
+                                <?php
+                                $is_main = $row["ru_show_yn"] == "Y";
+                                $areas = [];
+                                foreach (($rs_addr[$row["ru_idx"]] ?? []) as $ad) {
+                                    if (($ad["ad_addr"] ?? "") != "") {
+                                        $areas[] = htmlspecialchars($ad["ad_addr"], ENT_QUOTES, 'UTF-8');
+                                    }
+                                }
+                                $cond = getWorkType2025($row["ru_work_type"] ?? "") . getConvertResumePriceType((string) ($row["ru_price_type"] ?? ""));
+                                ?>
+                                <div class="nv-rs-card<?= $is_main ? ' main' : '' ?>">
+                                    <div class="hd">
+                                        <a href="/mypage/resume_view/<?= $row["ru_idx"] ?>" class="tt"><?= $row["ru_name"] ?></a>
+                                        <?php if ($is_main) : ?>
+                                            <em class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><?= t('대표 이력서') ?></em>
+                                        <?php endif; ?>
+                                    </div>
+                                    <dl>
+                                        <div><dt><?= t('희망 업종') ?></dt><dd class="bd"><?= getWorkingBadge($row["ru_work"] ?? "", 3) ?: '-' ?></dd></div>
+                                        <div><dt><?= t('희망 지역') ?></dt><dd><?= $areas ? implode(', ', $areas) : '-' ?></dd></div>
+                                        <div><dt><?= t('근무 조건') ?></dt><dd class="cd"><?= $cond != '' ? $cond : '-' ?></dd></div>
+                                    </dl>
+                                    <div class="bt">
+                                        <a href="/mypage/resume_view/<?= $row["ru_idx"] ?>"><?= t('상세보기') ?></a>
+                                        <a href="/mypage/resume_write/<?= $row["ru_idx"] ?>"><?= t('수정') ?></a>
+                                        <?php if (!$is_main) : ?>
+                                            <button type="button" class="pr" data-idx="<?= $row["ru_idx"] ?>" data-name="<?= htmlspecialchars(strip_tags((string) $row["ru_name"]), ENT_QUOTES, 'UTF-8') ?>"><?= t('대표로 설정') ?></button>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                            <?php if ($rs_cnt < $rs_max) : ?>
+                                <a href="/mypage/resume_write" class="nv-rs-more"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i><b><?= t('이력서 하나 더 만들기') ?></b><span><?= t('최대 2개까지 만들 수 있어요') ?></span></a>
                             <?php endif; ?>
                         </div>
-
-                        <div class="form-action-wrap align-right">
-                            <a href="/mypage/resume_write" class="btn-round btn-tertiary"><?= t('이력서 등록하기') ?></a> <button id="btnDefault" type="button" class="btn-round btn-tertiary"><?= t('공개 이력서로 설정') ?></button>
-                        </div>
-
-                    </form>
-                </div>
-                <div class="form-action-wrap align-right">
-
+                        <p class="nv-rs-note"><b><?= t('대표 이력서') ?></b><?= t('만 기업에 공개돼요. 대표 이력서는 한 개만 정할 수 있어요.') ?></p>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -65,41 +74,26 @@
 
 <script>
     $(document).ready(function() {
-        //처리
-        $("#btnResume").click(function() {
-            comAjax("/mypage_proc/resume_start", {}, function(ret) {
-                if (ret.code == "00") {
-                    location.href = "/mypage/resume_write1";
-                } else {
-                    commonAlert(ret.msg, function() {});
-                    return;
-                }
-            });
+        // 최대 개수일 때 등록 막기
+        $(".nv-rs-h .nv-rs-add.dis").click(function(e) {
+            e.preventDefault();
+            commonAlert(t("이력서 등록은 최대 2개까지만 가능합니다."), function() {});
         });
 
-        //이력서 설정
-        $("#btnDefault").click(function() {
-            var ru_name = $("[name=rd_show_yn]:checked").attr("data-ru_name");
-            if ($("[name=rd_show_yn]:checked").length == 0) {
-                commonAlert(t("공개 이력서로 설정하실 이력서를 선택해주세요."), function() {
-
-                });
-                return;
-            }
-
+        // 대표 이력서 설정
+        $(".nv-rs-card .pr").click(function() {
+            var ru_idx = $(this).data("idx");
+            var ru_name = $(this).data("name");
             openPopup('confirm', {
-                content: '<em>“' + ru_name + '”</em><br> ' + t('이력서를 공개 이력서로 설정하시겠습니까?'),
+                content: '<em>“' + $('<i>').text(ru_name).html() + '”</em><br> ' + t('이력서를 공개 이력서로 설정하시겠습니까?'),
                 firstButton: t('취소'),
                 secondButton: t('설정'),
                 secondCallback: function() {
-                    var params = {};
-                    params["ru_idx"] = $("[name=rd_show_yn]:checked").val();
-                    comAjax("/mypage_proc/resume_default", params, function(ret) {
+                    comAjax("/mypage_proc/resume_default", {ru_idx: ru_idx}, function(ret) {
                         if (ret.code == "00") {
                             location.reload();
                         } else {
                             commonAlert(ret.msg, function() {});
-                            return;
                         }
                     });
                 }
