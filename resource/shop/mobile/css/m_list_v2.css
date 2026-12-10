@@ -37,9 +37,7 @@ html.mlv2-scrolled .search-option{box-shadow:0 1px 0 #E9EEEC,0 6px 14px -6px rgb
 .search-option .categories,.current-area #selected-regions-list{display:none}
 .search-option .current-area{border-bottom:0;padding:18px 0 12px}
 .current-area .btn.sch-open{display:inline-flex;align-items:center;gap:10px;height:38px;box-sizing:border-box;padding:0 4px 2px 0;margin-left:0;border:0;border-radius:10px;background:none;color:#555;font-size:19px;font-weight:600;letter-spacing:-0.3px;-webkit-tap-highlight-color:transparent}
-.current-area .btn.sch-open::before{content:"";flex:none;align-self:flex-start;box-sizing:border-box;width:38px;height:38px;border:1px solid #E1E7E4;border-radius:10px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B9D7D' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L20 20'/%3E%3C/svg%3E") center/20px 20px no-repeat}
 .current-area .btn.sch-open::after{display:none}
-.current-area .btn.sch-open:active::before{background-color:#EDF3F0}
 .search-option.has-option .current-area .btn-option{width:38px;height:38px;margin-right:0;border:1px solid #E1E7E4;border-radius:10px;background-color:#fff;background-size:20px 20px;background-position:center;background-repeat:no-repeat;-webkit-tap-highlight-color:transparent}
 .search-option.has-option .current-area .btn-option:active{background-color:#EDF3F0}
 

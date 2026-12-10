@@ -608,6 +608,14 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
     // 칩(인기·최근 검색어, 급여·근무 방식·등록일, 업직종): 바로 검색하지 않고 여러 개 고를 수 있게 입력창에 나열한다
     var chip = e.target.closest ? e.target.closest('.kw-chip[data-kw]') : null;
     if (!chip) return;
+    // 상세검색 검색 태그에서 연 경우: 누른 칩 하나를 바로 검색 조건으로 넣고 닫는다 (검색하기 버튼은 패널에서 누른다)
+    if (pickMode === 'condition') {
+      pickMode = 'search';
+      var picked1 = chip.getAttribute('data-kw') || '';
+      if (typeof window.kwFillCondition === 'function') window.kwFillCondition(picked1);
+      close();
+      return;
+    }
     togglePick(chip.getAttribute('data-kw') || '');
   });
 
