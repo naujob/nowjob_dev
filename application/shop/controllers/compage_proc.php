@@ -1666,6 +1666,7 @@ class Compage_proc extends CI_Controller
     $ad_detail = input_post("ad_detail", "");
     $ad_gps_x = input_post("ad_gps_x", "");
     $ad_gps_y = input_post("ad_gps_y", "");
+    $ad_bcode = input_post("ad_bcode", ""); // 법정동코드 10자리
     $rc_work = input_post("rc_work", "");
     $rc_sex = input_post("rc_sex", "");
     $rc_nation = input_post("rc_nation", "");
@@ -1727,12 +1728,14 @@ class Compage_proc extends CI_Controller
     $expose_addr1_addr     = input_post("expose_addr1_addr", "");
     $expose_addr1_gps_x    = input_post("expose_addr1_gps_x", "");
     $expose_addr1_gps_y    = input_post("expose_addr1_gps_y", "");
+    $expose_addr1_bcode    = input_post("expose_addr1_bcode", ""); // 법정동코드
     $expose_addr2_zipcode  = input_post("expose_addr2_zipcode", "");
     $expose_addr2_jibun    = input_post("expose_addr2_jibun", "");
     $expose_addr2_doro_val = input_post("expose_addr2_doro_val", "");
     $expose_addr2_addr     = input_post("expose_addr2_addr", "");
     $expose_addr2_gps_x    = input_post("expose_addr2_gps_x", "");
     $expose_addr2_gps_y    = input_post("expose_addr2_gps_y", "");
+    $expose_addr2_bcode    = input_post("expose_addr2_bcode", ""); // 법정동코드
 
     if ($rc_name == "") {
       json_return("99", "공고제목이 확인되지 않습니다.");
@@ -1776,18 +1779,21 @@ class Compage_proc extends CI_Controller
       "ad_detail" => $ad_detail,
       "ad_gps_x" => $ad_gps_x,
       "ad_gps_y" => $ad_gps_y,
+      "ad_bcode" => $ad_bcode,
       "expose_addr1_zipcode" => $expose_addr1_zipcode,
       "expose_addr1_jibun" => $expose_addr1_jibun,
       "expose_addr1_doro_val" => $expose_addr1_doro_val,
       "expose_addr1_addr" => $expose_addr1_addr,
       "expose_addr1_gps_x" => $expose_addr1_gps_x,
       "expose_addr1_gps_y" => $expose_addr1_gps_y,
+      "expose_addr1_bcode" => $expose_addr1_bcode,
       "expose_addr2_zipcode" => $expose_addr2_zipcode,
       "expose_addr2_jibun" => $expose_addr2_jibun,
       "expose_addr2_doro_val" => $expose_addr2_doro_val,
       "expose_addr2_addr" => $expose_addr2_addr,
       "expose_addr2_gps_x" => $expose_addr2_gps_x,
-      "expose_addr2_gps_y" => $expose_addr2_gps_y
+      "expose_addr2_gps_y" => $expose_addr2_gps_y,
+      "expose_addr2_bcode" => $expose_addr2_bcode
     ];
 
     # 대행 공고 계정: 업체 상호·연락처
@@ -2488,6 +2494,7 @@ class Compage_proc extends CI_Controller
     $ad_detail = input_post("ad_detail", "");
     $ad_gps_x = input_post("ad_gps_x", "");
     $ad_gps_y = input_post("ad_gps_y", "");
+    $ad_bcode = input_post("ad_bcode", ""); // 법정동코드 10자리
 
     // 공고노출지역 데이터 수신
     $expose_addr1_zipcode = input_post("expose_addr1_zipcode", "");
@@ -2496,12 +2503,14 @@ class Compage_proc extends CI_Controller
     $expose_addr1_addr = input_post("expose_addr1_addr", "");
     $expose_addr1_gps_x = input_post("expose_addr1_gps_x", "");
     $expose_addr1_gps_y = input_post("expose_addr1_gps_y", "");
+    $expose_addr1_bcode = input_post("expose_addr1_bcode", ""); // 법정동코드
     $expose_addr2_zipcode = input_post("expose_addr2_zipcode", "");
     $expose_addr2_jibun = input_post("expose_addr2_jibun", "");
     $expose_addr2_doro_val = input_post("expose_addr2_doro_val", "");
     $expose_addr2_addr = input_post("expose_addr2_addr", "");
     $expose_addr2_gps_x = input_post("expose_addr2_gps_x", "");
     $expose_addr2_gps_y = input_post("expose_addr2_gps_y", "");
+    $expose_addr2_bcode = input_post("expose_addr2_bcode", ""); // 법정동코드
 
     $rc_work = input_post("rc_work", []);
     $rc_work_type = input_post("rc_work_type", []);
@@ -2585,6 +2594,7 @@ class Compage_proc extends CI_Controller
       "ad_detail" => $ad_detail,
       "ad_gps_x" => $ad_gps_x,
       "ad_gps_y" => $ad_gps_y,
+      "ad_bcode" => $ad_bcode,
       // 공고노출지역 저장
       "expose_addr1_zipcode" => $expose_addr1_zipcode,
       "expose_addr1_jibun" => $expose_addr1_jibun,
@@ -2592,12 +2602,14 @@ class Compage_proc extends CI_Controller
       "expose_addr1_addr" => $expose_addr1_addr,
       "expose_addr1_gps_x" => $expose_addr1_gps_x,
       "expose_addr1_gps_y" => $expose_addr1_gps_y,
+      "expose_addr1_bcode" => $expose_addr1_bcode,
       "expose_addr2_zipcode" => $expose_addr2_zipcode,
       "expose_addr2_jibun" => $expose_addr2_jibun,
       "expose_addr2_doro_val" => $expose_addr2_doro_val,
       "expose_addr2_addr" => $expose_addr2_addr,
       "expose_addr2_gps_x" => $expose_addr2_gps_x,
       "expose_addr2_gps_y" => $expose_addr2_gps_y,
+      "expose_addr2_bcode" => $expose_addr2_bcode,
       "rc_work" => is_array($rc_work) ? $rc_work : [],
       "rc_work_type" => is_array($rc_work_type) ? $rc_work_type : [],
       // "rc_work_negotiation" => $rc_work_negotiation, // DB 컬럼 없음
@@ -2855,6 +2867,43 @@ class Compage_proc extends CI_Controller
     $rc_idx = input_post("rc_idx", "0");
    
     json_return("00", "처리완료", ["rc_idx" => $rc_idx]);
+  }
+
+  # 노출지역(동 단위) 좌표·법정동코드 보충
+  // 화면의 카카오 지오코더 응답이 오기 전에 "다음"을 누르면 hidden이 빈 채로 site_log에 저장된다.
+  // 그 값이 DB에 들어가면 지역을 다시 고르기 전까지 영구히 비므로, 같은 출처(카카오 주소검색)로 서버에서 한 번 더 조회한다.
+  private function fillExposeGeo($expose_list)
+  {
+    foreach ($expose_list as $seq => $expose) {
+      $jibun = $expose["jibun"] ?? "";
+      $need_code = ($expose["bcode"] ?? "") === "";
+      $need_gps = ($expose["gps_x"] ?? "") === "" || ($expose["gps_y"] ?? "") === "";
+      if ($jibun === "" || (!$need_code && !$need_gps)) {
+        continue;
+      }
+      try {
+        $res = kakaoRestApi("address", ["query" => $jibun, "size" => 1]);
+        $doc = $res["documents"][0] ?? null;
+        if ($doc === null) {
+          error_log("EXPOSE_GEO 보충 결과 없음 jibun={$jibun}");
+          continue;
+        }
+        if ($need_code) {
+          $expose_list[$seq]["bcode"] = (string)($doc["address"]["b_code"] ?? "");
+        }
+        if ($need_gps) {
+          $expose_list[$seq]["gps_x"] = (string)($doc["x"] ?? "");
+          $expose_list[$seq]["gps_y"] = (string)($doc["y"] ?? "");
+        }
+      } catch (Throwable $e) {
+        error_log("EXPOSE_GEO 보충 실패 jibun={$jibun} msg=" . $e->getMessage());
+      }
+      // 주소검색에 코드가 없으면(신설 구 등) 좌표→법정동코드로 한 번 더 시도
+      if ($expose_list[$seq]["bcode"] === "" && $expose_list[$seq]["gps_x"] !== "" && $expose_list[$seq]["gps_y"] !== "") {
+        $expose_list[$seq]["bcode"] = get_bcode_by_coord($expose_list[$seq]["gps_x"], $expose_list[$seq]["gps_y"]);
+      }
+    }
+    return $expose_list;
   }
 
   # 채용공고 등록 완료
@@ -3152,6 +3201,7 @@ class Compage_proc extends CI_Controller
         "ad_addr" => isset($step1["ad_addr"]) ? $step1["ad_addr"] : "",
         "ad_gps_x" => isset($step1["ad_gps_x"]) ? $step1["ad_gps_x"] : "",
         "ad_gps_y" => isset($step1["ad_gps_y"]) ? $step1["ad_gps_y"] : "",
+        "ad_bcode" => $step1["ad_bcode"] ?? "",
       ];
 
       // 기존 주소 확인
@@ -3178,6 +3228,7 @@ class Compage_proc extends CI_Controller
           "doro"    => isset($step1["expose_addr1_doro_val"]) ? $step1["expose_addr1_doro_val"] : "",
           "gps_x"   => isset($step1["expose_addr1_gps_x"])    ? $step1["expose_addr1_gps_x"]    : "",
           "gps_y"   => isset($step1["expose_addr1_gps_y"])    ? $step1["expose_addr1_gps_y"]    : "",
+          "bcode"   => $step1["expose_addr1_bcode"] ?? "",
         ],
         "2" => [
           "ad_type" => "RECRUIT_EXPOSE_2",
@@ -3187,8 +3238,11 @@ class Compage_proc extends CI_Controller
           "doro"    => isset($step1["expose_addr2_doro_val"]) ? $step1["expose_addr2_doro_val"] : "",
           "gps_x"   => isset($step1["expose_addr2_gps_x"])    ? $step1["expose_addr2_gps_x"]    : "",
           "gps_y"   => isset($step1["expose_addr2_gps_y"])    ? $step1["expose_addr2_gps_y"]    : "",
+          "bcode"   => $step1["expose_addr2_bcode"] ?? "",
         ],
       ];
+      // 화면 지오코더 응답 전에 저장된 노출지역은 좌표·코드가 비어 있으므로 서버에서 보충
+      $expose_list = $this->fillExposeGeo($expose_list);
 
       foreach ($expose_list as $seq => $expose) {
         $where_expose = ["ad_type" => $expose["ad_type"], "mm_idx" => $this->mm_idx, "ad_key" => $rc_idx];
@@ -3199,12 +3253,14 @@ class Compage_proc extends CI_Controller
             "mm_idx"     => $this->mm_idx,
             "ad_type"    => $expose["ad_type"],
             "ad_key"     => $rc_idx,
-            "ad_zipcode" => $expose["zipcode"],
+            // 동네 주소에는 우편번호·도로명이 없으므로 항상 빈 값 (옛 형식이 프리필로 되돌아와도 정규화)
+            "ad_zipcode" => "",
             "ad_jibun"   => $expose["jibun"],
-            "ad_doro"    => $expose["doro"],
+            "ad_doro"    => "",
             "ad_addr"    => $expose["addr"],
             "ad_gps_x"   => $expose["gps_x"],
             "ad_gps_y"   => $expose["gps_y"],
+            "ad_bcode"   => $expose["bcode"],
           ];
 
           $existing_expose = $this->member_model->getAddress($where_expose);
@@ -3456,6 +3512,7 @@ class Compage_proc extends CI_Controller
         "ad_addr" => isset($step1["ad_addr"]) ? $step1["ad_addr"] : "",
         "ad_gps_x" => isset($step1["ad_gps_x"]) ? $step1["ad_gps_x"] : "",
         "ad_gps_y" => isset($step1["ad_gps_y"]) ? $step1["ad_gps_y"] : "",
+        "ad_bcode" => $step1["ad_bcode"] ?? "",
       ];
 
       // 기존 주소 확인 (신규 등록이지만 혹시 모를 경우를 대비)
@@ -3484,6 +3541,7 @@ class Compage_proc extends CI_Controller
           "doro"    => isset($step1["expose_addr1_doro_val"]) ? $step1["expose_addr1_doro_val"] : "",
           "gps_x"   => isset($step1["expose_addr1_gps_x"])    ? $step1["expose_addr1_gps_x"]    : "",
           "gps_y"   => isset($step1["expose_addr1_gps_y"])    ? $step1["expose_addr1_gps_y"]    : "",
+          "bcode"   => $step1["expose_addr1_bcode"] ?? "",
         ],
         "2" => [
           "ad_type" => "RECRUIT_EXPOSE_2",
@@ -3493,8 +3551,11 @@ class Compage_proc extends CI_Controller
           "doro"    => isset($step1["expose_addr2_doro_val"]) ? $step1["expose_addr2_doro_val"] : "",
           "gps_x"   => isset($step1["expose_addr2_gps_x"])    ? $step1["expose_addr2_gps_x"]    : "",
           "gps_y"   => isset($step1["expose_addr2_gps_y"])    ? $step1["expose_addr2_gps_y"]    : "",
+          "bcode"   => $step1["expose_addr2_bcode"] ?? "",
         ],
       ];
+      // 화면 지오코더 응답 전에 저장된 노출지역은 좌표·코드가 비어 있으므로 서버에서 보충
+      $expose_list = $this->fillExposeGeo($expose_list);
 
       foreach ($expose_list as $seq => $expose) {
        
@@ -3509,12 +3570,14 @@ class Compage_proc extends CI_Controller
             "mm_idx"     => $this->mm_idx,
             "ad_type"    => $expose["ad_type"],
             "ad_key"     => $rc_idx_val,
-            "ad_zipcode" => $expose["zipcode"],
+            // 동네 주소에는 우편번호·도로명이 없으므로 항상 빈 값 (옛 형식이 프리필로 되돌아와도 정규화)
+            "ad_zipcode" => "",
             "ad_jibun"   => $expose["jibun"],
-            "ad_doro"    => $expose["doro"],
+            "ad_doro"    => "",
             "ad_addr"    => $expose["addr"],
             "ad_gps_x"   => $expose["gps_x"],
             "ad_gps_y"   => $expose["gps_y"],
+            "ad_bcode"   => $expose["bcode"],
           ];
          
 
