@@ -105,6 +105,76 @@ function split_search_terms($text)
 	return array_slice($terms, 0, 5);
 }
 
+// 검색어 안의 나이 낱말(20대 ~ 79대)을 나이 범위(sage/eage)로 바꾼다.
+// 나이는 숫자 범위라서 LIKE로는 찾을 수 없으므로, 낱말을 검색어에서 빼고 범위 조건으로 넘긴다.
+// 나이 낱말이 여러 개면 가장 넓은 범위로 합치고, 슬라이더 범위가 이미 있으면 두 범위가 겹치는 부분만 쓴다.
+// @param array $params text, sage, eage 를 가진 검색 조건
+// @return array text/sage/eage 가 바뀐 검색 조건
+function apply_age_search_terms($params)
+{
+	$rest = array();
+	$age_start = null;
+	$age_end = null;
+	foreach (split_search_terms(isset($params["text"]) ? $params["text"] : "") as $term) {
+		// 20대 ~ 79대만 나이 낱말로 본다 (숫자만 있는 검색어는 공고번호 검색이라 건드리지 않는다)
+		if (preg_match('/^([2-7])0대$/u', $term, $m)) {
+			$start = (int)$m[1] * 10;
+			$age_start = ($age_start === null) ? $start : min($age_start, $start);
+			$age_end = ($age_end === null) ? $start + 9 : max($age_end, $start + 9);
+		} else {
+			$rest[] = $term;
+		}
+	}
+	if ($age_start === null) {
+		return $params;
+	}
+
+	$params["text"] = implode(" ", $rest);
+	$sage = isset($params["sage"]) ? (string)$params["sage"] : "";
+	$eage = isset($params["eage"]) ? (string)$params["eage"] : "";
+	$new_sage = ($sage === "") ? $age_start : max((int)$sage, $age_start);
+	$new_eage = ($eage === "") ? $age_end : min((int)$eage, $age_end);
+	if ($new_sage > $new_eage) {
+		// 겹치는 나이가 없으면 아무 공고도 걸리지 않도록 빈 범위를 넘긴다
+		$new_sage = 1000;
+		$new_eage = 0;
+	}
+	$params["sage"] = (string)$new_sage;
+	$params["eage"] = (string)$new_eage;
+	return $params;
+}
+
+// 검색어 안의 근무요일 낱말(평일, 주말, 월 ~ 일)을 근무요일 조건(week)으로 바꾼다.
+// 요일은 rc_week 열을 LIKE로 찾는 기존 조건(week)으로 처리하므로, 낱말을 검색어에서 빼고 week 에 합친다.
+// 화면에서 이미 고른 요일이 있으면 그 요일과 낱말 요일을 합친 목록(요일 중 하나)으로 본다.
+// @param array $params text, week 를 가진 검색 조건
+// @return array text/week 가 바뀐 검색 조건
+function apply_week_search_terms($params)
+{
+	$day_map = array('평일' => array('월', '화', '수', '목', '금'), '주말' => array('토', '일'));
+	foreach (array('월', '화', '수', '목', '금', '토', '일') as $day) {
+		$day_map[$day] = array($day);
+	}
+
+	$rest = array();
+	$days = array();
+	foreach (split_search_terms(isset($params["text"]) ? $params["text"] : "") as $term) {
+		if (isset($day_map[$term])) {
+			$days = array_merge($days, $day_map[$term]);
+		} else {
+			$rest[] = $term;
+		}
+	}
+	if (empty($days)) {
+		return $params;
+	}
+
+	$params["text"] = implode(" ", $rest);
+	$panel_days = array_filter(explode("^", (string)(isset($params["week"]) ? $params["week"] : "")));
+	$params["week"] = implode("^", array_values(array_unique(array_merge($panel_days, $days))));
+	return $params;
+}
+
 function input_post($namne, $default = "")
 {
 	$CI = &get_instance();

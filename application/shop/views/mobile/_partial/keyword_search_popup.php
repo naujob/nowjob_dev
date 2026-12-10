@@ -86,7 +86,7 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
   #keywordSearchPopup .kw-form {
     display: flex;
     align-items: center;
-    height: 48px;
+    height: 75px;
     margin: 0;
     padding: 0 6px 0 18px;
     border: 1px solid #57CCAF;
@@ -113,8 +113,8 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
   #keywordSearchPopup .kw-form input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
   #keywordSearchPopup .kw-input-clear {
     flex: none;
-    width: 32px;
-    height: 32px;
+    width: 25px;
+    height: 25px;
     margin: 0;
     padding: 0;
     border: 0;
@@ -139,6 +139,8 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
     align-items: center;
     justify-content: center;
   }
+  /* 돋보기 아이콘 크기: svg 의 width/height 속성(20)을 이긴다 */
+  #keywordSearchPopup .kw-submit svg { width: 26px; height: 26px; }
 
   #keywordSearchPopup .kw-sec { margin-top: 26px; }
   #keywordSearchPopup .kw-sec-head {
@@ -183,7 +185,8 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
     -webkit-tap-highlight-color: transparent;
   }
   #keywordSearchPopup .kw-chip:active { background: #EEF9F5; }
-  #keywordSearchPopup .kw-chip.is-pop {
+  #keywordSearchPopup .kw-chip.is-pop,
+  #keywordSearchPopup .kw-chip.is-sel {
     border-color: #57CCAF;
     color: #1B9D7D;
     font-weight: 600;
@@ -267,7 +270,7 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
       <h3 id="kwPopularTitle"><?= t('인기 검색어') ?></h3>
       <div class="kw-chips">
         <?php foreach ($kw_popular as $kw) : ?>
-          <button type="button" class="kw-chip is-pop" data-kw="<?= htmlspecialchars($kw, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(t($kw), ENT_QUOTES, 'UTF-8') ?></button>
+          <button type="button" class="kw-chip" data-kw="<?= htmlspecialchars($kw, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(t($kw), ENT_QUOTES, 'UTF-8') ?></button>
         <?php endforeach; ?>
       </div>
     </section>
@@ -285,11 +288,61 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
 
     <?php /* 조건 칩: 누르면 그 조건으로 목록을 바로 다시 받는다 (급여·근무 방식은 상세검색 체크박스를 맞춘 뒤 검색하기 버튼을 누른다) */ ?>
     <?php if ($kw_is_list_page) : ?>
+    <section class="kw-sec kw-filter-sec" aria-labelledby="kwCategoryTitle">
+      <h3 id="kwCategoryTitle"><?= t('업직종') ?></h3>
+      <div class="kw-chips">
+        <?php /* 상세검색 업직종 칸과 같은 항목·순서 (값은 한국어 cd_val 그대로 검색에 쓴다) */ ?>
+        <?php foreach (array('생산', '물류', '건설', '운전배달', '식당', '서비스', '사무직', '상담', '기타') as $kw_cat) : ?>
+          <button type="button" class="kw-chip kw-opt" data-kw="<?= htmlspecialchars($kw_cat, ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false"><?= htmlspecialchars(t($kw_cat), ENT_QUOTES, 'UTF-8') ?></button>
+        <?php endforeach; ?>
+      </div>
+    </section>
+
+    <section class="kw-sec kw-filter-sec" aria-labelledby="kwSexTitle">
+      <h3 id="kwSexTitle"><?= t('성별') ?></h3>
+      <div class="kw-chips">
+        <?php /* 상세검색 성별 칸과 같은 항목 (값은 한국어 그대로 검색에 쓴다) */ ?>
+        <?php foreach (array('남자', '여자') as $kw_sex) : ?>
+          <button type="button" class="kw-chip kw-opt" data-kw="<?= htmlspecialchars($kw_sex, ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false"><?= htmlspecialchars(t($kw_sex), ENT_QUOTES, 'UTF-8') ?></button>
+        <?php endforeach; ?>
+      </div>
+    </section>
+
+    <section class="kw-sec kw-filter-sec" aria-labelledby="kwNationTitle">
+      <h3 id="kwNationTitle"><?= t('국적') ?></h3>
+      <div class="kw-chips">
+        <?php /* 상세검색 국적 칸과 같은 항목 */ ?>
+        <?php foreach (array('내국인', '외국인') as $kw_nation) : ?>
+          <button type="button" class="kw-chip kw-opt" data-kw="<?= htmlspecialchars($kw_nation, ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false"><?= htmlspecialchars(t($kw_nation), ENT_QUOTES, 'UTF-8') ?></button>
+        <?php endforeach; ?>
+      </div>
+    </section>
+
+    <section class="kw-sec kw-filter-sec" aria-labelledby="kwAgeTitle">
+      <h3 id="kwAgeTitle"><?= t('나이') ?></h3>
+      <div class="kw-chips">
+        <?php /* 검색어로 보내면 서버가 나이 범위로 바꾼다 (20대 = 20~29세 범위). 여러 개 고르면 가장 넓은 범위 */ ?>
+        <?php foreach (array('20대', '30대', '40대', '50대', '60대', '70대') as $kw_age) : ?>
+          <button type="button" class="kw-chip kw-opt" data-kw="<?= htmlspecialchars($kw_age, ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false"><?= htmlspecialchars(t($kw_age), ENT_QUOTES, 'UTF-8') ?></button>
+        <?php endforeach; ?>
+      </div>
+    </section>
+
+    <section class="kw-sec kw-filter-sec" aria-labelledby="kwWeekTitle">
+      <h3 id="kwWeekTitle"><?= t('근무요일') ?></h3>
+      <div class="kw-chips">
+        <?php /* 평일·주말은 요일 묶음이다. 서버가 요일 조건으로 바꾼다 */ ?>
+        <?php foreach (array('평일', '주말', '월', '화', '수', '목', '금', '토', '일') as $kw_week) : ?>
+          <button type="button" class="kw-chip kw-opt" data-kw="<?= htmlspecialchars($kw_week, ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false"><?= htmlspecialchars(t($kw_week), ENT_QUOTES, 'UTF-8') ?></button>
+        <?php endforeach; ?>
+      </div>
+    </section>
+
     <section class="kw-sec kw-filter-sec" aria-labelledby="kwPayTitle">
       <h3 id="kwPayTitle"><?= t('급여') ?></h3>
       <div class="kw-chips">
         <?php foreach (array('시급', '일급', '주급', '월급') as $kw_pay) : ?>
-          <button type="button" class="kw-chip kw-opt" data-filter="price_type" data-val="<?= htmlspecialchars($kw_pay, ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false"><?= htmlspecialchars(t($kw_pay), ENT_QUOTES, 'UTF-8') ?></button>
+          <button type="button" class="kw-chip kw-opt" data-kw="<?= htmlspecialchars($kw_pay, ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false"><?= htmlspecialchars(t($kw_pay), ENT_QUOTES, 'UTF-8') ?></button>
         <?php endforeach; ?>
       </div>
     </section>
@@ -298,7 +351,7 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
       <h3 id="kwWorkTitle"><?= t('근무 방식') ?></h3>
       <div class="kw-chips">
         <?php foreach (array('주간', '야간', '2교대') as $kw_work) : ?>
-          <button type="button" class="kw-chip kw-opt" data-filter="work_type" data-val="<?= htmlspecialchars($kw_work, ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false"><?= htmlspecialchars(t($kw_work), ENT_QUOTES, 'UTF-8') ?></button>
+          <button type="button" class="kw-chip kw-opt" data-kw="<?= htmlspecialchars($kw_work, ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false"><?= htmlspecialchars(t($kw_work), ENT_QUOTES, 'UTF-8') ?></button>
         <?php endforeach; ?>
       </div>
     </section>
@@ -307,7 +360,7 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
       <h3 id="kwRegTitle"><?= t($kw_reg_title) ?></h3>
       <div class="kw-chips">
         <?php foreach (array('all' => '전체', 'today' => '오늘등록', 'week' => '최근 일주일') as $kw_reg_val => $kw_reg_label) : ?>
-          <button type="button" class="kw-chip kw-opt" data-filter="reg" data-val="<?= $kw_reg_val ?>" aria-pressed="false"><?= htmlspecialchars(t($kw_reg_label), ENT_QUOTES, 'UTF-8') ?></button>
+          <button type="button" class="kw-chip kw-opt" data-kw="<?= htmlspecialchars($kw_reg_label, ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false"><?= htmlspecialchars(t($kw_reg_label), ENT_QUOTES, 'UTF-8') ?></button>
         <?php endforeach; ?>
       </div>
     </section>
@@ -449,6 +502,7 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
     pop.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('kw-pop-open');
     renderRecent();
+    picked = input.value.split(/\s+/).filter(function (s) { return s !== ''; });
     syncFilterOpts();
     syncClearBtn();
     history.pushState({ kwPopup: true }, '', location.href);
@@ -456,48 +510,32 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
     setTimeout(function () { input.focus(); }, 60);
   }
 
-  // 상세검색 패널에서 해당 체크박스(price_type[] / work_type[])가 켜져 있는지 본다
-  function isPanelChecked(filter, val) {
-    var boxes = document.querySelectorAll('input[name="' + filter + '[]"]');
-    for (var i = 0; i < boxes.length; i++) {
-      if (boxes[i].value === val) return boxes[i].checked;
-    }
-    return false;
-  }
-
-  // 조건 칩(급여·근무 방식·등록일)을 지금 적용된 값에 맞춰 강조한다
+  // 고른 칩 값 목록 (입력창 글자와 같은 내용). 고른 칩은 is-sel 과 aria-pressed 로 표시한다
+  var picked = [];
   function syncFilterOpts() {
-    var opts = pop.querySelectorAll('.kw-opt[data-filter]');
-    var period = (typeof window.kwGetPeriod === 'function') ? window.kwGetPeriod() : '';
-    for (var i = 0; i < opts.length; i++) {
-      var btn = opts[i];
-      var f = btn.getAttribute('data-filter');
-      var v = btn.getAttribute('data-val');
-      var on = (f === 'reg') ? (period === v) : isPanelChecked(f, v);
-      btn.classList.toggle('is-pop', on);
-      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var chips = pop.querySelectorAll('.kw-chip[data-kw]');
+    for (var i = 0; i < chips.length; i++) {
+      var on = picked.indexOf(chips[i].getAttribute('data-kw')) > -1;
+      chips[i].classList.toggle('is-sel', on);
+      chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
     }
   }
 
-  // 조건 칩 한 개를 눌렀을 때: 그 조건만 남기고 목록을 다시 받는다 (팝업은 닫는다)
-  // 등록일은 ListPeriod(m_list_period.js)가 목록을 다시 받고, 급여·근무 방식은 상세검색 체크박스를 맞춘 뒤 검색하기 버튼을 누른다
-  function applyFilterOpt(btn) {
-    var f = btn.getAttribute('data-filter');
-    var v = btn.getAttribute('data-val');
-    if (f === 'reg') {
-      if (typeof window.kwApplyPeriod !== 'function') return;
-      window.kwApplyPeriod(v);
-    } else {
-      var boxes = document.querySelectorAll('input[name="' + f + '[]"]');
-      if (!boxes.length) return; // 이 화면에 해당 조건이 없으면 아무것도 하지 않는다
-      for (var i = 0; i < boxes.length; i++) {
-        boxes[i].checked = (boxes[i].value === v);
-      }
-      var search = document.getElementById('btnSearch');
-      if (search) search.click();
-    }
-    close();
+  // 입력창 글자를 바꾸고 칩 강조를 맞춘다
+  function setInput(value) {
+    input.value = value;
+    syncClearBtn();
+    syncFilterOpts();
   }
+
+  // 칩 하나를 고르거나 푼다. 고른 값은 띄어쓰기로 나열해 입력창에 넣는다 (바로 검색하지 않는다. 검색은 검색 버튼으로)
+  function togglePick(val) {
+    var i = picked.indexOf(val);
+    if (i > -1) picked.splice(i, 1);
+    else picked.push(val);
+    setInput(picked.join(' '));
+  }
+
 
   // 화면만 닫는다 (기록은 이미 처리된 뒤에 호출한다)
   function hidePopup() {
@@ -533,19 +571,24 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
     clearBtn.hidden = input.value === '';
   }
 
-  input.addEventListener('input', syncClearBtn);
+  input.addEventListener('input', function () {
+    // 직접 고친 글자는 띄어쓰기 기준으로 고른 값 목록에 반영한다
+    picked = input.value.split(/\s+/).filter(function (s) { return s !== ''; });
+    syncClearBtn();
+    syncFilterOpts();
+  });
 
   // × 버튼: 입력창을 비우고 다시 입력할 수 있게 포커스를 준다 (검색은 하지 않는다)
   clearBtn.addEventListener('click', function () {
-    input.value = '';
-    syncClearBtn();
+    picked = [];
+    setInput('');
     input.focus();
   });
 
   // 조건 칩 줄의 초기화에서 부른다: 입력창에 직접 쓴 글자도 지운다 (검색은 하지 않음)
   window.kwClearInput = function () {
-    input.value = '';
-    syncClearBtn();
+    picked = [];
+    setInput('');
   };
 
   form.addEventListener('submit', function (e) {
@@ -561,18 +604,10 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
       removeRecent(del.getAttribute('data-del') || '');
       return;
     }
-    // 조건 칩(급여·근무 방식·등록일): 그 조건으로 바로 목록을 다시 받는다
-    var opt = e.target.closest ? e.target.closest('.kw-opt[data-filter]') : null;
-    if (opt) {
-      applyFilterOpt(opt);
-      return;
-    }
+    // 칩(인기·최근 검색어, 급여·근무 방식·등록일, 업직종): 바로 검색하지 않고 여러 개 고를 수 있게 입력창에 나열한다
     var chip = e.target.closest ? e.target.closest('.kw-chip[data-kw]') : null;
     if (!chip) return;
-    var kw = chip.getAttribute('data-kw') || '';
-    input.value = kw; // 입력창에 먼저 채운 뒤 그 값으로 검색한다
-    syncClearBtn();
-    goSearch(kw);
+    togglePick(chip.getAttribute('data-kw') || '');
   });
 
   document.getElementById('kwClear').addEventListener('click', function () {

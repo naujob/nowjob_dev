@@ -4095,6 +4095,9 @@ class memberModel extends MY_Model
 
 	function getResumeSearchList2025($params)
 	{
+		// 검색어의 나이 낱말(20대 등)은 나이 범위 조건으로 바꾼다 (LIKE로는 나이 범위를 찾을 수 없음)
+		$params = apply_age_search_terms($params);
+		$params = apply_week_search_terms($params); // 검색어의 근무요일 낱말(평일, 월 등)도 같은 방식으로 week 조건에 넣는다
 		$search_addr = isset($params["search_addr"]) && is_array($params["search_addr"]) ? $params["search_addr"] : [];
 		//log_message('info', '[getResumeSearchList2025] params: ' . json_encode($params));
 		//log_message('info', '[getResumeSearchList2025] search_addr: ' . json_encode($search_addr));

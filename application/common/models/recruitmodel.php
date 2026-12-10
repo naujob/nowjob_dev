@@ -139,6 +139,9 @@ class recruitModel extends MY_Model
 	# 채용공고 목록 (실시간 쿼리 버전)
 	function getRecruitList($params)
 	{
+		// 검색어의 나이 낱말(20대 등)은 나이 범위 조건으로 바꾼다 (LIKE로는 나이 범위를 찾을 수 없음)
+		$params = apply_age_search_terms($params);
+		$params = apply_week_search_terms($params); // 검색어의 근무요일 낱말(평일, 월 등)도 같은 방식으로 week 조건에 넣는다
 
 
 		$search_addr = isset($params["search_addr"]) && is_array($params["search_addr"]) ? $params["search_addr"] : [];
