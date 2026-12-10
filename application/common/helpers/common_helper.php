@@ -175,6 +175,45 @@ function apply_week_search_terms($params)
 	return $params;
 }
 
+// 검색어 안의 등록일 낱말(오늘등록, 최근일주일, 전체)을 등록 기간(reg_days, "YYYY-MM-DD~YYYY-MM-DD")으로 바꾼다.
+// 날짜 조건은 LIKE로 찾을 수 없으므로 낱말을 검색어에서 빼고 reg_days 로 넘긴다.
+// 기간 낱말이 여러 개면 더 넓은 기간(최근일주일)을 쓴다. "전체"는 기간 조건 없이 낱말만 뺀다.
+// 기간은 한국 시간 기준 오늘과 최근 7일(오늘 포함)로 계산한다 (목록 화면 m_list_period.js 와 같은 기준).
+// @param array $params text, reg_days 를 가진 검색 조건
+// @return array text/reg_days 가 바뀐 검색 조건
+function apply_reg_search_terms($params)
+{
+	$rest = array();
+	$period = null;
+	$found = false;
+	foreach (split_search_terms(isset($params["text"]) ? $params["text"] : "") as $term) {
+		if ($term === "전체") {
+			$found = true;
+		} elseif ($term === "오늘등록" || $term === "최근일주일") {
+			$found = true;
+			if ($term === "최근일주일" || $period === null) {
+				$period = ($term === "최근일주일") ? "week" : "today";
+			}
+		} else {
+			$rest[] = $term;
+		}
+	}
+	if (!$found) {
+		return $params;
+	}
+
+	$params["text"] = implode(" ", $rest);
+	if ($period === null) {
+		return $params;
+	}
+
+	$now = new DateTime("now", new DateTimeZone("Asia/Seoul"));
+	$to = $now->format("Y-m-d");
+	$from = ($period === "week") ? $now->modify("-6 days")->format("Y-m-d") : $to;
+	$params["reg_days"] = $from . "~" . $to;
+	return $params;
+}
+
 function input_post($namne, $default = "")
 {
 	$CI = &get_instance();

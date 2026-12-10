@@ -359,8 +359,9 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
     <section class="kw-sec kw-filter-sec" aria-labelledby="kwRegTitle">
       <h3 id="kwRegTitle"><?= t($kw_reg_title) ?></h3>
       <div class="kw-chips">
-        <?php foreach (array('all' => '전체', 'today' => '오늘등록', 'week' => '최근 일주일') as $kw_reg_val => $kw_reg_label) : ?>
-          <button type="button" class="kw-chip kw-opt" data-kw="<?= htmlspecialchars($kw_reg_label, ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false"><?= htmlspecialchars(t($kw_reg_label), ENT_QUOTES, 'UTF-8') ?></button>
+        <?php /* 검색어 낱말(키)은 서버가 등록 기간으로 바꾼다. 화면 글자(값)는 번역해서 보여준다 */ ?>
+        <?php foreach (array('전체' => '전체', '오늘등록' => '오늘등록', '최근일주일' => '최근 일주일') as $kw_reg_token => $kw_reg_label) : ?>
+          <button type="button" class="kw-chip kw-opt" data-kw="<?= htmlspecialchars($kw_reg_token, ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false"><?= htmlspecialchars(t($kw_reg_label), ENT_QUOTES, 'UTF-8') ?></button>
         <?php endforeach; ?>
       </div>
     </section>
