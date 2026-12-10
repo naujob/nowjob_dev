@@ -530,6 +530,7 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
             if (params.ad_detail && !Array.isArray(params.ad_detail)) params.ad_detail = [params.ad_detail];
             if (params.ad_gps_x && !Array.isArray(params.ad_gps_x)) params.ad_gps_x = [params.ad_gps_x];
             if (params.ad_gps_y && !Array.isArray(params.ad_gps_y)) params.ad_gps_y = [params.ad_gps_y];
+            if (params.ad_bcode && !Array.isArray(params.ad_bcode)) params.ad_bcode = [params.ad_bcode];
 
 
             comAjax("/mypage_proc/resume_autofill_quick", params, function(ret) {
@@ -609,7 +610,8 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
                     ad_addr: addr,
                     ad_detail: "",
                     ad_gps_x: result[0].x,
-                    ad_gps_y: result[0].y
+                    ad_gps_y: result[0].y,
+                    ad_bcode: (result[0].address && result[0].address.b_code) || "" // 법정동코드 10자리
                 };
 
                 // QuickInfo 수동 주소 선택 모드라면: 주소만 캐시 + UI 갱신
@@ -658,6 +660,8 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
                     if (ret.code === "00" && ret.data) {
                         var parts = String(ret.data).split("^");
                         var fullAddr = (parts[0] || "").trim(); // 시/도 풀네임이 포함된 정식 주소 (ad_jibun용)
+                        // 7번째 조각: 법정동코드 10자리 (옛 응답에는 없으므로 "undefined"가 되지 않게 방어)
+                        var bcode = (parts.length > 6 && parts[6]) ? String(parts[6]).trim() : "";
                         var frontPart = fullAddr; // 화면 표시/ad_addr용 축약 주소
                         if (typeof fRemoveBigAdrJS === 'function') {
                             frontPart = fRemoveBigAdrJS(fullAddr) || fullAddr;
@@ -675,7 +679,8 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
                             ad_addr: frontPart,
                             ad_detail: "",
                             ad_gps_x: lng,
-                            ad_gps_y: lat
+                            ad_gps_y: lat,
+                            ad_bcode: bcode
                         };
                     } else {
                         fail();

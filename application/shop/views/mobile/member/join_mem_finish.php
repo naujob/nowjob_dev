@@ -388,6 +388,9 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
       if (params.ad_gps_y && !Array.isArray(params.ad_gps_y)) {
         params.ad_gps_y = [params.ad_gps_y];
       }
+      if (params.ad_bcode && !Array.isArray(params.ad_bcode)) {
+        params.ad_bcode = [params.ad_bcode];
+      }
 
       params.ad_type = "resume"; // st_address 테이블에 이력서 주소로 저장
       comAjax("/mypage_proc/resume_autofill_quick", params, function(ret) {
@@ -499,6 +502,8 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
           var parts = String(ret.data).split("^");
           // 카카오 region_1~3depth_name 조합 (시도 시군구 읍면동, 지번/건물번호 없음 = 개인정보 보호 충족)
           var frontPart = (parts[0] || "").trim();
+          // 7번째 조각: 법정동코드 10자리 (옛 응답·캐시에는 없으므로 "undefined"가 되지 않게 방어)
+          var bcode = (parts.length > 6 && parts[6]) ? String(parts[6]).trim() : "";
 
           // 제출 흐름(적용하기/자동이력서)이 아니면 UI 텍스트만 갱신하고 종료 (화면 표시용으로만 시/도 축약)
           // 위치 콜백이 늦게/여러 번 도착해도 여기서 멈추므로 "적용하기" 없이 제출되지 않는다
@@ -524,7 +529,8 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
               ad_doro: "",
               ad_zipcode: "",
               ad_gps_x: lng,
-              ad_gps_y: lat
+              ad_gps_y: lat,
+              ad_bcode: bcode
             };
             return;
           }
@@ -541,7 +547,8 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
             ad_doro: ad_doro,
             ad_zipcode: ad_zipcode,
             ad_gps_x: lng,
-            ad_gps_y: lat
+            ad_gps_y: lat,
+            ad_bcode: bcode
           };
           // QuickInfo에서 넘어온 경우 국적/성별/나이도 payload에 합침
           if (window.__quickInfoApplyFlow) {
@@ -715,7 +722,8 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
         ad_zipcode: "",
         ad_detail: "",
         ad_gps_x: result[0].x,
-        ad_gps_y: result[0].y
+        ad_gps_y: result[0].y,
+        ad_bcode: (result[0].address && result[0].address.b_code) || "" // 법정동코드 10자리
       };
 
       // QuickInfo 수동 주소 선택 모드라면:
