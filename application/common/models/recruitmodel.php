@@ -1772,11 +1772,12 @@ function getRecruitActaiveList($mm_idx, $offset = 0, $limit = 20, $public_only =
 	}
 
 	# 공고조회 : 기본
-	function getRecruitAllList($mm_idx, $offset = 0, $limit = 30, $public_only = false)
+	function getRecruitAllList($mm_idx, $offset = 0, $limit = 30, $public_only = false, $with_close = false)
 	{
 		$offset = (int) $offset;
 		$limit = (int) $limit;
 		$public_sql = $public_only ? " and aa.rc_show_yn = 'Y'" : '';
+		$edate_sql = $with_close ? '' : ' and aa.rc_edate >= now()';
 
 		$sql = "
 			select aa.*,
@@ -1789,7 +1790,7 @@ function getRecruitActaiveList($mm_idx, $offset = 0, $limit = 20, $public_only =
          ) pm_edate
 			FROM st_recruit aa
 			where aa.mm_idx = '$mm_idx'
-			and aa.rc_status = 'Y' and aa.rc_auto_yn != 'Y' and aa.rc_edate >= now()
+			and aa.rc_status = 'Y' and aa.rc_auto_yn != 'Y'{$edate_sql}
 				{$public_sql}
 			order by aa.rc_idx desc
 			LIMIT {$offset}, {$limit}
@@ -1806,6 +1807,7 @@ function getRecruitActaiveList($mm_idx, $offset = 0, $limit = 20, $public_only =
 		$public_sql = $public_only ? " and aa.rc_show_yn = 'Y'" : '';
 		$sql = "
 			select sum(case when aa.rc_edate >= now() then 1 else 0 end) as allcnt,
+            count(*) as totcnt,
             sum(case when aa.rc_sdate <= now() and aa.rc_edate >= now() then 1 else 0 end) as ingcnt,
             sum(case when aa.rc_sdate > now()                           then 1 else 0 end) as waitcnt,
             sum(case when aa.rc_edate < now()                           then 1 else 0 end) as closecnt

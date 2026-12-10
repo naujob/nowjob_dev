@@ -141,7 +141,7 @@ include(get_base_url() . '/application/shop/views/web/_partial/mypage_band.php')
     });
 
     //처리
-    $("#btnWrite").click(function() {
+    function fRecruitWriteStart() {
         // 사업자 인증 여부 확인
         <?php
         $is_comp_authenticated = ($mem_info != null && !empty($mem_info["mm_comp_num"]));
@@ -183,5 +183,6 @@ include(get_base_url() . '/application/shop/views/web/_partial/mypage_band.php')
                 return;
             }
         });
-    });
+    }
+    $("#btnWrite").click(fRecruitWriteStart);
 </script>

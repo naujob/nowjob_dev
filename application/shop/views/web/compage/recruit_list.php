@@ -12,7 +12,7 @@
                     $list_gbn = 'all';
                 }
                 $rl_tabs = array(
-                    array('all', t('전체'), $recruit_count[0]['allcnt']),
+                    array('all', t('전체'), $recruit_count[0]['totcnt']),
                     array('ing', t('게재중'), $recruit_count[0]['ingcnt']),
                     array('wait', t('대기중'), $recruit_count[0]['waitcnt']),
                     array('close', t('마감'), $recruit_count[0]['closecnt']),
@@ -34,7 +34,7 @@
                         <div class="nv-rl-emp">
                             <b><?= $list_gbn == 'all' ? t('아직 등록한 채용공고가 없어요') : t('해당하는 채용공고가 없어요') ?></b>
                             <p><?= t('공고를 올리면 근처 구직자에게 바로 보여요.') ?></p>
-                            <button type="button" class="nv-rl-add" onclick="$('#btnWrite').trigger('click');"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><?= t('채용공고 등록') ?></button>
+                            <button type="button" class="nv-rl-add" onclick="fRecruitWriteStart();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><?= t('채용공고 등록') ?></button>
                         </div>
                     <?php else : ?>
                         <div class="nv-rl-th"><span><?= t('공고') ?></span><span><?= t('공고 기간') ?></span><span><?= t('지원자') ?></span><span><?= t('유료 광고') ?></span><span><?= t('공개') ?></span><span></span></div>
@@ -53,7 +53,7 @@
                                     <span class="ph"><img src="<?= getRecruitImg($row) ?>" alt=""></span>
                                     <span class="tx">
                                         <span class="bd"><?= getWorkingBadge($row["rc_work"], 2) ?></span>
-                                        <span class="tt"><?= $row["rc_name"] ?></span>
+                                        <span class="tt" title="<?= htmlspecialchars(strip_tags((string) $row["rc_name"]), ENT_QUOTES) ?>"><?= $row["rc_name"] ?></span>
                                         <span class="mt"><span><?= $nation ?></span><span><?= formatAgeRange($row["rc_sage"], $row["rc_eage"]) ?></span></span>
                                     </span>
                                 </a>
@@ -133,9 +133,7 @@
 
 <script>
     $(document).ready(function() {
-        $("#btnWriteList").click(function() {
-            $("#btnWrite").trigger('click');
-        });
+        $("#btnWriteList").click(fRecruitWriteStart);
 
         // 더보기 메뉴
         $(document).on("click", ".nv-rl-more .mo", function(e) {
