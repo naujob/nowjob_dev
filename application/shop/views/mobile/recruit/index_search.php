@@ -269,6 +269,23 @@
    }
  </style>
  <div id="advancedSearch" class="layer-panel nv-search" tabindex="-1" data-disable-form-reset="true">
+   <?php // 스크립트가 쓰는 문구 모음. 언어 전환 때 글자가 함께 바뀌고, onSearchTextSynced 가 다시 읽는다 ?>
+   <script type="application/json" id="nvsTxtData"><?= json_encode([
+     'max' => t('근무지역은 3곳까지 고를 수 있어요'),
+     'all' => t('전체'),
+     'more' => t('외'),
+     'add' => t('지역 추가하기'),
+     'pickGu' => t('왼쪽에서 시·군·구를 고르세요'),
+     'none' => t('찾는 지역이 없어요'),
+     'empty' => t('아직 고른 지역이 없어요'),
+     'apply' => t('적용하기'),
+     'search' => t('검색하기'),
+     'cond' => t('조건'),
+     'weekday' => t('평일'),
+     'weekend' => t('주말'),
+     'ageAny' => t('나이 무관'),
+     'dae' => t('대'),
+   ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
    <div class="panel-container">
      <div class="panel-header top-bar">
        <?php // 화면 문구는 t()로 번역. 단, 체크박스 value(검색에 쓰는 값)는 한국어 그대로 두고 보이는 글자만 번역한다 ?>
@@ -300,7 +317,7 @@
                  <span class="region-label"><?= t('근무지역') ?></span>
                  <span class="region-counter" id="regionCounter" data-lang-skip><b>0</b><span class="separator"> / </span><span class="max-count">3</span></span>
                </div>
-               <button type="button" class="region-select-btn" id="regionSelectBtn">
+               <button type="button" class="region-select-btn" id="regionSelectBtn" data-lang-skip>
                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                  <span class="add-text"><?= t('지역 추가하기') ?></span>
                </button>
@@ -532,7 +549,7 @@
                </div>
 
                <div class="ags" id="ageSlider">
-                 <div class="ags-val" id="agsVal"></div>
+                 <div class="ags-val" id="agsVal" data-lang-skip></div>
                  <div class="ags-track" id="agsTrack">
                    <span class="ags-rail"></span><span class="ags-fill" id="agsFill"></span>
                    <button type="button" class="ags-th" id="agsA" aria-label="<?= t('최소 나이') ?>"></button>
@@ -554,7 +571,7 @@
          <div class="panel-footer">
            <div class="sticky-bottom view-footer">
              <button id="btnReset" type="button" class="btn btn-reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><?= t('초기화') ?></button>
-             <button id="btnSearch" type="button" class="btn btn-primary btn-search"><?= t('검색하기') ?></button>
+             <button id="btnSearch" type="button" class="btn btn-primary btn-search" data-lang-skip><?= t('검색하기') ?></button>
            </div>
          </div>
        </div>
@@ -583,7 +600,7 @@
        </div>
        <div class="nvs-foot">
          <button type="button" class="nvs-btn nvs-btn-reset" id="nvsReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><?= t('초기화') ?></button>
-         <button type="button" class="nvs-btn nvs-btn-apply" id="nvsApply"><?= t('적용하기') ?></button>
+         <button type="button" class="nvs-btn nvs-btn-apply" id="nvsApply" data-lang-skip><?= t('적용하기') ?></button>
        </div>
      </section>
    </div>
@@ -1145,7 +1162,10 @@
    var $nationalityAnyCheckbox = $('input[name="nationality_any"]');
    var $nationalityItemCheckboxes = $('input[name="nationality[]"]');
    var $ageAnyCheckbox = $('input[name="age_any"]');
-   var AGE_TXT = { any: '<?= t('나이 무관') ?>', dae: '<?= t('대') ?>' };
+   // 나이 문구: 전역에 두어 언어 전환 때 onSearchTextSynced 가 값을 바꿀 수 있게 한다
+   var AGE_TXT = window.nvsAgeTxt = { any: '<?= t('나이 무관') ?>', dae: '<?= t('대') ?>' };
+   // 언어 전환 때 나이 슬라이더 글자를 새 언어로 다시 그린다
+   window.nvsRedrawAge = function() { paintAgeSlider(); };
   var ageA = 0, ageB = 5;
    var $sageInput = $('#sageInput');
    var $eageInput = $('#eageInput');
@@ -1788,20 +1808,8 @@
  <script>
    // 근무지역 선택 시트 (옛 지역 팝업과 같은 지역 상태를 쓴다)
    (function() {
-     var TXT = <?= json_encode([
-       'max' => t('근무지역은 3곳까지 고를 수 있어요'),
-       'all' => t('전체'),
-       'more' => t('외'),
-       'add' => t('지역 추가하기'),
-       'pickGu' => t('왼쪽에서 시·군·구를 고르세요'),
-       'none' => t('찾는 지역이 없어요'),
-       'empty' => t('아직 고른 지역이 없어요'),
-       'apply' => t('적용하기'),
-       'search' => t('검색하기'),
-       'cond' => t('조건'),
-       'weekday' => t('평일'),
-       'weekend' => t('주말'),
-     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+     // 문구는 #nvsTxtData (패널 안 JSON) 에서 읽는다. 언어 전환 시 같은 자리의 값이 바뀌므로 다시 읽으면 된다
+     var TXT = JSON.parse(document.getElementById('nvsTxtData').textContent);
      var SHORT = {
        "서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천", "대전광역시": "대전",
        "울산광역시": "울산", "세종특별자치시": "세종", "경기도": "경기", "강원특별자치도": "강원", "충청북도": "충북",
@@ -1813,6 +1821,25 @@
      var ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
      var ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
      var ICON_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+
+     // 언어 전환 뒤 불린다 (m_lang_switch.js): 새 문구를 다시 읽고, JS가 그린 칸(지역·나이·검색 버튼·지역 시트)을 새 언어로 다시 그린다
+     window.onSearchTextSynced = function() {
+       var el = document.getElementById('nvsTxtData');
+       if (el) {
+         try {
+           var fresh = JSON.parse(el.textContent);
+           Object.keys(fresh).forEach(function(k) { TXT[k] = fresh[k]; });
+         } catch (e) {}
+       }
+       if (window.nvsAgeTxt) {
+         window.nvsAgeTxt.any = TXT.ageAny;
+         window.nvsAgeTxt.dae = TXT.dae;
+       }
+       if (typeof window.nvsRedrawAge === 'function') window.nvsRedrawAge();
+       if (typeof window.nvsDrawRegionField === 'function') window.nvsDrawRegionField();
+       if (typeof window.nvsDrawSummary === 'function') window.nvsDrawSummary();
+       drawSheet();
+     };
 
      var $panel = $('#advancedSearch');
      var $sheet = $('#nvsSheet');

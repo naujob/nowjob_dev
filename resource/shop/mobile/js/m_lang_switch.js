@@ -257,6 +257,10 @@
             else ok = false;
           }
         }
+        // 검색 패널처럼 JS가 그린 칸을 새 언어로 다시 그려야 하는 화면은 onSearchTextSynced 를 등록해 둔다
+        if (typeof window.onSearchTextSynced === 'function') {
+          try { window.onSearchTextSynced(); } catch (err) {}
+        }
         if (onDone) onDone(ok);
       })
       .catch(function () {
