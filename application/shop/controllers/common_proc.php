@@ -1565,6 +1565,8 @@ class Common_proc extends CI_Controller
 					$addr_name .= "^" . $result["documents"][0]["road_address"]["zone_no"] . "";
 					$addr_name .= "^" . $result["documents"][0]["address"]["x"] . "";
 					$addr_name .= "^" . $result["documents"][0]["address"]["y"] . "";
+					// 7번째 조각: 법정동 코드 10자리 (조회 실패 시 '')
+					$addr_name .= "^" . get_bcode_by_coord($x, $y);
 					json_return("00", "조회성공", $addr_name);
 				} else {
 					json_return("10", "검색된 주소가 없습니다.");

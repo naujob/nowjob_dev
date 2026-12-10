@@ -250,7 +250,8 @@
 		// 주소 선택 시 바로 저장
 		if ($(this).attr("data-xpos") != undefined && $(this).attr("data-xpos") != '') {
 			if (typeof selectAddrInfo === 'function') {
-				selectAddrInfo(post, doro, jibun, selectedAddr, xpos, ypos, "");
+				// 8번째 인자: juso 법정동코드(admCd) 10자리
+				selectAddrInfo(post, doro, jibun, selectedAddr, xpos, ypos, "", admCd || "");
 				$("#changeArea").removeClass("on");
 			}
 			return;
@@ -290,7 +291,8 @@
 
 						// 바로 저장
 						if (typeof selectAddrInfo === 'function') {
-							selectAddrInfo(post, doro, jibun, selectedAddr, p.x, p.y, "");
+							// 8번째 인자: juso 법정동코드(admCd) 10자리
+							selectAddrInfo(post, doro, jibun, selectedAddr, p.x, p.y, "", admCd || "");
 							$("#changeArea").removeClass("on");
 						}
 					}
