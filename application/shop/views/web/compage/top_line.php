@@ -35,6 +35,20 @@ include(get_base_url() . '/application/shop/views/web/_partial/mypage_band.php')
             </li>
             <li class="<?= $tab_on == "tab2" ? "on" : "" ?>">
                 <a href="/compage/recruit_list" class="tab js-toggle"><span><?= t('채용공고 등록 및 관리') ?></span></a>
+                <?php if ($tab_on == "tab2") { ?>
+                    <!-- 서브메뉴 -->
+                    <ul class="tabs is-sub">
+                        <li class="<?= $tab_on2 == "menu2" ? "on" : "" ?>">
+                            <a href="javascript:void(0);" id="btnWrite" class="tab"><?= t('채용공고 등록') ?></a>
+                        </li>
+                        <li class="<?= $tab_on2 == "menu1" ? "on" : "" ?>">
+                            <a href="/compage/recruit_list" class="tab"><?= t('채용공고 관리') ?></a>
+                        </li>
+                        <!-- <li class="<?= $tab_on2 == "menu1" ? "on" : "" ?>">
+                        <a href="/compage/applicant_list" class="tab">지원자 관리</a>
+                    </li> -->
+                    </ul>
+                <?php } ?>
             </li>
             <li class="<?= $tab_on == "tab3" ? "on" : "" ?>">
                 <a href="/compage/bookmark_person1" class="tab js-toggle"><span><?= t('관심인재 관리') ?></span></a>
@@ -176,4 +190,5 @@ include(get_base_url() . '/application/shop/views/web/_partial/mypage_band.php')
             }
         });
     }
+    $("#btnWrite").click(fRecruitWriteStart);
 </script>
