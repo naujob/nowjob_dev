@@ -650,6 +650,9 @@ $list_kind = 'resume'; // 검색 팝업의 등록일 기간 제목을 정한다 
 
   // 검색어 지우기. reload가 false면 목록은 다시 받지 않는다 (초기화 버튼이 이어서 받을 때 사용)
   window.clearJobKeyword = function(reload) {
+    // 검색어와 함께 상세검색 검색 태그(글자·임시값)와 검색 팝업 입력창의 글자도 지운다
+    if (typeof window.kwClearDraft === 'function') window.kwClearDraft();
+    if (typeof window.kwClearInput === 'function') window.kwClearInput();
     if (!search_array.text) return;
     search_array.text = "";
     window.searchKeyword = "";
