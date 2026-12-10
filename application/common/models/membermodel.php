@@ -2859,7 +2859,7 @@ class memberModel extends MY_Model
 
 		$currentLongitude = isset($params["currentLongitude"]) ? $this->inject($params["currentLongitude"]) : "126.9780";
 		$currentLatitude  = isset($params["currentLatitude"])  ? $this->inject($params["currentLatitude"])  : "37.5665";
-		$search_addr = isset($params["search_addr"]) && is_array($params["search_addr"]) ? array_map([$this, 'inject'], $params["search_addr"]) : [];
+		$search_addr = isset($params["search_addr"]) && is_array($params["search_addr"]) ? $params["search_addr"] : [];
 
 		$cols = [
 			"aa.*",
@@ -2960,24 +2960,19 @@ class memberModel extends MY_Model
 		// 숫자만 입력하면 공고번호(rc_idx)를 정확히 일치시킨다 (LIKE면 12가 112, 120 등에도 걸림)
 		$rc_idx_condition = (isset($params["text"]) && ctype_digit((string)$params["text"])) ? " or aa.rc_idx = " . (int)$params["text"] . " " : "";
 		if ($params["text"] != "") {
-			$text = $this->inject(escape_like_text($params["text"]));
-			$where[] = 	" and (
-					aa.rc_name like '%{$text}%' or
-					aa.rc_nation like '%{$text}%' or
-					aa.rc_sex like '%{$text}%' or
-					aa.rc_work like '%{$text}%' or
-					aa.rc_work_type like '%{$text}%' or
-					aa.rc_price_type like '%{$text}%' or
-					aa.rc_hash like '%{$text}%' or
-					aa.mm_comp_name like '%{$text}%' or
-					aa.s_addr like '%{$text}%' or
-					aa.ad_addr like '%{$text}%' or
-					aa.expose_addr1 like '%{$text}%' or
-					aa.expose_s_addr1 like '%{$text}%' or
-					aa.expose_addr2 like '%{$text}%' or
-					aa.expose_s_addr2 like '%{$text}%'
-					{$rc_idx_condition}
-				)";
+			// 띄어쓰기로 나눈 단어마다 아래 컬럼 OR 묶음을 만들고, 묶음끼리는 AND로 잇는다 (인재 검색과 같은 규칙)
+			$search_columns = array("aa.rc_name", "aa.rc_nation", "aa.rc_sex", "aa.rc_work", "aa.rc_work_type", "aa.rc_price_type", "aa.rc_hash", "aa.mm_comp_name", "aa.s_addr", "aa.ad_addr", "aa.expose_addr1", "aa.expose_s_addr1", "aa.expose_addr2", "aa.expose_s_addr2");
+			$term_groups = array();
+			foreach (split_search_terms($params["text"]) as $term) {
+				$term_escaped = $this->inject(escape_like_text($term));
+				$like_list = array();
+				foreach ($search_columns as $col) {
+					$like_list[] = "{$col} like '%{$term_escaped}%'";
+				}
+				$term_groups[] = "(" . implode(" or ", $like_list) . ")";
+			}
+			// 숫자 검색어는 공고번호(rc_idx) 일치도 함께 본다 (rc_idx_condition은 단어가 한 개일 때만 생긴다)
+			$where[] = " and ((" . implode(" and ", $term_groups) . ")" . $rc_idx_condition . ")";
 		}
 
 		# 나이 교집합
@@ -3039,7 +3034,8 @@ class memberModel extends MY_Model
 		# company 지정
 
 		if ($params["compidx"] != "") {
-			$where[] = 	" and aa.mm_idx = '" . $params["compidx"] . "' ";
+			// 회사 idx는 정수로만 쓴다 (문자열을 붙이면 SQL 인젝션)
+			$where[] = 	" and aa.mm_idx = " . (int) $params["compidx"] . " ";
 		}
 
 		//정렬
@@ -3065,7 +3061,7 @@ class memberModel extends MY_Model
 		$currentLongitude = isset($params["currentLongitude"]) ? $this->inject($params["currentLongitude"]) : "126.9780";
 		$currentLatitude  = isset($params["currentLatitude"])  ? $this->inject($params["currentLatitude"])  : "37.5665";
 		$search_addr = isset($params["search_addr"]) && is_array($params["search_addr"])
-			? array_map([$this, 'inject'], $params["search_addr"])
+			? $params["search_addr"]
 			: [];
 		$inClause = implode(',', array_map(function ($v) {
 			return $this->db->escape((string) $v);
@@ -3236,7 +3232,7 @@ class memberModel extends MY_Model
 		$currentLongitude = isset($params["currentLongitude"]) ? $this->inject($params["currentLongitude"]) : "126.9780";
 		$currentLatitude  = isset($params["currentLatitude"])  ? $this->inject($params["currentLatitude"])  : "37.5665";
 		$search_addr = isset($params["search_addr"]) && is_array($params["search_addr"])
-			? array_map([$this, 'inject'], $params["search_addr"])
+			? $params["search_addr"]
 			: [];
 		//컬럼
 		$cols = [
@@ -4099,7 +4095,7 @@ class memberModel extends MY_Model
 
 	function getResumeSearchList2025($params)
 	{
-		$search_addr = isset($params["search_addr"]) && is_array($params["search_addr"]) ? array_map([$this, 'inject'], $params["search_addr"]) : [];
+		$search_addr = isset($params["search_addr"]) && is_array($params["search_addr"]) ? $params["search_addr"] : [];
 		//log_message('info', '[getResumeSearchList2025] params: ' . json_encode($params));
 		//log_message('info', '[getResumeSearchList2025] search_addr: ' . json_encode($search_addr));
 		// params: {"pagesize":"5","page":"1","text":"\uacbd\uae30","mm_idx":"4","category":"","work_type":"","week":"","price_type":"","sex":"","sage":"","eage":"","order_by":"recent","search_addr":[],"addrName":"","searchAreaStr":"","ru_work":""}
@@ -4867,6 +4863,7 @@ private function _likeLiteral($value)
 
 	// @param bool $sido_simple true면 시도 전체(step=1)를 시도명 하나로 찾는다 ("%경기도%").
 	//                          주소가 정식 시도명으로 정리된 st_address 컬럼에만 쓴다. 광고 주소(pm_addr)는 false.
+	// 주소 검색 조건 생성. $addr_array는 사용자 입력 원문을 그대로 넘긴다 (이 함수가 _likeLiteral·db->escape로 이스케이프하므로, 호출 전에 inject하면 이중 이스케이프된다)
 	function make_addr_like_condition($column, $addr_array, $step_array = [], $sido_simple = false)
 	{
 		if (empty($addr_array) || !is_array($addr_array)) return "";

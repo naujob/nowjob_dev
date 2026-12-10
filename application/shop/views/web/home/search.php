@@ -44,7 +44,7 @@
       <div class="search-top-cont">
         <div class="search-round">
           <div class="search-input">
-            <input type="text" id="search_total_text" value="<?= $text ?>" />
+            <input type="text" id="search_total_text" value="<?= htmlspecialchars($text, ENT_QUOTES, 'UTF-8') ?>" />
           </div>
           <a id="btnTotalSearch" class="search-btn" href="javascript:void(0);"><img class="icon" src="/resource/shop/web/img/search-icon.png" />검색</a>
         </div>
@@ -60,13 +60,13 @@
       <!-- div class="tabs-wrap tabs">
         <ul class="tabs">
           <li class="on">
-            <a href="/home/search?text=<?= $text ?>" class="tab"><span>통합검색</span></a>
+            <a href="/home/search?text=<?= htmlspecialchars(urlencode($text), ENT_QUOTES, 'UTF-8') ?>" class="tab"><span>통합검색</span></a>
           </li>
           <li>
-            <a href="/home/search_job?text=<?= $text ?>" class="tab"><span>채용정보</span></a>
+            <a href="/home/search_job?text=<?= htmlspecialchars(urlencode($text), ENT_QUOTES, 'UTF-8') ?>" class="tab"><span>채용정보</span></a>
           </li>
           <li>
-            <a href="/home/search_hr?text=<?= $text ?>" class="tab"><span>인재정보</span></a>
+            <a href="/home/search_hr?text=<?= htmlspecialchars(urlencode($text), ENT_QUOTES, 'UTF-8') ?>" class="tab"><span>인재정보</span></a>
           </li>
         </ul>
       </div -->
@@ -83,7 +83,7 @@
         <div class="content-area">
 
           <!-- <div class="search_title">
-            <span class="tt">"<?= $text ?>"</span>검색결과 총<span class="cnt" id="total_count"></span>입니다.
+            <span class="tt">"<?= htmlspecialchars($text, ENT_QUOTES, 'UTF-8') ?>"</span>검색결과 총<span class="cnt" id="total_count"></span>입니다.
           </div> -->
 
           <h5 class="search_header"><?= t('채용정보') ?></h5>
@@ -151,7 +151,8 @@
   }
   */
 
-  var text = "<?= $text ?>";
+  // 검색어는 JSON 문자열로 넣는다 (HEX 옵션으로 <, >, &, 따옴표를 이스케이프해 script 태그 탈출을 막는다)
+  var text = <?= json_encode((string) $text, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
   var total_cnt = 0;
   var list_id_1 = "#ajaxList_1";
   var list_page_1 = 1;

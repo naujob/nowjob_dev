@@ -314,8 +314,9 @@ class Recruit_proc extends CI_Controller
 	{
 		$addr_info = $this->user->getAddrInfo();
 		$mm_idx = $this->user->getUserIdx();
-		$page = input_post("page", 1);
-		$pagesize = input_post("pagesize", 20);
+		// 페이지·페이지당 건수는 정수로만 쓴다 (LIMIT 절에 그대로 들어가므로 문자열이면 SQL 인젝션이 된다)
+		$page = max(1, (int) input_post("page", 1));
+		$pagesize = max(1, (int) input_post("pagesize", 20));
 		$text = input_post("text", "");
 		$category = input_post("category", "");
 		$work_type = input_post("work_type", "");

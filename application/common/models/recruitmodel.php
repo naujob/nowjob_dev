@@ -141,7 +141,7 @@ class recruitModel extends MY_Model
 	{
 
 
-		$search_addr = isset($params["search_addr"]) && is_array($params["search_addr"]) ? array_map([$this, 'inject'], $params["search_addr"]) : [];
+		$search_addr = isset($params["search_addr"]) && is_array($params["search_addr"]) ? $params["search_addr"] : [];
 		$search_addr_step = isset($params["search_addr_step"]) && is_array($params["search_addr_step"]) ? $params["search_addr_step"] : [];
 		$mm_idx = isset($params["mm_idx"]) ? $this->inject($params["mm_idx"]) : 0;
 
