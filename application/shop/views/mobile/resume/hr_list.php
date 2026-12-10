@@ -324,6 +324,12 @@ $list_kind = 'resume'; // 검색 팝업의 등록일 기간 제목을 정한다 
     text: "",
     active: ""
   });
+  tab_list.push({
+    key: "nationality",
+    df: "국적",
+    text: "",
+    active: ""
+  });
 
   // 다음 묶음 요청이 실패했을 때 나오는 "다시 시도" 버튼
   $(document).on("click", "#listMore .mlv2-more-retry", function(e) {

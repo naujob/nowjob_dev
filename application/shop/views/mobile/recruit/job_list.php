@@ -316,6 +316,7 @@ $list_kind = 'job'; // 검색 팝업의 등록일 기간 제목을 정한다 (�
   tab_list.push({ key: "price_type", df: "급여형태", text: "", active: "" }); //4
   tab_list.push({ key: "sex", df: "성별", text: "", active: "" }); //5
   tab_list.push({ key: "age", df: "나이", text: "", active: "" }); //6
+  tab_list.push({ key: "nationality", df: "국적", text: "", active: "" }); //7
 
   // ========================================
   // 2️⃣  URL/페이지 유틸리티 함수들

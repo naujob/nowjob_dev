@@ -386,7 +386,8 @@ $list_v2 = !empty($list_v2);
         work_type: 'work_type[]',
         week: 'week[]',
         price_type: 'price_type[]',
-        sex: 'sex[]'
+        sex: 'sex[]',
+        nationality: 'nationality[]'
       };
 
       if (inputNameMap[filterKey]) {

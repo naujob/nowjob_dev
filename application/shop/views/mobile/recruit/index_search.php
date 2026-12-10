@@ -92,14 +92,14 @@
      gap: 10px;
      box-sizing: border-box;
      width: 100%;
-     height: 52px;
+     height: 56px; /* 지역 추가하기 버튼(.region-select-btn)과 같은 높이 */
      margin-bottom: 16px;
      padding: 0 16px;
      border: 1px solid #57CCAF;
      border-radius: 12px;
      background: #fff;
      color: #888;
-     font-size: 16px;
+     font-size: 19px;
      text-decoration: none;
      -webkit-tap-highlight-color: transparent;
    }
@@ -142,7 +142,7 @@
      display: flex;
      align-items: center;
      justify-content: center;
-     font-size: 15px;
+     font-size: 17px;
      color: #333;
      cursor: pointer;
      transition: all 0.2s ease;
@@ -158,7 +158,7 @@
    }
 
    .region-select-btn .add-text {
-     font-size: 16px;
+     font-size: 19px;
    }
 
 
@@ -263,7 +263,7 @@
 
      .region-select-btn {
        height: 56px;
-       font-size: 15px;
+       font-size: 17px;
      }
 
    }
@@ -771,6 +771,12 @@
          tab_list[6].text = sDae === eDae ? sDae + "대" : sDae + "대 ~ " + eDae + "대";
          tab_list[6].active = "on";
        }
+     }
+
+     // 국적 (tab_list[7]): 고른 값(내국인·외국인)을 selRow 칩에 보여준다
+     if (search_array.nationality) {
+       tab_list[7].text = String(search_array.nationality).replaceAll("^", ",");
+       tab_list[7].active = "on";
      }
    }
 
