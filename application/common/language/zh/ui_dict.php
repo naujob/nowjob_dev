@@ -1,7 +1,7 @@
 <?php if (!defined('BASEPATH')) exit('No direct script access allowed');
 /**
  * 웹 다국어 정적 문구 사전 (한국어 원문 => 중국어 간체)
- * 자동 생성 파일 — 직접 수정 금지. 엑셀 수정 후 tools/i18n/xlsx_to_dict.py 재실행.
+ * 직접 관리하는 파일 — 문구를 추가·수정할 때 이 파일을 직접 고친다.
  * 항목 수: 2236
  */
 return array(

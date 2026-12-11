@@ -10,7 +10,7 @@
  *  - 모바일(앱 WebView 포함)은 주소를 바꾸지 않고 site_lang 쿠키만 따른다 (쿠키가 zh 이면 중국어, /zh 리다이렉트·/zh 링크 없음)
  *
  * 정적 문구 사전: application/common/language/zh/ui_dict.php
- *  (tools/i18n/xlsx_to_dict.py 가 엑셀 번역표에서 생성 — 직접 수정 금지)
+ *  (직접 관리하는 파일 — 문구를 추가·수정할 때 이 파일을 직접 고친다)
  */
 
 if (!function_exists('site_lang_is_mobile')) {

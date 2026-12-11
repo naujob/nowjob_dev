@@ -3880,7 +3880,7 @@
     });
 
 
-    // SmartEditor2 에디터 생성 및 폰트 크기 기본값을 14pt로 설정
+    // SmartEditor2 에디터 생성 및 기본 글자 크기를 17px로 설정 (크기 변경 UI는 숨김)
     oEditors = [];
     nhn.husky.EZCreator.createInIFrame({
       oAppRef: oEditors, // SmartEditor2 에디터를 조작하기 위해 저장해두는 변수
@@ -3901,16 +3901,31 @@
             var oEditor = oEditors.getById["rc_desc"];
             if (!oEditor) return;
 
-            // 시각적 기본값 설정 기본 폰트 크기를 15pt로 설정
+            // 시각적 기본값 설정: 기본 글자 크기를 17px로 설정
             oWYSIWYGDocument = oEditor.getWYSIWYGDocument();
             if (oWYSIWYGDocument && oWYSIWYGDocument.body) {
-              oWYSIWYGDocument.body.style.fontSize = "15pt";
+              oWYSIWYGDocument.body.style.fontSize = "17px";
             }
 
-            // 실제 폰트 크기 적용 커맨드 실행 (커서 위치에 span 생성 → 이후 타이핑이 span 안에 들어감)
-            oEditor.exec("SET_FONTSIZE", ["15pt"]);
+            // 실제 글자 크기 적용 커맨드 실행 (커서 위치에 span 생성 → 이후 타이핑이 span 안에 들어감)
+            oEditor.exec("SET_FONTSIZE", ["17px"]);
           } catch (e) {
             console.error("폰트 크기 기본값 설정 중 오류:", e);
+          }
+
+          // 글자 크기 변경 버튼(픽셀/포인트 목록)을 툴바에서 숨김
+          // SE2 스킨은 iframe 안에 있으므로 같은 출처 iframe들을 모두 찾아 처리
+          try {
+            var aFrames = document.querySelectorAll('iframe');
+            for (var f = 0; f < aFrames.length; f++) {
+              var oFrameDoc = aFrames[f].contentDocument;
+              var elFontSizeUI = oFrameDoc ? oFrameDoc.querySelector('.husky_seditor_ui_fontSize') : null;
+              if (elFontSizeUI) {
+                elFontSizeUI.style.display = 'none';
+              }
+            }
+          } catch (e) {
+            console.error("글자 크기 UI 숨김 처리 중 오류:", e);
           }
 
           // 에디터에 paste 이벤트 핸들러 추가 (이미지 복사붙여넣기 차단)
@@ -3940,7 +3955,8 @@
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;');
-              oWYSIWYGDocument.execCommand('insertHTML', false, safe.replace(/\r\n|\r|\n/g, '<br>'));
+              // 커서 자리의 기존 글자 크기를 이어받지 않도록 붙여넣는 글 전체를 17px span으로 감싼다
+              oWYSIWYGDocument.execCommand('insertHTML', false, '<span style="font-size: 17px;">' + safe.replace(/\r\n|\r|\n/g, '<br>') + '</span>');
             });
           }
 
