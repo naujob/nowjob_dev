@@ -137,3 +137,5 @@ reflect-system/
 /sitemap.xml
 /sitemap_static.xml
 /sitemap_jobs_*.xml
+# 법정동코드 적재 입력 파일(덤프·행안부 자료, 재다운로드 가능)
+tools/location_bcode/input/
