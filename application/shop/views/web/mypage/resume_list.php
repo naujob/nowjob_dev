@@ -31,7 +31,7 @@
                                 $areas = [];
                                 foreach (($rs_addr[$row["ru_idx"]] ?? []) as $ad) {
                                     if (($ad["ad_addr"] ?? "") != "") {
-                                        $areas[] = htmlspecialchars($ad["ad_addr"], ENT_QUOTES, 'UTF-8');
+                                        $areas[] = htmlspecialchars(preg_replace('/^(서울|부산|대구|인천|광주|대전|울산|세종) /u', '$1시 ', fRemoveBigAdr($ad["ad_addr"])), ENT_QUOTES, 'UTF-8');
                                     }
                                 }
                                 $cond = getWorkType2025($row["ru_work_type"] ?? "") . getConvertResumePriceType((string) ($row["ru_price_type"] ?? ""));
@@ -45,7 +45,7 @@
                                     </div>
                                     <dl>
                                         <div><dt><?= t('희망 업종') ?></dt><dd class="bd"><?= getWorkingBadge($row["ru_work"] ?? "", 3) ?: '-' ?></dd></div>
-                                        <div><dt><?= t('희망 지역') ?></dt><dd><?= $areas ? implode(', ', $areas) : '-' ?></dd></div>
+                                        <div><dt><?= t('희망 지역') ?></dt><dd><?= $areas ? implode(' &middot; ', array_unique($areas)) : '-' ?></dd></div>
                                         <div><dt><?= t('근무 조건') ?></dt><dd class="cd"><?= $cond != '' ? $cond : '-' ?></dd></div>
                                     </dl>
                                     <div class="bt">
