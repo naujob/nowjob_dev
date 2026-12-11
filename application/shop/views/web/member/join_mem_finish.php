@@ -316,6 +316,7 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
     })();
 </script>
 
+<?= getCashJs("/resource/shop/common/js/location-geo.js") ?>
 <script>
     (function() {
         // 위치 권한 동의 시 자동 이력서 작성 흐름 (웹)
@@ -582,26 +583,11 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
             var displayAddr = (typeof fRemoveBigAdrJS === 'function' ? (fRemoveBigAdrJS(addr) || addr) : addr); // 화면에 표시할 축약 주소
             setQuickInfoRegionText(displayAddr);
 
-            var geocoderAvailable = (window.kakao && kakao.maps && kakao.maps.services && kakao.maps.services.Geocoder); // 카카오 지오코더 사용 가능 여부
-            if (!geocoderAvailable) {
-                commonAlert(t("주소 좌표 변환에 실패했습니다. 다시 시도해 주세요."), function() {
-                    location.reload();
-                });
-                return true;
-            }
-            // 주소 -> 좌표 / addr 고덕동
-            var geocoder = new kakao.maps.services.Geocoder();
-            geocoder.addressSearch(addr, function(result, status) {
-                if (status !== kakao.maps.services.Status.OK || !result || !result[0] || !result[0].x || !result[0].y) {
-                    commonAlert(t("주소 좌표 변환에 실패했습니다. 다시 시도해 주세요."), function() {
-                        location.reload();
-                    });
-                    return;
-                }
-
-                // 팝업에서 고른 주소(읍·면·동까지 포함)를 그대로 쓴다.
-                // 과거에는 get_gps_address로 다시 조회해 ad_jibun을 덮어썼으나,
-                // 그 응답에 동이 빠지는 경우가 있어 사용자가 고른 주소가 유실됐다.
+            // 좌표·코드가 정해진 뒤의 공통 처리 (DB 경로와 카카오 경로가 같이 쓴다)
+            // 팝업에서 고른 주소(읍·면·동까지 포함)를 그대로 쓴다.
+            // 과거에는 get_gps_address로 다시 조회해 ad_jibun을 덮어썼으나,
+            // 그 응답에 동이 빠지는 경우가 있어 사용자가 고른 주소가 유실됐다.
+            function applyRegionPayload(x, y, bcode) {
                 var addrPayload = { // 서버에 전달할 주소 payload
                     ru_name_seed_addr: addr,
                     ad_zipcode: "",
@@ -609,9 +595,9 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
                     ad_doro: "",
                     ad_addr: addr,
                     ad_detail: "",
-                    ad_gps_x: result[0].x,
-                    ad_gps_y: result[0].y,
-                    ad_bcode: (result[0].address && result[0].address.b_code) || "" // 법정동코드 10자리
+                    ad_gps_x: x,
+                    ad_gps_y: y,
+                    ad_bcode: bcode || "" // 법정동코드 10자리
                 };
 
                 // QuickInfo 수동 주소 선택 모드라면: 주소만 캐시 + UI 갱신
@@ -624,7 +610,44 @@ usort($qi_work_vals, function ($a, $b) use ($qi_work_order) {
 
                 // 적용하기 흐름이든 아니든 동일하게 자동이력서를 생성한다
                 submitQuickInfoWithAddress(addrPayload);
-            });
+            }
+
+            // 카카오 지오코더로 좌표를 받는다. dbBcode가 있으면 코드는 DB 값을 유지한다.
+            function resolveByKakao(dbBcode) {
+                var geocoderAvailable = (window.kakao && kakao.maps && kakao.maps.services && kakao.maps.services.Geocoder); // 카카오 지오코더 사용 가능 여부
+                if (!geocoderAvailable) {
+                    commonAlert(t("주소 좌표 변환에 실패했습니다. 다시 시도해 주세요."), function() {
+                        location.reload();
+                    });
+                    return;
+                }
+                // 주소 -> 좌표 / addr 고덕동
+                var geocoder = new kakao.maps.services.Geocoder();
+                geocoder.addressSearch(addr, function(result, status) {
+                    if (status !== kakao.maps.services.Status.OK || !result || !result[0] || !result[0].x || !result[0].y) {
+                        commonAlert(t("주소 좌표 변환에 실패했습니다. 다시 시도해 주세요."), function() {
+                            location.reload();
+                        });
+                        return;
+                    }
+                    var bcode = dbBcode || (result[0].address && result[0].address.b_code) || "";
+                    applyRegionPayload(result[0].x, result[0].y, bcode);
+                });
+            }
+
+            // 우리 DB(location_data)를 먼저 본다: 코드·좌표가 다 있으면 카카오 호출 없이 진행, 코드만 있으면 좌표만 카카오로
+            if (typeof window.fetchLocationGeo === 'function') {
+                window.fetchLocationGeo([addr], function(map) {
+                    var geo = map && map[addr];
+                    if (geo && geo.bcode && geo.lat !== null && geo.lng !== null && geo.lat !== undefined && geo.lng !== undefined) {
+                        applyRegionPayload(String(geo.lng), String(geo.lat), geo.bcode);
+                        return;
+                    }
+                    resolveByKakao(geo && geo.bcode ? geo.bcode : "");
+                });
+            } else {
+                resolveByKakao("");
+            }
 
             return true;
         };
