@@ -1763,6 +1763,7 @@
 </div>
 </main><!-- //page-content -->
 </div><!-- //page -->
+<?= getCashJs("/resource/shop/common/js/location-geo.js") ?>
 <script>
     // 서버에서 받은 주소 데이터를 JavaScript 변수로 전달
     var serverAddrList = <?= (isset($addr_list) && is_array($addr_list)) ? json_encode($addr_list, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT) : '[]' ?>;
@@ -1949,26 +1950,52 @@
             ensureAddressAddButton(newCount);
         }
 
-        function processItem(addr) {
+        // 한 주소의 좌표·코드를 정한다. geo(우리 DB 값)가 있으면 코드는 DB, 좌표는 DB에 있으면 DB 아니면 카카오.
+        // geo가 없으면 지금처럼 카카오로 코드·좌표 모두. done(x, y, bcode)로 결과를 넘긴다.
+        function resolveItem(addr, geo, done) {
+            var dbBcode = (geo && geo.bcode) ? geo.bcode : "";
+            if (dbBcode && geo.lat !== null && geo.lng !== null && geo.lat !== undefined && geo.lng !== undefined) {
+                done(String(geo.lng), String(geo.lat), dbBcode);
+                return;
+            }
             if (!geocoderAvailable) {
-                addAddrFromRegion(addr, "", "", "");
+                done("", "", dbBcode);
                 return;
             }
             var geocoder = new kakao.maps.services.Geocoder();
             geocoder.addressSearch(addr, function(result, status) {
-                var x = "", y = "", bcode = "";
+                var x = "", y = "", bcode = dbBcode;
                 if (status === kakao.maps.services.Status.OK && result[0]) {
                     x = result[0].x;
                     y = result[0].y;
-                    bcode = (result[0].address && result[0].address.b_code) || "";
+                    if (!bcode) bcode = (result[0].address && result[0].address.b_code) || "";
                 }
-                addAddrFromRegion(addr, x, y, bcode);
+                done(x, y, bcode);
             });
         }
 
-        toProcess.forEach(function(item) {
-            processItem(item.addr);
-        });
+        // 결과를 모두 모은 뒤 선택 순서대로 추가한다 (즉시/비동기 결과가 섞여 순서가 바뀌지 않도록)
+        function processAll(map) {
+            var results = new Array(toProcess.length);
+            var pending = toProcess.length;
+            toProcess.forEach(function(item, idx) {
+                var addr = item.addr;
+                resolveItem(addr, map && map[addr], function(x, y, bcode) {
+                    results[idx] = { addr: addr, x: x, y: y, bcode: bcode };
+                    pending--;
+                    if (pending === 0) {
+                        results.forEach(function(r) { addAddrFromRegion(r.addr, r.x, r.y, r.bcode); });
+                    }
+                });
+            });
+        }
+
+        var addrs = toProcess.map(function(item) { return item.addr; });
+        if (typeof window.fetchLocationGeo === 'function') {
+            window.fetchLocationGeo(addrs, processAll);
+        } else {
+            processAll(null);
+        }
 
         return true;
     };
