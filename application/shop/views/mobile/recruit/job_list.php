@@ -461,6 +461,8 @@ $list_kind = 'job'; // 검색 팝업의 등록일 기간 제목을 정한다 (�
     search_array.text = "";
     window.searchKeyword = "";
     syncKeywordUrl();
+    // 검색어를 지운 뒤에 태그를 다시 그려야 빈 값("검색어 입력")이 보인다 (앞에서 부른 것은 지우기 전 값을 읽는다)
+    if (typeof window.kwClearDraft === 'function') window.kwClearDraft();
     if (typeof window.refreshSelRow === 'function') window.refreshSelRow(); // 검색어 칩 제거
     if (reload !== false) getBoardList("N");
   };
