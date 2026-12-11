@@ -18,6 +18,15 @@ $initial_reco = isset($initial_reco) ? $initial_reco : [];
 $initial_page = isset($initial_page) ? $initial_page : 1;
 $list_v2 = true;
 $list_kind = 'resume'; // 검색 팝업의 등록일 기간 제목을 정한다 (인재정보)
+
+// 서버가 첫 화면에 적용한 상세검색 조건이 있는지 (검색 결과 수 줄을 처음부터 보일지 정함)
+$__sr_state = (isset($initial_search_state['state']) && is_array($initial_search_state['state'])) ? $initial_search_state['state'] : array();
+$has_search_result = false;
+foreach (array('category', 'work_type', 'week', 'price_type', 'sex') as $__sr_key) {
+  if (!empty($__sr_state[$__sr_key])) $has_search_result = true;
+}
+if (isset($__sr_state['sage']) && (string) $__sr_state['sage'] !== '') $has_search_result = true;
+if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_search_result = true;
 ?>
 <?php if (!empty($has_saved_search_condition) && !empty($initial_search_state)) { ?>
 <script>
@@ -172,6 +181,8 @@ $list_kind = 'resume'; // 검색 팝업의 등록일 기간 제목을 정한다 
     <div class="section is-last">
       <div class="container">
         <h2 class="secondary-title" style="margin: 0.3rem 0px 1.1rem;"><?= t('인재정보') ?></h2>
+        <!-- 검색 결과 수: 검색어나 상세검색 조건이 걸렸을 때만 보인다 (개수는 JS가 목록 조회 때마다 갱신) -->
+        <p class="search-result-count" id="searchResultCount"<?= $has_search_result ? '' : ' hidden' ?>><?= t('검색결과') ?> <em id="searchResultNum" data-lang-skip><?= number_format((int) $initial_total_count) ?></em><?= t('건') ?></p>
         <ol class="result-list result-list-card mlv2-ru" id="ajaxList">
           <?php
           // 첫 화면 카드도 AJAX 응답과 같은 파셜로 그린다 (_partial/resume_list_card.php)
@@ -457,7 +468,7 @@ $list_kind = 'resume'; // 검색 팝업의 등록일 기간 제목을 정한다 
     var recoSeedEl = document.getElementById("recommSection");
     var recoSeedQuery = (recoSeedEl && recoSeedEl.getAttribute("data-reco-seed")) ? "reco_seed=" + recoSeedEl.getAttribute("data-reco-seed") : "";
     var fragmentsDone = (typeof window.refreshTextFragments === "function")
-      ? window.refreshTextFragments(["#resumeStatusBanner", "#recommSection", ".main-visual", ".bottom-nav", ".search-option", "#advancedSearch", "a.sch-open", "#keywordSearchPopup"], null, recoSeedQuery)
+      ? window.refreshTextFragments(["#resumeStatusBanner", "#recommSection", ".main-visual", ".bottom-nav", ".search-option", "#advancedSearch", "a.sch-open", "#keywordSearchPopup", "#searchResultCount"], null, recoSeedQuery)
       : null;
     // 자리 복원은 위 글자가 모두 바뀐 뒤에 한다 (나중에 바뀌면 그만큼 아래로 밀린다)
     // 맨 위에 있던 경우는 카드 기준이 아니라 맨 위(0)로 고정한다
@@ -510,6 +521,7 @@ $list_kind = 'resume'; // 검색 팝업의 등록일 기간 제목을 정한다 
           listScroller.setState("idle");
           listScroller.replaceAll(listHtml);
           $("#total_count").html(serverTotal);
+          renderSearchResultCount();
           showEmpty();
           applyLastClickedHighlight();
           updateHasMore(listLen);
@@ -616,6 +628,23 @@ $list_kind = 'resume'; // 검색 팝업의 등록일 기간 제목을 정한다 
     if (list_has_more) {
       listScroller.check(); // 표지판이 아직 화면 안이면(카드가 적거나 전부 중복) 바로 다음 묶음 요청
     }
+  }
+
+  // 검색 결과 수 줄: 검색어나 상세검색 조건이 걸렸을 때만 보이고, 개수는 서버가 준 total(조건 적용 전체 건수)을 쓴다
+  function hasSearchFilter() {
+    return !!(search_array.text || search_array.category || search_array.work_type || search_array.week ||
+      search_array.price_type || search_array.sex || search_array.sage || search_array.eage);
+  }
+
+  // 검색 결과 수 줄을 현재 조건과 total_count에 맞춰 다시 그린다
+  function renderSearchResultCount() {
+    var $box = $("#searchResultCount");
+    if (!hasSearchFilter()) {
+      $box.prop("hidden", true);
+      return;
+    }
+    $("#searchResultNum").text(Number(total_count || 0).toLocaleString());
+    $box.prop("hidden", false);
   }
 
   // 조건이 바뀌었을 때: 처음 20건을 새로 받아 목록을 교체한다
@@ -765,6 +794,7 @@ $list_kind = 'resume'; // 검색 팝업의 등록일 기간 제목을 정한다 
           list_page = 1;
           listScroller.replaceAll(listHtml);
           listScroller.scrollToTop(); // 목록이 20건으로 줄었으므로 맨 위에서 다시 시작
+          renderSearchResultCount();
           showEmpty();
           applyLastClickedHighlight();
           updateHasMore(listLen);

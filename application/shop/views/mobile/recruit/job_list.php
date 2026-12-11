@@ -17,6 +17,15 @@ $initial_page = isset($initial_page) ? $initial_page : 1;
 $list_v2 = true;
 $list_kind = 'job'; // 검색 팝업의 등록일 기간 제목을 정한다 (채용공고)
 
+// 서버가 첫 화면에 적용한 상세검색 조건이 있는지 (검색 결과 수 줄을 처음부터 보일지 정함)
+$__sr_state = (isset($initial_search_state['state']) && is_array($initial_search_state['state'])) ? $initial_search_state['state'] : array();
+$has_search_result = false;
+foreach (array('category', 'work_type', 'week', 'price_type', 'sex', 'nationality') as $__sr_key) {
+  if (!empty($__sr_state[$__sr_key])) $has_search_result = true;
+}
+if (isset($__sr_state['sage']) && (string) $__sr_state['sage'] !== '') $has_search_result = true;
+if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_search_result = true;
+
 ?>
 <?php if (!empty($has_saved_search_condition) && !empty($initial_search_state)) { ?>
 <script>
@@ -189,6 +198,8 @@ $list_kind = 'job'; // 검색 팝업의 등록일 기간 제목을 정한다 (�
   <div class="section is-last">
     <div class="container">
        <h2 class="secondary-title" style="margin: 0.3rem 0px 1.1rem;"><?= t('채용공고') ?></h2>
+      <!-- 검색 결과 수: 검색어나 상세검색 조건이 걸렸을 때만 보인다 (개수는 JS가 목록 조회 때마다 갱신) -->
+      <p class="search-result-count" id="searchResultCount"<?= $has_search_result ? '' : ' hidden' ?>><?= t('검색결과') ?> <em id="searchResultNum" data-lang-skip><?= number_format((int) $initial_total_count) ?></em><?= t('건') ?></p>
       <ol class="result-list result-list-card mlv2-rc" id="ajaxList">
       <?php
         // 초기 공고 카드 (AJAX 페이지 이동/검색과 같은 파셜로 그림 — recruit_proc::getRecruitList(render=html))
@@ -422,6 +433,23 @@ $list_kind = 'job'; // 검색 팝업의 등록일 기간 제목을 정한다 (�
     }
   }
 
+  // 검색 결과 수 줄: 검색어나 상세검색 조건이 걸렸을 때만 보이고, 개수는 서버가 준 total(조건 적용 전체 건수)을 쓴다
+  function hasSearchFilter() {
+    return !!(search_array.text || search_array.category || search_array.work_type || search_array.week ||
+      search_array.price_type || search_array.sex || search_array.nationality || search_array.sage || search_array.eage);
+  }
+
+  // 검색 결과 수 줄을 현재 조건과 total_count에 맞춰 다시 그린다
+  function renderSearchResultCount() {
+    var $box = $("#searchResultCount");
+    if (!hasSearchFilter()) {
+      $box.prop("hidden", true);
+      return;
+    }
+    $("#searchResultNum").text(Number(total_count || 0).toLocaleString());
+    $box.prop("hidden", false);
+  }
+
   // 조건이 바뀌었을 때: 처음 20건을 새로 받아 목록을 교체한다
   // 화면 밖 코드(지역 팝업·상세검색·조건 칩)가 이 이름으로 부른다. list_page를 1로 돌려놓지 않고 불러도 항상 처음부터 받는다.
   // save_yn === "Y"이면 같은 요청에서 검색조건도 저장 — 다음 진입 때 서버가 이 조건으로 목록을 그림
@@ -570,6 +598,7 @@ $list_kind = 'job'; // 검색 팝업의 등록일 기간 제목을 정한다 (�
           list_page = 1;
           listScroller.replaceAll(listHtml);
           listScroller.scrollToTop(); // 목록이 20건으로 줄었으므로 맨 위에서 다시 시작
+          renderSearchResultCount();
           showEmpty();
           applyLastClickedHighlight();
           updateHasMore(listLen);
@@ -743,7 +772,7 @@ $list_kind = 'job'; // 검색 팝업의 등록일 기간 제목을 정한다 (�
     var hotSeedQuery = (hotSeedEl && hotSeedEl.getAttribute("data-desc-seed")) ? "desc_seed=" + hotSeedEl.getAttribute("data-desc-seed") : "";
     // 검색 바(.search-option)와 상세검색 패널(#advancedSearch)도 새 언어로 맞춘다 (지역 칩·카운터 등 동적 영역은 data-lang-skip 으로 제외됨)
     var fragmentsDone = (typeof window.refreshTextFragments === "function")
-      ? window.refreshTextFragments(["#recruitStatusBanner", "#hotListSection", ".main-visual", ".bottom-nav", ".search-option", "#advancedSearch", "a.sch-open", "#keywordSearchPopup"], null, hotSeedQuery)
+      ? window.refreshTextFragments(["#recruitStatusBanner", "#hotListSection", ".main-visual", ".bottom-nav", ".search-option", "#advancedSearch", "a.sch-open", "#keywordSearchPopup", "#searchResultCount"], null, hotSeedQuery)
       : null;
     // 자리 복원은 위 글자가 모두 바뀐 뒤에 한다 (나중에 바뀌면 그만큼 아래로 밀린다)
     // 맨 위에 있던 경우는 카드 기준이 아니라 맨 위(0)로 고정한다
@@ -797,6 +826,7 @@ $list_kind = 'job'; // 검색 팝업의 등록일 기간 제목을 정한다 (�
           listScroller.setState("idle");
           listScroller.replaceAll(listHtml);
           $("#total_count").html(serverTotal);
+          renderSearchResultCount();
           showEmpty();
           applyLastClickedHighlight();
           updateHasMore(listLen);

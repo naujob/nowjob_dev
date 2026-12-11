@@ -24,11 +24,14 @@ $kw_list_kind = (isset($list_kind) && $list_kind === 'resume') ? 'resume' : 'job
 // 급여·근무 방식·등록일 조건 칩은 목록 화면(채용공고 job / 인재정보 resume)에서만 그린다
 $kw_is_list_page = isset($list_kind) && in_array($list_kind, array('job', 'resume'), true);
 // 등록일 구역 제목: 채용공고 목록이면 채용공고 등록일, 인재정보 목록이면 인재공고 등록일
-$kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채용공고 등록일';
+$kw_reg_title = ($kw_list_kind === 'resume') ? '인재정보 등록일' : '채용공고 등록일';
 ?>
 <style>
   /* 검색 팝업: body 바로 아래로 옮겨서 쓰므로 페이지 쌓임 맥락의 영향을 받지 않는다 */
   #keywordSearchPopup {
+    /* 상세검색 패널(.nv-search)과 같은 글꼴 */
+    font-family: Pretendard, 'Noto Sans KR', sans-serif;
+    -webkit-font-smoothing: antialiased;
     position: fixed;
     top: 0;
     right: 0;
@@ -86,11 +89,12 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
   #keywordSearchPopup .kw-form {
     display: flex;
     align-items: center;
-    height: 75px;
+    /* 높이 56px: 상세검색 검색 태그(.kw-search-tag)와 같은 높이 */
+    height: 56px;
     margin: 0;
-    padding: 0 6px 0 18px;
+    padding: 0 6px 0 16px;
     border: 1px solid #57CCAF;
-    border-radius: 999px;
+    border-radius: 12px;
     background: #fff;
   }
   #keywordSearchPopup .kw-form input {
@@ -103,11 +107,12 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
     outline: 0;
     background: none;
     color: #222;
-    font-size: 17px;
+    font-family: inherit;
+    font-size: 19px;
     -webkit-appearance: none;
     appearance: none;
   }
-  #keywordSearchPopup .kw-form input::placeholder { color: #999; }
+  #keywordSearchPopup .kw-form input::placeholder { color: #888; }
   /* 입력창 지우기(×): 안드로이드 WebView에서 기본 지우기 버튼이 안 나오므로 직접 만든다. 기본 버튼은 숨긴다 */
   #keywordSearchPopup .kw-form input::-webkit-search-cancel-button,
   #keywordSearchPopup .kw-form input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
@@ -151,9 +156,10 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
   }
   #keywordSearchPopup .kw-sec h3 {
     margin: 0;
-    font-size: 18px;
+    font-size: 19px;
     font-weight: 700;
-    color: #222;
+    letter-spacing: -0.3px;
+    color: #111;
   }
   #keywordSearchPopup .kw-sec > h3 { margin-bottom: 12px; }
   #keywordSearchPopup .kw-clear {
@@ -171,48 +177,53 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
     gap: 8px;
   }
   #keywordSearchPopup .kw-chip {
-    height: 40px;
+    /* 높이 56px, 글자 19px: 상세검색 칸(.form-toggle-btn2 .btn)과 같은 규격 */
+    height: 56px;
     margin: 0;
     padding: 0 18px;
-    border: 1px solid #BBBBBB;
-    border-radius: 999px;
+    border: 1px solid #E1E7E4;
+    border-radius: 12px;
     background: #fff;
     color: #333;
-    font-size: 17px;
-    font-weight: 500;
+    font-family: inherit;
+    font-size: 19px;
+    font-weight: 600;
     letter-spacing: -0.3px;
     white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
   }
   #keywordSearchPopup .kw-chip:active { background: #EEF9F5; }
+  /* 고른 칸: 상세검색에서 고른 칸과 같은 초록 테두리·배경 */
   #keywordSearchPopup .kw-chip.is-pop,
   #keywordSearchPopup .kw-chip.is-sel {
-    border-color: #57CCAF;
-    color: #1B9D7D;
-    font-weight: 600;
+    border-color: #1B9D7D;
+    box-shadow: inset 0 0 0 1px #1B9D7D;
+    background: #E8F6F1;
+    color: #11654E;
+    font-weight: 700;
   }
   /* 최근 검색어 칩: 검색 버튼(kw-chip)과 삭제 버튼(kw-chip-x)을 하나의 알약 모양 틀로 묶는다 */
   #keywordSearchPopup .kw-chip-wrap {
     display: inline-flex;
     align-items: center;
-    height: 40px;
-    border: 1px solid #BBBBBB;
-    border-radius: 999px;
+    height: 56px;
+    border: 1px solid #E1E7E4;
+    border-radius: 12px;
     background: #fff;
   }
   #keywordSearchPopup .kw-chip-wrap .kw-chip {
-    height: 38px;
+    height: 54px;
     margin: 0;
     padding: 0 2px 0 17px;
     border: 0;
-    border-radius: 999px;
+    border-radius: 12px;
     background: none;
   }
   #keywordSearchPopup .kw-chip-wrap .kw-chip:active { background: #EEF9F5; }
   #keywordSearchPopup .kw-chip-x {
     flex: none;
     width: 32px;
-    height: 38px;
+    height: 54px;
     margin: 0;
     padding: 0 10px 0 0;
     border: 0;
@@ -224,8 +235,8 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
   }
   /* 급여·근무 방식·등록일 조건 칩 (kw-chip 모양을 그대로 쓴다) */
   #keywordSearchPopup .kw-opt { cursor: pointer; }
-  /* 상세검색 검색 태그에서 연 경우에는 조건 칩을 숨긴다 (검색어만 고르는 용도) */
-  #keywordSearchPopup.is-condition .kw-filter-sec { display: none; }
+  /* 상세검색 검색 태그에서 연 경우에는 등록일 칩만 남기고 나머지 조건 칩은 숨긴다 (등록일은 검색어로 바로 들어가 날짜 필터가 된다) */
+  #keywordSearchPopup.is-condition .kw-filter-sec:not(.kw-reg-sec) { display: none; }
   #keywordSearchPopup .kw-empty {
     margin: 4px 0 0;
     color: #999;
@@ -356,7 +367,7 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재공고 등록일' : '채�
       </div>
     </section>
 
-    <section class="kw-sec kw-filter-sec" aria-labelledby="kwRegTitle">
+    <section class="kw-sec kw-filter-sec kw-reg-sec" aria-labelledby="kwRegTitle">
       <h3 id="kwRegTitle"><?= t($kw_reg_title) ?></h3>
       <div class="kw-chips">
         <?php /* 검색어 낱말(키)은 서버가 등록 기간으로 바꾼다. 화면 글자(값)는 번역해서 보여준다 */ ?>

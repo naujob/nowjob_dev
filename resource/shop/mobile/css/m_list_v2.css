@@ -139,6 +139,10 @@ a.mvb-slide:active::after{opacity:.14}
 #listMore[data-state="loading"] .mlv2-more-spinner{display:block;box-sizing:border-box;width:26px;height:26px;border:3px solid #E1E7E4;border-top-color:#1B9D7D;border-radius:50%;animation:mlv2-more-spin .8s linear infinite}
 #listMore[data-state="error"] .mlv2-more-retry{display:inline-flex;align-items:center;justify-content:center;width:auto;height:38px;margin:0;padding:0 18px;border:1px solid #E1E7E4;border-radius:10px;background:#fff;box-shadow:none;color:#444;font-size:15px;font-weight:600;line-height:1;white-space:nowrap;outline:none;-webkit-tap-highlight-color:transparent}
 @keyframes mlv2-more-spin{to{transform:rotate(360deg)}}
+/* 검색 결과 수 (검색어·상세검색 조건이 걸렸을 때만 보임, JS가 hidden으로 켜고 끔) */
+.search-result-count{margin:0 0 .8rem;font-size:14px;color:#666;line-height:1.4}
+.search-result-count[hidden]{display:none}
+.search-result-count em{font-style:normal;font-weight:700;color:#1B9D7D}
 
 /* 화면에서 멀어진 묶음 자리를 채우는 빈 칸 (높이는 스크립트가 지정) */
 #ajaxList > .mlv2-chunk-spacer{display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;list-style:none;pointer-events:none}
