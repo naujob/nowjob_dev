@@ -175,39 +175,9 @@ if ($rep_resume) {
     <button id="btnSave3" style="font-size: 16px; padding: 10px 16px;background-color: #57CCAF; color: #fff; border: 1px solid #fff"><?= t('수정완료') ?></button>
   </div>
 </div>
-<!-- 약관동의 모달 팝업 -->
-<div id="dimcont6" style="display:none; position: fixed; top: 10%; left: calc(50% - 300px); width: 600px; max-height: 80%; z-index: 20; background-color: #fff; padding: 40px; overflow-y: auto; border-radius: 8px;">
-  <div>
-    <div style="font-size: 1.4em; font-weight: 600;"><?= t('맞춤형 서비스/광고 개인정보 수집 및 이용동의(선택)') ?></div>
-    <a href="javascript:$('#dimwrap,#dimcont6').hide();" style="position: absolute; right: 45px; font-size: 36px; top: 30px; cursor: pointer;">×</a>
-  </div>
-  <div class="terms-wrap" style="margin-top: 30px; font-size: 0.95em; line-height: 1.8; color: #333;">
-    <?php
-      echo isset($info["adv_pc"]) ? $info["adv_pc"] : t("약관 내용이 등록되지 않았습니다.");
-    ?>
-  </div>
-  <div style="text-align: center; margin-top: 30px;">
-      <button type="button" onclick="checkAdAgreeContent();" style="font-size: 16px; padding: 10px 16px; background-color: #57CCAF; color: #fff; border: 1px solid #fff; cursor: pointer;"><?= t('확인') ?></button>
-  </div>
-</div>
+<?php include APPPATH . 'views/web/_partial/ad_agree_popup.php'; ?>
 
 <script>
-function openAdAgreeTermsPanel() {
-    $('#dimwrap,#dimcont6').show();
-}
-
-function checkAdAgreeContent() {
-    var params = {};
-    comAjax("/setting_proc/agree_ad", params, function(ret) {
-        if (ret && ret.code === "00") {
-            $('#rd_agree_ad').prop('checked', true);
-            $('#dimwrap,#dimcont6').hide();
-        } else {
-            commonAlert((ret && ret.msg) ? ret.msg : t("처리에 실패했습니다."), function(){});
-        }
-    });
-}
-
 function toggleAdAgree() {
     var isChecked = $('#rd_agree_ad').prop('checked');
     var params = {};
