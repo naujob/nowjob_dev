@@ -594,7 +594,7 @@ class Compage extends CI_Controller
 			"rc_name" => "",
 			"rc_sdate" => "",
 			"rc_edate" => "",
-			"addr" => ["ad_zipcode" => "", "ad_jibun" => "", "ad_doro" => "", "ad_detail" => "", "ad_addr" => "", "ad_gps_x" => "", "ad_gps_y" => ""],
+			"addr" => ["ad_zipcode" => "", "ad_jibun" => "", "ad_doro" => "", "ad_detail" => "", "ad_addr" => "", "ad_gps_x" => "", "ad_gps_y" => "", "ad_bcode" => ""],
 			"expose_addr1" => null,
 			"expose_addr2" => null,
 			"rc_work" => "",
@@ -683,6 +683,7 @@ class Compage extends CI_Controller
 				$info["addr"]["ad_addr"] = isset($step1["ad_addr"]) ? $step1["ad_addr"] : "";
 				$info["addr"]["ad_gps_x"] = isset($step1["ad_gps_x"]) ? $step1["ad_gps_x"] : "";
 				$info["addr"]["ad_gps_y"] = isset($step1["ad_gps_y"]) ? $step1["ad_gps_y"] : "";
+				$info["addr"]["ad_bcode"] = $step1["ad_bcode"] ?? "";
 				// 공고노출지역 (site_log에서 우선 로드, 없으면 DB에서 로드)
 				if (!empty($step1["expose_addr1_addr"])) {
 					$info["expose_addr1"] = [
@@ -691,7 +692,8 @@ class Compage extends CI_Controller
 						"ad_doro" => $step1["expose_addr1_doro_val"],
 						"ad_addr" => $step1["expose_addr1_addr"],
 						"ad_gps_x" => $step1["expose_addr1_gps_x"],
-						"ad_gps_y" => $step1["expose_addr1_gps_y"]
+						"ad_gps_y" => $step1["expose_addr1_gps_y"],
+						"ad_bcode" => $step1["expose_addr1_bcode"] ?? ""
 					];
 				}
 				if (!empty($step1["expose_addr2_addr"])) {
@@ -701,7 +703,8 @@ class Compage extends CI_Controller
 						"ad_doro" => $step1["expose_addr2_doro_val"],
 						"ad_addr" => $step1["expose_addr2_addr"],
 						"ad_gps_x" => $step1["expose_addr2_gps_x"],
-						"ad_gps_y" => $step1["expose_addr2_gps_y"]
+						"ad_gps_y" => $step1["expose_addr2_gps_y"],
+						"ad_bcode" => $step1["expose_addr2_bcode"] ?? ""
 					];
 				}
 				// DB에서 추가 로드 (site_log에 없는 경우)
@@ -838,6 +841,9 @@ class Compage extends CI_Controller
 				"rc_phone" => isset($step1["rc_phone"]) ? $step1["rc_phone"] : ($recruit_info ? $recruit_info["rc_phone"] : ""),
 			];
 		}
+
+		# 노출지역 좌표·법정동코드 조회용 카카오 지도 SDK 키
+		$data["kakao_key"] = $this->setting_model->getSettingInfo(["st_group" => "카카오", "st_key" => "인증키"]);
 
 		$this->layout->shop('/compage/recruit_write', $data);
 	}
@@ -1747,6 +1753,7 @@ class Compage extends CI_Controller
 					"ad_detail" => isset($temp_info["ad_detail"]) ? $temp_info["ad_detail"] : "",
 					"ad_gps_x" => isset($temp_info["ad_gps_x"]) ? $temp_info["ad_gps_x"] : "",
 					"ad_gps_y" => isset($temp_info["ad_gps_y"]) ? $temp_info["ad_gps_y"] : "",
+					"ad_bcode" => $temp_info["ad_bcode"] ?? "",
 				];
 				// 공고노출지역 1 복원
 				$info["expose_addr1"] = null;
@@ -1758,6 +1765,7 @@ class Compage extends CI_Controller
 						"ad_addr" => isset($temp_info["expose_addr1_addr"]) ? $temp_info["expose_addr1_addr"] : "",
 						"ad_gps_x" => isset($temp_info["expose_addr1_gps_x"]) ? $temp_info["expose_addr1_gps_x"] : "",
 						"ad_gps_y" => isset($temp_info["expose_addr1_gps_y"]) ? $temp_info["expose_addr1_gps_y"] : "",
+						"ad_bcode" => $temp_info["expose_addr1_bcode"] ?? "",
 					];
 				}
 				// 공고노출지역 2 복원
@@ -1770,6 +1778,7 @@ class Compage extends CI_Controller
 						"ad_addr" => isset($temp_info["expose_addr2_addr"]) ? $temp_info["expose_addr2_addr"] : "",
 						"ad_gps_x" => isset($temp_info["expose_addr2_gps_x"]) ? $temp_info["expose_addr2_gps_x"] : "",
 						"ad_gps_y" => isset($temp_info["expose_addr2_gps_y"]) ? $temp_info["expose_addr2_gps_y"] : "",
+						"ad_bcode" => $temp_info["expose_addr2_bcode"] ?? "",
 					];
 				}
 				$info["rc_work"] = isset($temp_info["rc_work"]) && is_array($temp_info["rc_work"]) ? $temp_info["rc_work"] : (isset($temp_info["rc_work"]) ? explode(",", $temp_info["rc_work"]) : []);
@@ -1814,6 +1823,8 @@ class Compage extends CI_Controller
 		$data["gbn"] = $this->input->get('gbn');
 		$data["info"] = $info;
 		$data["mem_info"] = $this->member_model->getMember(["mm_idx" => $this->mm_idx]);
+		# 노출지역 좌표·법정동코드 조회용 카카오 지도 SDK 키
+		$data["kakao_key"] = $this->setting_model->getSettingInfo(["st_group" => "카카오", "st_key" => "인증키"]);
 		$this->layout->shop('/compage/recruit_write1_1', $data);
 	}
 

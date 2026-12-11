@@ -1,5 +1,8 @@
 <script type="text/javascript" src="/resource/shop/web/smarteditor2/js/service/HuskyEZCreator.js?vs=<?= getFileVersion("/resource/shop/web/smarteditor2/js/service/HuskyEZCreator.js") ?>" charset="utf-8"></script>
 <?= getCashJs("/resource/shop/mobile/js/logger.js") ?>
+<?= getCashJs("/resource/shop/common/js/location-geo.js") ?>
+<!-- 노출지역(동 단위) 좌표·법정동코드 조회용 카카오 지도 SDK -->
+<script type="text/javascript" src="//dapi.kakao.com/v2/maps/sdk.js?appkey=<?= $kakao_key["인증키"] ?? '' ?>&libraries=services"></script>
 
 <div id="content" class="page page-mypage">
   <main class="page-content">
@@ -1590,6 +1593,7 @@
             <input type="hidden" id="ad_addr" name="ad_addr" value="<?= $info["addr"]["ad_addr"] ?>" />
             <input type="hidden" id="ad_gps_x" name="ad_gps_x" value="<?= $info["addr"]["ad_gps_x"] ?>" />
             <input type="hidden" id="ad_gps_y" name="ad_gps_y" value="<?= $info["addr"]["ad_gps_y"] ?>" />
+            <input type="hidden" id="ad_bcode" name="ad_bcode" value="<?= $info["addr"]["ad_bcode"] ?? '' ?>" />
             <input type="hidden" id="mm_comp_num" name="mm_comp_num" value="<?= $info["mm_comp_num"] ?>" />
             <input type="hidden" id="mm_comp_num_org" name="mm_comp_num_org" value="<?= $info["mm_comp_num"] ?>" />
 
@@ -1797,6 +1801,7 @@
                       <input type="hidden" id="expose_addr1_addr"       name="expose_addr1_addr"    value="<?= isset($info['expose_addr1']) && $info['expose_addr1'] != null ? $info['expose_addr1']['ad_addr'] : '' ?>">
                       <input type="hidden" id="expose_addr1_gps_x"      name="expose_addr1_gps_x"   value="<?= isset($info['expose_addr1']) && $info['expose_addr1'] != null ? $info['expose_addr1']['ad_gps_x'] : '' ?>">
                       <input type="hidden" id="expose_addr1_gps_y"      name="expose_addr1_gps_y"   value="<?= isset($info['expose_addr1']) && $info['expose_addr1'] != null ? $info['expose_addr1']['ad_gps_y'] : '' ?>">
+                      <input type="hidden" id="expose_addr1_bcode"      name="expose_addr1_bcode"   value="<?= $info['expose_addr1']['ad_bcode'] ?? '' ?>">
                       <!-- hidden 필드 (노출지역 2) -->
                       <input type="hidden" name="expose_addr2_zipcode"  value="<?= isset($info['expose_addr2']) && $info['expose_addr2'] != null ? $info['expose_addr2']['ad_zipcode'] : '' ?>">
                       <input type="hidden" name="expose_addr2_jibun"    value="<?= isset($info['expose_addr2']) && $info['expose_addr2'] != null ? $info['expose_addr2']['ad_jibun'] : '' ?>">
@@ -1804,6 +1809,7 @@
                       <input type="hidden" id="expose_addr2_addr"       name="expose_addr2_addr"    value="<?= isset($info['expose_addr2']) && $info['expose_addr2'] != null ? $info['expose_addr2']['ad_addr'] : '' ?>">
                       <input type="hidden" id="expose_addr2_gps_x"      name="expose_addr2_gps_x"   value="<?= isset($info['expose_addr2']) && $info['expose_addr2'] != null ? $info['expose_addr2']['ad_gps_x'] : '' ?>">
                       <input type="hidden" id="expose_addr2_gps_y"      name="expose_addr2_gps_y"   value="<?= isset($info['expose_addr2']) && $info['expose_addr2'] != null ? $info['expose_addr2']['ad_gps_y'] : '' ?>">
+                      <input type="hidden" id="expose_addr2_bcode"      name="expose_addr2_bcode"   value="<?= $info['expose_addr2']['ad_bcode'] ?? '' ?>">
                     </div>
                   </div>
                 </div><!-- //form-table 근무정보 -->
@@ -3208,7 +3214,8 @@
   });
 
   // 통합 주소 선택 처리 함수 - data-target에 따라 적절한 필드 업데이트
-  function selectAddrInfo(zipcode, doro, jibun, addr, x, y) {
+  // bcode: juso 주소검색이 넘겨주는 법정동코드 10자리 (없으면 "")
+  function selectAddrInfo(zipcode, doro, jibun, addr, x, y, detail, bcode) {
     var target = $("#changeArea").attr("data-target");
 
     console.log("[주소선택] 통합 함수 호출 - target: " + target);
@@ -3222,6 +3229,7 @@
       $("#ad_addr").val(addr_short);
       $("#ad_gps_x").val(x);
       $("#ad_gps_y").val(y);
+      $("#ad_bcode").val(bcode || "");
       $("[name=rc_addr_doro]").val(jibun);
       $("[name=changeArea]").val(jibun);
     }
@@ -3229,6 +3237,52 @@
     // 팝업 닫기
     $("#changeArea").removeClass("on");
     document.body.style.overflow = '';
+  }
+
+  // 동네 주소(동·구 단위)를 카카오 지오코더로 조회해 좌표(와 keepBcode가 아니면 법정동코드 b_code)를 hidden에 채운다
+  // SDK 없음·조회 실패·응답에 코드 없음 → 빈 값 유지 (저장은 그대로 진행)
+  function fillExposeAreaGeoByKakao(fieldIndex, addr, keepBcode) {
+    var available = (window.kakao && kakao.maps && kakao.maps.services && kakao.maps.services.Geocoder);
+    if (!available || !addr) {
+      return;
+    }
+    try {
+      new kakao.maps.services.Geocoder().addressSearch(addr, function(result, status) {
+        if (status === kakao.maps.services.Status.OK && result && result[0]) {
+          $("[name='expose_addr" + fieldIndex + "_gps_x']").val(result[0].x || "");
+          $("[name='expose_addr" + fieldIndex + "_gps_y']").val(result[0].y || "");
+          if (!keepBcode) {
+            $("[name='expose_addr" + fieldIndex + "_bcode']").val((result[0].address && result[0].address.b_code) || "");
+          }
+        }
+      });
+    } catch (e) {
+      console.log("[노출지역] 지오코더 호출 실패", e);
+    }
+  }
+
+  // 좌표·법정동코드 채우기: 우리 DB(location_data)를 먼저 보고, 없을 때만 카카오 지오코더로 폴백
+  // DB에 코드만 있고 좌표가 없으면 좌표만 카카오로 받는다(코드는 DB 값 유지)
+  function fillExposeAreaGeo(fieldIndex, addr) {
+    if (!addr) return;
+    if (typeof window.fetchLocationGeo !== 'function') {
+      fillExposeAreaGeoByKakao(fieldIndex, addr, false);
+      return;
+    }
+    window.fetchLocationGeo([addr], function(map) {
+      var geo = map && map[addr];
+      if (!geo || !geo.bcode) {
+        fillExposeAreaGeoByKakao(fieldIndex, addr, false);
+        return;
+      }
+      $("[name='expose_addr" + fieldIndex + "_bcode']").val(geo.bcode);
+      if (geo.lat !== null && geo.lng !== null && geo.lat !== undefined && geo.lng !== undefined) {
+        $("[name='expose_addr" + fieldIndex + "_gps_x']").val(String(geo.lng));
+        $("[name='expose_addr" + fieldIndex + "_gps_y']").val(String(geo.lat));
+      } else {
+        fillExposeAreaGeoByKakao(fieldIndex, addr, true);
+      }
+    });
   }
 
   // 공고노출지역 팝업 콜백 - 현재 팝업 타입에 따라 해당 필드에만 저장
@@ -3247,6 +3301,7 @@
       $("[name='expose_addr" + fieldIndex + "_addr']").val("");
       $("[name='expose_addr" + fieldIndex + "_gps_x']").val("");
       $("[name='expose_addr" + fieldIndex + "_gps_y']").val("");
+      $("[name='expose_addr" + fieldIndex + "_bcode']").val("");
       $("#expose_addr" + fieldIndex + "_doro").val("");
       $(".js-clear-expose-addr-web[data-index='" + fieldIndex + "']").hide();
 
@@ -3254,11 +3309,13 @@
       if (data.searchArea && data.searchArea.length > 0) {
         var area = data.searchArea[0]; // 최대 1개만 선택 가능하므로 첫 번째만 사용
         var addr_short = (typeof fRemoveBigAdrJS === 'function') ? (fRemoveBigAdrJS(area.addr) || area.addr) : area.addr;
-        $("[name='expose_addr" + fieldIndex + "_zipcode']").val(area.addr);
+        // 동네 주소에는 우편번호·도로명이 없으므로 빈 값, 정식 지역명은 jibun에만 저장
+        $("[name='expose_addr" + fieldIndex + "_zipcode']").val("");
         $("[name='expose_addr" + fieldIndex + "_jibun']").val(area.addr);
-        $("[name='expose_addr" + fieldIndex + "_doro_val']").val(area.addr);
+        $("[name='expose_addr" + fieldIndex + "_doro_val']").val("");
         $("[name='expose_addr" + fieldIndex + "_addr']").val(addr_short);
-        // GPS 좌표는 서버에서 받은 데이터가 없으므로 빈값 유지
+        // 좌표·법정동코드는 지오코더 응답이 오면 채워진다 (비동기)
+        fillExposeAreaGeo(fieldIndex, area.addr);
         // 축약된 주소를 표시
         $("#expose_addr" + fieldIndex + "_doro").val(addr_short);
         $(".js-clear-expose-addr-web[data-index='" + fieldIndex + "']").show();
@@ -4269,12 +4326,14 @@
     params["expose_addr1_addr"] = $("[name=expose_addr1_addr]").val();
     params["expose_addr1_gps_x"] = $("[name=expose_addr1_gps_x]").val();
     params["expose_addr1_gps_y"] = $("[name=expose_addr1_gps_y]").val();
+    params["expose_addr1_bcode"] = $("[name=expose_addr1_bcode]").val();
     params["expose_addr2_zipcode"] = $("[name=expose_addr2_zipcode]").val();
     params["expose_addr2_jibun"] = $("[name=expose_addr2_jibun]").val();
     params["expose_addr2_doro_val"] = $("[name=expose_addr2_doro_val]").val();
     params["expose_addr2_addr"] = $("[name=expose_addr2_addr]").val();
     params["expose_addr2_gps_x"] = $("[name=expose_addr2_gps_x]").val();
     params["expose_addr2_gps_y"] = $("[name=expose_addr2_gps_y]").val();
+    params["expose_addr2_bcode"] = $("[name=expose_addr2_bcode]").val();
 
     comAjax("/compage_proc/recruit_complete", params, function(ret) {
       if (ret.code == "00") {
@@ -4450,6 +4509,7 @@
     $("input[name='expose_addr" + index + "_addr']").val("");
     $("input[name='expose_addr" + index + "_gps_x']").val("");
     $("input[name='expose_addr" + index + "_gps_y']").val("");
+    $("input[name='expose_addr" + index + "_bcode']").val("");
 
     // input 필드 초기화
     $input.val("");

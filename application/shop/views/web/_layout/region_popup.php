@@ -31,7 +31,8 @@
 <script>
     (function() {
         var tr = function(x) { return typeof window.t === 'function' ? window.t(x) : x; };
-        var SIDO = [['서울특별시', '서울'], ['경기도', '경기'], ['인천광역시', '인천'], ['강원특별자치도', '강원'], ['대전광역시', '대전'], ['세종특별자치시', '세종'], ['충청남도', '충남'], ['충청북도', '충북'], ['부산광역시', '부산'], ['울산광역시', '울산'], ['경상남도', '경남'], ['경상북도', '경북'], ['대구광역시', '대구'], ['광주광역시', '광주'], ['전라남도', '전남'], ['전북특별자치도', '전북'], ['제주특별자치도', '제주']];
+        // 시·도 약칭 표(표시용). 시·도 목록 자체는 location_data(step 1)에서 가져온다
+        var SIDO_ABBR = [['서울특별시', '서울'], ['경기도', '경기'], ['인천광역시', '인천'], ['강원특별자치도', '강원'], ['대전광역시', '대전'], ['세종특별자치시', '세종'], ['충청남도', '충남'], ['충청북도', '충북'], ['부산광역시', '부산'], ['울산광역시', '울산'], ['경상남도', '경남'], ['경상북도', '경북'], ['대구광역시', '대구'], ['광주광역시', '광주'], ['전라남도', '전남'], ['전북특별자치도', '전북'], ['제주특별자치도', '제주'], ['전남광주통합특별시', '전남광주']];
         var ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
         var $w = $('#nvRegionPop'), $box = $w.find('.nvrp-box'), $q = $w.find('.nvrp-q'), $res = $w.find('.nvrp-res');
         var st = { max: 2, picks: [], vs: '', vg: '', seq: 0, opener: null, onApply: null };
@@ -40,8 +41,8 @@
         function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
         function short(a) {
             a = String(a || '');
-            for (var i = 0; i < SIDO.length; i++) {
-                if (a === SIDO[i][0] || a.indexOf(SIDO[i][0] + ' ') === 0) return tr(SIDO[i][1]) + a.slice(SIDO[i][0].length);
+            for (var i = 0; i < SIDO_ABBR.length; i++) {
+                if (a === SIDO_ABBR[i][0] || a.indexOf(SIDO_ABBR[i][0] + ' ') === 0) return tr(SIDO_ABBR[i][1]) + a.slice(SIDO_ABBR[i][0].length);
             }
             return a;
         }
@@ -64,8 +65,17 @@
             toastTm = setTimeout(function() { $t.removeClass('show'); }, 1800);
         }
 
+        // 시·도 목록을 location_data(step 1)에서 조회해 그린다. 늦게 도착한 응답은 버린다
+        var sidoSeq = 0;
         function col1() {
-            list(1, SIDO.map(function(s) { return row(esc(tr(s[1])), s[0] === st.vs ? 'on' : '', 'data-s="' + esc(s[0]) + '"'); }).join(''));
+            var my = ++sidoSeq;
+            list(1, note(tr('불러오는 중...')));
+            loc({ step: 1 }, function(rows) {
+                if (my !== sidoSeq) return;
+                rows = rows.filter(function(r) { return r.sido_name && r.sido_name.indexOf('전체') < 0; });
+                if (!rows.length) { list(1, note(tr('지역 목록을 불러오지 못했어요.'))); return; }
+                list(1, rows.map(function(r) { return row(esc(short(r.sido_name)), r.sido_name === st.vs ? 'on' : '', 'data-s="' + esc(r.sido_name) + '"'); }).join(''));
+            });
         }
         function col2() {
             var my = ++st.seq;

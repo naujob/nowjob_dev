@@ -1565,6 +1565,8 @@ class Common_proc extends CI_Controller
 					$addr_name .= "^" . $result["documents"][0]["road_address"]["zone_no"] . "";
 					$addr_name .= "^" . $result["documents"][0]["address"]["x"] . "";
 					$addr_name .= "^" . $result["documents"][0]["address"]["y"] . "";
+					// 7번째 조각: 법정동 코드 10자리 (조회 실패 시 '')
+					$addr_name .= "^" . get_bcode_by_coord($x, $y);
 					json_return("00", "조회성공", $addr_name);
 				} else {
 					json_return("10", "검색된 주소가 없습니다.");
@@ -1879,6 +1881,67 @@ class Common_proc extends CI_Controller
 			$result[] = $row;
 		}
 		json_return("00", "조회 성공", $result);
+	}
+
+	// 지역 팝업이 넘긴 주소 문자열(최대 3개) → location_data의 법정동코드·좌표
+	// 팝업은 목록 탐색 때 이름 결합값("전남광주통합특별시 목포시 용당동"), 검색 때 search_b_dong("전라남도 목포시 용당동")을
+	// 넘기므로 둘 다로 찾는다. 응답: {"<요청 문자열>": {bcode, lat, lng, step}} (좌표 없으면 null, 못 찾으면 키 없음)
+	function get_location_geo()
+	{
+		$raw = $this->input->post('addrs');
+		$addrs = array();
+		if (is_array($raw)) {
+			foreach (array_slice($raw, 0, 3) as $a) {
+				$a = is_string($a) ? trim($a) : '';
+				if ($a === '' || mb_strlen($a) > 100) continue;
+				$addrs[] = $a;
+			}
+		}
+		$addrs = array_values(array_unique($addrs));
+		if (empty($addrs)) {
+			json_return("00", "조회 성공", new stdClass());
+			return;
+		}
+
+		$marks = implode(',', array_fill(0, count($addrs), '?'));
+		$sql = "
+				SELECT no, step, bcode, b_latitude, b_longitude, search_b_dong,
+				  TRIM(CONCAT_WS(' ', sido_name, NULLIF(gugun_name, ''), NULLIF(b_dong_name, ''))) AS full_addr
+				FROM location_data
+				WHERE search_b_dong IN ({$marks})
+				   OR TRIM(CONCAT_WS(' ', sido_name, NULLIF(gugun_name, ''), NULLIF(b_dong_name, ''))) IN ({$marks})
+			";
+		$rows = $this->db->query($sql, array_merge($addrs, $addrs))->result_array();
+
+		// 같은 문자열에 여러 행이면 bcode 있음 > 좌표 있음 > no 작음 순으로 고른다
+		$rank = function ($row) {
+			return array(
+				$row['bcode'] !== '' ? 0 : 1,
+				($row['b_latitude'] !== null && $row['b_longitude'] !== null) ? 0 : 1,
+				(int)$row['no'],
+			);
+		};
+		$best = array();
+		foreach ($rows as $row) {
+			foreach (array_unique(array($row['search_b_dong'], $row['full_addr'])) as $key) {
+				if (!in_array($key, $addrs, true)) continue;
+				if (!isset($best[$key]) || $rank($row) < $rank($best[$key])) {
+					$best[$key] = $row;
+				}
+			}
+		}
+
+		$result = array();
+		foreach ($best as $key => $row) {
+			$has_coord = $row['b_latitude'] !== null && $row['b_longitude'] !== null;
+			$result[$key] = array(
+				'bcode' => (string)$row['bcode'],
+				'lat' => $has_coord ? (float)$row['b_latitude'] : null,
+				'lng' => $has_coord ? (float)$row['b_longitude'] : null,
+				'step' => (int)$row['step'],
+			);
+		}
+		json_return("00", "조회 성공", empty($result) ? new stdClass() : $result);
 	}
 
 	function get_search_b_dong()

@@ -603,6 +603,8 @@ class Resume extends CI_Controller
         $ad_gps_x_arr = is_array($ad_gps_x_raw) ? $ad_gps_x_raw : ($ad_gps_x_raw != "" ? [$ad_gps_x_raw] : []);
         $ad_gps_y_raw = isset($step1["ad_gps_y"]) ? $step1["ad_gps_y"] : "";
         $ad_gps_y_arr = is_array($ad_gps_y_raw) ? $ad_gps_y_raw : ($ad_gps_y_raw != "" ? [$ad_gps_y_raw] : []);
+        $ad_bcode_raw = $step1["ad_bcode"] ?? "";
+        $ad_bcode_arr = is_array($ad_bcode_raw) ? $ad_bcode_raw : ($ad_bcode_raw != "" ? [$ad_bcode_raw] : []);
 
         $addr = [];
         foreach ($ad_addr_arr as $idx => $addrVal) {
@@ -614,6 +616,7 @@ class Resume extends CI_Controller
             "ad_addr" => $addrVal,
             "ad_gps_x" => isset($ad_gps_x_arr[$idx]) ? $ad_gps_x_arr[$idx] : "",
             "ad_gps_y" => isset($ad_gps_y_arr[$idx]) ? $ad_gps_y_arr[$idx] : "",
+            "ad_bcode" => $ad_bcode_arr[$idx] ?? "",
           ];
         }
 

@@ -428,6 +428,7 @@ class Mypage_proc extends CI_Controller
     $ad_addr = input_post("ad_addr", "");
     $ad_gps_x = input_post("ad_gps_x", "");
     $ad_gps_y = input_post("ad_gps_y", "");
+    $ad_bcode = input_post("ad_bcode", ""); // 법정동코드 10자리 (배열)
     $arr_certi = input_post("arr_certi", "");
     $ru_desc = input_post("ru_desc", "");
     $ru_img1_ori = input_post("ru_img1_ori", "");
@@ -493,7 +494,8 @@ class Mypage_proc extends CI_Controller
       "ad_doro" => $ad_doro,
       "ad_addr" => $ad_addr,
       "ad_gps_x" => $ad_gps_x,
-      "ad_gps_y" => $ad_gps_y
+      "ad_gps_y" => $ad_gps_y,
+      "ad_bcode" => $ad_bcode
     ];
 
 
@@ -709,6 +711,7 @@ class Mypage_proc extends CI_Controller
     $ad_detail = isset($_POST["ad_detail"]) ? (array)$_POST["ad_detail"] : [];
     $ad_gps_x = isset($_POST["ad_gps_x"]) ? (array)$_POST["ad_gps_x"] : [];
     $ad_gps_y = isset($_POST["ad_gps_y"]) ? (array)$_POST["ad_gps_y"] : [];
+    $ad_bcode = isset($_POST["ad_bcode"]) ? (array)$_POST["ad_bcode"] : []; // 법정동코드 10자리
 
     # 데이터 검증 (배열인 경우 count 체크)
     if ($ru_name == "" ) {
@@ -749,7 +752,8 @@ class Mypage_proc extends CI_Controller
       "ad_addr" => $ad_addr,
       "ad_detail" => $ad_detail,
       "ad_gps_x" => $ad_gps_x,
-      "ad_gps_y" => $ad_gps_y
+      "ad_gps_y" => $ad_gps_y,
+      "ad_bcode" => $ad_bcode
     ];
 
     $this->site_model->setSiteLog(
@@ -796,6 +800,7 @@ class Mypage_proc extends CI_Controller
     $ad_detail = isset($_POST["ad_detail"]) ? (array)$_POST["ad_detail"] : [];
     $ad_gps_x = isset($_POST["ad_gps_x"]) ? (array)$_POST["ad_gps_x"] : [];
     $ad_gps_y = isset($_POST["ad_gps_y"]) ? (array)$_POST["ad_gps_y"] : [];
+    $ad_bcode = isset($_POST["ad_bcode"]) ? (array)$_POST["ad_bcode"] : []; // 법정동코드 10자리
 
     // 주소 텍스트 기본값 보정
     if ($ru_addr == "") {
@@ -895,7 +900,8 @@ class Mypage_proc extends CI_Controller
       "ad_addr" => $ad_addr,
       "ad_detail" => $ad_detail,
       "ad_gps_x" => $ad_gps_x,
-      "ad_gps_y" => $ad_gps_y
+      "ad_gps_y" => $ad_gps_y,
+      "ad_bcode" => $ad_bcode
     ];
 
     $this->site_model->setSiteLog(
@@ -1409,6 +1415,10 @@ class Mypage_proc extends CI_Controller
         $ad_gps_y_raw = isset($step1["ad_gps_y"]) ? $step1["ad_gps_y"] : "";
         $ad_gps_y = is_array($ad_gps_y_raw) ? $ad_gps_y_raw : ($ad_gps_y_raw != "" ? [$ad_gps_y_raw] : []);
 
+        // 법정동코드 10자리 (없으면 빈 배열)
+        $ad_bcode_raw = $step1["ad_bcode"] ?? "";
+        $ad_bcode = is_array($ad_bcode_raw) ? $ad_bcode_raw : ($ad_bcode_raw != "" ? [$ad_bcode_raw] : []);
+
         $this->member_model->deleteAddress(["ad_type" => $ad_type, "mm_idx" => $this->mm_idx, "ad_key" => $ru_idx]);
         if (!empty($ad_addr) && isset($ad_addr[0]) && $ad_addr[0] != "") {
           foreach ($ad_addr as $idx => $row) {
@@ -1423,7 +1433,12 @@ class Mypage_proc extends CI_Controller
               "ad_addr" => isset($ad_addr[$idx]) ? $ad_addr[$idx] : "",
               "ad_gps_x" => isset($ad_gps_x[$idx]) ? $ad_gps_x[$idx] : "",
               "ad_gps_y" => isset($ad_gps_y[$idx]) ? $ad_gps_y[$idx] : "",
+              "ad_bcode" => $ad_bcode[$idx] ?? "",
             ];
+            // 화면이 코드를 못 받았고 좌표는 있으면 서버에서 좌표→법정동코드로 한 번 더 보충 (실패해도 저장은 진행)
+            if ($arr_addr["ad_bcode"] === "" && $arr_addr["ad_gps_x"] !== "" && $arr_addr["ad_gps_y"] !== "") {
+              $arr_addr["ad_bcode"] = get_bcode_by_coord($arr_addr["ad_gps_x"], $arr_addr["ad_gps_y"]);
+            }
 
             $result_addr = $this->member_model->insertAddress($arr_addr);
             if ($result_addr["code"] != "00") {
@@ -1613,6 +1628,10 @@ class Mypage_proc extends CI_Controller
         $ad_gps_y_raw = isset($step1["ad_gps_y"]) ? $step1["ad_gps_y"] : "";
         $ad_gps_y = is_array($ad_gps_y_raw) ? $ad_gps_y_raw : ($ad_gps_y_raw != "" ? [$ad_gps_y_raw] : []);
 
+        // 법정동코드 10자리 (없으면 빈 배열)
+        $ad_bcode_raw = $step1["ad_bcode"] ?? "";
+        $ad_bcode = is_array($ad_bcode_raw) ? $ad_bcode_raw : ($ad_bcode_raw != "" ? [$ad_bcode_raw] : []);
+
         if (!empty($ad_addr) && isset($ad_addr[0]) && $ad_addr[0] != "") {
 
           foreach ($ad_addr as $idx => $row) {
@@ -1631,7 +1650,12 @@ class Mypage_proc extends CI_Controller
               "ad_addr" => isset($ad_addr[$idx]) ? $ad_addr[$idx] : "",
               "ad_gps_x" => isset($ad_gps_x[$idx]) ? $ad_gps_x[$idx] : "",
               "ad_gps_y" => isset($ad_gps_y[$idx]) ? $ad_gps_y[$idx] : "",
+              "ad_bcode" => $ad_bcode[$idx] ?? "",
             ];
+            // 화면이 코드를 못 받았고 좌표는 있으면 서버에서 좌표→법정동코드로 한 번 더 보충 (실패해도 저장은 진행)
+            if ($arr_addr["ad_bcode"] === "" && $arr_addr["ad_gps_x"] !== "" && $arr_addr["ad_gps_y"] !== "") {
+              $arr_addr["ad_bcode"] = get_bcode_by_coord($arr_addr["ad_gps_x"], $arr_addr["ad_gps_y"]);
+            }
 
             $result_addr = $this->member_model->insertAddress($arr_addr);
             if ($result_addr["code"] != "00") {

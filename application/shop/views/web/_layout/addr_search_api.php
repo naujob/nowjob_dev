@@ -258,7 +258,8 @@ zipcode
                     //alert(ypos);
                    
                     if (typeof selectAddrInfo === 'function') {
-                        selectAddrInfo(post, doro, jibun, selectedAddr, xpos, ypos);
+                        // 8번째 인자: juso 법정동코드(admCd) 10자리
+                        selectAddrInfo(post, doro, jibun, selectedAddr, xpos, ypos, "", admCd || "");
                     } else {
                         
                     }
@@ -330,7 +331,8 @@ zipcode
                                 //console.log("[주소선택] selectAddrInfoRecruit 함수 존재 여부:", typeof selectAddrInfoRecruit);: undefined
                                 if (typeof selectAddrInfo === 'function') { 
                                     //selectAddrInfo(post,doro,jibun,ret.data.addr,p.x,p.y);
-                                    selectAddrInfo(post, doro, jibun, selectedAddr, p.x, p.y);
+                                    // 8번째 인자: juso 법정동코드(admCd) 10자리
+                                    selectAddrInfo(post, doro, jibun, selectedAddr, p.x, p.y, "", admCd || "");
                                 } else {
                                     
                                 }

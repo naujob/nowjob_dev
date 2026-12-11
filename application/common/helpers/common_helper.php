@@ -1822,6 +1822,33 @@ function kakaoRestApi($type, $parameter = array(), $content_type = 'json')
 	return $decode;
 }
 
+if (!function_exists('get_bcode_by_coord')) {
+	/**
+	 * 좌표로 법정동 코드(10자리) 조회
+	 * 카카오 coord2regioncode 응답 중 region_type='B'(법정동) 항목의 code를 돌려준다.
+	 * @param string $x 경도
+	 * @param string $y 위도
+	 * @return string 법정동 코드 10자리, 없거나 실패하면 ''
+	 */
+	function get_bcode_by_coord($x, $y)
+	{
+		if ($x === '' || $y === '' || $x === null || $y === null) {
+			return '';
+		}
+		try {
+			$res = kakaoRestApi("coord2regioncode", ["x" => $x, "y" => $y]);
+			foreach ($res['documents'] ?? [] as $doc) {
+				if (($doc['region_type'] ?? '') === 'B' && !empty($doc['code'])) {
+					return (string)$doc['code'];
+				}
+			}
+		} catch (Exception $e) {
+			error_log("GPS_BCODE 실패 x={$x} y={$y} msg=" . $e->getMessage());
+		}
+		return '';
+	}
+}
+
 /**
  * 디버그 로그 기록 함수
  * @param string $message 로그 메시지

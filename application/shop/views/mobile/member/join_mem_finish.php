@@ -143,6 +143,7 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
   }
 </script>
 
+<?= getCashJs("/resource/shop/common/js/location-geo.js") ?>
 <script>
   (function() {
     var LOCATION_PERMISSION_KEY = "nowjob_location_permission_status";
@@ -388,6 +389,9 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
       if (params.ad_gps_y && !Array.isArray(params.ad_gps_y)) {
         params.ad_gps_y = [params.ad_gps_y];
       }
+      if (params.ad_bcode && !Array.isArray(params.ad_bcode)) {
+        params.ad_bcode = [params.ad_bcode];
+      }
 
       params.ad_type = "resume"; // st_address 테이블에 이력서 주소로 저장
       comAjax("/mypage_proc/resume_autofill_quick", params, function(ret) {
@@ -499,6 +503,8 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
           var parts = String(ret.data).split("^");
           // 카카오 region_1~3depth_name 조합 (시도 시군구 읍면동, 지번/건물번호 없음 = 개인정보 보호 충족)
           var frontPart = (parts[0] || "").trim();
+          // 7번째 조각: 법정동코드 10자리 (옛 응답·캐시에는 없으므로 "undefined"가 되지 않게 방어)
+          var bcode = (parts.length > 6 && parts[6]) ? String(parts[6]).trim() : "";
 
           // 제출 흐름(적용하기/자동이력서)이 아니면 UI 텍스트만 갱신하고 종료 (화면 표시용으로만 시/도 축약)
           // 위치 콜백이 늦게/여러 번 도착해도 여기서 멈추므로 "적용하기" 없이 제출되지 않는다
@@ -524,7 +530,8 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
               ad_doro: "",
               ad_zipcode: "",
               ad_gps_x: lng,
-              ad_gps_y: lat
+              ad_gps_y: lat,
+              ad_bcode: bcode
             };
             return;
           }
@@ -541,7 +548,8 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
             ad_doro: ad_doro,
             ad_zipcode: ad_zipcode,
             ad_gps_x: lng,
-            ad_gps_y: lat
+            ad_gps_y: lat,
+            ad_bcode: bcode
           };
           // QuickInfo에서 넘어온 경우 국적/성별/나이도 payload에 합침
           if (window.__quickInfoApplyFlow) {
@@ -687,21 +695,8 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
       return true;
     }
 
-    var geocoderAvailable = (window.kakao && kakao.maps && kakao.maps.services && kakao.maps.services.Geocoder);
-    if (!geocoderAvailable) {
-      alert(t("주소 좌표 변환에 실패했습니다. 다시 시도해 주세요."));
-      location.reload();
-      return true;
-    }
-
-    var geocoder = new kakao.maps.services.Geocoder();
-    geocoder.addressSearch(addr, function(result, status) {
-      if (status !== kakao.maps.services.Status.OK || !result || !result[0] || !result[0].x || !result[0].y) {
-        alert(t("주소 좌표 변환에 실패했습니다. 다시 시도해 주세요."));
-        location.reload();
-        return;
-      }
-
+    // 좌표·코드가 정해진 뒤의 공통 처리 (DB 경로와 카카오 경로가 같이 쓴다)
+    function applyRegionPayload(x, y, bcode) {
       // 자동이력서 작성 화면으로 넘길 주소/좌표 payload
       // 팝업에서 고른 주소(읍·면·동까지 포함)를 그대로 쓴다.
       // 과거에는 get_gps_address로 다시 조회해 ad_jibun을 덮어썼으나,
@@ -714,8 +709,9 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
         ad_doro: "",
         ad_zipcode: "",
         ad_detail: "",
-        ad_gps_x: result[0].x,
-        ad_gps_y: result[0].y
+        ad_gps_x: x,
+        ad_gps_y: y,
+        ad_bcode: bcode || "" // 법정동코드 10자리
       };
 
       // QuickInfo 수동 주소 선택 모드라면:
@@ -746,7 +742,41 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
       if (typeof window.submitQuickInfoToServer === 'function') {
         window.submitQuickInfoToServer(autoPayload);
       }
-    });
+    }
+
+    // 카카오 지오코더로 좌표를 받는다. dbBcode가 있으면 코드는 DB 값을 유지한다.
+    function resolveByKakao(dbBcode) {
+      var geocoderAvailable = (window.kakao && kakao.maps && kakao.maps.services && kakao.maps.services.Geocoder);
+      if (!geocoderAvailable) {
+        alert(t("주소 좌표 변환에 실패했습니다. 다시 시도해 주세요."));
+        location.reload();
+        return;
+      }
+      var geocoder = new kakao.maps.services.Geocoder();
+      geocoder.addressSearch(addr, function(result, status) {
+        if (status !== kakao.maps.services.Status.OK || !result || !result[0] || !result[0].x || !result[0].y) {
+          alert(t("주소 좌표 변환에 실패했습니다. 다시 시도해 주세요."));
+          location.reload();
+          return;
+        }
+        var bcode = dbBcode || (result[0].address && result[0].address.b_code) || "";
+        applyRegionPayload(result[0].x, result[0].y, bcode);
+      });
+    }
+
+    // 우리 DB(location_data)를 먼저 본다: 코드·좌표가 다 있으면 카카오 호출 없이 진행, 코드만 있으면 좌표만 카카오로
+    if (typeof window.fetchLocationGeo === 'function') {
+      window.fetchLocationGeo([addr], function(map) {
+        var geo = map && map[addr];
+        if (geo && geo.bcode && geo.lat !== null && geo.lng !== null && geo.lat !== undefined && geo.lng !== undefined) {
+          applyRegionPayload(String(geo.lng), String(geo.lat), geo.bcode);
+          return;
+        }
+        resolveByKakao(geo && geo.bcode ? geo.bcode : "");
+      });
+    } else {
+      resolveByKakao("");
+    }
 
     return true;
   };
