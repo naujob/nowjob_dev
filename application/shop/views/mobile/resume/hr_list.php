@@ -633,7 +633,8 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
   // 검색 결과 수 줄: 검색어나 상세검색 조건이 걸렸을 때만 보이고, 개수는 서버가 준 total(조건 적용 전체 건수)을 쓴다
   function hasSearchFilter() {
     return !!(search_array.text || search_array.category || search_array.work_type || search_array.week ||
-      search_array.price_type || search_array.sex || search_array.sage || search_array.eage);
+      search_array.price_type || search_array.sex || search_array.sage || search_array.eage ||
+      (Array.isArray(search_addr) && search_addr.length > 0));
   }
 
   // 검색 결과 수 줄을 현재 조건과 total_count에 맞춰 다시 그린다

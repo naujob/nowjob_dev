@@ -228,6 +228,9 @@ class recruitModel extends MY_Model
 				IFNULL(CONCAT(e1.ad_doro, ' ', e1.ad_jibun), '') as expose_s_addr1,
 				IFNULL(e2.ad_addr, '') as expose_addr2,
 				IFNULL(CONCAT(e2.ad_doro, ' ', e2.ad_jibun), '') as expose_s_addr2,
+				c.ad_bcode,
+				IFNULL(e1.ad_bcode, '') AS expose_bcode1,
+				IFNULL(e2.ad_bcode, '') AS expose_bcode2,
 				{$book_cnt_col} AS book_cnt,
 				(SELECT pm_idx FROM st_promotion WHERE pm_status = 'Y' AND rc_idx =b.rc_idx AND pm_code = 'C001' AND pm_sdate <= NOW() AND pm_edate >= NOW() LIMIT 1) AS pm_idx,
 				GREATEST(
@@ -288,17 +291,25 @@ class recruitModel extends MY_Model
 		}
 
 
-		// 공고 주소(st_address) 컬럼은 시도 전체 검색을 시도명 하나로 찾는다(4번째 인자 true).
-		// 2026-11-04~05에 공고/이력서 주소의 축약 시도("경기")·시도 누락("군포시 …")을 정식 시도명으로 정리했기 때문에
-		// 시군구마다 LIKE를 만들 필요가 없다 (WHERE 15,000자 → 수백 자).
-		$all_addr_conditions = array_filter(array(
-			$this->make_addr_like_condition("aa.s_addr", $search_addr, $search_addr_step, true),
-			$this->make_addr_like_condition("aa.jibun_addr", $search_addr, $search_addr_step, true),
-			$this->make_addr_like_condition("aa.expose_addr1", $search_addr, $search_addr_step, true),
-			$this->make_addr_like_condition("aa.expose_s_addr1", $search_addr, $search_addr_step, true),
-			$this->make_addr_like_condition("aa.expose_addr2", $search_addr, $search_addr_step, true),
-			$this->make_addr_like_condition("aa.expose_s_addr2", $search_addr, $search_addr_step, true),
-		));
+		// bcode 기반 주소 조건 (ad_bcode prefix 비교)
+		// bcode가 채워지지 않은 주소는 fallback으로 텍스트 LIKE 사용
+		$bcode_cond = $this->make_addr_bcode_condition(
+			['aa.ad_bcode', 'aa.expose_bcode1', 'aa.expose_bcode2'],
+			$search_addr, $search_addr_step
+		);
+		if (!empty($bcode_cond)) {
+			$all_addr_conditions = [$bcode_cond];
+		} else {
+			// fallback: bcode를 찾지 못한 경우 텍스트 LIKE
+			$all_addr_conditions = array_filter(array(
+				$this->make_addr_like_condition("aa.s_addr", $search_addr, $search_addr_step, true),
+				$this->make_addr_like_condition("aa.jibun_addr", $search_addr, $search_addr_step, true),
+				$this->make_addr_like_condition("aa.expose_addr1", $search_addr, $search_addr_step, true),
+				$this->make_addr_like_condition("aa.expose_s_addr1", $search_addr, $search_addr_step, true),
+				$this->make_addr_like_condition("aa.expose_addr2", $search_addr, $search_addr_step, true),
+				$this->make_addr_like_condition("aa.expose_s_addr2", $search_addr, $search_addr_step, true),
+			));
+		}
 
 		// 활성 광고를 구매한 회원의 광고 주소(st_promotion.pm_addr)가 검색 주소와 맞으면 그 회원의 공고도 포함
 		// 광고 주소는 시도 없이 저장되는 경로(이력서 주소 축약값)가 있어 기존 방식(시군구별 매칭)을 유지한다
@@ -548,7 +559,10 @@ class recruitModel extends MY_Model
 				IFNULL(e1.ad_addr, '') AS expose_addr1,
 				IFNULL(CONCAT(e1.ad_doro, ' ', e1.ad_jibun), '') AS expose_s_addr1,
 				IFNULL(e2.ad_addr, '') AS expose_addr2,
-				IFNULL(CONCAT(e2.ad_doro, ' ', e2.ad_jibun), '') AS expose_s_addr2
+				IFNULL(CONCAT(e2.ad_doro, ' ', e2.ad_jibun), '') AS expose_s_addr2,
+				c.ad_bcode,
+				IFNULL(e1.ad_bcode, '') AS expose_bcode1,
+				IFNULL(e2.ad_bcode, '') AS expose_bcode2
 			FROM st_member a
 			INNER JOIN st_recruit b ON a.mm_idx = b.mm_idx
 			INNER JOIN st_address c ON a.mm_idx = c.mm_idx AND c.ad_type = 'RECRUIT' AND c.ad_key = b.rc_idx
@@ -766,6 +780,52 @@ private function _likeLiteral($value)
     // 사용자가 고른 지역을, 공고 주소를 찾아낼 SQL 조건문으로 바꿔주는 함수
 	// @param bool $sido_simple true면 시도 전체(step=1)를 시도명 하나로 찾는다 ("%경기도%").
 	//                          주소가 정식 시도명으로 정리된 st_address 컬럼에만 쓴다. 광고 주소(pm_addr)는 false.
+	/**
+	 * bcode 기반 주소 조건 생성
+	 * location_data에서 선택 지역의 bcode prefix를 조회해
+	 * "$col LIKE 'prefix%'" 형태 조건을 반환한다.
+	 * step=1(시도)→앞2자리, step=2(시군구)→앞5자리, step=3(읍면동)→앞8자리
+	 * bcode를 찾지 못한 항목은 건너뜀 → 빈 문자열 반환 시 호출부에서 텍스트 LIKE fallback
+	 */
+	function make_addr_bcode_condition($bcode_cols, $addr_array, $step_array = [])
+	{
+		if (empty($addr_array) || !is_array($addr_array) || empty($bcode_cols)) return '';
+
+		$prefix_len_map = [1 => 2, 2 => 5, 3 => 8];
+		$outer = [];
+
+		foreach ($addr_array as $idx => $addr) {
+			$step = isset($step_array[$idx]) ? intval($step_array[$idx]) : 3;
+			$prefix_len = $prefix_len_map[$step] ?? 8;
+			$addr = (string)$addr;
+			if ($addr === '') continue;
+
+			// location_data에서 bcode 조회 (step별 조회 방식 다름)
+			if ($step == 1) {
+				$sql = "SELECT bcode FROM location_data WHERE sido_name = " . $this->db->escape($addr) . " AND step = 1 LIMIT 1";
+			} elseif ($step == 2) {
+				$parts = explode(' ', trim($addr), 2);
+				$sido  = $this->db->escape($parts[0]);
+				$gugun = $this->db->escape(isset($parts[1]) ? $parts[1] : '');
+				$sql = "SELECT bcode FROM location_data WHERE sido_name = {$sido} AND gugun_name = {$gugun} AND step IN (2,3) LIMIT 1";
+			} else {
+				$sql = "SELECT bcode FROM location_data WHERE search_b_dong = " . $this->db->escape($addr) . " AND step = 3 LIMIT 1";
+			}
+
+			$rows = $this->_locQuery($sql);
+			if (empty($rows) || empty($rows[0]['bcode'])) continue;
+
+			$prefix = substr((string)$rows[0]['bcode'], 0, $prefix_len);
+			$col_conds = [];
+			foreach ($bcode_cols as $col) {
+				$col_conds[] = "$col LIKE " . $this->db->escape($prefix . '%');
+			}
+			$outer[] = '(' . implode(' OR ', $col_conds) . ')';
+		}
+
+		return !empty($outer) ? ' (' . implode(' OR ', $outer) . ') ' : '';
+	}
+
 	function make_addr_like_condition($column, $addr_array, $step_array = [], $sido_simple = false)
 	{
 		if (empty($addr_array) || !is_array($addr_array)) {
