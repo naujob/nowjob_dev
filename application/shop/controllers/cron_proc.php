@@ -371,49 +371,26 @@ class Cron_proc extends CI_Controller
             // 공고를 rc_idx별로 주소 배열로 그룹화
             $recruits_by_rc = $this->_groupRecruitsByRcIdx($recruits);
 
-            // 주소 → 지역 매핑 캐시 (DB 쿼리 최소화)
-            $area_cache = array();
-
             // 각 공고별로 반복
             foreach ($recruits_by_rc as $rc_idx => $recruit_data) {
                 $recruit_main = $recruit_data['recruit'];
                 $recruit_matched_resumes = array(); // 이 공고에 매칭된 이력서 ru_idx들
 
-                // 공고의 첫번째 주소부터 순서대로 시도 (RECRUIT 우선, 그 다음 expose)
-                foreach ($recruit_data['addresses'] as $recruit_addr) {
-                    // 캐시 확인
-                    if (!isset($area_cache[$recruit_addr])) {
-                        $area_cache[$recruit_addr] = $this->_extractAreaSido($recruit_addr);
-                    }
-                    $recruit_area = $area_cache[$recruit_addr];
+                // 각 이력서별로 반복
+                foreach ($resumes_by_ru as $ru_idx => $resume_data) {
+                    // 이 공고에 이미 매칭된 이력서면 skip
+                    if (in_array($ru_idx, $recruit_matched_resumes)) continue;
 
-                    // 각 이력서별로 반복
-                    foreach ($resumes_by_ru as $ru_idx => $resume_data) {
-                        // 이 공고에 이미 매칭된 이력서면 skip
-                        if (in_array($ru_idx, $recruit_matched_resumes)) continue;
-
-                        $resume_main = $resume_data['resume'];
-                        // 이력서의 주소를 첫번째부터 순서대로 시도
-                        foreach ($resume_data['addresses'] as $resume_addr) {
-                            // 캐시 확인
-                            if (!isset($area_cache[$resume_addr])) {
-                                $area_cache[$resume_addr] = $this->_extractAreaSido($resume_addr);
-                            }
-                            $resume_area = $area_cache[$resume_addr];
-
-                            // 지역 일치 확인 (둘 다 null이면 매칭 제외)
-                            if ($recruit_area !== null && $resume_area !== null
-                                && $recruit_area === $resume_area
-                                && $this->_isMatched($resume_main, $recruit_main, $comp_cond_arr)) {
-                                $matches_for_corp[] = array(
-                                    'recruit' => $recruit_main,
-                                    'resume' => $resume_main
-                                );
-                                // 이 공고에 매칭된 이력서 기록 (같은 공고에는 한 번만)
-                                $recruit_matched_resumes[] = $ru_idx;
-                                break; // 이력서의 주소 루프 탈출 (이 이력서는 이 공고에 한 번만)
-                            }
-                        }
+                    $resume_main = $resume_data['resume'];
+                    // 지역 키 교집합 확인 (bcode 기반, fallback은 텍스트)
+                    if (!empty(array_intersect($recruit_data['area_keys'], $resume_data['area_keys']))
+                        && $this->_isMatched($resume_main, $recruit_main, $comp_cond_arr)) {
+                        $matches_for_corp[] = array(
+                            'recruit' => $recruit_main,
+                            'resume' => $resume_main
+                        );
+                        // 이 공고에 매칭된 이력서 기록 (같은 공고에는 한 번만)
+                        $recruit_matched_resumes[] = $ru_idx;
                     }
                 }
             }
@@ -448,49 +425,26 @@ class Cron_proc extends CI_Controller
             // 공고를 rc_idx별로 주소 배열로 그룹화
             $recruits_by_rc = $this->_groupRecruitsByRcIdx($recruits);
 
-            // 주소 → 지역 매핑 캐시 (DB 쿼리 최소화)
-            $area_cache = array();
-
             // 각 이력서별로 반복
             foreach ($resumes_by_ru as $ru_idx => $resume_data) {
                 $resume_main = $resume_data['resume'];
                 $resume_matched_recruits = array(); // 이 이력서가 매칭된 공고 rc_idx들
 
-                // 이력서의 첫번째 주소부터 순서대로 시도
-                foreach ($resume_data['addresses'] as $resume_addr) {
-                    // 캐시 확인
-                    if (!isset($area_cache[$resume_addr])) {
-                        $area_cache[$resume_addr] = $this->_extractAreaSido($resume_addr);
-                    }
-                    $resume_area = $area_cache[$resume_addr];
+                // 각 공고별로 반복
+                foreach ($recruits_by_rc as $rc_idx => $recruit_data) {
+                    // 이 이력서가 이미 이 공고에 매칭됨?
+                    if (in_array($rc_idx, $resume_matched_recruits)) continue;
 
-                    // 각 공고별로 반복
-                    foreach ($recruits_by_rc as $rc_idx => $recruit_data) {
-                        // 이 이력서가 이미 이 공고에 매칭됨?
-                        if (in_array($rc_idx, $resume_matched_recruits)) continue;
-
-                        $recruit_main = $recruit_data['recruit'];
-                        // 공고의 주소를 첫번째부터 순서대로 시도 (RECRUIT 우선, 그 다음 expose)
-                        foreach ($recruit_data['addresses'] as $recruit_addr) {
-                            // 캐시 확인
-                            if (!isset($area_cache[$recruit_addr])) {
-                                $area_cache[$recruit_addr] = $this->_extractAreaSido($recruit_addr);
-                            }
-                            $recruit_area = $area_cache[$recruit_addr];
-
-                            // 지역 일치 확인 (둘 다 null이면 매칭 제외)
-                            if ($recruit_area !== null && $resume_area !== null
-                                && $recruit_area === $resume_area
-                                && $this->_isMatched($resume_main, $recruit_main, $mem_cond_arr)) {
-                                $matches_for_member[] = array(
-                                    'resume' => $resume_main,
-                                    'recruit' => $recruit_main
-                                );
-                                // 이 이력서가 이 공고에 매칭됨 기록 (같은 이력서-공고는 한 번만)
-                                $resume_matched_recruits[] = $rc_idx;
-                                break; // 공고의 주소 루프 탈출 (이 공고는 이 이력서에 한 번만)
-                            }
-                        }
+                    $recruit_main = $recruit_data['recruit'];
+                    // 지역 키 교집합 확인 (bcode 기반, fallback은 텍스트)
+                    if (!empty(array_intersect($resume_data['area_keys'], $recruit_data['area_keys']))
+                        && $this->_isMatched($resume_main, $recruit_main, $mem_cond_arr)) {
+                        $matches_for_member[] = array(
+                            'resume' => $resume_main,
+                            'recruit' => $recruit_main
+                        );
+                        // 이 이력서가 이 공고에 매칭됨 기록 (같은 이력서-공고는 한 번만)
+                        $resume_matched_recruits[] = $rc_idx;
                     }
                 }
             }
@@ -1082,8 +1036,8 @@ class Cron_proc extends CI_Controller
     }
 
     /**
-     * 이력서를 ru_idx별로 주소 배열로 그룹화
-     * 각 이력서의 주소들을 ad_idx 순서대로 배열에 저장 (지번주소 기준)
+     * 이력서를 ru_idx별로 지역 키 배열로 그룹화
+     * ad_bcode가 있으면 시군구 5자리 bcode 키(B:), 없으면 텍스트 추출 키(T:) 사용
      */
     private function _groupResumesByRuIdx($resumes)
     {
@@ -1094,13 +1048,12 @@ class Cron_proc extends CI_Controller
             if (!isset($grouped[$ru_idx])) {
                 $grouped[$ru_idx] = array(
                     'resume' => $resume,
-                    'addresses' => array()
+                    'area_keys' => array()
                 );
             }
-            // 주소 배열에 추가 (중복 방지) - 지번(ad_jibun) 없으면 일반주소(ad_addr)로 대체
-            $addr = !empty($resume['ad_jibun']) ? $resume['ad_jibun'] : $resume['ad_addr'];
-            if (!in_array($addr, $grouped[$ru_idx]['addresses'])) {
-                $grouped[$ru_idx]['addresses'][] = $addr;
+            $key = $this->_addrToAreaKey($resume);
+            if ($key !== null && !in_array($key, $grouped[$ru_idx]['area_keys'])) {
+                $grouped[$ru_idx]['area_keys'][] = $key;
             }
         }
 
@@ -1108,8 +1061,8 @@ class Cron_proc extends CI_Controller
     }
 
     /**
-     * 공고를 rc_idx별로 주소 배열로 그룹화
-     * 각 공고의 주소들을 ad_idx 순서대로 배열에 저장 (지번주소 기준)
+     * 공고를 rc_idx별로 지역 키 배열로 그룹화
+     * ad_bcode가 있으면 시군구 5자리 bcode 키(B:), 없으면 텍스트 추출 키(T:) 사용
      */
     private function _groupRecruitsByRcIdx($recruits)
     {
@@ -1120,17 +1073,33 @@ class Cron_proc extends CI_Controller
             if (!isset($grouped[$rc_idx])) {
                 $grouped[$rc_idx] = array(
                     'recruit' => $recruit,
-                    'addresses' => array()
+                    'area_keys' => array()
                 );
             }
-            // 주소 배열에 추가 (중복 방지) - 지번(ad_jibun) 없으면 일반주소(ad_addr)로 대체
-            $addr = !empty($recruit['ad_jibun']) ? $recruit['ad_jibun'] : $recruit['ad_addr'];
-            if (!in_array($addr, $grouped[$rc_idx]['addresses'])) {
-                $grouped[$rc_idx]['addresses'][] = $addr;
+            $key = $this->_addrToAreaKey($recruit);
+            if ($key !== null && !in_array($key, $grouped[$rc_idx]['area_keys'])) {
+                $grouped[$rc_idx]['area_keys'][] = $key;
             }
         }
 
         return $grouped;
+    }
+
+    /**
+     * 주소 행에서 지역 비교 키 생성
+     * ad_bcode가 있으면 시군구 5자리 prefix 사용 (B: 접두사로 텍스트 키와 충돌 방지)
+     * ad_bcode가 없으면 _extractAreaSido 텍스트 결과 (T: 접두사, DB 쿼리 fallback)
+     * 주소 자체가 없으면 null 반환
+     */
+    private function _addrToAreaKey(array $row): ?string
+    {
+        if (!empty($row['ad_bcode'])) {
+            return 'B:' . substr((string)$row['ad_bcode'], 0, 5);
+        }
+        $addr = !empty($row['ad_jibun']) ? $row['ad_jibun'] : ($row['ad_addr'] ?? '');
+        if ($addr === '') return null;
+        $extracted = $this->_extractAreaSido($addr);
+        return $extracted !== null ? 'T:' . $extracted : null;
     }
 
     /**
@@ -1543,18 +1512,17 @@ class Cron_proc extends CI_Controller
         echo "✅ 활성 공고 확인 - 회사: {$recruit['mm_comp_name']}, 공고: {$recruit['rc_name']}, 직종: {$recruit['rc_work']}, 근무형태: {$recruit['rc_work_type']}, 급여타입: {$recruit['rc_price_type']}\n";
         echo "[TEST] 공고 조건 - 성별: {$recruit['rc_sex']}, 나이: {$recruit['rc_sage']}~{$recruit['rc_eage']}, 국적: {$recruit['rc_nation']}\n";
 
-        // 2. 공고 지역 (area 조건용)
-        $area_cache = array();
-        $recruit_areas = $this->_collectAreas($recruit_data['addresses'], $area_cache);
-        echo "[TEST] 공고 지역: " . (empty($recruit_areas) ? '없음' : implode(', ', $recruit_areas)) . "\n";
+        // 2. 공고 지역 키 (area 조건용, bcode 기반)
+        $recruit_areas = $recruit_data['area_keys'];
+        echo "[TEST] 공고 지역 키: " . (empty($recruit_areas) ? '없음' : implode(', ', $recruit_areas)) . "\n";
 
-        // 3. 활성 이력서 전체 + 이력서별 지역 미리 계산 (reg_dt 최신순)
+        // 3. 활성 이력서 전체 + 이력서별 지역 키 미리 계산 (reg_dt 최신순)
         $resumes_by_ru = $this->_groupResumesByRuIdx($this->_getActiveResumes());
         echo "[TEST] 활성 이력서: " . count($resumes_by_ru) . "건\n";
 
         $resume_areas_by_ru = array();
         foreach ($resumes_by_ru as $ru_idx => $resume_data) {
-            $resume_areas_by_ru[$ru_idx] = $this->_collectAreas($resume_data['addresses'], $area_cache);
+            $resume_areas_by_ru[$ru_idx] = $resume_data['area_keys'];
         }
 
         // 4. 설정 타입별(usual, subs)로 기업 매칭 조건 적용
@@ -1737,18 +1705,17 @@ class Cron_proc extends CI_Controller
         echo "✅ 활성 이력서 확인 - 이름: {$resume['ru_name']}, 직종: {$resume['ru_work']}, 근무형태: {$resume['ru_work_type']}, 급여타입: {$resume['ru_price_type']}\n";
         echo "[TEST] 이력서 조건 - 성별: {$resume['mm_sex']}, 생년월일: {$resume['mm_birth']}, 국적: {$resume['mm_nation']}\n";
 
-        // 2. 이력서 지역 (area 조건용)
-        $area_cache = array();
-        $resume_areas = $this->_collectAreas($resume_data['addresses'], $area_cache);
-        echo "[TEST] 이력서 지역: " . (empty($resume_areas) ? '없음' : implode(', ', $resume_areas)) . "\n";
+        // 2. 이력서 지역 키 (area 조건용, bcode 기반)
+        $resume_areas = $resume_data['area_keys'];
+        echo "[TEST] 이력서 지역 키: " . (empty($resume_areas) ? '없음' : implode(', ', $resume_areas)) . "\n";
 
-        // 3. 게재 중인 공고 전체 + 공고별 지역 미리 계산
+        // 3. 게재 중인 공고 전체 + 공고별 지역 키 미리 계산
         $recruits_by_rc = $this->_groupRecruitsByRcIdx($this->match_model->getActiveRecruits(true));
         echo "[TEST] 활성 공고: " . count($recruits_by_rc) . "건\n";
 
         $recruit_areas_by_rc = array();
         foreach ($recruits_by_rc as $rc_idx => $recruit_data) {
-            $recruit_areas_by_rc[$rc_idx] = $this->_collectAreas($recruit_data['addresses'], $area_cache);
+            $recruit_areas_by_rc[$rc_idx] = $recruit_data['area_keys'];
         }
 
         // 4. 설정 타입별(usual, subs)로 개인 매칭 조건 적용

@@ -28,7 +28,7 @@ class Matchmodel extends CI_Model {
             SELECT r.ru_idx, r.mm_idx, r.ru_name, r.ru_work, r.ru_work_type, r.ru_price_type, r.reg_dt,
                    r.ru_status, r.ru_show_yn, r.ru_work_dt,
                    m.mm_name, m.mm_phone, m.mm_sex, m.mm_birth, m.mm_nation, m.mm_agree_ad,
-                   a.ad_jibun, a.ad_addr, a.ad_idx
+                   a.ad_jibun, a.ad_addr, a.ad_idx, a.ad_bcode
             FROM st_resume r
             INNER JOIN st_member m ON r.mm_idx = m.mm_idx
             INNER JOIN st_address a ON r.mm_idx = a.mm_idx
@@ -56,7 +56,7 @@ class Matchmodel extends CI_Model {
                    rc.rc_sex, rc.rc_sage, rc.rc_eage, rc.rc_nation, rc.reg_dt,
                    rc.rc_status, rc.rc_show_yn, rc.rc_sdate, rc.rc_edate,
                    m.mm_comp_name, m.mm_phone, m.mm_agree_ad,
-                   a.ad_jibun, a.ad_addr, a.ad_idx, a.ad_type
+                   a.ad_jibun, a.ad_addr, a.ad_idx, a.ad_type, a.ad_bcode
             FROM st_recruit rc
             INNER JOIN st_member m ON rc.mm_idx = m.mm_idx
             INNER JOIN st_address a ON rc.mm_idx = a.mm_idx
