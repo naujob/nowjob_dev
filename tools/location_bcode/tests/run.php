@@ -135,4 +135,14 @@ assert(lb_pick_kakao_coord($kakao, '1111111111') === null, 'kakao no match');
 assert(lb_pick_kakao_coord(['documents' => []], '2815510100') === null, 'kakao empty');
 assert(lb_pick_kakao_coord(['documents' => [['address' => null, 'x' => '1', 'y' => '2']]], '2815510100') === null, 'kakao null address');
 
+// ---- ad_bcode 백필: 주소 검색 응답에서 첫 번째 문서의 법정동코드를 고른다 ----
+$kakao_addr = ['documents' => [
+    ['address' => ['b_code' => '1168010100', 'address_name' => '서울특별시 강남구 역삼동 123']],
+    ['address' => ['b_code' => '9999999999', 'address_name' => '다른 주소']],
+]];
+assert(lb_pick_kakao_bcode($kakao_addr) === '1168010100', 'bcode pick first doc');
+assert(lb_pick_kakao_bcode(['documents' => []]) === null, 'bcode empty docs');
+assert(lb_pick_kakao_bcode(['documents' => [['address' => null]]]) === null, 'bcode null address');
+assert(lb_pick_kakao_bcode(['documents' => [['address' => ['b_code' => '123']]]]) === null, 'bcode wrong length');
+
 echo "OK\n";

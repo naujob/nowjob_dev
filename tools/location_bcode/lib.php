@@ -323,6 +323,21 @@ function lb_render_cleanup_sql(array $delete, array $insert): string
 }
 
 /**
+ * 카카오 주소검색 응답에서 첫 번째 문서의 법정동코드를 고른다.
+ * 건물·지번 주소로 검색하면 첫 항목이 가장 정확하므로 bcode 비교 없이 그대로 쓴다.
+ * 반환: 10자리 bcode 문자열 또는 없으면 null
+ */
+function lb_pick_kakao_bcode(array $resp): ?string
+{
+    $addr = ($resp['documents'][0] ?? null);
+    if (!is_array($addr)) return null;
+    $addr = $addr['address'] ?? null;
+    if (!is_array($addr)) return null;
+    $code = (string)($addr['b_code'] ?? '');
+    return strlen($code) === 10 ? $code : null;
+}
+
+/**
  * 카카오 주소검색 응답에서 법정동코드(b_code)가 같은 문서의 좌표를 고른다.
  * 반환: ['lat' => y, 'lng' => x] (문자열 그대로) 또는 없으면 null
  */
