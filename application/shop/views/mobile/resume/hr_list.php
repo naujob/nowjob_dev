@@ -126,7 +126,7 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
       // 단위 글자는 t()로 번역 (중국어: 个 / 条)
       $status_items = [
         ['label' => t('인재정보'),'value' => number_format($all_resume_count) . t('개')],
-        ['label' => t('신규 인재정보'),'value' => number_format($today_resume_active_count) . t('건')],
+        ['label' => t('신규인재'),'value' => number_format($today_resume_active_count) . t('건')],
       ];
       $status_items_html = '';
       foreach ($status_items as $item) {
