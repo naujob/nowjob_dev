@@ -240,12 +240,13 @@ function fRemoveBigAdrPHP($arg)
     content: "";
     position: absolute;
     top: 0;
-    right: -0.875px;
+    right: -2px;
     bottom: 0;
-    width: 1.75px;
-    height: 0.7em;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
     margin: auto;
-    background: #777777;
+    background: #A9B6B0;
   }
 
   .history-body .content-info .summary>* {
@@ -509,11 +510,12 @@ function fRemoveBigAdrPHP($arg)
   .type .gapbar1,
   .type .gapbar2 {
     display: inline-block;
-    width: 1.75px;
-    height: 0.7em;
-    margin: 0 4px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    margin: 0 8px;
     vertical-align: middle;
-    background: #777777;
+    background: #A9B6B0;
   }
 
   .person-card .meta p {
