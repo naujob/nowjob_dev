@@ -1030,6 +1030,11 @@
        initTabUi();
      }
 
+     // 백업이 없으면 검색하기 없이 닫은 것이다: 패널 안에서만 한 검색어 지우기·임시 검색어는 되돌리고 적용된 검색어를 다시 보인다
+     if (!window.backupSearchState && typeof window.kwRestoreDraft === 'function') {
+       window.kwRestoreDraft(null);
+     }
+
      // 플래그 초기화: 패널 닫기 시 main_visual 동기화 방지
      window.skipAddrNameUpdate = true;
 

@@ -1703,6 +1703,8 @@
       // 백업 초기화
       window.backupSearchState = null;
     } else {
+      // 백업이 없으면 검색하기 없이 닫은 것이다: 패널 안에서만 한 검색어 지우기·임시 검색어는 되돌리고 적용된 검색어를 다시 보인다
+      if (typeof window.kwRestoreDraft === 'function') window.kwRestoreDraft(null);
       // 기존 로직: localStorage에서 복원 (백업이 없을 때만)
       var storageKey = window.getAdvancedSearchStorageKey ? window.getAdvancedSearchStorageKey() : "jobListAdvancedSearch_resume_" + (currentUserId || "guest");
       var hasSavedState = sessionStorage.getItem(storageKey);
