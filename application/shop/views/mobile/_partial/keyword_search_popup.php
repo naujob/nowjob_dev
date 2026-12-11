@@ -652,6 +652,9 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재정보 등록일' : '채�
     if (pop.classList.contains('on')) hidePopup();
   });
 
+  // 상세검색 검색하기로 실행된 검색어를 인기 검색어 집계에 넣는다 (상세검색 검색 태그에서 고른 검색어용)
+  window.kwLogPopularKeyword = logKeyword;
+
   // 공용 뒤로가기 핸들러(add.js customBack / handleAndroidBack, isAnyPopupOpen)에서 쓰는 함수
   window.isKeywordSearchPopupOpen = function () {
     return pop.classList.contains('on');

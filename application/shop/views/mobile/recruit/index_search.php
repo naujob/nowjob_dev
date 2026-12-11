@@ -1662,6 +1662,8 @@
    $("#btnSearch").click(function() {
      // 검색 태그에서 고른 검색어를 검색 조건에 반영한다 (이 검색 실행에서 함께 조회된다)
      if (advKwDraft !== null) {
+       // 검색하기로 실행되는 상세검색 검색어는 인기 검색어 집계에 넣는다 (빈 값은 제외)
+       if (advKwDraft.trim() !== '' && typeof window.kwLogPopularKeyword === 'function') window.kwLogPopularKeyword(advKwDraft.trim());
        if (typeof window.setJobKeywordQuiet === 'function') window.setJobKeywordQuiet(advKwDraft);
        advKwDraft = null;
      }
