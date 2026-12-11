@@ -106,6 +106,12 @@
    .kw-search-tag:active { background: #EEF9F5; }
    .kw-search-tag svg { flex: none; color: #1B9D7D; }
    .kw-search-tag[data-filled="true"] { color: #222; font-weight: 600; }
+   /* 검색어 칩 + 지우기(X) 버튼: X는 검색어가 있을 때만 보인다 */
+   .kw-search-wrap { position: relative; margin-bottom: 16px; }
+   .kw-search-wrap .kw-search-tag { margin-bottom: 0; }
+   .kw-search-wrap .kw-search-tag[data-filled="true"] { padding-right: 52px; }
+   .kw-search-clear { display: none; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: #E9ECEF; color: #555; align-items: center; justify-content: center; cursor: pointer; }
+   .kw-search-tag[data-filled="true"] + .kw-search-clear { display: flex; }
 
    .region-step-container {
      display: flex;
@@ -307,11 +313,17 @@
              <!-- 지역 선택 섹션 -->
              <div class="region-section">
                <?php /* 검색 태그: 누르면 검색어 팝업이 열린다 (팝업 열기 처리는 keyword_search_popup.php 의 click 리스너) */ ?>
-               <a href="#keywordSearchPopup" id="kwSearchTag" class="kw-search-tag" data-filled="false" data-kw-mode="condition" role="button" aria-haspopup="dialog" aria-controls="keywordSearchPopup">
-                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
-                 <span id="kwTagText"><?= t('검색어 입력') ?></span>
-                 <span id="kwTagEmpty" hidden><?= t('검색어 입력') ?></span>
-               </a>
+               <div class="kw-search-wrap">
+                 <a href="#keywordSearchPopup" id="kwSearchTag" class="kw-search-tag" data-filled="false" data-kw-mode="condition" role="button" aria-haspopup="dialog" aria-controls="keywordSearchPopup">
+                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+                   <span id="kwTagText"><?= t('검색어 입력') ?></span>
+                   <span id="kwTagEmpty" hidden><?= t('검색어 입력') ?></span>
+                 </a>
+                 <?php /* 검색어 지우기: 칩의 × 와 같은 동작 (검색어·임시값·팝업 입력창을 지우고 목록을 다시 받는다) */ ?>
+                 <button type="button" class="kw-search-clear" id="kwSearchClear" aria-label="<?= t('검색어 지우기') ?>">
+                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                 </button>
+               </div>
 
                <div class="region-step-container">
                  <span class="region-label"><?= t('근무지역') ?></span>
@@ -1635,6 +1647,12 @@
      updateKwTag();
    };
    updateKwTag();
+
+   // 검색어 지우기 (X): 패널 안의 임시 검색어만 비운다. 목록은 "검색하기"를 눌러야 반영된다 (패널 조건과 같은 흐름)
+   $("#kwSearchClear").on("click", function(e) {
+     e.preventDefault();
+     if (typeof window.kwResetDraft === "function") window.kwResetDraft();
+   });
 
    $("#btnSearch").click(function() {
      // 검색 태그에서 고른 검색어를 검색 조건에 반영한다 (이 검색 실행에서 함께 조회된다)
