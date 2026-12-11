@@ -1696,7 +1696,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
         // 삭제 확인
           window.confirmDeleteRecruit = function() {
             var rc_idx = $("[name=rc_idx]").val();
-            commonAlert('삭제하시겠습니까?', function() {
+            commonAlert(t('삭제하시겠습니까?'), function() {
                 comAjax("/compage_proc/recruit_del", { rc_idx_list: rc_idx }, function(ret) {
                     closePanel(document.getElementById('deleteRecruitSheet'));
                     if (ret.code == "00") {

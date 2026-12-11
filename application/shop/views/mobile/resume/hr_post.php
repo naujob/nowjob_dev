@@ -1367,7 +1367,7 @@ if (!$isLogin) {
     // 이력서 삭제 확인
        window.confirmDeleteResume = function() {
             var ru_idx = $("[name=ru_idx]").val();
-            commonAlert('삭제하시겠습니까?', function() {
+            commonAlert(t('삭제하시겠습니까?'), function() {
             comAjax("/mypage_proc/resume_delete", { ru_idx: ru_idx }, function(ret) {
                 closePanel(document.getElementById('deleteResumeSheet'));
                 if (ret.code == "00") {

@@ -338,23 +338,95 @@
     return false;
   }
 
-  // 상세 화면(공고·인재)의 언어 전환이면 화면 전용 쿠키 정보를 돌려준다 (아니면 null)
-  // 대상: 목록 위에 열린 상세 팝업(#jobPostPopup, #hrPostPopup)과 상세 페이지 자체
-  // 쿠키 경로는 주소 앞부분(예: /dev_nowapk)에 /recruit/job_post 또는 /resume/hr_post 를 붙인다
-  function detailScope(btn) {
+  // ---------- 화면 전용 언어 ----------
+  // 쿠키 이름·값 형식은 서버 i18n_helper.php :: site_lang_scoped() 와 같아야 한다. 모두 path=/ 세션 쿠키
+  //  - 상세 화면: site_lang_job_scope / site_lang_hr_scope = 언어 → 공고 상세 전체 / 인재 상세 전체에 적용
+  //    (공고 A에서 中文을 고르면 공고 B·C 상세도 中文. 목록 화면은 그대로)
+  //  - 지도 화면: site_lang_map_job / site_lang_map_hr = 언어 → 그 지도 화면에만 적용
+  // 전역 언어를 바꾸면 이 쿠키를 모두 지운다 (SCOPE_COOKIES)
+  var SCOPE_COOKIES = ['site_lang_job_scope', 'site_lang_hr_scope', 'site_lang_map_job', 'site_lang_map_hr'];
+
+  // 지금 주소가 지도 화면이면 지도 전용 쿠키 이름 (아니면 '')
+  function mapScopeCookie() {
+    if (/\/recruit\/job_map(\/|$)/.test(location.pathname)) return 'site_lang_map_job';
+    if (/\/resume\/hr_map(\/|$)/.test(location.pathname)) return 'site_lang_map_hr';
+    return '';
+  }
+
+  // 누른 스위치의 언어 적용 범위 (전역 전환이면 null)
+  //  - { type: 'detail', cookie, popup }: 공고·인재 상세 (목록·지도 위 상세 팝업, 상세 페이지)
+  //  - { type: 'page', cookie }: 지도 화면 자체의 스위치
+  function langScope(btn) {
     var popupEl = btn && btn.closest ? btn.closest('#jobPostPopup, #hrPostPopup') : null;
     var kind = '';
     if (popupEl) kind = popupEl.id === 'jobPostPopup' ? 'job' : 'hr';
-    else if (/\/recruit\/job_post(\/|$)/.test(location.pathname)) kind = 'job';
-    else if (/\/resume\/hr_post(\/|$)/.test(location.pathname)) kind = 'hr';
-    if (!kind) return null;
-    var seg = kind === 'job' ? '/recruit/job_post' : '/resume/hr_post';
-    var prefix = location.pathname.replace(/\/(recruit|resume)\/.*$/, '');
-    return {
-      name: kind === 'job' ? 'site_lang_job' : 'site_lang_hr', // 서버 site_lang_scoped_cookie_name() 과 같은 이름
-      path: prefix + seg,
-      popup: !!popupEl
-    };
+    else if (/\/recruit\/job_post\/\d+(\/|$)/.test(location.pathname)) kind = 'job';
+    else if (/\/resume\/hr_post\/\d+(\/|$)/.test(location.pathname)) kind = 'hr';
+    if (kind) {
+      return { type: 'detail', cookie: kind === 'job' ? 'site_lang_job_scope' : 'site_lang_hr_scope', popup: !!popupEl };
+    }
+    var mapCookie = mapScopeCookie();
+    if (mapCookie) return { type: 'page', cookie: mapCookie };
+    return null;
+  }
+
+  // 지금 열려 있는 상세 팝업 (없으면 null)
+  function openDetailPopup() {
+    return document.querySelector('#jobPostPopup[data-state="open"], #jobPostPopup[data-state="opening"], #hrPostPopup[data-state="open"], #hrPostPopup[data-state="opening"]');
+  }
+
+  // 상세 팝업의 지금 언어: 팝업 안 언어 버튼의 data-alt-value (버튼을 누를 때마다 flipSingleToggle 이 맞춰 둔다)
+  function popupLang(popup) {
+    var b = popup ? popup.querySelector('.lang-action-item[data-alt-value], .lang-switch-btn[data-alt-value]') : null;
+    var v = b ? b.getAttribute('data-alt-value') : '';
+    return /^(ko|zh)$/.test(v) ? v : '';
+  }
+
+  // 서버에 X-Page-Lang 으로 보낼 "지금 보고 있는 화면 언어" ('' 이면 헤더 없음 → 서버는 전역 언어)
+  //  1) 상세 팝업이 열려 있으면 그 팝업 언어 (팝업 안에서 누른 지원·스크랩 등의 응답 문구가 팝업 언어를 따르도록)
+  //  2) 독립 상세 페이지·지도 화면이면 그 화면 언어(window.__pageLang)
+  function requestLang() {
+    var l = popupLang(openDetailPopup());
+    return l || window.__pageLang || '';
+  }
+
+  // 화면 전용 언어를 쓰는 화면(독립 상세 페이지·지도)은 서버가 그린 언어로 시작한다
+  if (mapScopeCookie() || /\/(recruit\/job_post|resume\/hr_post)\/\d+(\/|$)/.test(location.pathname)) {
+    window.__pageLang = document.documentElement.lang === 'zh-CN' ? 'zh' : 'ko';
+  }
+
+  // 같은 사이트로 보내는 jQuery AJAX에 지금 화면 언어를 X-Page-Lang 헤더로 붙인다 (서버 i18n_helper.php :: site_lang_scoped)
+  // 지원·스크랩(*_proc), 지도 핀·카드 목록처럼 화면 주소가 아닌 다른 주소로 가는 요청도 그 화면 언어로 답하게 하기 위함
+  if (window.jQuery) {
+    window.jQuery(document).ajaxSend(function (e, xhr, opts) {
+      var lang = requestLang();
+      if (!lang) return;
+      var url = opts && opts.url ? String(opts.url) : '';
+      // 외부 주소로는 화면 언어를 보내지 않는다
+      var sameSite = !/^([a-z][a-z0-9+.-]*:)?\/\//i.test(url) || url.indexOf(location.origin + '/') === 0;
+      if (sameSite) xhr.setRequestHeader('X-Page-Lang', lang);
+    });
+  }
+
+  // 상세 팝업이 열려 있는 동안 JS 문구(t)도 팝업 언어를 따르고, 닫히면 밑 화면(목록·지도) 언어로 되돌린다
+  var baseI18nLang = null; // 팝업이 열리기 전 화면 언어 (팝업이 없으면 null)
+  function syncPopupI18n() {
+    var l = popupLang(openDetailPopup());
+    if (l) {
+      if (baseI18nLang === null) baseI18nLang = window.I18N_LANG;
+      window.I18N_LANG = l;
+    } else if (baseI18nLang !== null) {
+      window.I18N_LANG = baseI18nLang;
+      baseI18nLang = null;
+    }
+  }
+  if (window.MutationObserver && document.body) {
+    // 팝업 열림·닫힘(data-state 변화)만 본다
+    new MutationObserver(syncPopupI18n).observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-state']
+    });
   }
 
   // 펼침 목록: 현재 언어 버튼을 누르면 열고 닫는다, 바깥을 누르면 닫는다
@@ -386,8 +458,8 @@
     // 언어 코드는 짧은 영문 소문자만 허용 (사용 가능 여부는 서버가 버튼을 그릴 때 이미 정한다)
     var nextLang = btn.getAttribute('data-lang-value') || '';
     if (!/^[a-z]{2}$/.test(nextLang)) return;
-    // 상세 화면(공고·인재)의 스위치는 그 화면 언어만 바꾼다: 현재 언어도 버튼 기준으로 본다
-    var scope = detailScope(btn);
+    // 상세 화면·지도 화면의 스위치는 그 화면 언어만 바꾼다: 현재 언어도 버튼 기준으로 본다
+    var scope = langScope(btn);
     var nowLang = scope ? (btn.getAttribute('data-alt-value') || '') : currentLang();
     if (nextLang === nowLang) {
       closeDropdowns(); // 이미 고른 언어를 다시 눌러도 펼침 목록은 닫는다
@@ -395,21 +467,34 @@
     }
 
     flipSingleToggle(btn);
-    if (!scope) {
-      syncBoxes(nextLang);
-      // JS가 그린 문구(tr 번역)가 새 언어를 따르도록 화면 언어를 먼저 바꾸고 알린다 (m_list_v2.js 등이 다시 그린다)
+    if (scope && scope.popup) {
+      // 팝업 안 스위치: 팝업이 열려 있는 동안만 JS 문구가 새 언어를 따른다 (닫으면 밑 화면 언어로 돌아감)
+      syncPopupI18n();
+    } else {
+      // JS가 그린 문구(t 번역)가 새 언어를 따르도록 화면 언어를 먼저 바꾼다
       window.I18N_LANG = nextLang === 'zh' ? 'zh' : 'ko';
+    }
+    // 독립 상세 페이지: 이후 이 화면에서 보내는 요청(지원·스크랩 등)도 새 언어로 답하도록 (X-Page-Lang)
+    if (scope && scope.type === 'detail' && !scope.popup) window.__pageLang = nextLang;
+    if (!scope || scope.type === 'page') {
+      syncBoxes(nextLang);
+      // 화면 전체 언어가 바뀌었음을 알린다 (m_list_v2.js 등이 다시 그린다)
       window.dispatchEvent(new CustomEvent('site-lang-change', { detail: nextLang }));
     }
-    // KO로 바뀌면 data-hide-when-ko 가 붙은 스위치(job_post·hr_post·job_map·hr_map)를 바로 숨긴다 (서버 렌더 규칙과 같은 결과)
+    // KO로 바뀌면 data-hide-when-ko 가 붙은 스위치(job_map·hr_map 상단)를 바로 숨긴다 (서버 렌더 규칙과 같은 결과)
+    // 누른 스위치와 같은 화면(같은 팝업 안 / 팝업 밖)의 것만 숨긴다: 지도 위 상세 팝업에서 KO를 눌러도 지도 상단 스위치는 남는다
     if (nextLang === 'ko') {
+      var ownPopup = btn.closest ? btn.closest('#jobPostPopup, #hrPostPopup') : null;
       var hideEls = document.querySelectorAll('[data-hide-when-ko="true"]');
-      for (var h = 0; h < hideEls.length; h++) hideEls[h].style.display = 'none';
+      for (var h = 0; h < hideEls.length; h++) {
+        var elPopup = hideEls[h].closest ? hideEls[h].closest('#jobPostPopup, #hrPostPopup') : null;
+        if (elPopup === ownPopup) hideEls[h].style.display = 'none';
+      }
     }
     closeDropdowns();
-    if (scope) {
-      // 전역 site_lang 쿠키와 목록은 건드리지 않고, 이 상세 화면 전용 쿠키만 세션 동안 바꾼다
-      document.cookie = scope.name + '=' + nextLang + '; path=' + scope.path + '; SameSite=Lax';
+    if (scope && scope.type === 'detail') {
+      // 전역 site_lang 쿠키와 목록은 건드리지 않고, 공고(인재) 상세 화면 언어만 세션 동안 기록한다
+      document.cookie = scope.cookie + '=' + nextLang + '; path=/; SameSite=Lax';
       if (scope.popup) {
         refreshOpenPostPopup(); // 팝업이면 팝업 글자만 새 언어로 받는다 (목록은 갱신하지 않음)
         return;
@@ -424,10 +509,21 @@
       location.reload();
       return;
     }
-    document.cookie = 'site_lang=' + nextLang + '; path=/; max-age=31536000';
-    // 외국어를 고르면 기억해 둔다 (한국어로 돌아간 뒤에도 그 외국어 버튼을 다시 보여주기 위함)
-    if (nextLang !== 'ko') {
-      document.cookie = 'site_lang_pref=' + nextLang + '; path=/; max-age=31536000';
+    if (scope && scope.type === 'page') {
+      // 지도 화면: 전역 언어는 그대로 두고 이 지도 화면 언어만 바꾼다
+      // 이후 지도에서 보내는 AJAX(카드 목록·상세 팝업)는 X-Page-Lang 헤더로 이 언어를 따른다
+      document.cookie = scope.cookie + '=' + nextLang + '; path=/; SameSite=Lax';
+      window.__pageLang = nextLang;
+    } else {
+      // 전역 언어를 바꾸면 화면 전용 언어(공고·인재 상세, 지도)를 모두 지운다 (남아 있으면 그 화면이 새 전역 언어를 가려 버린다)
+      for (var c = 0; c < SCOPE_COOKIES.length; c++) {
+        document.cookie = SCOPE_COOKIES[c] + '=; path=/; max-age=0';
+      }
+      document.cookie = 'site_lang=' + nextLang + '; path=/; max-age=31536000';
+      // 외국어를 고르면 기억해 둔다 (한국어로 돌아간 뒤에도 그 외국어 버튼을 다시 보여주기 위함)
+      if (nextLang !== 'ko') {
+        document.cookie = 'site_lang_pref=' + nextLang + '; path=/; max-age=31536000';
+      }
     }
 
     // 목록 교체 화면(job_list / hr_list / job_map / hr_map)은 새로고침 없이 카드만 새 언어로 바꾼다

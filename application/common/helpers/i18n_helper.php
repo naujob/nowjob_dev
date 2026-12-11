@@ -29,21 +29,47 @@ if (!function_exists('site_lang_is_mobile')) {
     }
 }
 
-if (!function_exists('site_lang_scoped_cookie_name')) {
+if (!function_exists('site_lang_scoped')) {
     /**
-     * 상세 화면(공고·인재)에서 고른 언어를 담는 화면 전용 쿠키 이름
-     * 모바일 상세 화면에서 언어를 바꾸면 전역 site_lang 쿠키 대신 이 쿠키만 바뀌어, 다른 화면은 영향을 받지 않는다.
-     * 쿠키 경로(path)는 m_lang_switch.js 가 상세 주소 앞부분까지로 맞춘다.
-     * @return string|null 상세 화면이 아니면 null
+     * 모바일 화면 전용 언어 (있으면 전역 site_lang 쿠키보다 우선)
+     *  1) 공고·인재 상세: 상세 화면에서 고른 언어는 공고 상세 전체 / 인재 상세 전체에 적용된다 (목록은 그대로)
+     *     쿠키 site_lang_job_scope / site_lang_hr_scope (상세 주소에서만 읽음)
+     *  2) 지도 화면(job_map·hr_map): 지도에서 고른 언어는 그 지도 화면에만 적용된다
+     *     쿠키 site_lang_map_job / site_lang_map_hr (지도 화면 주소에서만 읽음)
+     *  3) 화면 전용 언어를 쓰는 화면이 보낸 AJAX: X-Page-Lang 헤더
+     *     - 독립 상세 페이지·열린 상세 팝업에서 보낸 지원·스크랩 등(*_proc): 그 상세의 언어
+     *     - 지도 화면의 핀·카드 목록(*_proc), 지도 위 상세 팝업 열기: 지도 화면 언어
+     *     이런 요청은 화면 주소가 아닌 다른 주소로 가므로, m_lang_switch.js 가 지금 보고 있는 화면 언어를 헤더로 붙인다
+     *     (목록 화면처럼 화면 전용 언어가 없으면 헤더를 붙이지 않아 전역 언어를 따른다)
+     * 전역 언어를 바꾸면 m_lang_switch.js 가 위 쿠키를 모두 지워, 모든 화면이 전역 언어를 따른다.
+     * @return string|null 'ko'|'zh', 화면 전용 언어가 없으면 null
      */
-    function site_lang_scoped_cookie_name()
+    function site_lang_scoped()
     {
+        $allowed = array('ko', 'zh');
         $uri = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '';
-        if (preg_match('#/recruit/job_post(?:/|\?|$)#', $uri)) {
-            return 'site_lang_job';
+        $path = (string) parse_url($uri, PHP_URL_PATH);
+
+        // 1) 상세 화면, 2) 지도 화면: 주소로 화면을 정하고 그 화면 쿠키를 읽는다
+        $scope_cookie = null;
+        if (preg_match('#/recruit/job_post/\d+(?:/|$)#', $path)) {
+            $scope_cookie = 'site_lang_job_scope';
+        } elseif (preg_match('#/resume/hr_post/\d+(?:/|$)#', $path)) {
+            $scope_cookie = 'site_lang_hr_scope';
+        } elseif (preg_match('#/recruit/job_map(?:/|$)#', $path)) {
+            $scope_cookie = 'site_lang_map_job';
+        } elseif (preg_match('#/resume/hr_map(?:/|$)#', $path)) {
+            $scope_cookie = 'site_lang_map_hr';
         }
-        if (preg_match('#/resume/hr_post(?:/|\?|$)#', $uri)) {
-            return 'site_lang_hr';
+        // 값이 ko/zh 가 아니면(옛 버전의 "번호:언어" 형식 등) 무시한다
+        if ($scope_cookie !== null && isset($_COOKIE[$scope_cookie]) && in_array($_COOKIE[$scope_cookie], $allowed, true)) {
+            return $_COOKIE[$scope_cookie];
+        }
+
+        // 3) 상세 화면·지도 화면에서 보낸 AJAX
+        $page_lang = isset($_SERVER['HTTP_X_PAGE_LANG']) ? $_SERVER['HTTP_X_PAGE_LANG'] : '';
+        if (in_array($page_lang, $allowed, true)) {
+            return $page_lang;
         }
         return null;
     }
@@ -71,10 +97,10 @@ if (!function_exists('site_lang')) {
         // 모바일(앱 WebView 포함)은 주소를 바꾸지 않고 site_lang 쿠키로만 언어를 정한다
         // (/zh 링크로 들어온 경우는 index.php 가 SITE_LANG_PATH='zh' + 쿠키 zh 로 맞춰 둔다)
         if (site_lang_is_mobile()) {
-            // 상세 화면에서 고른 언어(화면 전용 쿠키)가 있으면 전역 언어보다 우선한다
-            $scoped_name = site_lang_scoped_cookie_name();
-            if ($scoped_name !== null && isset($_COOKIE[$scoped_name]) && in_array($_COOKIE[$scoped_name], array('ko', 'zh'), true)) {
-                $lang = $_COOKIE[$scoped_name];
+            // 화면 전용 언어(공고·인재 상세, 지도 화면)가 있으면 전역 언어보다 우선한다
+            $scoped_lang = site_lang_scoped();
+            if ($scoped_lang !== null) {
+                $lang = $scoped_lang;
                 return $lang;
             }
             $is_zh_path = (defined('SITE_LANG_PATH') && SITE_LANG_PATH === 'zh');

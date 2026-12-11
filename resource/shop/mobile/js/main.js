@@ -198,6 +198,8 @@
             var thirdCallback = options.thirdCallback || null;
             var removeClose = options.removeClose == false ? '' : ' js-close-popup ';
             var clickOnce = options.clickOnce == false ? false : true;
+            // 알림창 기본 확인 버튼 문구 (window.t가 없는 페이지는 원문 사용)
+            var okLabel = (typeof window.t === 'function') ? window.t('확인') : '확인';
 
             if (type == 'confirm') {
                 id = id ? id + index : 'confirmDialog' + index;
@@ -224,7 +226,7 @@
                     '<div class="popup-content">' +
                     '<div class="msg">' + content + '</div>' +
                     '</div> <div class="popup-footer">' +
-                    '<button type="button" aria-controls="' + id + '" class="btn btn-primary ' + removeClose + ' js-popup-action1">확인</button>' +
+                    '<button type="button" aria-controls="' + id + '" class="btn btn-primary ' + removeClose + ' js-popup-action1">' + okLabel + '</button>' +
                     '</div> </div> </div>';
             } else if (type == 'alert2') {
                 id = id ? id + index : 'alertDialog' + index;
@@ -236,7 +238,7 @@
                     // 줄바꿈 문자(\n)는 HTML에서 공백으로 접히므로 <br>로 변환
                     '<div class="msg">' + String(content).replace(/\n/g, '<br>') + '</div>' +
                     '</div> <div class="popup-footer">' +
-                    '<button type="button" aria-controls="' + id + '" class="btn btn-primary ' + removeClose + ' js-popup-action1">확인</button>' +
+                    '<button type="button" aria-controls="' + id + '" class="btn btn-primary ' + removeClose + ' js-popup-action1">' + okLabel + '</button>' +
                     '</div> </div> </div>';
             } else if (type == 'modal') {
                 id = id ? id + index : 'defaultDialog' + index;

@@ -261,6 +261,13 @@ function input_get_all($xss = TRUE)
 function json_return($code, $msg = "", $arr_data = array())
 {
 	$CI = &get_instance();
+	// 응답 문구 번역 (서비스 앱 shop 한정, 관리자·API 는 원문 그대로)
+	// 화면 언어가 중국어이고 사전(ui_dict·ui_dict_extra)에 같은 문구가 있을 때만 바뀐다. 한국어 화면·사전에 없는 문구는 원문 그대로
+	// 화면 언어는 site_lang() 이 정한다 (상세·지도 화면에서 보낸 요청은 m_lang_switch.js 의 X-Page-Lang 헤더로 그 화면 언어를 따른다)
+	$is_shop_app = defined('APPPATH') && basename(rtrim(str_replace('\\', '/', APPPATH), '/')) === 'shop';
+	if ($is_shop_app && is_string($msg) && $msg !== "" && function_exists('t')) {
+		$msg = t($msg);
+	}
 	header('Access-Control-Allow-Origin: *');
 	header('Content-type: application/json');
 	echo json_encode(["code" => $code, "msg" => $msg, "data" => $arr_data]);
