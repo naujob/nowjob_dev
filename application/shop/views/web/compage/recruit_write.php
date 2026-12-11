@@ -1,5 +1,6 @@
 <script type="text/javascript" src="/resource/shop/web/smarteditor2/js/service/HuskyEZCreator.js?vs=<?= getFileVersion("/resource/shop/web/smarteditor2/js/service/HuskyEZCreator.js") ?>" charset="utf-8"></script>
 <?= getCashJs("/resource/shop/mobile/js/logger.js") ?>
+<?= getCashJs("/resource/shop/common/js/location-geo.js") ?>
 <!-- 노출지역(동 단위) 좌표·법정동코드 조회용 카카오 지도 SDK -->
 <script type="text/javascript" src="//dapi.kakao.com/v2/maps/sdk.js?appkey=<?= $kakao_key["인증키"] ?? '' ?>&libraries=services"></script>
 
@@ -3238,9 +3239,9 @@
     document.body.style.overflow = '';
   }
 
-  // 동네 주소(동·구 단위)를 카카오 지오코더로 조회해 좌표와 법정동코드(b_code)를 hidden에 채운다
+  // 동네 주소(동·구 단위)를 카카오 지오코더로 조회해 좌표(와 keepBcode가 아니면 법정동코드 b_code)를 hidden에 채운다
   // SDK 없음·조회 실패·응답에 코드 없음 → 빈 값 유지 (저장은 그대로 진행)
-  function fillExposeAreaGeo(fieldIndex, addr) {
+  function fillExposeAreaGeoByKakao(fieldIndex, addr, keepBcode) {
     var available = (window.kakao && kakao.maps && kakao.maps.services && kakao.maps.services.Geocoder);
     if (!available || !addr) {
       return;
@@ -3250,12 +3251,38 @@
         if (status === kakao.maps.services.Status.OK && result && result[0]) {
           $("[name='expose_addr" + fieldIndex + "_gps_x']").val(result[0].x || "");
           $("[name='expose_addr" + fieldIndex + "_gps_y']").val(result[0].y || "");
-          $("[name='expose_addr" + fieldIndex + "_bcode']").val((result[0].address && result[0].address.b_code) || "");
+          if (!keepBcode) {
+            $("[name='expose_addr" + fieldIndex + "_bcode']").val((result[0].address && result[0].address.b_code) || "");
+          }
         }
       });
     } catch (e) {
       console.log("[노출지역] 지오코더 호출 실패", e);
     }
+  }
+
+  // 좌표·법정동코드 채우기: 우리 DB(location_data)를 먼저 보고, 없을 때만 카카오 지오코더로 폴백
+  // DB에 코드만 있고 좌표가 없으면 좌표만 카카오로 받는다(코드는 DB 값 유지)
+  function fillExposeAreaGeo(fieldIndex, addr) {
+    if (!addr) return;
+    if (typeof window.fetchLocationGeo !== 'function') {
+      fillExposeAreaGeoByKakao(fieldIndex, addr, false);
+      return;
+    }
+    window.fetchLocationGeo([addr], function(map) {
+      var geo = map && map[addr];
+      if (!geo || !geo.bcode) {
+        fillExposeAreaGeoByKakao(fieldIndex, addr, false);
+        return;
+      }
+      $("[name='expose_addr" + fieldIndex + "_bcode']").val(geo.bcode);
+      if (geo.lat !== null && geo.lng !== null && geo.lat !== undefined && geo.lng !== undefined) {
+        $("[name='expose_addr" + fieldIndex + "_gps_x']").val(String(geo.lng));
+        $("[name='expose_addr" + fieldIndex + "_gps_y']").val(String(geo.lat));
+      } else {
+        fillExposeAreaGeoByKakao(fieldIndex, addr, true);
+      }
+    });
   }
 
   // 공고노출지역 팝업 콜백 - 현재 팝업 타입에 따라 해당 필드에만 저장
