@@ -195,10 +195,11 @@ $skip_date_libs = in_array(strtolower($this->router->fetch_class()), array('recr
   // 화면 본문(헤더·상세 상단)에서 이미 스위치를 그렸는지: partial 이 그릴 때 남긴 표시로 판단 (HTML 문자열 검사 대신)
   $lang_switch_drawn = !empty($GLOBALS['lang_switch_drawn']);
   // 플로팅 스위치를 그릴 화면 목록 (class/method 쌍)
-  // 채용목록·인재목록·기업정보·지도·상세는 본문 안에 스위치가 있거나(목록 헤더·상세 상단) 여기서 플로팅으로 그린다
+  // 채용목록·인재목록·기업정보·상세는 본문 안에 스위치가 있거나(목록 헤더·상세 상단) 여기서 플로팅으로 그린다
+  // 지도(job_map, hr_map)는 상단 바 스위치를 제거해 플로팅 대상에서도 뺐다
   $lang_switch_float_pages = array(
-    'recruit' => array('job_list', 'job_map', 'job_post', 'company'),
-    'resume'  => array('hr_list', 'hr_map', 'hr_post'),
+    'recruit' => array('job_list', 'job_post', 'company'),
+    'resume'  => array('hr_list', 'hr_post'),
   );
   // 현재 화면이 플로팅 대상인지 (class/method 는 소문자로 비교)
   $lang_switch_fetch_class = strtolower($this->router->fetch_class());
