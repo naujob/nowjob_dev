@@ -2881,14 +2881,15 @@ class memberModel extends MY_Model
 
 		# 검색 지역 처리 (RECRUIT + EXPOSE_1 + EXPOSE_2 모두 포함)
 		$search_addr_step = isset($params["search_addr_step"]) && is_array($params["search_addr_step"]) ? $params["search_addr_step"] : [];
-		// bcode 조건 + 텍스트 LIKE를 OR로 함께 사용 (ad_bcode가 NULL인 주소는 텍스트로 보완)
+		// bcode 기반 조건 우선 (ad_bcode, expose_bcode1, expose_bcode2)
 		$addr_condition_bcode    = $this->make_addr_bcode_condition(["aa.ad_bcode", "aa.expose_bcode1", "aa.expose_bcode2"], $search_addr, $search_addr_step);
-		$addr_condition_aa       = $this->make_addr_like_condition("aa.s_addr", $search_addr);
-		$addr_condition_aa_raw   = $this->make_addr_like_condition("aa.ad_addr", $search_addr);
-		$addr_condition_expose1  = $this->make_addr_like_condition("aa.expose_addr1", $search_addr);
-		$addr_condition_expose1s = $this->make_addr_like_condition("aa.expose_s_addr1", $search_addr);
-		$addr_condition_expose2  = $this->make_addr_like_condition("aa.expose_addr2", $search_addr);
-		$addr_condition_expose2s = $this->make_addr_like_condition("aa.expose_s_addr2", $search_addr);
+		// bcode 조건 없을 때만 텍스트 LIKE fallback 사용
+		$addr_condition_aa       = empty($addr_condition_bcode) ? $this->make_addr_like_condition("aa.s_addr", $search_addr) : '';
+		$addr_condition_aa_raw   = empty($addr_condition_bcode) ? $this->make_addr_like_condition("aa.ad_addr", $search_addr) : '';
+		$addr_condition_expose1  = empty($addr_condition_bcode) ? $this->make_addr_like_condition("aa.expose_addr1", $search_addr) : '';
+		$addr_condition_expose1s = empty($addr_condition_bcode) ? $this->make_addr_like_condition("aa.expose_s_addr1", $search_addr) : '';
+		$addr_condition_expose2  = empty($addr_condition_bcode) ? $this->make_addr_like_condition("aa.expose_addr2", $search_addr) : '';
+		$addr_condition_expose2s = empty($addr_condition_bcode) ? $this->make_addr_like_condition("aa.expose_s_addr2", $search_addr) : '';
 		// 광고 주소(pm_addr)는 bcode 없으므로 텍스트 LIKE 그대로
 		$addr_condition_p0 = $this->make_addr_like_condition("p0.pm_addr", $search_addr);
 		$addr_condition_p1 = $this->make_addr_like_condition("p1.pm_addr", $search_addr);
@@ -2993,14 +2994,14 @@ class memberModel extends MY_Model
 				)";
 		}
 
-		// bcode + 텍스트를 모두 OR로 사용 (bcode NULL 보완)
-		$all_addr_conditions = array_values(array_filter([
-			$addr_condition_bcode,
-			$addr_condition_aa, $addr_condition_aa_raw,
-			$addr_condition_expose1, $addr_condition_expose1s,
-			$addr_condition_expose2, $addr_condition_expose2s,
-			$addr_condition_p0, $addr_condition_p1, $addr_condition_p2
-		]));
+		// bcode 조건이 있으면 bcode 사용, 없으면 텍스트 LIKE fallback 조건들 사용
+		$body_addr_conds = !empty($addr_condition_bcode)
+			? [$addr_condition_bcode]
+			: array_filter([$addr_condition_aa, $addr_condition_aa_raw, $addr_condition_expose1, $addr_condition_expose1s, $addr_condition_expose2, $addr_condition_expose2s]);
+		$all_addr_conditions = array_values(array_filter(array_merge(
+			$body_addr_conds,
+			[$addr_condition_p0, $addr_condition_p1, $addr_condition_p2]
+		)));
 		if (!empty($all_addr_conditions)) {
 			$where[] = " AND (" . implode(" OR ", $all_addr_conditions) . ") ";
 		}
@@ -3097,9 +3098,10 @@ class memberModel extends MY_Model
 
 		# 검색 지역 처리
 		$search_addr_step = isset($params["search_addr_step"]) ? $params["search_addr_step"] : [];
-		// bcode 조건 + 텍스트 LIKE를 OR로 함께 사용 (ad_bcode가 NULL인 주소는 텍스트로 보완)
+		// bcode 기반 조건 우선 (ad_bcode)
 		$addr_condition_bcode = $this->make_addr_bcode_condition(["aa.ad_bcode"], $search_addr, $search_addr_step);
-		$addr_condition_aa = $this->make_addr_like_condition("aa.s_addr", $search_addr, $search_addr_step);
+		// bcode 조건 없을 때만 텍스트 LIKE fallback
+		$addr_condition_aa = empty($addr_condition_bcode) ? $this->make_addr_like_condition("aa.s_addr", $search_addr, $search_addr_step) : '';
 		// 광고 주소는 bcode 없으므로 텍스트 LIKE 그대로
 		$addr_condition_p0 = $this->make_addr_like_condition("p0.pm_addr", $search_addr, $search_addr_step);
 		$addr_condition_p1 = $this->make_addr_like_condition("p1.pm_addr", $search_addr, $search_addr_step);
@@ -3186,11 +3188,11 @@ class memberModel extends MY_Model
 				)";
 		}
 
-		// bcode + 텍스트를 모두 OR로 사용 (bcode NULL 보완)
-		$all_addr_conditions = array_values(array_filter([
-			$addr_condition_bcode, $addr_condition_aa,
-			$addr_condition_p0, $addr_condition_p1, $addr_condition_p2
-		]));
+		$body_addr_conds = !empty($addr_condition_bcode) ? [$addr_condition_bcode] : array_filter([$addr_condition_aa]);
+		$all_addr_conditions = array_values(array_filter(array_merge(
+			$body_addr_conds,
+			[$addr_condition_p0, $addr_condition_p1, $addr_condition_p2]
+		)));
 		if (!empty($all_addr_conditions)) {
 			$where[] = " AND (" . implode(" OR ", $all_addr_conditions) . ") ";
 		}
@@ -3271,9 +3273,10 @@ class memberModel extends MY_Model
 
 		# 검색 지역 처리
 		$search_addr_step = isset($params["search_addr_step"]) ? $params["search_addr_step"] : [];
-		// bcode 조건 + 텍스트 LIKE를 OR로 함께 사용 (ad_bcode가 NULL인 주소는 텍스트로 보완)
+		// bcode 기반 조건 우선 (ad_bcode)
 		$addr_condition_bcode = $this->make_addr_bcode_condition(["aa.ad_bcode"], $search_addr, $search_addr_step);
-		$addr_condition_aa = $this->make_addr_like_condition("aa.s_addr", $search_addr, $search_addr_step);
+		// bcode 조건 없을 때만 텍스트 LIKE fallback
+		$addr_condition_aa = empty($addr_condition_bcode) ? $this->make_addr_like_condition("aa.s_addr", $search_addr, $search_addr_step) : '';
 		// 광고 주소는 bcode 없으므로 텍스트 LIKE 그대로
 		$addr_condition_p0 = $this->make_addr_like_condition("p0.pm_addr", $search_addr, $search_addr_step);
 		$addr_condition_p1 = $this->make_addr_like_condition("p1.pm_addr", $search_addr, $search_addr_step);
@@ -3360,11 +3363,11 @@ class memberModel extends MY_Model
 				)";
 		}
 
-		// bcode + 텍스트를 모두 OR로 사용 (bcode NULL 보완)
-		$all_addr_conditions = array_values(array_filter([
-			$addr_condition_bcode, $addr_condition_aa,
-			$addr_condition_p0, $addr_condition_p1, $addr_condition_p2
-		]));
+		$body_addr_conds = !empty($addr_condition_bcode) ? [$addr_condition_bcode] : array_filter([$addr_condition_aa]);
+		$all_addr_conditions = array_values(array_filter(array_merge(
+			$body_addr_conds,
+			[$addr_condition_p0, $addr_condition_p1, $addr_condition_p2]
+		)));
 		if (!empty($all_addr_conditions)) {
 			$where[] = " AND (" . implode(" OR ", $all_addr_conditions) . ") ";
 		}
@@ -4141,9 +4144,10 @@ class memberModel extends MY_Model
 
 		# 검색 지역 처리
 		$search_addr_step = isset($params["search_addr_step"]) ? $params["search_addr_step"] : [];
-		// bcode 조건 + 텍스트 LIKE를 OR로 함께 사용 (ad_bcode가 NULL인 주소는 텍스트로 보완)
+		// bcode 기반 조건 우선 (ad_bcode)
 		$addr_condition_bcode = $this->make_addr_bcode_condition(["aa.ad_bcode"], $search_addr, $search_addr_step);
-		$addr_condition_aa = $this->make_addr_like_condition("aa.s_addr", $search_addr, $search_addr_step, true);
+		// bcode 조건 없을 때만 텍스트 LIKE fallback (이력서는 시도명 하나로 검색)
+		$addr_condition_aa = empty($addr_condition_bcode) ? $this->make_addr_like_condition("aa.s_addr", $search_addr, $search_addr_step, true) : '';
 		// 광고 주소(pm_addr)는 bcode 없으므로 텍스트 LIKE 그대로
 		$addr_condition_p0 = $this->make_addr_like_condition("p0.pm_addr", $search_addr, $search_addr_step);
 		$addr_condition_p1 = $this->make_addr_like_condition("p1.pm_addr", $search_addr, $search_addr_step);
@@ -4217,11 +4221,11 @@ class memberModel extends MY_Model
         (LEFT(aa.mm_birth, 4) <= '{$max_year}' and LEFT(aa.mm_birth, 4) >= '{$min_year}')
       )";
 		}
-		// bcode + 텍스트를 모두 OR로 사용 (bcode NULL 보완)
-		$all_addr_conditions = array_values(array_filter([
-			$addr_condition_bcode, $addr_condition_aa,
-			$addr_condition_p0, $addr_condition_p1, $addr_condition_p2
-		]));
+		$body_addr_conds = !empty($addr_condition_bcode) ? [$addr_condition_bcode] : array_filter([$addr_condition_aa]);
+		$all_addr_conditions = array_values(array_filter(array_merge(
+			$body_addr_conds,
+			[$addr_condition_p0, $addr_condition_p1, $addr_condition_p2]
+		)));
 		if (!empty($all_addr_conditions)) {
 			$where[] = " AND (" . implode(" OR ", $all_addr_conditions) . ") ";
 		}
