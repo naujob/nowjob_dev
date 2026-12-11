@@ -13745,7 +13745,9 @@ h3.secondary-title .menu:focus {
     overflow: hidden;
     text-overflow: ellipsis;
 }
-
+.tab-container .recruit-name {
+    max-width: calc(100% - 140px);
+}
 .recruit-name {
     max-width: calc(100% - 40px);
 }
