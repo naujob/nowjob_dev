@@ -2,7 +2,7 @@
 -- 생성: 2026-12-11 01:59 / tools/location_bcode/generate_bcode_sql.php
 -- 선행 조건: docs/sql/20261210_add_ad_bcode_to_st_address.sql (location_data.bcode 컬럼) 적용
 -- 적용 순서: 개발 DB → 아래 확인 쿼리 → 운영 DB. 두 번 실행해도 결과 같음.
--- 개발 적용일: (적용 후 기록)
+-- 개발 적용일: 2026-12-11 (확인 쿼리 결과 기대값과 일치: 빈 코드 58, 길이 이상 0, 좌표 없음 38)
 --
 -- 확인 쿼리:
 -- SELECT step, COUNT(*) AS total, SUM(bcode = '') AS empty_cnt,
