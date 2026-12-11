@@ -259,3 +259,81 @@ function lb_render_report(array $rows, array $matches, array $swap_nos, array $n
     }
     return $out;
 }
+
+/**
+ * 행정동 이름으로 들어간 행을 법정동으로 정리한다 (2026-12-12 설계).
+ * $targets: ['인천광역시 영종구', ...] 대상 구 이름(시도 + 구군).
+ * 반환: ['delete' => 덤프 행 배열(대상 구의 step 3 중 코드가 안 잡히는 행),
+ *        'insert' => [['sido','gugun','dong','search','code'], ...] (행안부 법정동 중 같은 이름 행이 없는 것)]
+ */
+function lb_hjd_cleanup(array $rows, array $codes, array $targets): array
+{
+    $target_set = array_fill_keys($targets, true);
+    $delete = [];
+    $existing = []; // 대상 구에 이미 있는 "{시도} {구} {동}" 이름
+    foreach ($rows as $r) {
+        if ($r['step'] !== 3) continue;
+        $gu_name = $r['sido'] . ' ' . $r['gugun'];
+        if (!isset($target_set[$gu_name])) continue;
+        $existing[lb_build_name($r)] = true;
+        if (lb_match_code($r, $codes)['code'] === '') {
+            $delete[] = $r;
+        }
+    }
+
+    $insert = [];
+    foreach ($targets as $gu_name) {
+        [$sido, $gugun] = explode(' ', $gu_name, 2);
+        $prefix = $gu_name . ' ';
+        foreach ($codes as $name => $list) {
+            if (!str_starts_with($name, $prefix)) continue;
+            $dong = substr($name, strlen($prefix));
+            if ($dong === '' || str_contains($dong, ' ')) continue; // 리(里) 단계 제외
+            if (isset($existing[$name])) continue;
+            $cands = lb_filter_codes($list, 3);
+            if (count($cands) !== 1) continue;
+            $insert[] = ['sido' => $sido, 'gugun' => $gugun, 'dong' => $dong, 'search' => $name, 'code' => $cands[0]];
+        }
+    }
+    return ['delete' => $delete, 'insert' => $insert];
+}
+
+/** 작은따옴표만 이스케이프 (값은 행안부·덤프의 한글 지명이라 그 외 특수문자 없음) */
+function lb_sql_str(string $s): string
+{
+    return "'" . str_replace("'", "''", $s) . "'";
+}
+
+/** 정리 SQL 본문: 행정동 행 DELETE + 빠진 법정동 INSERT (둘 다 재실행 안전) */
+function lb_render_cleanup_sql(array $delete, array $insert): string
+{
+    $out = "-- 1) 행정동 이름 행 삭제 (" . count($delete) . "행, no와 search_b_dong을 함께 확인)\n";
+    foreach ($delete as $r) {
+        $out .= "DELETE FROM location_data WHERE no = " . (int)$r['no']
+            . " AND search_b_dong = " . lb_sql_str($r['search']) . ";\n";
+    }
+    $out .= "\n-- 2) 빠진 법정동 추가 (" . count($insert) . "행, 좌표는 NULL → fill_coords.php로 채움, 같은 bcode가 있으면 건너뜀)\n";
+    foreach ($insert as $i) {
+        $out .= "INSERT INTO location_data (step, sido_name, gugun_name, b_dong_name, search_b_dong, b_latitude, b_longitude, bcode)\n"
+            . " SELECT 3, " . lb_sql_str($i['sido']) . ", " . lb_sql_str($i['gugun']) . ", " . lb_sql_str($i['dong'])
+            . ", " . lb_sql_str($i['search']) . ", NULL, NULL, '" . $i['code'] . "'\n"
+            . "  WHERE NOT EXISTS (SELECT 1 FROM location_data WHERE bcode = '" . $i['code'] . "');\n";
+    }
+    return $out;
+}
+
+/**
+ * 카카오 주소검색 응답에서 법정동코드(b_code)가 같은 문서의 좌표를 고른다.
+ * 반환: ['lat' => y, 'lng' => x] (문자열 그대로) 또는 없으면 null
+ */
+function lb_pick_kakao_coord(array $resp, string $bcode): ?array
+{
+    foreach ($resp['documents'] ?? [] as $doc) {
+        $addr = $doc['address'] ?? null;
+        if (!is_array($addr)) continue;
+        if (($addr['b_code'] ?? '') !== $bcode) continue;
+        if (!is_numeric($doc['x'] ?? null) || !is_numeric($doc['y'] ?? null)) continue;
+        return ['lat' => (string)$doc['y'], 'lng' => (string)$doc['x']];
+    }
+    return null;
+}

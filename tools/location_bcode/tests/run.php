@@ -94,4 +94,45 @@ $report = lb_render_report(
 );
 assert(str_contains($report, '행정동') && str_contains($report, '검단동') && !str_contains($report, '역삼동'), 'report');
 
+// ---- 행정동 행 → 법정동 정리 (2026-12-12) ----
+$cl_codes = lb_load_codes(
+    "법정동코드\t법정동명\t폐지여부\n"
+    . "2815500000\t인천광역시 영종구\t존재\n"
+    . "2815510100\t인천광역시 영종구 중산동\t존재\n"
+    . "2815510300\t인천광역시 영종구 운서동\t존재\n"
+    . "2815510301\t인천광역시 영종구 운서동 운서리\t존재\n"
+    . "2815510900\t인천광역시 영종구 폐지동\t폐지\n"
+    . "1168010100\t서울특별시 강남구 역삼동\t존재\n"
+);
+// 덤프 행처럼 search_b_dong도 채운다 (DELETE 조건에 쓰임)
+$srow = fn(int $no, int $step, string $s, string $g, string $d) =>
+    ['search' => trim("$s $g $d")] + $row($no, $step, $s, $g, $d);
+$cl_rows = [
+    $srow(12058, 2, '인천광역시', '영종구', ''),            // 구 행: 건드리지 않음
+    $srow(12059, 3, '인천광역시', '영종구', '영종동'),      // 행정동 → 삭제
+    $srow(12062, 3, '인천광역시', '영종구', '운서1동'),     // 행정동 → 삭제
+    $srow(12100, 3, '인천광역시', '영종구', '운서동'),      // 법정동 이미 있음 → 유지, 추가 안 함
+    $srow(3, 3, '서울특별시', '강남구', '역삼동'),          // 대상 구 아님 → 무시
+];
+$cl = lb_hjd_cleanup($cl_rows, $cl_codes, ['인천광역시 영종구']);
+assert(array_column($cl['delete'], 'no') === [12059, 12062], 'cleanup delete hjd rows only');
+assert(count($cl['insert']) === 1, 'cleanup insert only missing bjd (no 리, no 폐지, no existing)');
+assert($cl['insert'][0] === ['sido' => '인천광역시', 'gugun' => '영종구', 'dong' => '중산동',
+    'search' => '인천광역시 영종구 중산동', 'code' => '2815510100'], 'cleanup insert row');
+
+$cl_sql = lb_render_cleanup_sql($cl['delete'], $cl['insert']);
+assert(str_contains($cl_sql, "DELETE FROM location_data WHERE no = 12059 AND search_b_dong = '인천광역시 영종구 영종동';"), 'cleanup sql delete');
+assert(str_contains($cl_sql, "SELECT 3, '인천광역시', '영종구', '중산동', '인천광역시 영종구 중산동', NULL, NULL, '2815510100'"), 'cleanup sql insert values');
+assert(str_contains($cl_sql, "WHERE NOT EXISTS (SELECT 1 FROM location_data WHERE bcode = '2815510100')"), 'cleanup sql insert guard');
+
+// 카카오 주소검색 응답에서 bcode가 같은 문서의 좌표만 고른다 (x=경도, y=위도)
+$kakao = ['documents' => [
+    ['address' => ['b_code' => '9999999999'], 'x' => '1', 'y' => '2'],
+    ['address' => ['b_code' => '2815510100'], 'x' => '126.5312', 'y' => '37.4942'],
+]];
+assert(lb_pick_kakao_coord($kakao, '2815510100') === ['lat' => '37.4942', 'lng' => '126.5312'], 'kakao pick by bcode');
+assert(lb_pick_kakao_coord($kakao, '1111111111') === null, 'kakao no match');
+assert(lb_pick_kakao_coord(['documents' => []], '2815510100') === null, 'kakao empty');
+assert(lb_pick_kakao_coord(['documents' => [['address' => null, 'x' => '1', 'y' => '2']]], '2815510100') === null, 'kakao null address');
+
 echo "OK\n";
