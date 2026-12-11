@@ -25,8 +25,8 @@
       $.ajax({
         url: '/common_proc/get_location_geo',
         type: 'post',
+        // traditional 옵션을 켜면 addrs=a&addrs=b 로 가서 PHP가 마지막 값 하나만 받는다. 반드시 addrs[]= 꼴로 보낸다
         data: { addrs: addrs.slice(0, 3) },
-        traditional: true,
         dataType: 'json',
         timeout: 5000,
         success: function (ret) {

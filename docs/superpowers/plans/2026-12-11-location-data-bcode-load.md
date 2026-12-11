@@ -201,7 +201,7 @@ git commit -m "지역 팝업 주소 문자열로 법정동코드·좌표 조회�
 - Create: `resource/shop/common/js/location-geo.js`
 
 **Interfaces:**
-- Produces: `window.fetchLocationGeo(addrs, callback)` — `addrs`: 문자열 배열(최대 3). `callback(map)`: 성공 시 Task 3의 `data` 객체, 요청 실패·`code !== "00"`·타임아웃(5초) 시 `null`. 예외는 삼키고 `null`. jQuery `$.ajax` 사용(`timeout: 5000`, `dataType: 'json'`, `traditional: true`).
+- Produces: `window.fetchLocationGeo(addrs, callback)` — `addrs`: 문자열 배열(최대 3). `callback(map)`: 성공 시 Task 3의 `data` 객체, 요청 실패·`code !== "00"`·타임아웃(5초) 시 `null`. 예외는 삼키고 `null`. jQuery `$.ajax` 사용(`timeout: 5000`, `dataType: 'json'`). `traditional: true`는 쓰지 않는다(배열이 `addrs=a&addrs=b`로 가서 PHP가 마지막 값만 받음).
 - 사용처(Task 5~7)는 `typeof window.fetchLocationGeo === 'function'` 체크 후 호출하고, 없으면 기존 지오코더 흐름.
 
 - [ ] **Step 1: 작성** — 파일 머리에 역할 주석(한국어). 전역 하나만 노출.

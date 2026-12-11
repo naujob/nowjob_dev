@@ -1,14 +1,15 @@
 -- location_data 법정동코드 적재 + 좌표 교정
--- 생성: 2026-12-11 01:59 / tools/location_bcode/generate_bcode_sql.php
+-- 생성: 2026-12-11 02:32 / tools/location_bcode/generate_bcode_sql.php
 -- 선행 조건: docs/sql/20261210_add_ad_bcode_to_st_address.sql (location_data.bcode 컬럼) 적용
 -- 적용 순서: 개발 DB → 아래 확인 쿼리 → 운영 DB. 두 번 실행해도 결과 같음.
--- 개발 적용일: 2026-12-11 (확인 쿼리 결과 기대값과 일치: 빈 코드 58, 길이 이상 0, 좌표 없음 38)
+-- 개발 적용일: (적용 후 기록)
 --
 -- 확인 쿼리:
 -- SELECT step, COUNT(*) AS total, SUM(bcode = '') AS empty_cnt,
 --        SUM(bcode <> '' AND LENGTH(bcode) <> 10) AS bad_len, SUM(b_latitude IS NULL) AS null_coord
 -- FROM location_data GROUP BY step;
 -- SELECT COUNT(*) FROM location_data WHERE b_latitude > 90;   -- 0
+-- SELECT COUNT(*) FROM location_data WHERE b_longitude IS NOT NULL AND b_longitude < 100;   -- 0 (경도에 위도가 들어간 행 없음)
 -- SELECT no, search_b_dong, bcode, b_latitude, b_longitude FROM location_data
 -- WHERE no IN (12077, 12078, 12081, 1659, 4723, 2248, 3185)
 --    OR search_b_dong IN ('서울특별시 강남구', '세종특별자치시 세종시 고운동');
@@ -4952,7 +4953,56 @@ UPDATE location_data SET bcode = '1224012500' WHERE no = 12121 AND bcode = '';
 UPDATE location_data SET bcode = '1224012800' WHERE no = 12124 AND bcode = '';
 
 -- 2) 좌표 교정: 위·경도 뒤바뀜 (49행, no 12036~12084)
-UPDATE location_data SET b_latitude = b_longitude, b_longitude = b_latitude WHERE b_latitude > 90;
+--    행별로 값을 직접 넣는다. 조건: 아직 뒤바뀐 행(lat>90) 또는 잘못된 맞바꾸기로 lat=lng가 된 행
+UPDATE location_data SET b_latitude = 37.4738609917961, b_longitude = 126.643281922795 WHERE no = 12036 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4711133457111, b_longitude = 126.626505465171 WHERE no = 12037 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4532343334369, b_longitude = 126.604524133004 WHERE no = 12038 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4431149209874, b_longitude = 127.141137377657 WHERE no = 12039 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.5381208172628, b_longitude = 126.955125834612 WHERE no = 12040 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4703767738302, b_longitude = 126.632975267383 WHERE no = 12041 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4768011707515, b_longitude = 126.629009570448 WHERE no = 12042 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4752721651229, b_longitude = 126.618539495951 WHERE no = 12043 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4832593369185, b_longitude = 126.625508844154 WHERE no = 12044 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4815252820309, b_longitude = 126.629917838578 WHERE no = 12045 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.484394911832, b_longitude = 126.630184086624 WHERE no = 12046 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4765261491777, b_longitude = 126.635599695499 WHERE no = 12047 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4765261491777, b_longitude = 126.635599695499 WHERE no = 12048 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4765261491777, b_longitude = 126.635599695499 WHERE no = 12049 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4815252820309, b_longitude = 126.629917838578 WHERE no = 12050 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4823106018079, b_longitude = 126.642680966674 WHERE no = 12051 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4737522667498, b_longitude = 126.639520152805 WHERE no = 12052 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4758054139441, b_longitude = 126.642702896133 WHERE no = 12053 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.47926897498, b_longitude = 126.652462627637 WHERE no = 12054 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4781684994588, b_longitude = 126.649538325824 WHERE no = 12055 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4773636994107, b_longitude = 126.647954792785 WHERE no = 12056 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4725314036298, b_longitude = 126.639815418117 WHERE no = 12057 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4897691941308, b_longitude = 126.559938977604 WHERE no = 12058 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.494240638879, b_longitude = 126.531529661324 WHERE no = 12059 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4888419604794, b_longitude = 126.55486070382 WHERE no = 12060 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4992873638912, b_longitude = 126.568735630471 WHERE no = 12061 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4933298817888, b_longitude = 126.48834389365 WHERE no = 12062 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4937050005321, b_longitude = 126.498500349497 WHERE no = 12063 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4438906327653, b_longitude = 126.402431788746 WHERE no = 12064 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.3976877393359, b_longitude = 126.726469984007 WHERE no = 12065 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.4359191944569, b_longitude = 126.747311415443 WHERE no = 12066 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.5280575016558, b_longitude = 126.736398237283 WHERE no = 12067 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.576890143973, b_longitude = 126.734202075436 WHERE no = 12068 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.5454335160343, b_longitude = 126.676028468221 WHERE no = 12069 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.564419795723, b_longitude = 126.673605568727 WHERE no = 12070 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.5489749699658, b_longitude = 126.678203978634 WHERE no = 12071 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.535957095972, b_longitude = 126.631264698304 WHERE no = 12072 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.5263369078572, b_longitude = 126.675052184946 WHERE no = 12073 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.5168655769642, b_longitude = 126.667274778532 WHERE no = 12074 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.5063133024534, b_longitude = 126.664810827725 WHERE no = 12075 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.6844547918733, b_longitude = 126.720862928724 WHERE no = 12076 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.5915361392, b_longitude = 126.681571626731 WHERE no = 12077 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.6050860335112, b_longitude = 126.661795127194 WHERE no = 12078 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.6170897711868, b_longitude = 126.688947318486 WHERE no = 12079 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.671684571721, b_longitude = 126.856884767942 WHERE no = 12080 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.741947848212, b_longitude = 126.749896226728 WHERE no = 12081 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.5970387554943, b_longitude = 126.637621745086 WHERE no = 12082 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.7700300052677, b_longitude = 127.053721630794 WHERE no = 12083 AND (b_latitude > 90 OR b_latitude = b_longitude);
+UPDATE location_data SET b_latitude = 37.5852358129961, b_longitude = 126.709268951906 WHERE no = 12084 AND (b_latitude > 90 OR b_latitude = b_longitude);
 
 -- 3) 좌표 비우기: 교정 후에도 구 중심에서 15 km 넘게 떨어진 행 (화면에서 카카오로 보충)
 UPDATE location_data SET b_latitude = NULL, b_longitude = NULL WHERE no IN (12039, 12040, 12076, 12080, 12081, 12083);

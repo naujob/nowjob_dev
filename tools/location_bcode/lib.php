@@ -40,6 +40,9 @@ function lb_parse_dump(string $sql): array
             'search' => lb_trim($g[6]),
             'lat' => $g[7] === 'NULL' ? null : (float)$g[7],
             'lng' => $g[8] === 'NULL' ? null : (float)$g[8],
+            // 덤프 원문 숫자 문자열 (SQL에 자릿수 손실 없이 그대로 넣기 위해 보관)
+            'lat_raw' => $g[7] === 'NULL' ? null : $g[7],
+            'lng_raw' => $g[8] === 'NULL' ? null : $g[8],
         ];
     }
     return $rows;
@@ -140,18 +143,26 @@ function lb_distance_km(float $lat1, float $lng1, float $lat2, float $lng2): flo
 /**
  * 좌표 교정 대상을 고른다.
  * swap: b_latitude > 90 (위·경도 뒤바뀜) 행의 no
+ * swap_values: no => [교정 후 lat 문자열, 교정 후 lng 문자열] (덤프 원문 자릿수 유지)
  * nullify: swap 대상 step 3 행 중, 교정 후 같은 시도+구군의 step 2 행(역시 교정 후)에서 LB_FAR_KM 초과인 no
  * swap 대상이 아닌 행은 비우지 않는다. 입력 순서를 유지한다.
  */
 function lb_fix_coords(array $rows): array
 {
     $swap = [];
+    $swap_values = [];
     $fixed = [];   // no => [lat, lng] (교정 후)
     foreach ($rows as $r) {
         if ($r['lat'] === null || $r['lng'] === null) continue;
         if ($r['lat'] > 90) {
             $swap[] = $r['no'];
             $fixed[$r['no']] = [$r['lng'], $r['lat']];
+            // 원문 문자열이 없으면 소수 12자리로 찍어 자릿수 손실을 막는다 ((string)float는 14자리 유효숫자로 잘림)
+            $fmt = fn(float $v): string => rtrim(rtrim(sprintf('%.12F', $v), '0'), '.');
+            $swap_values[$r['no']] = [
+                $r['lng_raw'] ?? $fmt($r['lng']),
+                $r['lat_raw'] ?? $fmt($r['lat']),
+            ];
         } else {
             $fixed[$r['no']] = [$r['lat'], $r['lng']];
         }
@@ -174,19 +185,31 @@ function lb_fix_coords(array $rows): array
             $nullify[] = $r['no'];
         }
     }
-    return ['swap' => $swap, 'nullify' => $nullify];
+    return ['swap' => $swap, 'swap_values' => $swap_values, 'nullify' => $nullify];
 }
 
-/** 적재 SQL 본문 (머리 주석은 진입점이 붙인다) */
-function lb_render_sql(array $code_by_no, array $swap_nos, array $null_nos): string
+/**
+ * 적재 SQL 본문 (머리 주석은 진입점이 붙인다)
+ * $swap_values: no => [lat, lng] 교정 후 값. "SET a=b, b=a" 한 문장은 MariaDB가 왼쪽부터 차례로 계산해
+ * 두 칸이 같은 값이 되므로 쓰지 않는다. 행마다 숫자를 직접 넣고, 아직 안 고친 행(lat>90)이나
+ * 그 한 문장으로 깨진 행(lat=lng)에만 적용해 재실행·복구 모두 안전하게 한다.
+ */
+function lb_render_sql(array $code_by_no, array $swap_values, array $null_nos): string
 {
     $out = "-- 1) 코드 적재 (no = PK, 이미 채워진 행은 건너뜀 → 재실행 안전)\n";
     foreach ($code_by_no as $no => $code) {
         $out .= "UPDATE location_data SET bcode = '" . $code . "' WHERE no = " . (int)$no . " AND bcode = '';\n";
     }
-    if ($swap_nos) {
-        $out .= "\n-- 2) 좌표 교정: 위·경도 뒤바뀜 (" . count($swap_nos) . "행, no " . min($swap_nos) . "~" . max($swap_nos) . ")\n";
-        $out .= "UPDATE location_data SET b_latitude = b_longitude, b_longitude = b_latitude WHERE b_latitude > 90;\n";
+    if ($swap_values) {
+        $nos = array_keys($swap_values);
+        $out .= "\n-- 2) 좌표 교정: 위·경도 뒤바뀜 (" . count($nos) . "행, no " . min($nos) . "~" . max($nos) . ")\n";
+        $out .= "--    행별로 값을 직접 넣는다. 조건: 아직 뒤바뀐 행(lat>90) 또는 잘못된 맞바꾸기로 lat=lng가 된 행\n";
+        foreach ($swap_values as $no => $v) {
+            $lat = is_numeric($v[0]) ? $v[0] : 'NULL';
+            $lng = is_numeric($v[1]) ? $v[1] : 'NULL';
+            $out .= "UPDATE location_data SET b_latitude = {$lat}, b_longitude = {$lng} WHERE no = " . (int)$no
+                . " AND (b_latitude > 90 OR b_latitude = b_longitude);\n";
+        }
     }
     if ($null_nos) {
         $out .= "\n-- 3) 좌표 비우기: 교정 후에도 구 중심에서 " . LB_FAR_KM . " km 넘게 떨어진 행 (화면에서 카카오로 보충)\n";

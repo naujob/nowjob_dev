@@ -138,7 +138,8 @@ UPDATE location_data SET b_latitude = NULL, b_longitude = NULL WHERE no IN (1203
 - 생성 요약: rows=4992 exact=4913 new_gu=18 eup=3 none=57 ambiguous=1 swap=49 nullify=6. 화성시는 20행(18 보정, 능동은 병점구·동탄구 양쪽에 있어 후보 2개, 오산동은 폐지). 보고서: `tools/location_bcode/report.md`
 - 적재 후 집계: step 1 17행/빈 0, step 2 244행/빈 0/좌표 없음 2, step 3 4,731행/빈 58/좌표 없음 36. 길이 이상 0.
 - `get_location_geo` 콘솔 호출: 역삼동·용당동(옛 표기)·당하동 3개 키 모두 응답.
-- PC 공고 저장: EXPOSE_1 당하동 `2829010400`(좌표 126.6745/37.5921, 카카오 보충), EXPOSE_2 역삼동 `1168010100`(127.0331/37.4954, DB 값), 전라남도 전체 `1200000000`.
+- PC 공고 저장: EXPOSE_1 당하동 `2829010400`, EXPOSE_2 역삼동 `1168010100`, 전라남도 전체 `1200000000`. **단, 이 시점의 좌표는 전부 카카오 값이었다** — 최종 리뷰에서 공통 JS의 `traditional: true` 때문에 서버가 주소 배열을 못 받아 항상 카카오로 폴백하던 결함이 발견됨(수정 커밋 참조). 수정 후 역삼동 좌표가 DB 값 `127.033363…/37.495536…`과 같아야 한다.
+- 최종 리뷰에서 발견된 두 번째 결함: `SET b_latitude = b_longitude, b_longitude = b_latitude` 한 문장은 MariaDB가 왼쪽부터 계산해 두 칸이 같은 값이 된다. 행별로 덤프 값을 직접 넣는 문장으로 바꿨고, 조건 `(b_latitude > 90 OR b_latitude = b_longitude)`로 깨진 개발 DB도 같은 파일 재실행으로 복구된다. 확인 쿼리에 `b_longitude < 100` 검사(0건이어야 함)를 추가.
 - 이력서·가입 완료 화면은 같은 공통 JS 경로이며 브라우저 테스트는 아직 하지 않음.
 
 ## 7. 이번에 발견했지만 범위 밖인 것 (별도 작업 후보)

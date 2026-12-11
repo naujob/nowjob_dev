@@ -5,6 +5,7 @@
  * (zend.assertions는 컴파일 시점 설정이라 ini_set만으로는 켜지지 않는다)
  */
 declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; } // CLI 전용
 ini_set('assert.exception', '1');
 require __DIR__ . '/../lib.php';
 
@@ -72,10 +73,15 @@ $fix = lb_fix_coords([
 ]);
 assert($fix['swap'] === [12077, 12078, 12081, 12080], 'swap list');
 assert($fix['nullify'] === [12081, 12080], 'nullify list');
+// 교정 후 값(no => [lat, lng])도 함께 돌려준다 — SQL에 숫자를 직접 넣기 위함
+assert($fix['swap_values'][12077] === ['37.5915361392', '126.681571626731'], 'swap values keep dump digits');
 
-$sql = lb_render_sql([1234 => '1168010100'], [12077], [12039, 12040]);
+// 맞바꾸기는 "SET a=b, b=a" 한 문장을 쓰면 안 된다 (MariaDB는 SET을 왼쪽부터 차례로 계산해 둘 다 같은 값이 됨).
+// 행마다 덤프 값을 숫자로 직접 넣고, 아직 안 고친 행(lat>90) 또는 깨진 행(lat=lng)에만 적용한다.
+$sql = lb_render_sql([1234 => '1168010100'], [12077 => ['37.5915361392', '126.681571626731']], [12039, 12040]);
 assert(str_contains($sql, "UPDATE location_data SET bcode = '1168010100' WHERE no = 1234 AND bcode = '';"), 'sql code');
-assert(str_contains($sql, "SET b_latitude = b_longitude, b_longitude = b_latitude WHERE b_latitude > 90;"), 'sql swap');
+assert(str_contains($sql, "UPDATE location_data SET b_latitude = 37.5915361392, b_longitude = 126.681571626731 WHERE no = 12077 AND (b_latitude > 90 OR b_latitude = b_longitude);"), 'sql swap per row');
+assert(!str_contains($sql, "b_latitude = b_longitude, b_longitude = b_latitude"), 'no self-referencing swap');
 assert(str_contains($sql, "WHERE no IN (12039, 12040);"), 'sql nullify');
 $sql_no_fix = lb_render_sql([1234 => '1168010100'], [], []);
 assert(!str_contains($sql_no_fix, 'b_latitude') , 'sql without coord fix');

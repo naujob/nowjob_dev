@@ -15,6 +15,8 @@
  * 설계: docs/superpowers/specs/2026-12-11-location-data-bcode-load-design.md 5-1
  */
 declare(strict_types=1);
+// CLI 전용: SFTP로 서버에 올라가도 웹 요청으로는 실행되지 않게 막는다
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/lib.php';
 
 $root = dirname(__DIR__, 2);
@@ -67,6 +69,7 @@ $header = "-- location_data 법정동코드 적재 + 좌표 교정\n"
     . "--        SUM(bcode <> '' AND LENGTH(bcode) <> 10) AS bad_len, SUM(b_latitude IS NULL) AS null_coord\n"
     . "-- FROM location_data GROUP BY step;\n"
     . "-- SELECT COUNT(*) FROM location_data WHERE b_latitude > 90;   -- 0\n"
+    . "-- SELECT COUNT(*) FROM location_data WHERE b_longitude IS NOT NULL AND b_longitude < 100;   -- 0 (경도에 위도가 들어간 행 없음)\n"
     . "-- SELECT no, search_b_dong, bcode, b_latitude, b_longitude FROM location_data\n"
     . "-- WHERE no IN (12077, 12078, 12081, 1659, 4723, 2248, 3185)\n"
     . "--    OR search_b_dong IN ('서울특별시 강남구', '세종특별자치시 세종시 고운동');\n"
@@ -76,7 +79,7 @@ $header = "-- location_data 법정동코드 적재 + 좌표 교정\n"
     . " none={$counts['none']} ambiguous={$counts['ambiguous']}"
     . " swap=" . count($fix['swap']) . " nullify=" . count($fix['nullify']) . "\n\n";
 
-file_put_contents($sql_out, $header . lb_render_sql($code_by_no, $fix['swap'], $fix['nullify']));
+file_put_contents($sql_out, $header . lb_render_sql($code_by_no, $fix['swap_values'], $fix['nullify']));
 file_put_contents($report_out, lb_render_report($rows, $matches, $fix['swap'], $fix['nullify']));
 
 echo "rows=" . count($rows)
