@@ -618,6 +618,12 @@
    var currentUserId = "<?= $this->user->isLogin() ? $this->user->getUserIdx() : '' ?>";
    var skipSearchStateLoad = <?= (isset($skip_search_state_load) && $skip_search_state_load) ? "true" : "false" ?>;
   
+   // 그룹(체크박스 name)의 항목을 전부 골랐는지 확인한다 ('전체' 상태와 같다)
+   function isAllOptionChecked(name) {
+     var $all = $("[name='" + name + "']");
+     return $all.length > 0 && $all.filter(":checked").length === $all.length;
+   }
+
    function initCategory() { // 검색 조건을 배열 형태로 정리
 
      var arr_category = "";
@@ -701,12 +707,14 @@
      }
      //search_array는 전역 변수로, 검색 조건을 담는 객체입니다. (예: search_array.category, search_array.work_type 등)
      // job_list.php에서 정의되어 있으며, 검색 조건을 서버로 전달할 때 사용됩니다. /recruit_proc/search_save_params2025
-     search_array.category = arr_category;
-     search_array.work_type = arr_work_type;
-     search_array.week = arr_week;
-     search_array.price_type = arr_price_type;
-     search_array.sex = arr_sex;
-     search_array.nationality = arr_nationality;
+     // 항목을 전부 고른 그룹은 '전체'이므로 조건을 비운다
+     // (전부 고른 값을 그대로 보내면 서버가 목록에 없는 값의 공고, 예: 급여 '급여협의'를 빼버린다)
+     search_array.category = isAllOptionChecked("category[]") ? "" : arr_category;
+     search_array.work_type = isAllOptionChecked("work_type[]") ? "" : arr_work_type;
+     search_array.week = isAllOptionChecked("week[]") ? "" : arr_week;
+     search_array.price_type = isAllOptionChecked("price_type[]") ? "" : arr_price_type;
+     search_array.sex = isAllOptionChecked("sex[]") ? "" : arr_sex;
+     search_array.nationality = isAllOptionChecked("nationality[]") ? "" : arr_nationality;
      search_array.sage = $("[name='sage']").val();
      search_array.eage = $("[name='eage']").val();
 
@@ -837,12 +845,20 @@
          });
        }
 
+       // 저장값이 비었으면 '전체'(모든 항목 선택)로 복원한다 (전부 고른 그룹은 빈 값으로 저장하기 때문)
+       function applyGroupValues(selector, values) {
+         if (!values || !values.length) {
+           values = $(selector).map(function() { return $(this).val(); }).get();
+         }
+         applyCheckedValues(selector, values);
+       }
+
        applyCheckedValues("input[name='category[]']", state.category || []);
-       applyCheckedValues("input[name='work_type[]']", state.work_type || []);
-       applyCheckedValues("input[name='week[]']", state.week || []);
-       applyCheckedValues("input[name='price_type[]']", state.price_type || []);
-       applyCheckedValues("input[name='sex[]']", state.sex || []);
-       applyCheckedValues("input[name='nationality[]']", state.nationality || []);
+       applyGroupValues("input[name='work_type[]']", state.work_type);
+       applyGroupValues("input[name='week[]']", state.week);
+       applyGroupValues("input[name='price_type[]']", state.price_type);
+       applyGroupValues("input[name='sex[]']", state.sex);
+       applyGroupValues("input[name='nationality[]']", state.nationality);
 
        $("[name='priceNegotiable']").prop("checked", !!state.priceNegotiable);
        $("[name='workingDay']").prop("checked", !!state.workingDay);
@@ -1178,7 +1194,9 @@
 
    function updateWorkTypeSelectionState() {
      if (!$workTypeAnyCheckbox.length) return;
-     if ($workTypeItemCheckboxes.filter(':checked').length === 0) {
+     // 하나도 없거나 전부 고른 상태는 모두 '전체'다 (항목 변경 시 처리와 같은 기준)
+     var workTypeChecked = $workTypeItemCheckboxes.filter(':checked').length;
+     if (workTypeChecked === 0 || workTypeChecked === $workTypeItemCheckboxes.length) {
        $workTypeAnyCheckbox.prop('checked', true);
      } else {
        $workTypeAnyCheckbox.prop('checked', false);
@@ -1222,7 +1240,9 @@
 
    function updateWeekSelectionState() {
      if (!$weekAnyCheckbox.length) return;
-     if ($weekItemCheckboxes.filter(':checked').length === 0) {
+     // 하나도 없거나 전부 고른 상태는 모두 '전체'다 (항목 변경 시 처리와 같은 기준)
+     var weekChecked = $weekItemCheckboxes.filter(':checked').length;
+     if (weekChecked === 0 || weekChecked === $weekItemCheckboxes.length) {
        $weekAnyCheckbox.prop('checked', true);
      } else {
        $weekAnyCheckbox.prop('checked', false);
@@ -1266,7 +1286,9 @@
 
    function updatePriceTypeSelectionState() {
      if (!$priceTypeAnyCheckbox.length) return;
-     if ($priceTypeItemCheckboxes.filter(':checked').length === 0) {
+     // 하나도 없거나 전부 고른 상태는 모두 '전체'다 (항목 변경 시 처리와 같은 기준)
+     var priceTypeChecked = $priceTypeItemCheckboxes.filter(':checked').length;
+     if (priceTypeChecked === 0 || priceTypeChecked === $priceTypeItemCheckboxes.length) {
        $priceTypeAnyCheckbox.prop('checked', true);
      } else {
        $priceTypeAnyCheckbox.prop('checked', false);
@@ -1310,7 +1332,9 @@
 
    function updateSexSelectionState() {
      if (!$sexAnyCheckbox.length) return;
-     if ($sexItemCheckboxes.filter(':checked').length === 0) {
+     // 하나도 없거나 전부 고른 상태는 모두 '전체'다 (항목 변경 시 처리와 같은 기준)
+     var sexChecked = $sexItemCheckboxes.filter(':checked').length;
+     if (sexChecked === 0 || sexChecked === $sexItemCheckboxes.length) {
        $sexAnyCheckbox.prop('checked', true);
      } else {
        $sexAnyCheckbox.prop('checked', false);
@@ -1354,7 +1378,9 @@
 
    function updateNationalitySelectionState() {
      if (!$nationalityAnyCheckbox.length) return;
-     if ($nationalityItemCheckboxes.filter(':checked').length === 0) {
+     // 하나도 없거나 전부 고른 상태는 모두 '전체'다 (항목 변경 시 처리와 같은 기준)
+     var nationalityChecked = $nationalityItemCheckboxes.filter(':checked').length;
+     if (nationalityChecked === 0 || nationalityChecked === $nationalityItemCheckboxes.length) {
        $nationalityAnyCheckbox.prop('checked', true);
      } else {
        $nationalityAnyCheckbox.prop('checked', false);

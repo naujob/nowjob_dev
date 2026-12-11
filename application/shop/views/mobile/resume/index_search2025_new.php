@@ -658,6 +658,12 @@
     return $inputs.length > 0 && $inputs.filter(':checked').length === $inputs.length;
   }
 
+  // 그룹(체크박스 name)의 항목을 전부 골랐는지 확인한다 ('전체' 상태와 같다)
+  function isAllOptionChecked(name) {
+    var $all = $("[name='" + name + "']");
+    return $all.length > 0 && $all.filter(":checked").length === $all.length;
+  }
+
   function initCategory() {
     var arr_category = "";
     var arr_work_type = "";
@@ -726,12 +732,14 @@
       }
     }
 
-    search_array.category = arr_category;
-    search_array.work_type = arr_work_type;
-    search_array.week = arr_week;
-    search_array.price_type = arr_price_type;
-    search_array.sex = arr_sex;
-    search_array.nationality = arr_nationality;
+    // 항목을 전부 고른 그룹은 '전체'이므로 조건을 비운다
+    // (전부 고른 값을 그대로 보내면 서버가 목록에 없는 값의 데이터를 빼버린다)
+    search_array.category = isAllOptionChecked("category[]") ? "" : arr_category;
+    search_array.work_type = isAllOptionChecked("work_type[]") ? "" : arr_work_type;
+    search_array.week = isAllOptionChecked("week[]") ? "" : arr_week;
+    search_array.price_type = isAllOptionChecked("price_type[]") ? "" : arr_price_type;
+    search_array.sex = isAllOptionChecked("sex[]") ? "" : arr_sex;
+    search_array.nationality = isAllOptionChecked("nationality[]") ? "" : arr_nationality;
     search_array.sage = $("[name='sage']").val();
     search_array.eage = $("[name='eage']").val();
 
@@ -1290,12 +1298,20 @@
         });
       }
 
+      // 저장값이 비었으면 '전체'(모든 항목 선택)로 복원한다 (전부 고른 그룹은 빈 값으로 저장하기 때문)
+      function applyGroupValues(selector, values) {
+        if (!values || !values.length) {
+          values = $(selector).map(function() { return $(this).val(); }).get();
+        }
+        applyCheckedValues(selector, values);
+      }
+
       applyCheckedValues("[data-category-checkbox]", state.category || []);
-      applyCheckedValues("[data-work-checkbox]", state.work_type || []);
-      applyCheckedValues("[data-week-checkbox]", state.week || []);
-      applyCheckedValues("[data-price-checkbox]", state.price_type || []);
-      applyCheckedValues("[data-gender-checkbox]", state.sex || []);
-      applyCheckedValues("[data-nationality-checkbox]", state.nationality || []);
+      applyGroupValues("[data-work-checkbox]", state.work_type);
+      applyGroupValues("[data-week-checkbox]", state.week);
+      applyGroupValues("[data-price-checkbox]", state.price_type);
+      applyGroupValues("[data-gender-checkbox]", state.sex);
+      applyGroupValues("[data-nationality-checkbox]", state.nationality);
 
       // "전체" 버튼 상태 동기화 (전역 함수 호출)
       updateWorkTypeState();

@@ -1472,22 +1472,22 @@ private function _likeLiteral($value)
 
 	private function _queryRecruitTodayTotalCnt()
 	{
-		// 오늘 범위를 reg_dt 그대로 비교 (date_format(reg_dt)처럼 컬럼을 가공하면 매 행 계산 + 인덱스 사용 불가)
+		// "오늘" 기준은 목록 검색("오늘등록" → reg_days)과 같은 서울 날짜로 PHP에서 만든다
+		$today = (new DateTime("now", new DateTimeZone("Asia/Seoul")))->format("Y-m-d");
+		// 검색결과(getRecruitList)와 같은 조건(회원 정상, 게재기간, 주소 있음)으로 세야 두 숫자가 맞는다
+		// reg_dt 컬럼은 가공하지 않고 범위로 비교한다 (인덱스 사용)
 		$sql = "
-			select count(*) as cnt
-			FROM st_recruit aa
-			where aa.rc_show_yn = 'Y'
-			and aa.rc_status = 'Y'
-			and aa.reg_dt >= CURDATE() and aa.reg_dt < CURDATE() + INTERVAL 1 DAY
+			SELECT COUNT(DISTINCT b.rc_idx) AS cnt
+			FROM st_member a
+			INNER JOIN st_recruit b ON a.mm_idx = b.mm_idx
+			INNER JOIN st_address c ON a.mm_idx = c.mm_idx AND c.ad_type = 'RECRUIT' AND c.ad_key = b.rc_idx
+			WHERE a.mm_status = 'Y'
+				AND b.rc_show_yn = 'Y' AND b.rc_status = 'Y' AND b.rc_sdate <= NOW() AND b.rc_edate >= NOW()
+				AND b.reg_dt >= '{$today} 00:00:00' AND b.reg_dt < DATE_ADD('{$today}', INTERVAL 1 DAY)
 		";
 
-		$query = $this->db->query($sql);
-		$info = $query->row_array();
-		if ($info == null) {
-			return 0;
-		} else {
-			return $info["cnt"];
-		}
+		$info = $this->db->query($sql)->row_array();
+		return ($info == null) ? 0 : (int) $info["cnt"];
 	}
 
 	# 공고 목록에 채팅 배지 정보(chat_rm_idx, chat_type) 추가 (mm_idx 기준 최신 1건 모델)
