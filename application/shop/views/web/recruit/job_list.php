@@ -99,7 +99,7 @@ if (count($banner_list) > 0) {
           ?>
           <div class="result-wrap">
             <div class="nc-head">
-              <p class="nc-cnt"><span><?= t('채용정보') ?> <em id="total_count"><?= !empty($pc_list_ssr) ? (int) $initial_total_count : '…' ?></em><?= t('건') ?></span><span><?= t('신규 채용공고') ?> <em><?= number_format(isset($today_recruit_count) ? $today_recruit_count : 0) ?></em><?= t('건') ?></span></p>
+              <p class="nc-cnt"><span><?= t('채용정보') ?> <em id="total_count"><?= !empty($pc_list_ssr) ? (int) $initial_total_count : '…' ?></em><?= t('건') ?></span><span><?= t('신규채용') ?> <em><?= number_format(isset($today_recruit_count) ? $today_recruit_count : 0) ?></em><?= t('건') ?></span></p>
               <div class="nc-sort">
                 <label>
                   <input type="radio" name="order_by" value="recent" checked>

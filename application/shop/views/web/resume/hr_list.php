@@ -132,7 +132,7 @@ if (count($banner_list) > 0) {
             <div class="result-wrap">
 
               <div class="nc-head">
-                <p class="nc-cnt"><span><?= t('인재정보') ?> <em id="total_count"><?= !empty($pc_list_ssr) ? (int) $initial_total_count : '…' ?></em><?= t('건') ?></span><span><?= t('신규 인재정보') ?> <em><?= number_format(isset($today_resume_active_count) ? $today_resume_active_count : 0) ?></em><?= t('건') ?></span></p>
+                <p class="nc-cnt"><span><?= t('인재정보') ?> <em id="total_count"><?= !empty($pc_list_ssr) ? (int) $initial_total_count : '…' ?></em><?= t('건') ?></span><span><?= t('신규인재') ?> <em><?= number_format(isset($today_resume_active_count) ? $today_resume_active_count : 0) ?></em><?= t('건') ?></span></p>
                 <div class="nc-sort">
                   <label>
                     <input type="radio" name="order_by" value="recent" checked>
