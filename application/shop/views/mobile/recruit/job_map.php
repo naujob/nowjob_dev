@@ -164,17 +164,6 @@
     visibility: hidden;
   }
 
-  /* 언어 전환 스위치: 상단 바 오른쪽에 고정 (제목 글자가 스위치 밑으로 들어가지 않게 오른쪽 여백 확보) */
-  .page-map .top-bar .current-area {
-    padding-right: 140px;
-  }
-  /* 크기·모양은 css/m_lang_switch.css 의 [top] 블록이 정한다 (상세 플로팅과 같은 디자인) */
-  .page-map .top-bar .lang-switch {
-    position: absolute;
-    top: 50%;
-    right: 1.4375rem;
-    transform: translateY(-50%);
-  }
 </style>
 <div class="backdrop-loader" hidden>
   <div class="loader show"></div>
@@ -186,7 +175,6 @@
     <h2 class="current-area">
       <span id="myLocation" class="myLocationBtn" data-loading="true"></span>
     </h2>
-    <?php $lang_switch_variant = 'top'; $lang_switch_hide_when_ko = true; include(APPPATH . 'views/mobile/_partial/lang_switch.php'); ?>
   </div>
 
   <div class="page-content">
@@ -701,53 +689,6 @@
             // .card-slider는 initialized 클래스가 붙어야 보임 (main.css)
             document.querySelector('.card-slider').classList.add('initialized');
           };
-
-          // 언어 스위치: 새로고침 없이 하단 카드 목록만 새 언어로 다시 받아 끼운다 (m_lang_switch.js 가 쿠키를 바꾼 뒤 호출)
-          // 지도·마커·선택된 클러스터는 그대로 둔다 (언어와 무관)
-          window.onLangSwitch = function(newLang, done) {
-            var finished = false;
-            function finish() {
-              if (finished) return;
-              finished = true;
-              if (typeof done === 'function') done(); // 버튼 moving 플래그 해제
-            }
-            // 안전장치: 응답이 늦거나 없어도 5초 뒤에는 버튼을 다시 쓸 수 있게
-            setTimeout(finish, 5000);
-
-            // 고른 클러스터가 없으면 다시 받을 목록도 없다
-            if (!pins || pins.length === 0) {
-              finish();
-              return;
-            }
-
-            var track = document.getElementById('ajaxList');
-            var scrollX = track.scrollLeft; // 보던 카드 위치 유지
-
-            if (listXhr) { listXhr.abort(); listXhr = null; }
-            listXhr = $.ajax({
-              url: "/recruit_proc/getPinsMapList",
-              type: "post",
-              data: { "pins[]": pins, "render": "html" },
-              traditional: true,
-              dataType: "json",
-              crossDomain: true,
-              success: function(json) {
-                if (json.code === "00" && json.data && typeof json.data.list_html === "string") {
-                  track.innerHTML = json.data.list_html;
-                  track.scrollLeft = scrollX;
-                }
-              },
-              error: function(xhr, status) {
-                if (status === 'abort') return;
-                console.error("언어 전환 목록 오류:", status);
-              },
-              complete: function(xhr) {
-                if (listXhr === xhr) listXhr = null;
-                finish();
-              }
-            });
-          };
-
 
           // 지도 준비 완료 → 핀 데이터가 먼저 도착해 있으면 바로 그림
           mapReady = true;
