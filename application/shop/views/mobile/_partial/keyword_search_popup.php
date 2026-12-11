@@ -414,6 +414,13 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재정보 등록일' : '채�
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* 저장 불가 환경 무시 */ }
   }
 
+  // 최근 검색어 맨 앞에 넣는다 (같은 검색어는 한 번만 남기고, 최대 MAX개). 검색 실행과 상세검색 검색 태그의 조건 넣기에서 같이 쓴다
+  function addRecentKeyword(kw) {
+    var list = loadRecent().filter(function (s) { return s !== kw; });
+    list.unshift(kw);
+    saveRecent(list.slice(0, MAX));
+  }
+
   // 최근 검색어 칩 그리기 (textContent로 넣어 입력값이 HTML로 해석되지 않게 한다)
   // 칩 하나 = 검색 버튼(kw-chip) + 삭제 버튼(kw-chip-x)을 kw-chip-wrap으로 묶은 것
   function renderRecent() {
@@ -461,9 +468,7 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재정보 등록일' : '채�
       }
       return;
     }
-    var list = loadRecent().filter(function (s) { return s !== kw; });
-    list.unshift(kw);
-    saveRecent(list.slice(0, MAX));
+    addRecentKeyword(kw);
 
     // 상세검색 패널의 검색 태그에서 열었으면: 검색어를 조건에만 채우고 닫는다 (조회는 패널의 검색하기 버튼에서)
     if (pickMode === 'condition') {
@@ -623,6 +628,7 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재정보 등록일' : '채�
     if (pickMode === 'condition') {
       pickMode = 'search';
       var picked1 = chip.getAttribute('data-kw') || '';
+      addRecentKeyword(picked1); // 상세검색 태그에서 고른 칩도 최근 검색어에 남긴다 (직접 쓴 검색어와 같은 방식)
       if (typeof window.kwFillCondition === 'function') window.kwFillCondition(picked1);
       close();
       return;
