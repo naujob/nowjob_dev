@@ -22,7 +22,7 @@ $list_kind = 'resume'; // 검색 팝업의 등록일 기간 제목을 정한다 
 // 서버가 첫 화면에 적용한 상세검색 조건이 있는지 (검색 결과 수 줄을 처음부터 보일지 정함)
 $__sr_state = (isset($initial_search_state['state']) && is_array($initial_search_state['state'])) ? $initial_search_state['state'] : array();
 $has_search_result = false;
-foreach (array('category', 'work_type', 'week', 'price_type', 'sex') as $__sr_key) {
+foreach (array('category', 'work_type', 'week', 'price_type', 'sex', 'nationality') as $__sr_key) {
   if (!empty($__sr_state[$__sr_key])) $has_search_result = true;
 }
 if (isset($__sr_state['sage']) && (string) $__sr_state['sage'] !== '') $has_search_result = true;
@@ -285,6 +285,7 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
     sex: "",
     sage: "",
     eage: "",
+    nationality: "", // 국적 (상세검색 패널에서 "내국인^외국인" 형식으로 채움)
   };
 
   // 검색어: 주소(?text=)에서 읽는다 (검색 팝업에서 온 경우). 목록 요청보다 먼저 정해 둔다
@@ -508,6 +509,7 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
         sex: search_array.sex,
         sage: search_array.sage,
         eage: search_array.eage,
+        nationality: search_array.nationality,
         reg_days: search_array.reg_days,
         save_yn: "N",
         keep_seed: "Y", // 언어만 바뀌므로 목록 순서(seed)를 유지해 같은 인재를 번역해서 받는다
@@ -639,7 +641,7 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
   // 검색 결과 수 줄: 검색어나 상세검색 조건이 걸렸을 때만 보이고, 개수는 서버가 준 total(조건 적용 전체 건수)을 쓴다
   function hasSearchFilter() {
     return !!(search_array.text || search_array.category || search_array.work_type || search_array.week ||
-      search_array.price_type || search_array.sex || search_array.sage || search_array.eage ||
+      search_array.price_type || search_array.sex || search_array.nationality || search_array.sage || search_array.eage ||
       (Array.isArray(search_addr) && search_addr.length > 0));
   }
 
@@ -756,6 +758,7 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
       sex: search_array.sex,
       sage: search_array.sage,
       eage: search_array.eage,
+      nationality: search_array.nationality,
       reg_days: search_array.reg_days,
       save_yn: save_yn === "Y" ? "Y" : "N",
       render: "html", // 첫 화면과 같은 카드 파셜로 서버가 그린 HTML을 받음

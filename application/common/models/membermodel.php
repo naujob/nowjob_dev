@@ -4298,6 +4298,11 @@ class memberModel extends MY_Model
 			$where[] = $sex_where;
 		}
 
+		# 국적 (mm_nation: '내국인' / '외국인', 값이 비어 있는 회원은 성별과 같이 포함)
+		if (isset($params["nationality"]) && $params["nationality"] != "") {
+			$where[] = $this->getMultiAndAll2025($params["nationality"], "aa.mm_nation");
+		}
+
 		# 등록일: 지정한 하루(YYYY-MM-DD)에 등록된 이력서만 (형식 검사를 통과한 값만 SQL에 넣는다)
 		$reg_range = isset($params["reg_days"]) ? parseRegRange((string) $params["reg_days"]) : "";
 		if ($reg_range !== "") {

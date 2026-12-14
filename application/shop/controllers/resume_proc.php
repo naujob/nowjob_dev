@@ -44,6 +44,8 @@ class Resume_proc extends CI_Controller
     $sex = input_post("sex", "");
     $sage = input_post("sage", "");
     $eage = input_post("eage", "");
+    // 국적 필터: "내국인^외국인" 형식 (모두 고르거나 고르지 않으면 빈 값)
+    $nationality = input_post("nationality", "");
     $order_by = input_post("order_by", "recent");
     $search_addr = input_post('search_addr');
     $addrName = input_post("addrName", "");
@@ -86,6 +88,7 @@ class Resume_proc extends CI_Controller
       "sex" => $sex,
       "sage" => $sage,
       "eage" => $eage,
+      "nationality" => $nationality,
       "order_by" => $order_by,
       "search_addr" => $search_addr,
       "search_addr_step" => $search_addr_step,

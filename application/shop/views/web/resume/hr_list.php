@@ -126,6 +126,8 @@ if (count($banner_list) > 0) {
             $search_wrap_class = 'search-v2';
             $search_addr_placeholder = t('지역명 검색 예) 서울, 서초구');
             $search_hide_options = array('category:기타', 'price_type:시급');
+            // 국적 조건 노출 (인재 검색에서도 내국인/외국인 필터를 사용)
+            $search_show_nationality = true;
             include APPPATH . 'views/web/_layout/search_recruit.php';
             ?>
 
@@ -227,6 +229,7 @@ if (count($banner_list) > 0) {
     sex: "",
     sage: "",
     eage: "",
+    nationality: "", // 국적 ("내국인^외국인" 형식)
     order_by: "",
   };
 
@@ -280,6 +283,7 @@ if (count($banner_list) > 0) {
     var arr_price_type = getCheckedValues("price_type");
     var arr_week = getCheckedValues("week");
     var arr_sex = getCheckedValues("sex");
+    var arr_nationality = getCheckedValues("nationality");
 
     search_array.sage = "";
     search_array.eage = "";
@@ -300,6 +304,7 @@ if (count($banner_list) > 0) {
     search_array.week = arr_week;
     search_array.price_type = arr_price_type;
     search_array.sex = arr_sex;
+    search_array.nationality = arr_nationality;
     search_array.order_by = $("[name='order_by']:checked").val();
   }
 
@@ -327,6 +332,7 @@ if (count($banner_list) > 0) {
       week: search_array.week,
       price_type: search_array.price_type,
       sex: search_array.sex,
+      nationality: search_array.nationality,
       sage: search_array.sage,
       eage: search_array.eage,
       order_by: search_array.order_by,
