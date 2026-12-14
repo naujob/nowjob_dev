@@ -389,6 +389,9 @@ class Recruit extends CI_Controller
       }
     }
 
+    // 목록 AJAX(getRecruitList)와 같은 규칙으로 조건을 정리하고, 화면 표시(체크박스·칩)도 정리된 값으로 맞춘다
+    $search = $this->_normalizeSearchState($search_state);
+
     // 상세검색 패널(index_search.php)이 체크박스를 그릴 때 쓰는 형식
     $search_txt = [
       "text" => "",
@@ -412,29 +415,16 @@ class Recruit extends CI_Controller
     $addr_info = $this->user->getAddrInfo();
 
     // 초기 채용공고 데이터 로드 및 포맷팅 (검색조건 적용 — AJAX getRecruitList()와 같은 파라미터 형식)
-    $search_area = $this->_parseSearchArea($search_state["searchAreaStr"]);
-    $initial_params = [
+    $initial_params = array_merge($search, [
       'page' => $requested_page,
       'pagesize' => 30,
       'mm_idx' => $this->mm_idx,
       'text' => '',
-      'category' => implode("^", $search_state["category"]),
-      'work_type' => implode("^", $search_state["work_type"]),
-      'week' => implode("^", $search_state["week"]),
-      'price_type' => implode("^", $search_state["price_type"]),
-      'sex' => implode("^", $search_state["sex"]),
-      'nationality' => implode("^", $search_state["nationality"]),
-      'sage' => $search_state["sage"],
-      'eage' => $search_state["eage"],
       'order_by' => 'recent',
-      'search_addr' => array_map(function ($area) { return $area["addr"]; }, $search_area),
-      'search_addr_step' => array_map(function ($area) { return $area["step"]; }, $search_area),
       'compidx' => '',
-      // 등록일 조건 (최근 N일, 빈 값이면 조건 없음)
-      'reg_days' => $search_state["reg_days"],
       // 유료 공고 정렬 seed (페이지 간 순서 유지, 진입마다 변경)
       'seed' => resolveRecruitListSeed($requested_page)
-    ];
+    ]);
     // PC 첫 화면(검색조건 없는 진입)은 서버가 목록·추천을 그린다 (조건이 있으면 JS가 URL 조건으로 AJAX 조회)
     $pc_ssr = $is_web && isPcListSsrEntry();
     // PC 검색조건 URL 진입(예: ?category=..): 목록을 URL 조건으로 서버가 그린다 (추천은 기존처럼 JS AJAX)
@@ -628,6 +618,36 @@ class Recruit extends CI_Controller
     );
   }
 
+  // 화면 상태(배열 형식 search_state)를 목록 AJAX와 같은 규칙으로 정리한다 (normalizeRecruitSearchParams, data_helper.php)
+  // - $search_state도 정리된 값으로 바꾼다: 체크박스·칩·sessionStorage가 실제 목록 조건과 같게 보이도록
+  // - 반환: getRecruitList()에 넣을 검색 조건 (page 등은 호출부가 넣는다)
+  private function _normalizeSearchState(&$search_state)
+  {
+    $join = function ($val) {
+      return is_array($val) ? implode("^", $val) : (string) $val;
+    };
+    $raw = array("addrName" => $search_state["addrName"], "searchAreaStr" => $search_state["searchAreaStr"], "reg_days" => $search_state["reg_days"]);
+    foreach (array("category", "work_type", "week", "price_type", "sex", "nationality", "sage", "eage") as $key) {
+      $raw[$key] = $join($search_state[$key]);
+    }
+    $search = normalizeRecruitSearchParams($raw);
+
+    foreach (array("category", "work_type", "week", "price_type", "sex", "nationality") as $key) {
+      $search_state[$key] = ($search[$key] !== "") ? explode("^", $search[$key]) : array();
+    }
+    $search_state["sage"] = $search["sage"];
+    $search_state["eage"] = $search["eage"];
+    // 지역은 최대 3곳 (넘는 지역은 표시명도 함께 뺀다)
+    $area_count = count($search["search_addr"]);
+    $search_state["search_addr"] = $search["search_addr"];
+    $search_state["searchAreaStr"] = $search["searchAreaStr"];
+    $search_state["selectedRegions"] = array_slice((array) $search_state["selectedRegions"], 0, $area_count);
+    $search_state["addrName"] = implode(", ", $search_state["selectedRegions"]);
+    // 급여 '협의' 칸은 없다 (급여협의 공고는 모든 급여 검색에 포함됨)
+    $search_state["priceNegotiable"] = false;
+    return $search;
+  }
+
   // 상세검색 지역(searchAreaStr JSON: [{"addr":"인천광역시 강화군 강화읍","step":3,"no":"123"}]) 파싱
   // 클라이언트가 만든 값이므로 형식이 맞는 항목만 사용 (addr 문자열, step 1~3, 최대 10곳)
   private function _parseSearchArea($searchAreaStr)
@@ -663,7 +683,7 @@ class Recruit extends CI_Controller
     if (getUrlRegDate() !== "") $has_search = true;
     if (!$has_search) return null;
 
-    // 지역 번호 → 지역 (s접두사는 검색목록 주소, 모바일은 최대 2곳)
+    // 지역 번호 → 지역 (s접두사는 검색목록 주소, 화면과 같이 최대 3곳)
     $short_names = array(
       "서울특별시" => "서울", "부산광역시" => "부산", "대구광역시" => "대구", "인천광역시" => "인천",
       "대전광역시" => "대전", "울산광역시" => "울산", "세종특별자치시" => "세종", "경기도" => "경기",
@@ -672,7 +692,7 @@ class Recruit extends CI_Controller
     );
     $search_area = array();
     $regions = array();
-    foreach (array_slice($get_list("area"), 0, 2) as $token) {
+    foreach (array_slice($get_list("area"), 0, 3) as $token) {
       if (!preg_match('/^(s?)([0-9]+)$/', $token, $m)) continue;
       $row = $this->db->query("
         SELECT step, sido_name, gugun_name, b_dong_name, search_b_dong,

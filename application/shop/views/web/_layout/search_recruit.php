@@ -922,7 +922,7 @@
               <li><label><input type="checkbox" name="price_type" value="일급"><?= t('일급') ?></label></li>
               <li><label><input type="checkbox" name="price_type" value="주급"><?= t('주급') ?></label></li>
               <li><label><input type="checkbox" name="price_type" value="월급"><?= t('월급') ?></label></li>
-              <?php if (!in_array('price_type:협의', $search_hide)) { ?><li><label><input type="checkbox" name="price_type" value="협의"><?= t('협의') ?></label></li><?php } ?>
+              <?php // '협의' 칸은 두지 않는다: 급여협의 글은 어떤 급여 검색에도 포함된다 (공고·이력서 모델 규칙, data_helper.php::getRecruitSearchOptions) ?>
             </ul>
           </div>
         </div>

@@ -2063,18 +2063,61 @@ if (!function_exists('getResumeSearchOptions')) {
 }
 
 /**
- * 인재검색 조건 정리 — 목록 AJAX·주소 진입·저장된 조건이 모두 이 함수를 거쳐 같은 조건을 만든다
- * (PC와 모바일이 같은 조건을 고르면 같은 결과가 나오게 하는 한 곳)
- * - 여러 값 항목: "^" 또는 ","로 나눔 → 허용 값만 남김 → 선택지를 전부 골랐으면 ""(전체)
- * - 나이: 20대~70대 전체(sage<=20, eage>=79)면 ""(나이 무관)
- * - 지역: searchAreaStr(JSON) 기준 최대 3곳, 없으면 search_addr 배열을 최대 3곳까지 그대로 사용
+ * 채용공고 검색(job_list) 상세검색 선택지 — PC·모바일 화면과 서버 검색 조건 정리가 함께 쓰는 기준 목록
+ * - 급여형태는 시급/일급/주급/월급. '협의'는 선택지로 두지 않는다:
+ *   급여협의 공고(rc_price_type='급여협의' 또는 급여 3개 이상)는 모델 규칙으로 어떤 급여 검색에도 포함된다
+ * - 나머지 항목은 인재검색과 같은 값
  *
- * @param array $raw 원본 값 (text, category, work_type, week, price_type, sex, nationality, sage, eage,
- *                   search_addr, searchAreaStr, addrName, reg_days, order_by — 없는 키는 빈 값)
+ * @return array [필드 => ['values' => string[], 'strict' => bool]]
+ */
+if (!function_exists('getRecruitSearchOptions')) {
+	function getRecruitSearchOptions()
+	{
+		$options = getResumeSearchOptions();
+		$options["price_type"] = array("values" => array("시급", "일급", "주급", "월급"), "strict" => true);
+		return $options;
+	}
+}
+
+/**
+ * 인재검색 조건 정리 — 목록 AJAX·주소 진입·저장된 조건이 모두 이 함수를 거쳐 같은 조건을 만든다
+ *
+ * @param array $raw normalizeListSearchParams() 참고
  * @return array getResumeSearchList2025()가 받는 검색 조건 (page·pagesize·mm_idx·seed·ru_work는 호출부가 넣는다)
  */
 if (!function_exists('normalizeResumeSearchParams')) {
 	function normalizeResumeSearchParams($raw)
+	{
+		return normalizeListSearchParams($raw, getResumeSearchOptions());
+	}
+}
+
+/**
+ * 채용공고 검색 조건 정리 — 목록 AJAX·주소 진입·저장된 조건이 모두 이 함수를 거쳐 같은 조건을 만든다
+ *
+ * @param array $raw normalizeListSearchParams() 참고
+ * @return array getRecruitList()가 받는 검색 조건 (page·pagesize·mm_idx·seed·compidx는 호출부가 넣는다)
+ */
+if (!function_exists('normalizeRecruitSearchParams')) {
+	function normalizeRecruitSearchParams($raw)
+	{
+		return normalizeListSearchParams($raw, getRecruitSearchOptions());
+	}
+}
+
+/**
+ * 목록 검색 조건 정리 (인재·공고 공통) — PC와 모바일이 같은 조건을 고르면 같은 결과가 나오게 하는 한 곳
+ * - 여러 값 항목: "^" 또는 ","로 나눔 → 허용 값만 남김 → 선택지를 전부 골랐으면 ""(전체)
+ * - 나이: 20대~70대 전체(sage<=20, eage>=79)면 ""(나이 무관)
+ * - 지역: searchAreaStr(JSON) 기준 최대 3곳, 없으면 search_addr 배열을 최대 3곳까지 그대로 사용
+ *
+ * @param array $raw     원본 값 (text, category, work_type, week, price_type, sex, nationality, sage, eage,
+ *                       search_addr, searchAreaStr, addrName, reg_days, order_by — 없는 키는 빈 값)
+ * @param array $options 선택지 목록 (getResumeSearchOptions() / getRecruitSearchOptions())
+ * @return array 정리된 검색 조건
+ */
+if (!function_exists('normalizeListSearchParams')) {
+	function normalizeListSearchParams($raw, $options)
 	{
 		$raw = is_array($raw) ? $raw : array();
 		$get_str = function ($key) use ($raw) {
@@ -2089,7 +2132,7 @@ if (!function_exists('normalizeResumeSearchParams')) {
 		);
 
 		// 여러 값 항목 정리
-		foreach (getResumeSearchOptions() as $key => $option) {
+		foreach ($options as $key => $option) {
 			$picked = array();
 			foreach (preg_split('/[\^,]/', $get_str($key)) as $val) {
 				$val = trim($val);
@@ -2101,7 +2144,7 @@ if (!function_exists('normalizeResumeSearchParams')) {
 				}
 				$picked[] = $val;
 			}
-			// 선택지를 전부 골랐으면 '전체'와 같으므로 조건을 비운다 (값을 그대로 보내면 목록에 없는 값의 이력서가 빠진다)
+			// 선택지를 전부 골랐으면 '전체'와 같으므로 조건을 비운다 (값을 그대로 보내면 목록에 없는 값의 글이 빠진다)
 			$all_picked = count(array_diff($option["values"], $picked)) === 0;
 			$result[$key] = $all_picked ? "" : implode("^", $picked);
 		}

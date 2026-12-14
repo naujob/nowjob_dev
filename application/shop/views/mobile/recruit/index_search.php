@@ -454,7 +454,8 @@
 
                <div class="form-toggle-group option-table-group option-table-cols-4 price-type-select">
                  <?php
-                  $price_type_values = ['시급', '일급', '주급', '월급'];
+                  // PC 채용검색과 같은 선택지 (시급/일급/주급/월급, data_helper.php::getRecruitSearchOptions)
+                  $price_type_values = getRecruitSearchOptions()["price_type"]["values"];
                   foreach ($price_type_values as $price_value) : ?>
                    <label class="form-toggle-btn2 price-type-option">
                      <input type="checkbox" name="price_type[]" value="<?= $price_value ?>" <?= in_array_return($price_value, $search_txt["price_type"], "check") ?>>

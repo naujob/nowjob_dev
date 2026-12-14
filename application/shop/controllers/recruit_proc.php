@@ -103,28 +103,40 @@ class Recruit_proc extends CI_Controller
 	# 조건 저장
 	function search_save_params2025()
 	{
-		$ret = $this->_saveRecruitSearchLog();
+		$ret = $this->_saveRecruitSearchLog(normalizeRecruitSearchParams($this->_getPostSearchRaw()));
 		json_return("00", "처리완료" . $ret);
 	}
 
-	// 상세검색 조건(POST)을 site_log에 저장 — 채용목록(job_list) 재진입 시 서버가 이 조건으로 목록을 그림
+	// 요청(POST)의 채용공고 검색 원본 값을 모은다 (normalizeRecruitSearchParams()에 넘기는 형식)
+	private function _getPostSearchRaw()
+	{
+		$raw = array();
+		foreach (array("text", "category", "work_type", "week", "price_type", "sex", "nationality", "sage", "eage", "addrName", "searchAreaStr", "reg_days", "order_by") as $key) {
+			$raw[$key] = input_post($key, "");
+		}
+		$raw["search_addr"] = input_post("search_addr");
+		return $raw;
+	}
+
+	// 정리된 상세검색 조건을 site_log에 저장 — 채용목록(job_list) 재진입 시 서버가 이 조건으로 목록을 그림
 	// search_save_params2025()와 getRecruitList(save_yn=Y)가 함께 사용
-	private function _saveRecruitSearchLog()
+	// @param array $search normalizeRecruitSearchParams() 결과
+	private function _saveRecruitSearchLog($search)
 	{
 		#로그 생성
 		$search_txt = [
-			"text" => input_post("text", ""),
-			"addrName" => input_post("addrName", ""),
-			"searchAreaStr" => input_post("searchAreaStr", ""),
+			"text" => $search["text"],
+			"addrName" => $search["addrName"],
+			"searchAreaStr" => $search["searchAreaStr"],
 			"mapLevel" => input_post("mapLevel", 7),
-			"category" => input_post("category", ""),
-			"work_type" => input_post("work_type", ""),
-			"week" => input_post("week", ""),
-			"price_type" => input_post("price_type", ""),
-			"sex" => input_post("sex", ""),
-			"nationality" => input_post("nationality", ""),
-			"sage" => input_post("sage", ""),
-			"eage" => input_post("eage", ""),
+			"category" => $search["category"],
+			"work_type" => $search["work_type"],
+			"week" => $search["week"],
+			"price_type" => $search["price_type"],
+			"sex" => $search["sex"],
+			"nationality" => $search["nationality"],
+			"sage" => $search["sage"],
+			"eage" => $search["eage"],
 		];
 
 		if ($this->user->isLogin()) {
@@ -466,76 +478,27 @@ class Recruit_proc extends CI_Controller
 	# 채용공고목록(시급적용)
 	function getRecruitList()
 	{
-		$addr_info = $this->user->getAddrInfo();
 		$mm_idx = $this->user->getUserIdx();
 		$page = input_post("page", 1);
 		$limit = input_post("limit", 20);
 		$pagesize = input_post("pagesize", $limit); // limit과 pagesize 통일
-		$text = input_post("text", "");
-		$category = input_post("category", "");
-		$work_type = input_post("work_type", "");
-		$week = input_post("week", "");
-		$price_type = input_post("price_type", "");
-		$sex = input_post("sex", "");
-		$nationality = input_post("nationality", "");
-		$sage = input_post("sage", "");
-		$eage = input_post("eage", "");
-		$order_by = input_post("order_by", "recent");
-		$compidx = input_post("comp_idx", "");
-		$search_addr = input_post('search_addr');
-		$addrName = input_post("addrName", "");
-		$searchAreaStr = input_post("searchAreaStr", "");
-		$reg_days = input_post("reg_days", "");
+
+		// PC·모바일이 보낸 값을 같은 규칙으로 정리한다 (전체 선택=빈 값, 허용 값만, 지역 3곳 — data_helper.php)
+		$search = normalizeRecruitSearchParams($this->_getPostSearchRaw());
 
 		// 검색 실행(save_yn=Y)이면 조건 저장도 같은 요청에서 처리 (예전에는 search_save_params2025를 따로 호출해 요청 2건)
 		if (input_post("save_yn", "") === "Y") {
-			$this->_saveRecruitSearchLog();
+			$this->_saveRecruitSearchLog($search);
 		}
 
-		if (empty($search_addr)) {
-			$search_addr = [];
-		} elseif (!is_array($search_addr)) {
-			$search_addr = [$search_addr];
-		}
-
-		// searchAreaStr에서 step 정보 추출
-		$search_addr_step = [];
-		if (!empty($searchAreaStr)) {
-			try {
-				$search_area = json_decode($searchAreaStr, true);
-				if (is_array($search_area)) {
-					foreach ($search_area as $area) {
-						if (isset($area['step'])) {
-							$search_addr_step[] = intval($area['step']);
-						}
-					}
-				}
-			} catch (Exception $e) {
-				// JSON 파싱 실패 시 무시
-			}
-		}
-
-		$params = [
+		$params = array_merge($search, [
 			"pagesize" => $pagesize,
 			"page" => $page,
-			"text" => $text,
 			"mm_idx" => $mm_idx,
-			"category" => $category,
-			"work_type" => $work_type,
-			"week" => $week,
-			"price_type" => $price_type,
-			"sex" => $sex,
-			"nationality" => $nationality,
-			"sage" => $sage,
-			"eage" => $eage,
-			"order_by" => $order_by,
-			"search_addr" => $search_addr,
-			"search_addr_step" => $search_addr_step,
-			"compidx"    => $compidx,
+			"compidx" => input_post("comp_idx", ""),
 			// 유료 공고 정렬 seed (1페이지에서 만든 값을 세션에서 재사용)
-			"reg_days"   => $reg_days,
-			"seed"       => resolveRecruitListSeed($page, input_post("keep_seed", "") === "Y"),
-		];
+			"seed" => resolveRecruitListSeed($page, input_post("keep_seed", "") === "Y"),
+		]);
 
 		try {
 						$result = $this->recruit_model->getRecruitList($params);

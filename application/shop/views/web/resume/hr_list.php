@@ -126,8 +126,8 @@ if (count($banner_list) > 0) {
             $search_wrap_class = 'search-v2';
             $search_addr_placeholder = t('지역명 검색 예) 서울, 서초구');
             // 급여는 일급/주급/월급만 보인다 (모바일과 같은 선택지, data_helper.php::getResumeSearchOptions)
-            // 시급: 이력서에 없는 값 / 협의: 이력서의 협의는 일급·주급·월급 전부 선택으로 저장되어 모든 급여 검색에 이미 포함됨
-            $search_hide_options = array('price_type:시급', 'price_type:협의');
+            // 시급: 이력서에 없는 값 (협의 칸은 search_recruit.php에서 공통으로 뺐다)
+            $search_hide_options = array('price_type:시급');
             // 국적 조건 노출 (인재 검색에서도 내국인/외국인 필터를 사용)
             $search_show_nationality = true;
             include APPPATH . 'views/web/_layout/search_recruit.php';
