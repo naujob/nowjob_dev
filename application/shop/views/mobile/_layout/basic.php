@@ -194,12 +194,14 @@ $skip_date_libs = in_array(strtolower($this->router->fetch_class()), array('recr
   $has_bottom_nav = (strpos((string)$contents, 'class="bottom-nav"') !== false);
   // 화면 본문(헤더·상세 상단)에서 이미 스위치를 그렸는지: partial 이 그릴 때 남긴 표시로 판단 (HTML 문자열 검사 대신)
   $lang_switch_drawn = !empty($GLOBALS['lang_switch_drawn']);
-  // 플로팅 스위치를 그릴 화면 목록 (class/method 쌍)
-  // 채용목록·인재목록·기업정보·상세는 본문 안에 스위치가 있거나(목록 헤더·상세 상단) 여기서 플로팅으로 그린다
-  // 지도(job_map, hr_map)는 상단 바 스위치를 제거해 플로팅 대상에서도 뺐다
+  // 플로팅 스위치를 그릴 화면 목록 (class/method 쌍). 본문에 스위치가 없는 화면만 넣는다
+  //  - job_post, hr_post: 플로팅 액션 그룹(stack 스위치)은 미리보기(?preview=1)에 없으므로, 미리보기에서만 플로팅이 뜬다
+  //  - job_list, hr_list, company 는 뺐다: list_v2 상단 바에 헤더 스위치가 항상 그려져 플로팅 조건($lang_switch_drawn)에서 걸러지므로 뜨지 않았다
+  //    상단 바 스위치를 끄는 화면이 생기면 그때 여기에 다시 넣는다
+  //  - job_map, hr_map 은 플로팅 대상이 아니다 (상단 바 스위치를 뺐고, 본문에 숨김 규칙이 따로 있다)
   $lang_switch_float_pages = array(
-    'recruit' => array('job_list', 'job_post', 'company'),
-    'resume'  => array('hr_list', 'hr_post'),
+    'recruit' => array('job_post'),
+    'resume'  => array('hr_post'),
   );
   // 현재 화면이 플로팅 대상인지 (class/method 는 소문자로 비교)
   $lang_switch_fetch_class = strtolower($this->router->fetch_class());
@@ -236,7 +238,13 @@ $skip_date_libs = in_array(strtolower($this->router->fetch_class()), array('recr
   <?php endif; ?>
 
   <?= getCashJs(RES_PATH . "/js/main.js") ?>
+  <?php // 화면 전용 언어 규칙 표 (쿠키 이름·주소 패턴의 단일 출처: i18n_helper.php :: site_lang_scope_rules) ?>
+  <script>window.SITE_LANG_SCOPE_RULES = <?= json_encode(site_lang_scope_rules(), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
+  <?php // 언어 전환 스크립트: 글자 옮기기 → 상세 팝업 갱신 → 스위치 동작 순서 (앞의 것이 뒤의 것이 쓰는 window 함수를 만든다). 플로팅 숨김은 마크업 뒤에서 따로 돈다 ?>
+  <?= getCashJs("/resource/shop/mobile/js/m_lang_text.js") ?>
+  <?= getCashJs("/resource/shop/mobile/js/m_lang_detail.js") ?>
   <?= getCashJs("/resource/shop/mobile/js/m_lang_switch.js") ?>
+  <?= getCashJs("/resource/shop/mobile/js/m_lang_float.js") ?>
 
   <input type="hidden" id="is_login" name="is_login" value="<?= $this->user->isLogin() == true ? "Y" : "N" ?>" />
   <input type="hidden" id="user_id" name="user_id" value="<?= $this->user->isLogin() == true ? $this->user->getUserId() : "" ?>" />

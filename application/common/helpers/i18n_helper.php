@@ -29,6 +29,26 @@ if (!function_exists('site_lang_is_mobile')) {
     }
 }
 
+if (!function_exists('site_lang_scope_rules')) {
+    /**
+     * 화면 전용 언어 규칙 표 (서버·JS 공용 단일 출처)
+     *  - cookie  : 언어를 저장하는 쿠키 이름
+     *  - type    : detail(공고·인재 상세, 목록과 별개) | map(지도 화면, 그 지도에만 적용)
+     *  - path_re : 화면 주소 패턴. PHP 는 '#' 사이에 넣어 쓰고, JS 는 RegExp 로 쓴다
+     * basic.php 가 window.SITE_LANG_SCOPE_RULES 로 내려주므로, 쿠키 이름·주소를 바꿀 때는 이 함수만 고친다.
+     * @return array 키: job | hr | map_job | map_hr
+     */
+    function site_lang_scope_rules()
+    {
+        return array(
+            'job'     => array('cookie' => 'site_lang_job_scope', 'type' => 'detail', 'path_re' => '/recruit/job_post/\d+(?:/|$)'),
+            'hr'      => array('cookie' => 'site_lang_hr_scope',  'type' => 'detail', 'path_re' => '/resume/hr_post/\d+(?:/|$)'),
+            'map_job' => array('cookie' => 'site_lang_map_job',   'type' => 'map',    'path_re' => '/recruit/job_map(?:/|$)'),
+            'map_hr'  => array('cookie' => 'site_lang_map_hr',    'type' => 'map',    'path_re' => '/resume/hr_map(?:/|$)'),
+        );
+    }
+}
+
 if (!function_exists('site_lang_scoped')) {
     /**
      * 모바일 화면 전용 언어 (있으면 전역 site_lang 쿠키보다 우선)
@@ -50,16 +70,13 @@ if (!function_exists('site_lang_scoped')) {
         $uri = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '';
         $path = (string) parse_url($uri, PHP_URL_PATH);
 
-        // 1) 상세 화면, 2) 지도 화면: 주소로 화면을 정하고 그 화면 쿠키를 읽는다
+        // 1) 상세 화면, 2) 지도 화면: 주소로 화면을 정하고 그 화면 쿠키를 읽는다 (규칙 표: site_lang_scope_rules)
         $scope_cookie = null;
-        if (preg_match('#/recruit/job_post/\d+(?:/|$)#', $path)) {
-            $scope_cookie = 'site_lang_job_scope';
-        } elseif (preg_match('#/resume/hr_post/\d+(?:/|$)#', $path)) {
-            $scope_cookie = 'site_lang_hr_scope';
-        } elseif (preg_match('#/recruit/job_map(?:/|$)#', $path)) {
-            $scope_cookie = 'site_lang_map_job';
-        } elseif (preg_match('#/resume/hr_map(?:/|$)#', $path)) {
-            $scope_cookie = 'site_lang_map_hr';
+        foreach (site_lang_scope_rules() as $scope_rule) {
+            if (preg_match('#' . $scope_rule['path_re'] . '#', $path)) {
+                $scope_cookie = $scope_rule['cookie'];
+                break;
+            }
         }
         // 값이 ko/zh 가 아니면(옛 버전의 "번호:언어" 형식 등) 무시한다
         if ($scope_cookie !== null && isset($_COOKIE[$scope_cookie]) && in_array($_COOKIE[$scope_cookie], $allowed, true)) {

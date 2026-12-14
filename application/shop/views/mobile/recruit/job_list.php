@@ -762,15 +762,21 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
 
   // ---------- 언어 전환 시 보던 자리 유지 ----------
 
+  // 언어 전환 때 바텀시트·글자 조각이 받을 주소의 화면 기준 쿼리 (m_lang_text.js 의 langPageUrl 에 붙는다)
+  // 추천기업 문구는 처음 열었을 때의 번호(desc_seed)로 받아야 같은 문구가 나온다. 같은 주소를 쓰게 해 한 번만 받는다
+  window.langPageExtra = function () {
+    var hotEl = document.getElementById("hotListSection");
+    return (hotEl && hotEl.getAttribute("data-desc-seed")) ? "desc_seed=" + hotEl.getAttribute("data-desc-seed") : "";
+  };
+
   // 언어 스위치: 새로고침 없이 카드 목록만 새 언어로 교체한다 (js/m_lang_switch.js 가 쿠키를 바꾼 뒤 호출)
   window.onLangSwitch = function(newLang, done) {
     var anchor = listScroller.getAnchor();
     list_restoring = true;
     setListLoading(true); // 목록만 흐리게 (전체 화면 가리기 없음)
     // 목록 밖의 조각(마퀴·추천기업·배너·하단 메뉴)을 새 언어로 맞춘다 (m_lang_switch.js)
-    // 추천기업 문구는 페이지 기준 번호(desc_seed)를 같이 보내 처음 열었을 때와 같은 문구를 받는다
-    var hotSeedEl = document.getElementById("hotListSection");
-    var hotSeedQuery = (hotSeedEl && hotSeedEl.getAttribute("data-desc-seed")) ? "desc_seed=" + hotSeedEl.getAttribute("data-desc-seed") : "";
+    // 추천기업 문구는 페이지 기준 번호(desc_seed)를 같이 보내 처음 열었을 때와 같은 문구를 받는다 (window.langPageExtra 와 같은 값)
+    var hotSeedQuery = window.langPageExtra();
     // 검색 바(.search-option)와 상세검색 패널(#advancedSearch)도 새 언어로 맞춘다 (지역 칩·카운터 등 동적 영역은 data-lang-skip 으로 제외됨)
     var fragmentsDone = (typeof window.refreshTextFragments === "function")
       ? window.refreshTextFragments(["#recruitStatusBanner", "#hotListSection", ".main-visual", ".bottom-nav", ".search-option", "#advancedSearch", "a.sch-open", "#keywordSearchPopup", "#searchResultCount"], null, hotSeedQuery)

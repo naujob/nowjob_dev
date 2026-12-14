@@ -458,15 +458,21 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
 
   // ---------- 언어 전환 시 보던 자리 유지 ----------
 
+  // 언어 전환 때 바텀시트·글자 조각이 받을 주소의 화면 기준 쿼리 (m_lang_text.js 의 langPageUrl 에 붙는다)
+  // 추천인재는 처음 열었을 때의 순서 기준 번호(reco_seed)로 받아야 같은 사람·같은 순서가 나온다. 같은 주소를 쓰게 해 한 번만 받는다
+  window.langPageExtra = function () {
+    var recoEl = document.getElementById("recommSection");
+    return (recoEl && recoEl.getAttribute("data-reco-seed")) ? "reco_seed=" + recoEl.getAttribute("data-reco-seed") : "";
+  };
+
   // 언어 스위치: 새로고침 없이 카드 목록만 새 언어로 교체한다 (js/m_lang_switch.js 가 쿠키를 바꾼 뒤 호출)
   window.onLangSwitch = function(newLang, done) {
     var anchor = listScroller.getAnchor();
     list_restoring = true;
     setListLoading(true); // 목록만 흐리게 (전체 화면 가리기 없음)
     // 목록 밖의 조각(마퀴·추천인재·배너·하단 메뉴)을 새 언어로 맞춘다 (m_lang_switch.js)
-    // 추천인재는 처음 열었을 때의 순서 기준 번호(reco_seed)를 같이 보내 같은 사람·같은 순서를 받는다
-    var recoSeedEl = document.getElementById("recommSection");
-    var recoSeedQuery = (recoSeedEl && recoSeedEl.getAttribute("data-reco-seed")) ? "reco_seed=" + recoSeedEl.getAttribute("data-reco-seed") : "";
+    // 추천인재는 처음 열었을 때의 순서 기준 번호(reco_seed)를 같이 보내 같은 사람·같은 순서를 받는다 (window.langPageExtra 와 같은 값)
+    var recoSeedQuery = window.langPageExtra();
     var fragmentsDone = (typeof window.refreshTextFragments === "function")
       ? window.refreshTextFragments(["#resumeStatusBanner", "#recommSection", ".main-visual", ".bottom-nav", ".search-option", "#advancedSearch", "a.sch-open", "#keywordSearchPopup", "#searchResultCount"], null, recoSeedQuery)
       : null;
