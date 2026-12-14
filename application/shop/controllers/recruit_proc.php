@@ -322,96 +322,13 @@ class Recruit_proc extends CI_Controller
 		json_return("00", "조회성공", $result);
 	}
 
+	// 통합검색(/home/search, PC·모바일 공용 화면)의 채용정보 목록
+	// 검색어(text) 해석을 모바일 채용목록 검색과 똑같이 하려고 getRecruitList()를 그대로 쓴다
+	// (예전에는 member_model->getRecruitSearchList2025로 따로 조회해서 "20대", "평일", "오늘등록" 같은 낱말을
+	//  조건으로 바꾸지 못하고 글자 그대로 찾았다 → 같은 검색어인데 PC·모바일 결과 수가 달랐다)
 	function search_recruit_list2025()
 	{
-		$addr_info = $this->user->getAddrInfo();
-		$mm_idx = $this->user->getUserIdx();
-		// 페이지·페이지당 건수는 정수로만 쓴다 (LIMIT 절에 그대로 들어가므로 문자열이면 SQL 인젝션이 된다)
-		$page = max(1, (int) input_post("page", 1));
-		$pagesize = max(1, (int) input_post("pagesize", 20));
-		$text = input_post("text", "");
-		$category = input_post("category", "");
-		$work_type = input_post("work_type", "");
-		$week = input_post("week", "");
-		$price_type = input_post("price_type", "");
-		$sex = input_post("sex", "");
-		$sage = input_post("sage", "");
-		$eage = input_post("eage", "");
-		$order_by = input_post("order_by", "recent");
-		$compidx = input_post("comp_idx", "");
-		$search_addr = input_post('search_addr');
-		$addrName = input_post("addrName", "");
-		$searchAreaStr = input_post("searchAreaStr", "");
-		if (empty($search_addr)) {
-			$search_addr = [];
-		} elseif (!is_array($search_addr)) {
-			$search_addr = [$search_addr];
-		}
-
-		// searchAreaStr에서 step 정보 추출
-		$search_addr_step = [];
-		if (!empty($searchAreaStr)) {
-			try {
-				$search_area = json_decode($searchAreaStr, true);
-				if (is_array($search_area)) {
-					foreach ($search_area as $area) {
-						if (isset($area['step'])) {
-							$search_addr_step[] = intval($area['step']);
-						}
-					}
-				}
-			} catch (Exception $e) {
-				// 파싱 실패 시 무시
-			}
-		}
-
-		$params = [
-			"pagesize" => $pagesize,
-			"page" => $page,
-			"text" => $text,
-			"mm_idx" => $mm_idx,
-			"category" => $category,
-			"work_type" => $work_type,
-			"week" => $week,
-			"price_type" => $price_type,
-			"sex" => $sex,
-			"sage" => $sage,
-			"eage" => $eage,
-			"order_by" => $order_by,
-			"search_addr" => $search_addr,
-			"search_addr_step" => $search_addr_step,
-			"addrName" => $addrName,
-			"searchAreaStr" => $searchAreaStr,
-			"compidx"    => $compidx,
-		];
-
-		$result = $this->member_model->getRecruitSearchList2025($params);
-
-		// render=html: PC 통합검색은 채용목록과 같은 카드 파셜로 그린 HTML을 받는다
-		if (input_post("render", "") === "html") {
-			$card_list = formatRecruitListRows($result["list"], getTruncateLength());
-			// PC/모바일이 같은 기기 판별로 각자 파셜을 고른다 (resume_proc::search_list2025와 같은 방식)
-			$card_partial = (getDeviceType() == "web") ? "web/_partial/recruit_list_card" : "mobile/_partial/recruit_list_card";
-			$result["list_html"] = $this->load->view($card_partial, array("card_list" => $card_list, "mm_type" => $this->user->getUserType()), true);
-			$result["list_count"] = count($card_list);
-			unset($result["list"]);
-			json_return("00", "조회성공", $result);
-		}
-
-		$temp_list = $result["list"];
-		foreach ($temp_list as $key => $row) {
-			$temp_list[$key]["rt_recruit_img"] = getRecruitImg($row);
-			$temp_list[$key]["rt_work_img"] = getWorkingImg($row["rc_work"]);
-			$temp_list[$key]["rt_work_type"] = getWorkTypeWithColor($row["rc_work_type"]);
-			$temp_list[$key]["rt_price_type"] = getPriceTypePoint($row["rc_price_type"], $row);
-			$temp_list[$key]["rt_price"] = getRecuitPrice($row);
-			$temp_list[$key]["timestamp"] = getTimeText($row["reg_dt"]);
-			$temp_list[$key]["pm_timestamp"] = getTimeText($row["pm_reg_dt"]);
-			$temp_list[$key]["up_dt_timestamp"] = getTimeText($row["up_dt"]);
-		}
-		$result["list"] = $temp_list;
-
-		json_return("00", "조회성공", $result);
+		$this->getRecruitList();
 	}
 
 	# 채용추천목록(시급적용)

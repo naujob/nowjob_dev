@@ -1220,7 +1220,7 @@
                                         <label class="rw-price-agree">
                                             <input type="checkbox" id="ru_price_agree" <?= $is_price_agree ? "checked" : "" ?>>
                                             <span class="rw-price-agree-icon"></span>
-                                            <span class="rw-price-agree-text"><?= t('협의') ?></span>
+                                            <span class="rw-price-agree-text"><?= t('급여협의') ?></span>
                                         </label>
                                     </div>
 
@@ -1243,7 +1243,7 @@
                                         <label class="rw-price-agree">
                                             <input type="checkbox" id="ru_work_agree" <?= $is_work_agree ? "checked" : "" ?>>
                                             <span class="rw-price-agree-icon"></span>
-                                            <span class="rw-price-agree-text"><?= t('협의') ?></span>
+                                            <span class="rw-price-agree-text"><?= t('근무협의') ?></span>
                                         </label>
                                         <script>
                                             (function() {

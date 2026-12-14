@@ -1832,7 +1832,7 @@
                         <div class="extra-agree-wrap">
                           <label class="form-checkbox">
                             <input type="checkbox" id="work_type_agree" value="무관">
-                            <span class="label"><?= t('무관') ?></span>
+                            <span class="label"><?= t('근무협의') ?></span>
                           </label>
                         </div>
                       </div>
