@@ -3,7 +3,7 @@
 // $lang_switch_variant 값으로 놓이는 자리를 고른다 (모양은 css/m_lang_switch.css, 동작은 js/m_lang_switch.js)
 //   'header' : 채용목록·인재목록 상단 헤더 (main_visual_header.php, main_visual_top_bar.php) — 사용 가능한 언어 버튼을 전부 보여준다
 //   'float'  : 그 밖의 모든 화면 오른쪽 아래 플로팅 (_layout/basic.php) — 토글 버튼 1개만 보여준다
-//   'top'    : 상단 바 (compage/recruit_write1_1.php, mypage/resume_write1.php) — 토글 버튼 1개만 보여준다
+//   'top'    : 상단 바 (compage/recruit_write1_1.php) — 토글 버튼 1개만 보여준다 (mypage/resume_write1.php 는 스위치를 뺐다)
 //   'stack'  : 상세 화면 플로팅 액션 그룹(#floating-actions) 맨 위 (job_post.php, hr_post.php) — 토글 버튼 1개만 보여준다
 // 보일 버튼 규칙과 언어 목록, 국기 그림은 _partial/lang_switch_lib.php 에 있다 (lang_switch_codes · lang_switch_registry · lang_switch_flag_svg)
 // 토글 규칙(header 제외)은 lang_switch_codes() 주석을 본다.
