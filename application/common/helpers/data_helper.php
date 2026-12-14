@@ -2038,6 +2038,105 @@ if (!function_exists('parseSearchAreaList')) {
 	}
 }
 
+/**
+ * 인재검색(hr_list) 상세검색 선택지 — PC·모바일 화면과 서버 검색 조건 정리가 함께 쓰는 기준 목록
+ * - 이력서에는 '시급'이 없으므로 급여형태는 일급/주급/월급
+ *   '협의'는 선택지로 두지 않는다: 이력서의 협의는 일급·주급·월급을 전부 고른 값으로 저장되고,
+ *   모델의 "급여 3개 이상은 어떤 급여 검색에도 포함" 규칙으로 이미 모든 급여 검색에 나온다
+ * - strict: true면 목록에 없는 값은 버린다. false면 그대로 두고 '전체 선택' 판단에만 쓴다
+ * - 근무형태·근무요일은 st_code(근무형태·근무요일, use_yn='Y') 값과 같다 (2026-12-14 확인). 코드표를 바꾸면 여기도 맞춘다
+ *
+ * @return array [필드 => ['values' => string[], 'strict' => bool]]
+ */
+if (!function_exists('getResumeSearchOptions')) {
+	function getResumeSearchOptions()
+	{
+		return array(
+			"category" => array("values" => array("생산", "물류", "건설", "운전배달", "식당", "서비스", "사무직", "상담", "기타"), "strict" => true),
+			"work_type" => array("values" => array("주간", "야간", "2교대"), "strict" => true),
+			"week" => array("values" => array("월", "화", "수", "목", "금", "토", "일"), "strict" => true),
+			"price_type" => array("values" => array("일급", "주급", "월급"), "strict" => true),
+			"sex" => array("values" => array("남자", "여자"), "strict" => true),
+			"nationality" => array("values" => array("내국인", "외국인"), "strict" => true),
+		);
+	}
+}
+
+/**
+ * 인재검색 조건 정리 — 목록 AJAX·주소 진입·저장된 조건이 모두 이 함수를 거쳐 같은 조건을 만든다
+ * (PC와 모바일이 같은 조건을 고르면 같은 결과가 나오게 하는 한 곳)
+ * - 여러 값 항목: "^" 또는 ","로 나눔 → 허용 값만 남김 → 선택지를 전부 골랐으면 ""(전체)
+ * - 나이: 20대~70대 전체(sage<=20, eage>=79)면 ""(나이 무관)
+ * - 지역: searchAreaStr(JSON) 기준 최대 3곳, 없으면 search_addr 배열을 최대 3곳까지 그대로 사용
+ *
+ * @param array $raw 원본 값 (text, category, work_type, week, price_type, sex, nationality, sage, eage,
+ *                   search_addr, searchAreaStr, addrName, reg_days, order_by — 없는 키는 빈 값)
+ * @return array getResumeSearchList2025()가 받는 검색 조건 (page·pagesize·mm_idx·seed·ru_work는 호출부가 넣는다)
+ */
+if (!function_exists('normalizeResumeSearchParams')) {
+	function normalizeResumeSearchParams($raw)
+	{
+		$raw = is_array($raw) ? $raw : array();
+		$get_str = function ($key) use ($raw) {
+			return (isset($raw[$key]) && (is_string($raw[$key]) || is_int($raw[$key]))) ? trim((string) $raw[$key]) : "";
+		};
+
+		$result = array(
+			"text" => $get_str("text"),
+			"addrName" => $get_str("addrName"),
+			"reg_days" => $get_str("reg_days"),
+			"order_by" => $get_str("order_by") !== "" ? $get_str("order_by") : "recent",
+		);
+
+		// 여러 값 항목 정리
+		foreach (getResumeSearchOptions() as $key => $option) {
+			$picked = array();
+			foreach (preg_split('/[\^,]/', $get_str($key)) as $val) {
+				$val = trim($val);
+				if ($val === "" || in_array($val, $picked, true)) {
+					continue;
+				}
+				if ($option["strict"] && !in_array($val, $option["values"], true)) {
+					continue;
+				}
+				$picked[] = $val;
+			}
+			// 선택지를 전부 골랐으면 '전체'와 같으므로 조건을 비운다 (값을 그대로 보내면 목록에 없는 값의 이력서가 빠진다)
+			$all_picked = count(array_diff($option["values"], $picked)) === 0;
+			$result[$key] = $all_picked ? "" : implode("^", $picked);
+		}
+
+		// 나이 (출생연도 비교에 그대로 들어가므로 정수만)
+		$sage = (int) $get_str("sage");
+		$eage = (int) $get_str("eage");
+		if ($sage > 0 && $eage > 0 && $sage <= 20 && $eage >= 79) {
+			$sage = 0;
+			$eage = 0;
+		}
+		$result["sage"] = $sage > 0 ? (string) $sage : "";
+		$result["eage"] = $eage > 0 ? (string) $eage : "";
+
+		// 지역 (최대 3곳)
+		$max_area = 3;
+		$area_list = array_slice(parseSearchAreaList($get_str("searchAreaStr")), 0, $max_area);
+		if (count($area_list) > 0) {
+			$result["search_addr"] = array_map(function ($area) { return $area["addr"]; }, $area_list);
+			$result["search_addr_step"] = array_map(function ($area) { return $area["step"]; }, $area_list);
+			$result["searchAreaStr"] = json_encode($area_list, JSON_UNESCAPED_UNICODE);
+		} else {
+			$addr_list = isset($raw["search_addr"]) ? (array) $raw["search_addr"] : array();
+			$addr_list = array_values(array_filter(array_map(function ($addr) {
+				return is_string($addr) ? trim($addr) : "";
+			}, $addr_list), "strlen"));
+			$result["search_addr"] = array_slice($addr_list, 0, $max_area);
+			$result["search_addr_step"] = array();
+			$result["searchAreaStr"] = "";
+		}
+
+		return $result;
+	}
+}
+
 if (!function_exists('formatRecruitListRows')) {
 	function formatRecruitListRows($list, $truncate_length)
 	{

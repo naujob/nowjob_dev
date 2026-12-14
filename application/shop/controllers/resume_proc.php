@@ -32,89 +32,25 @@ class Resume_proc extends CI_Controller
 
   function search_list2025()
   {
-    $addr_info = $this->user->getAddrInfo();
     $mm_idx = $this->user->getUserIdx();
     $page = input_post("page", 1);
     $pagesize = input_post("pagesize", 10);
-    $text = input_post("text", "");
-    $category = input_post("category", "");
-    $work_type = input_post("work_type", "");
-    $week = input_post("week", "");
-    $price_type = input_post("price_type", "");
-    $sex = input_post("sex", "");
-    $sage = input_post("sage", "");
-    $eage = input_post("eage", "");
-    // 국적 필터: "내국인^외국인" 형식 (모두 고르거나 고르지 않으면 빈 값)
-    $nationality = input_post("nationality", "");
-    $order_by = input_post("order_by", "recent");
-    $search_addr = input_post('search_addr');
-    $addrName = input_post("addrName", "");
-    $searchAreaStr = input_post("searchAreaStr", "");
-    $ru_work = input_post("ru_work", "");
-    $reg_days = input_post("reg_days", "");
 
-    if (empty($search_addr)) {
-      $search_addr = [];
-    } elseif (!is_array($search_addr)) {
-      $search_addr = [$search_addr];
-    }
+    // PC·모바일이 보낸 값을 같은 규칙으로 정리한다 (전체 선택=빈 값, 허용 값만, 지역 3곳 — data_helper.php)
+    $search = normalizeResumeSearchParams($this->_getPostSearchRaw());
 
-    // searchAreaStr에서 step 정보 추출
-    $search_addr_step = [];
-    if (!empty($searchAreaStr)) {
-      try {
-        $search_area = json_decode($searchAreaStr, true);
-        if (is_array($search_area)) {
-          foreach ($search_area as $area) {
-            if (isset($area['step'])) {
-              $search_addr_step[] = intval($area['step']);
-            }
-          }
-        }
-      } catch (Exception $e) {
-        // 파싱 실패 시 무시
-      }
-    }
-
-    $params = [
+    $params = array_merge($search, [
       "pagesize" => $pagesize,
       "page" => $page,
-      "text" => $text,
       "mm_idx" => $mm_idx,
-      "category" => $category,
-      "work_type" => $work_type,
-      "week" => $week,
-      "price_type" => $price_type,
-      "sex" => $sex,
-      "sage" => $sage,
-      "eage" => $eage,
-      "nationality" => $nationality,
-      "order_by" => $order_by,
-      "search_addr" => $search_addr,
-      "search_addr_step" => $search_addr_step,
-      "addrName" => $addrName,
-      "searchAreaStr" => $searchAreaStr,
-      "ru_work" => $ru_work,
-      "reg_days" => $reg_days,
+      "ru_work" => input_post("ru_work", ""),
       // 유료 이력서 정렬 seed (언어 전환 keep_seed=Y면 순서 유지)
       "seed" => resolveResumeListSeed($page, input_post("keep_seed", "") === "Y"),
-    ];
+    ]);
 
     // 검색 실행 시 조건 저장을 같은 요청에서 처리 (save_yn=Y, 별도 저장 요청 없이 다음 진입 때 서버가 이 조건을 씀)
     if (input_post("save_yn", "") === "Y") {
-      $this->_saveResumeSearchLog(array(
-        "text" => $text,
-        "addrName" => $addrName,
-        "searchAreaStr" => $searchAreaStr,
-        "mapLevel" => 6,
-        "category" => $category,
-        "work_type" => $work_type,
-        "week" => $week,
-        "price_type" => $price_type,
-        "sex" => $sex,
-        "sage" => $sage,
-        "eage" => $eage,
-      ));
+      $this->_saveResumeSearchLog($this->_toSearchLog($search, 6));
     }
 
     $result = $this->member_model->getResumeSearchList2025($params);
@@ -408,32 +344,40 @@ class Resume_proc extends CI_Controller
 
   function search_save_params2025()
   {
-    $text = input_post("text", "");
-    $addrName = input_post("addrName", "");
-    $searchAreaStr = input_post("searchAreaStr", "");
-    $mapLevel = input_post("mapLevel", 6);
-    $category = input_post("category", "");
-    $work_type = input_post("work_type", "");
-    $week = input_post("week", "");
-    $price_type = input_post("price_type", "");
-    $sex = input_post("sex", "");
-    $sage = input_post("sage", "");
-    $eage = input_post("eage", "");
-
-    $this->_saveResumeSearchLog(array(
-      "text" => $text,
-      "addrName" => $addrName,
-      "searchAreaStr" => $searchAreaStr,
-      "mapLevel" => $mapLevel,
-      "category" => $category,
-      "work_type" => $work_type,
-      "week" => $week,
-      "price_type" => $price_type,
-      "sex" => $sex,
-      "sage" => $sage,
-      "eage" => $eage,
-    ));
+    // 목록 조회와 같은 규칙으로 정리한 조건을 저장한다
+    $search = normalizeResumeSearchParams($this->_getPostSearchRaw());
+    $this->_saveResumeSearchLog($this->_toSearchLog($search, input_post("mapLevel", 6)));
     json_return("00", "처리완료");
+  }
+
+  // 요청(POST)의 인재 검색 원본 값을 모은다 (normalizeResumeSearchParams()에 넘기는 형식)
+  private function _getPostSearchRaw()
+  {
+    $raw = array();
+    foreach (array("text", "category", "work_type", "week", "price_type", "sex", "nationality", "sage", "eage", "addrName", "searchAreaStr", "reg_days", "order_by") as $key) {
+      $raw[$key] = input_post($key, "");
+    }
+    $raw["search_addr"] = input_post("search_addr");
+    return $raw;
+  }
+
+  // 정리된 검색 조건을 site_log 저장 형식으로 바꾼다 (다음 진입 때 resume.php::_getSavedSearchParams()가 읽는다)
+  private function _toSearchLog($search, $map_level)
+  {
+    return array(
+      "text" => $search["text"],
+      "addrName" => $search["addrName"],
+      "searchAreaStr" => $search["searchAreaStr"],
+      "mapLevel" => $map_level,
+      "category" => $search["category"],
+      "work_type" => $search["work_type"],
+      "week" => $search["week"],
+      "price_type" => $search["price_type"],
+      "sex" => $search["sex"],
+      "nationality" => $search["nationality"],
+      "sage" => $search["sage"],
+      "eage" => $search["eage"],
+    );
   }
 
   // 인재 검색 조건을 site_log에 저장 (기존 SEARCH_RESUME 기록을 지우고 새로 씀)

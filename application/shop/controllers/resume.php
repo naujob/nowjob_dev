@@ -78,43 +78,33 @@ class Resume extends CI_Controller
     // PC 목록은 클라이언트 AJAX(search_list2025)로 다시 그리므로 서버에서 목록을 만들지 않는다
     $is_web = (getDeviceType() == "web");
 
-    $url_search_params = $is_web ? null : $this->_getUrlSearchParams();
-    $search_params = ($url_search_params != null) ? $url_search_params : $this->_getSavedSearchParams();
+    // 주소의 검색 조건(area, category, nation 등)은 PC·모바일 모두 같은 함수로 읽는다
+    $url_search_params = $this->_getUrlSearchParams();
+    // 저장된 조건(site_log)은 모바일만 쓴다 (PC는 주소로 조건을 유지)
+    if ($is_web) {
+      $search_params = $url_search_params;
+    } else {
+      $search_params = ($url_search_params != null) ? $url_search_params : $this->_getSavedSearchParams();
+    }
     $has_saved_condition = $this->_hasResumeSearchCondition($search_params);
     $search_params_arg = $has_saved_condition ? $search_params : null;
-    // PC 첫 화면(검색조건 없는 진입)은 서버가 목록·추천을 그린다 (조건이 있으면 JS가 AJAX로 조회)
+    // PC 첫 화면(검색조건 없는 진입)은 서버가 목록·추천을 그린다
     $pc_ssr = $is_web && isPcListSsrEntry();
-    // PC 주소 등록일 조건(?reg=YYMMDD 등): 목록을 같은 조건으로 서버가 그린다 (추천은 기존처럼 JS AJAX)
     $reg_date = getUrlRegDate();
     $pc_reg_date = $is_web ? $reg_date : "";
-    $pc_url_ssr = $is_web && !$pc_ssr && $pc_reg_date !== "";
+    // PC 주소 조건 진입(?area=…&nation=…&reg=…&page=…&sort=…)도 모바일과 같은 조건 정리 함수로 서버가 목록을 그린다
+    // (PC JS restoreSearchFromUrl()은 INITIAL_LIST_SSR이면 칩만 맞추고 목록 AJAX를 건너뛴다, 추천은 기존처럼 JS AJAX)
+    $pc_url_ssr = $is_web && !$pc_ssr;
     $pc_list_ssr = $pc_ssr || $pc_url_ssr;
     $initial_resumes = array();
     $loaded_count = 0;
     $initial_pagenation = '';
-    if ($pc_ssr) {
-      // 검색조건 없이 최신순 1페이지 (PC JS와 같은 pagesize 30)
-      $pc_loaded = $this->member_model->getResumeSearchList2025(array(
-        'pagesize' => 30, 'page' => 1, 'text' => '', 'mm_idx' => $this->mm_idx,
-        'category' => '', 'work_type' => '', 'week' => '', 'price_type' => '', 'sex' => '',
-        'sage' => '', 'eage' => '', 'order_by' => 'recent', 'search_addr' => array(),
-        'search_addr_step' => array(), 'addrName' => '', 'searchAreaStr' => '', 'ru_work' => '',
-        'seed' => resolveResumeListSeed(1) // 첫 화면 순서를 세션에 남겨 언어 전환 시 같은 순서를 쓴다
-      ));
-      $initial_resumes = isset($pc_loaded['list']) ? $pc_loaded['list'] : array();
-      $loaded_count = isset($pc_loaded['count']) ? (int) $pc_loaded['count'] : 0;
-      $initial_pagenation = isset($pc_loaded['pagenation']) ? $pc_loaded['pagenation'] : '';
-    } elseif ($pc_url_ssr) {
-      // PC 목록은 JS와 같게 30명씩, 페이지(page)는 주소 값을 따른다
-      $pc_url_page = max(1, (int) input_get('page', 1));
-      $pc_loaded = $this->member_model->getResumeSearchList2025(array(
-        'pagesize' => 30, 'page' => $pc_url_page, 'text' => '', 'mm_idx' => $this->mm_idx,
-        'category' => '', 'work_type' => '', 'week' => '', 'price_type' => '', 'sex' => '',
-        'sage' => '', 'eage' => '', 'order_by' => 'recent', 'search_addr' => array(),
-        'search_addr_step' => array(), 'addrName' => '', 'searchAreaStr' => '', 'ru_work' => '',
-        'reg_days' => $pc_reg_date,
-        'seed' => resolveResumeListSeed($pc_url_page)
-      ));
+    if ($pc_list_ssr) {
+      // PC 목록은 JS와 같게 30명씩, 페이지·정렬은 주소 값을 따른다 (조건 없는 첫 진입은 1페이지 최신순)
+      $pc_page = $pc_ssr ? 1 : max(1, (int) input_get('page', 1));
+      $pc_sort = (!$pc_ssr && input_get('sort', '') === 'fav') ? 'fav' : 'recent';
+      $pc_search = $has_saved_condition ? $search_params : normalizeResumeSearchParams(array());
+      $pc_loaded = $this->_queryResumeList($pc_page, $pc_search, $pc_reg_date, $pc_sort);
       $initial_resumes = isset($pc_loaded['list']) ? $pc_loaded['list'] : array();
       $loaded_count = isset($pc_loaded['count']) ? (int) $pc_loaded['count'] : 0;
       $initial_pagenation = isset($pc_loaded['pagenation']) ? $pc_loaded['pagenation'] : '';
@@ -265,30 +255,13 @@ class Resume extends CI_Controller
       $json_info = array();
     }
 
-    $get_str = function ($key) use ($json_info) {
-      return (isset($json_info[$key]) && is_string($json_info[$key])) ? $json_info[$key] : "";
-    };
-    // 나이는 숫자만 허용 (목록 조회 조건에 그대로 들어감)
-    $get_age = function ($key) use ($json_info) {
-      $age = isset($json_info[$key]) ? (int) $json_info[$key] : 0;
-      return $age > 0 ? (string) $age : "";
-    };
-
-    $search_area = parseSearchAreaList($get_str("searchAreaStr"));
-
-    return array(
-      "search_addr" => array_map(function ($area) { return $area["addr"]; }, $search_area),
-      "search_addr_step" => array_map(function ($area) { return $area["step"]; }, $search_area),
-      "searchAreaStr" => json_encode($search_area, JSON_UNESCAPED_UNICODE),
-      "addrName" => $get_str("addrName"),
-      "category" => $get_str("category"),
-      "work_type" => $get_str("work_type"),
-      "week" => $get_str("week"),
-      "price_type" => $get_str("price_type"),
-      "sex" => $get_str("sex"),
-      "sage" => $get_age("sage"),
-      "eage" => $get_age("eage"),
-    );
+    // 목록 조회와 같은 규칙으로 정리한다 (예전에 저장된 '시급' 같은 값은 여기서 빠진다)
+    // 검색어(text)는 첫 화면에 쓰지 않으므로 넘기지 않는다
+    $raw = array();
+    foreach (array("addrName", "searchAreaStr", "category", "work_type", "week", "price_type", "sex", "nationality", "sage", "eage") as $key) {
+      $raw[$key] = isset($json_info[$key]) ? $json_info[$key] : "";
+    }
+    return normalizeResumeSearchParams($raw);
   }
 
   // 주소의 검색 조건(area, category 등)을 저장 조건과 같은 목록 조회 형식으로 변환
@@ -301,7 +274,7 @@ class Resume extends CI_Controller
     };
 
     $has_search = false;
-    foreach (array("area", "category", "work", "pay", "week", "sex", "age") as $name) {
+    foreach (array("area", "category", "work", "pay", "week", "sex", "nation", "age") as $name) {
       if (count($get_list($name)) > 0) $has_search = true;
     }
     if (!$has_search) return null;
@@ -314,7 +287,8 @@ class Resume extends CI_Controller
     );
     $search_area = array();
     $regions = array();
-    foreach (array_slice($get_list("area"), 0, 2) as $token) {
+    // 지역은 화면과 같이 최대 3곳
+    foreach (array_slice($get_list("area"), 0, 3) as $token) {
       if (!preg_match('/^(s?)([0-9]+)$/', $token, $m)) continue;
       $row = $this->db->query("
         SELECT step, sido_name, gugun_name, b_dong_name, search_b_dong,
@@ -343,9 +317,8 @@ class Resume extends CI_Controller
 
     $ages = array_filter(array_map("intval", $get_list("age")));
 
-    return array(
-      "search_addr" => array_map(function ($area) { return $area["addr"]; }, $search_area),
-      "search_addr_step" => array_map(function ($area) { return $area["step"]; }, $search_area),
+    // 목록 AJAX와 같은 규칙으로 정리한다 (PC·모바일 주소가 같은 조건이 된다)
+    return normalizeResumeSearchParams(array(
       "searchAreaStr" => json_encode($search_area, JSON_UNESCAPED_UNICODE),
       "addrName" => implode(", ", $regions),
       "category" => implode("^", $get_list("category")),
@@ -353,9 +326,27 @@ class Resume extends CI_Controller
       "week" => implode("^", $get_list("week")),
       "price_type" => implode("^", $get_list("pay")),
       "sex" => implode("^", $get_list("sex")),
+      "nationality" => implode("^", $get_list("nation")),
       "sage" => $ages ? (string) min($ages) : "",
       "eage" => $ages ? (string) (max($ages) + 9) : "",
-    );
+    ));
+  }
+
+  // 첫 화면 목록 조회 (PC·모바일 공통): 정리된 검색 조건(normalizeResumeSearchParams 결과)으로 목록 AJAX와 같은 모델 함수를 부른다
+  // 한 번에 30명 (PC 페이지·모바일 묶음 크기와 같음), 검색어는 첫 화면에서 쓰지 않는다
+  // 반환: 모델 결과 그대로 (count, list, pagenation, page)
+  private function _queryResumeList($page, $search_params, $reg_days, $order_by)
+  {
+    return $this->member_model->getResumeSearchList2025(array_merge($search_params, array(
+      "pagesize" => 30,
+      "page" => $page,
+      "text" => "",
+      "mm_idx" => $this->mm_idx,
+      "order_by" => $order_by,
+      "ru_work" => "",
+      "reg_days" => $reg_days,
+      "seed" => resolveResumeListSeed($page), // 첫 화면 순서를 세션에 남겨 언어 전환 시 같은 순서를 쓴다
+    )));
   }
 
   // 첫 화면 인재 목록. 저장 조건이 있으면 목록 AJAX와 같은 모델 함수로, 없으면 조건 없는 직접 쿼리로 가져온다
@@ -364,34 +355,10 @@ class Resume extends CI_Controller
   {
     // 등록일(reg)만 걸린 경우에도 모델 함수로 조회하도록, 조건 배열이 없으면 빈 조건을 쓴다
     if ($search_params === null && $reg_days !== "") {
-      $search_params = array(
-        "category" => "", "work_type" => "", "week" => "", "price_type" => "", "sex" => "",
-        "sage" => "", "eage" => "", "search_addr" => array(), "search_addr_step" => array(),
-        "addrName" => "", "searchAreaStr" => ""
-      );
+      $search_params = normalizeResumeSearchParams(array());
     }
     if ($search_params !== null) {
-      $result = $this->member_model->getResumeSearchList2025(array(
-        "pagesize" => 30,
-        "page" => $page,
-        "text" => "",
-        "mm_idx" => $this->mm_idx,
-        "category" => $search_params["category"],
-        "work_type" => $search_params["work_type"],
-        "week" => $search_params["week"],
-        "price_type" => $search_params["price_type"],
-        "sex" => $search_params["sex"],
-        "sage" => $search_params["sage"],
-        "eage" => $search_params["eage"],
-        "order_by" => "recent",
-        "search_addr" => $search_params["search_addr"],
-        "search_addr_step" => $search_params["search_addr_step"],
-        "seed" => resolveResumeListSeed($page), // 첫 화면 순서를 세션에 남겨 언어 전환 시 같은 순서를 쓴다
-        "addrName" => $search_params["addrName"],
-        "searchAreaStr" => $search_params["searchAreaStr"],
-        "ru_work" => "",
-        "reg_days" => $reg_days,
-      ));
+      $result = $this->_queryResumeList($page, $search_params, $reg_days, "recent");
       return array("list" => $result["list"], "count" => (int) $result["count"]);
     }
 
@@ -438,7 +405,10 @@ class Resume extends CI_Controller
   // 저장된 조건이 하나라도 걸려 있는지 (지역/업직종/근무형태/요일/급여/성별/나이)
   private function _hasResumeSearchCondition($params)
   {
-    foreach (array("search_addr", "category", "work_type", "week", "price_type", "sex") as $key) {
+    if (!is_array($params)) {
+      return false;
+    }
+    foreach (array("search_addr", "category", "work_type", "week", "price_type", "sex", "nationality") as $key) {
       if (!empty($params[$key])) {
         return true;
       }
@@ -480,7 +450,7 @@ class Resume extends CI_Controller
       "week" => $split($search_params["week"]),
       "price_type" => $split($search_params["price_type"]),
       "sex" => $split($search_params["sex"]),
-      "nationality" => array(),
+      "nationality" => $split($search_params["nationality"]),
       "sage" => $search_params["sage"],
       "eage" => $search_params["eage"],
       "priceNegotiable" => in_array("협의", $split($search_params["price_type"])),

@@ -384,7 +384,7 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
     });
     if (nos.length !== area.length) return;
     if (nos.length) qs.push("area=" + nos.join(","));
-    $.each([["category", "category"], ["work", "work_type"], ["pay", "price_type"], ["week", "week"], ["sex", "sex"]], function(i, p) {
+    $.each([["category", "category"], ["work", "work_type"], ["pay", "price_type"], ["week", "week"], ["sex", "sex"], ["nation", "nationality"]], function(i, p) {
       var vals = $.map(state[p[1]] || [], function(v) {
         return v ? encodeURIComponent(v) : null;
       });

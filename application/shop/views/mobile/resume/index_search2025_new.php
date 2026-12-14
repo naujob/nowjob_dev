@@ -388,7 +388,8 @@
 
             <div class="form-row">
               <?php
-              $available_price = ['시급', '일급', '주급', '월급'];
+              // 이력서에는 시급이 없으므로 PC 인재검색과 같은 선택지 (일급/주급/월급, data_helper.php::getResumeSearchOptions)
+              $available_price = getResumeSearchOptions()["price_type"]["values"];
               $has_price_selected = false;
               if (!empty($search_txt["price_type"])) {
                 if (is_array($search_txt["price_type"])) {
@@ -411,7 +412,7 @@
                   <span class="toggle-text"><?= t('전체') ?></span>
                 </label>
               </div>
-              <div class="form-toggle-group option-table-group option-table-cols-4 price-type-select">
+              <div class="form-toggle-group option-table-group option-table-cols-3 price-type-select">
                 <?php foreach ($available_price as $price_label) : ?>
                   <?php
                   $is_checked = in_array_return($price_label, $search_txt["price_type"], "check");
