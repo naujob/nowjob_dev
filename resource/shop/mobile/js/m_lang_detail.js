@@ -48,6 +48,7 @@
   function applyJobPostFields(root, d) {
     Object.keys(d).forEach(function (key) {
       var val = d[key];
+      if (key === 'sheets_html') return; // 바텀시트 HTML 은 아래 syncSheetsHtml 에서 따로 처리한다
       if (key === 'labels') {
         applyJobPostLabels(root, val); // 고정 라벨 번역표 (2b)
         return;
@@ -95,11 +96,16 @@
         return;
       }
       applyJobPostFields(popup, ret.data);
-      // 팝업 안의 바텀시트는 JSON 항목에 없으므로, 같은 주소를 언어 재요청(lang_refresh=1)으로 받아 글자만 맞춘다
+      var done = function () { if (typeof onDone === 'function') onDone(); };
+      // 공고: JSON 에 바텀시트 HTML(sheets_html)이 같이 오므로 추가 요청 없이 글자만 맞춘다
+      if (typeof ret.data.sheets_html === 'string') {
+        window.syncSheetsHtml(popup, ret.data.sheets_html);
+        done();
+        return;
+      }
+      // 인재 등 sheets_html 이 없는 경우: 같은 주소를 언어 재요청(lang_refresh=1)으로 받아 바텀시트 글자만 맞춘다
       var sheetUrl = url + (url.indexOf('?') === -1 ? '?' : '&') + 'lang_refresh=1';
-      window.refreshSheets(sheetUrl, popup, 'popup', function () {
-        if (typeof onDone === 'function') onDone();
-      });
+      window.refreshSheets(sheetUrl, popup, 'popup', done);
     }).fail(function () {
       fallback();
     });

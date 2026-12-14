@@ -733,6 +733,18 @@ class Resume extends CI_Controller
       $is_own = ($login_type === "MEM" && isset($info["mm_idx"]) && (int) $info["mm_idx"] === (int) $this->user->getUserIdx());
       $text_data = hrPostFields($info, $data["mem_info"], $addr, $career_list, $certi_list, isset($data["auto_notice_text"]) ? $data["auto_notice_text"] : "", $is_own, $login_type);
       $text_data["labels"] = hrPostLabelMap();
+      // 바텀시트 글자: 화면과 같은 partial(_partial/hr_post_sheets.php)을 문자열로 만들어 sheets_html 에 담는다
+      //    팝업 언어 전환 때 클라이언트가 이 HTML에서 글자만 옮겨 쓴다 (별도 전체 페이지 재요청 없음)
+      require_once(get_base_url() . '/application/shop/views/mobile/_partial/bottom_sheet_template.php');
+      $mem_info = $data["mem_info"];
+      $recruit_list = $data["recruit_list"]; // 빈 배열 (제안 목록 행은 언어 전환 대상이 아님)
+      $sheets_html = '';
+      foreach (array('owner', 'share', 'select', 'login') as $hr_sheet_part) {
+        ob_start();
+        include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
+        $sheets_html .= ob_get_clean();
+      }
+      $text_data["sheets_html"] = $sheets_html;
       json_return("00", "", $text_data);
     }
 

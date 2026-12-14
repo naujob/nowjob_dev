@@ -784,29 +784,11 @@ if (!$isLogin) {
         <?php endif; ?>
 
         <!-- 기업회원 본인 공고 바텀시트 3개 -->
-        <?php if (!$isPreview && $restrict_manage_msg === null) : ?>
-            <?php renderSelectBottomSheet(
-                'reregisterSheet',
-                t('채용공고 재등록'),
-                '<p>' . t('모집기간이 오늘부터 60일간으로 재설정되어 공고가 다시 등록됩니다.') . '<br>' . t('재등록하시겠습니까?') . '</p>',
-                t('취소'), 'btnReregisterCancel', "closePanel(document.getElementById('reregisterSheet'));",
-                t('재등록'), 'btnReregisterConfirm', 'confirmReregisterRecruit();'
-            ); ?>
-            <?php renderSelectBottomSheet(
-                'endRecruitSheet',
-                t('채용공고 마감'),
-                '<p>' . t('해당 공고를 마감 처리하시겠습니까?') . '</p>',
-                t('취소'), 'btnEndCancel', "closePanel(document.getElementById('endRecruitSheet'));",
-                t('마감'), 'btnEndConfirm', 'confirmEndRecruit();'
-            ); ?>
-            <?php renderSelectBottomSheet(
-                'deleteRecruitSheet',
-                t('채용공고 삭제'),
-                '<p>' . t('삭제된 공고는 복구할 수 없습니다.') . '<br>' . t('완전 삭제하시겠습니까?') . '</p>',
-                t('취소'), 'btnDeleteCancel', "closePanel(document.getElementById('deleteRecruitSheet'));",
-                t('삭제'), 'btnDeleteConfirm', 'confirmDeleteRecruit();'
-            ); ?>
-        <?php endif; ?>
+        <?php if (!$isPreview && $restrict_manage_msg === null) :
+            // 기업 본인 공고 관리 시트 3개 (내용은 _partial/job_post_sheets.php 한 곳에서 만든다)
+            $job_sheet_part = 'owner';
+            include(APPPATH . 'views/mobile/_partial/job_post_sheets.php');
+        endif; ?>
 
     </div><!-- //page-content -->
     </div>
@@ -816,156 +798,11 @@ if (!$isLogin) {
 <?php } ?>
 </div>
 
-<!-- 공유하기 팝업 -->
-<div id="sharePanel" class="layer-panel card-type" tabindex="-1">
-    <div class="bottom-sheet-container">
-        <!-- 핸들바 + X 버튼: 다른 바텀시트와 같은 형태 -->
-        <div class="bottom-sheet-handlebar"></div>
-        <button type="button" class="bottom-sheet-close-btn" aria-label="<?= t('닫기') ?>" onclick="closePanel(document.getElementById('sharePanel'));"></button>
-        <div class="bottom-sheet-header">
-            <h2 class="bottom-sheet-title"><?= t('공유하기') ?></h2>
-        </div>
-        <div class="panel-body">
-            <div class="panel-content">
-                <div class="vendor-links">
-                    <!-- 카카오톡: 카드로 공유 (앱이면 카카오톡 공유 화면, 브라우저면 카카오 웹 공유) -->
-                    <a href="javascript:void(0);" onclick="shareKakaoFromPanel();return false;" class="share-link1">
-                        <span class="ico"><img src="/resource/shop/mobile/img/share_vendor1.svg" alt=""></span>
-                        <span><?= t('카카오톡') ?></span>
-                    </a>
-                    <!-- 다른 앱: 기기 공유창(메모장, 메시지 등) -->
-                    <a href="javascript:void(0);" onclick="shareOtherAppsFromPanel();return false;" class="share-link2 share-other">
-                        <span class="ico"><img src="/resource/shop/mobile/img/share_copy_url.svg" alt=""></span>
-                        <span><?= t('다른 앱으로 공유') ?></span>
-                    </a>
-                </div>
-
-                <!-- 카카오 SDK -->
-                <script defer src="https://developers.kakao.com/sdk/js/kakao.js"></script>
-                <script>
-                    /* 카카오톡 공유 */
-                    // 카카오 공유 내용 (앱 공유에서도 사용)
-                    function getShareKakaoData() {
-                        return {
-                            title: <?= json_encode(trim($info["rc_name"]), JSON_UNESCAPED_UNICODE) ?>,
-                            description: <?= json_encode(implode(' | ', array_values(array_filter(array(
-                                (trim($info["rc_nation"]) == "내국인,외국인" || trim($info["rc_nation"]) == "") ? "국적무관" : trim($info["rc_nation"]),
-                                formatAgeRange($info["rc_sage"], $info["rc_eage"]),
-                                removeBigAddr(!empty($addr["ad_jibun"]) ? $addr["ad_jibun"] : (!empty($info["ad_jibun"]) ? $info["ad_jibun"] : ""))
-                            )))), JSON_UNESCAPED_UNICODE) ?>,
-                            buttonTitle: '확인하기',
-                            // 카드 이미지 (앱 네이티브 SDK도 이 값을 사용하므로 payload.kakao에 반드시 포함)
-                            imageUrl: location.origin + '/resource/shop/web/img/nowjob_info.png',
-                            url: typeof customShareUrl !== 'undefined' && customShareUrl ? customShareUrl : location.href
-                        };
-                    }
-
-                    function shareMessage() {
-                        if (!Kakao.isInitialized()) {
-                            Kakao.init("<?= $kakao_key["인증키"] ?>");
-                        }
-
-                        var data = getShareKakaoData();
-
-                        setTimeout(function() {
-                            Kakao.Share.sendDefault({
-                                objectType: 'feed',
-                                content: {
-                                    title: data.title,
-                                    description: data.description,
-                                    imageUrl: data.imageUrl,
-                                    link: {
-                                        mobileWebUrl: data.url,
-                                        webUrl: data.url
-                                    },
-                                },
-                                buttons: [{
-                                    title: data.buttonTitle,
-                                    link: {
-                                        mobileWebUrl: data.url,
-                                        webUrl: data.url
-                                    },
-                                }],
-                            });
-                        }, 100);
-                    }
-
-                    // 이 페이지는 공유 방법 선택 패널을 먼저 열어야 하므로 share-panel.js의 바로 공유 기능을 끈다
-                    window.SHARE_PANEL_CHOOSER = true;
-
-                    /* 네이티브 앱 공유 요청 (withKakao가 true면 카카오 카드 포함) */
-                    function sendNativeShare(withKakao) {
-                        var titleElement = document.querySelector('.view-title');
-                        var payload = {
-                            title: titleElement ? titleElement.textContent.trim() : document.title,
-                            url: customShareUrl
-                        };
-                        if (withKakao) {
-                            payload.kakao = getShareKakaoData();
-                        }
-
-                        if (window.APP_NOWAPK && typeof window.APP_NOWAPK.share === 'function') {
-                            window.APP_NOWAPK.share(JSON.stringify(payload));
-                            return true;
-                        }
-                        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.share) {
-                            window.webkit.messageHandlers.share.postMessage(payload);
-                            return true;
-                        }
-                        return false;
-                    }
-
-                    // 카카오톡 선택: 앱이면 카드 공유, 브라우저면 기존 카카오 웹 공유
-                    function shareKakaoFromPanel() {
-                        closePanel(document.getElementById('sharePanel'));
-                        if (!sendNativeShare(true)) {
-                            shareMessage();
-                        }
-                    }
-
-                    // 다른 앱 선택: 앱이면 기기 공유창, 브라우저면 웹 공유 API 또는 URL 복사
-                    function shareOtherAppsFromPanel() {
-                        closePanel(document.getElementById('sharePanel'));
-                        if (sendNativeShare(false)) {
-                            return;
-                        }
-                        if (navigator.share) {
-                            navigator.share({ title: document.title, url: customShareUrl }).catch(function() {});
-                        } else {
-                            CopyUrl();
-                        }
-                    }
-
-                    // 공유 패널만 body 스크롤 잠금(no-scroll)과 window.scrollTo 없이 열고 닫는다
-                    // (팝업 안의 스크롤 영역이 튀는 현상 방지). 다른 패널은 기존 openPanel/closePanel을 그대로 쓴다.
-                    if (!window.__sharePanelOpenerWrapped) {
-                        window.__sharePanelOpenerWrapped = true;
-                        var baseOpenPanel = window.openPanel;
-                        var baseClosePanel = window.closePanel;
-                        window.openPanel = function ($el) {
-                            if ($el && $el.id === 'sharePanel') {
-                                $el.classList.add('on');
-                                return;
-                            }
-                            baseOpenPanel($el);
-                        };
-                        window.closePanel = function ($el) {
-                            if ($el && $el.id === 'sharePanel') {
-                                $el.classList.remove('on');
-                                return;
-                            }
-                            baseClosePanel($el);
-                        };
-                    }
-
-                    var shareOsType = "<?= $os_type ?>";
-
-                </script>
-            </div>
-        </div>
-    </div>
-</div>
-<!-- //공유하기 팝업 -->
+<?php
+// 공유하기 팝업 (내용은 _partial/job_post_sheets.php 한 곳에서 만든다)
+$job_sheet_part = 'share';
+include(APPPATH . 'views/mobile/_partial/job_post_sheets.php');
+?>
 
 <?= getCashJs("/resource/shop/mobile/js/share-panel.js") ?>
 
@@ -1830,18 +1667,10 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
     }
 </script>
 
-<!-- 비회원 로그인 안내 패널 (job_post.php 내부) -->
+<!-- 비회원 로그인 안내 패널 (내용은 _partial/job_post_sheets.php) -->
 <?php
-renderBottomSheet(
-  'loginGuidePanelJobPost',
-  '로그인 안내',
-  '<p>' . t('로그인이 필요한 서비스입니다.') . '</p><p>' . t('로그인 하시겠습니까?') . '</p>',
-  '로그인 및 회원가입',
-  'btnLoginGuideJobPost',
-  'location.href = "/member/login";',
-  'bottom-sheet-content-container',
-  'bottom-sheet-content-body'
-);
+$job_sheet_part = 'login';
+include(APPPATH . 'views/mobile/_partial/job_post_sheets.php');
 ?>
 
 <!-- 비회원 로그인 안내 팝업 (팝업 컨텍스트 내부 패널 열기) -->

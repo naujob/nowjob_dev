@@ -169,4 +169,19 @@
         if (onDone) onDone(false);
       });
   };
+
+  // 서버가 JSON(sheets_html)으로 준 바텀시트 HTML에서 글자만 옮긴다 (추가 요청 없음)
+  // root: 시트가 있는 팝업 영역, html: 새 언어로 만든 시트 묶음 HTML
+  // root 안의 시트(.layer-panel.card-type[id]) 중 같은 id 가 html 에 있고 구조가 같은 것만 글자를 맞춘다
+  window.syncSheetsHtml = function (root, html) {
+    if (!root || typeof html !== 'string' || !window.DOMParser) return false;
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var sheets = root.querySelectorAll('.layer-panel.card-type[id]');
+    var ok = true;
+    for (var i = 0; i < sheets.length; i++) {
+      var fresh = doc.getElementById(sheets[i].id);
+      if (fresh && !syncTextOnly(sheets[i], fresh)) ok = false;
+    }
+    return ok;
+  };
 })();

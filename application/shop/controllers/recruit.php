@@ -1069,6 +1069,17 @@ class Recruit extends CI_Controller
       }
       // 2b: 고정 라벨 번역표 (현재 화면 언어로 바꿀 문구 → 바꿀 글자). 클라이언트가 라벨 글자를 이 표로 바꾼다
       $text_data["labels"] = jobPostLabelMap();
+      // 3) 바텀시트 글자: 화면과 같은 partial(_partial/job_post_sheets.php)을 문자열로 만들어 sheets_html 에 담는다
+      //    팝업 언어 전환 때 클라이언트가 이 HTML에서 글자만 옮겨 쓴다 (별도 전체 페이지 재요청 없음)
+      require_once(get_base_url() . '/application/shop/views/mobile/_partial/bottom_sheet_template.php');
+      $addr = $data["addr"];
+      $sheets_html = '';
+      foreach (array('owner', 'share', 'login') as $job_sheet_part) {
+        ob_start();
+        include(APPPATH . 'views/mobile/_partial/job_post_sheets.php');
+        $sheets_html .= ob_get_clean();
+      }
+      $text_data["sheets_html"] = $sheets_html;
       json_return("00", "", $text_data);
     }
 
