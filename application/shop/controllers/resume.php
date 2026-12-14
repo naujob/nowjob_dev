@@ -368,7 +368,7 @@ class Resume extends CI_Controller
         bb.ru_idx, aa.mm_idx, bb.ru_name, bb.ru_work, bb.ru_price_type, bb.ru_work_type, bb.ru_week,
         bb.ru_work_img,
         COALESCE(NULLIF(aa.mm_thumb, ''), aa.mm_img1, aa.mm_img2, aa.mm_img3, '/resource/uploads/member/noimage4.png') AS ru_resume_img,
-        COALESCE(cc.ad_addr, bb.ru_addr) AS ad_addr,
+        cc.ad_addr AS ad_addr,
         aa.mm_nation, aa.mm_sex, aa.mm_birth,
         p0.pm_idx,
         GREATEST(

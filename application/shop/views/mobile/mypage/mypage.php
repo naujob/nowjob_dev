@@ -11,7 +11,7 @@ $mi_sns = in_array($mi_join, ["KAKAO", "APPLE", "NAVER", "GOOGLE", "WECHAT"], tr
 $mi_auth = ($mi_sns || strpos((string)($info["mm_di"] ?? ""), "MC0") === 0);
 $mi_rs_cond = [];
 if ($rep_resume) {
-  $mi_addr = preg_split('/\s+/', trim((string)($rep_resume["ru_addr"] ?? "")));
+  $mi_addr = preg_split('/\s+/', trim((string)($rep_resume["ad_addr"] ?? "")));
   if (!empty($mi_addr[0])) $mi_rs_cond[] = implode(' ', array_slice($mi_addr, 0, 2));
   $mi_work = array_filter(array_map('trim', explode(',', (string)($rep_resume["ru_work"] ?? ""))));
   if ($mi_work) $mi_rs_cond[] = implode('/', array_map('t', array_slice($mi_work, 0, 2)));

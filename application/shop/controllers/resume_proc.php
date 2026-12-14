@@ -655,7 +655,7 @@ class Resume_proc extends CI_Controller
           bb.ru_work, bb.ru_work_type, bb.ru_price_type, bb.ru_work_img,
           COALESCE(NULLIF(aa.mm_thumb, ''), aa.mm_img1, aa.mm_img2, aa.mm_img3, '/resource/uploads/member/noimage4.png') as ru_resume_img, bb.ru_show_yn, bb.ru_status,
           bb.ru_week, bb.ru_my_type,
-          COALESCE(cc.ad_addr, bb.ru_addr) as ad_addr,
+          cc.ad_addr AS ad_addr,
           YEAR(CURDATE()) - LEFT(aa.mm_birth, 4) as mm_age,
           aa.mm_nation,
           aa.mm_sex,

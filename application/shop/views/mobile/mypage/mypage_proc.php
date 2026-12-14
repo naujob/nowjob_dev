@@ -825,7 +825,7 @@
 	                "ru_name"=>$step1["ru_name"],
 	                "ru_work"=>arr_implode(",",$step1["ru_work"]),
 	                "ru_work_img"=>arr_implode(",",$step1["ru_work_img"]),
-	                "ru_addr"=>$step1["ru_addr"],
+	                "ru_addr"=>"", // 주소는 st_address(ad_type=RESUME)에만 저장한다 (ru_addr 쓰기 중단)
 	                "ru_price_type"=>arr_implode(",",$step1["ru_price_type"]),
 	                "ru_month_price"=>$step1["ru_month_price"],
 	                "ru_work_type"=>arr_implode(",",$step1["ru_work_type"]),
@@ -937,7 +937,7 @@
 	                "ru_name"=>$step1["ru_name"],
 	                "ru_work"=>arr_implode(",",$step1["ru_work"]),
 	                "ru_work_img"=>arr_implode(",",$step1["ru_work_img"]),
-	                "ru_addr"=>$step1["ru_addr"],
+	                "ru_addr"=>"", // 주소는 st_address(ad_type=RESUME)에만 저장한다 (ru_addr 쓰기 중단)
 	                "ru_price_type"=>arr_implode(",",$step1["ru_price_type"]),
 	                "ru_work_type"=>arr_implode(",",$step1["ru_work_type"]),
 	                "ru_week_yn"=>$step2["ru_week_yn"],

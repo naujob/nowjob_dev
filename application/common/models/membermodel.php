@@ -1199,6 +1199,14 @@ class memberModel extends MY_Model
 		return $this->db_row("st_resume", $where);
 	}
 
+	# 이력서 주소 조회 : st_address(ad_type=RESUME) 최신 행의 화면 표시용 주소(ad_addr)와 검색용 지번(ad_jibun)
+	# 행이 없으면 두 값 모두 빈 문자열
+	function getResumeAddrRow($ru_idx, $mm_idx)
+	{
+		$rows = $this->db_list("st_address", ["ad_type" => "RESUME", "mm_idx" => $mm_idx, "ad_key" => $ru_idx], "ad_addr, ad_jibun", ["ad_idx" => "desc"]);
+		return !empty($rows) ? $rows[0] : ["ad_addr" => "", "ad_jibun" => ""];
+	}
+
 	# 이력서 조회 : 기본
 	function getResumeDetail($ru_idx, $mm_idx)
 	{
@@ -3670,7 +3678,8 @@ class memberModel extends MY_Model
 		$body = "
 			(
 				select bb.*
-					,COALESCE(cc.ad_addr, bb.ru_addr) AS ad_addr
+					,cc.ad_addr AS ad_addr
+					,cc.ad_jibun AS ad_jibun
 					,cc.ad_gps_x
 					,cc.ad_gps_y
 					,aa.mm_name
@@ -3717,7 +3726,7 @@ class memberModel extends MY_Model
 				aa.mm_nation like '%" . $this->inject($params["text"]) . "%' or
 				ru_work like '%" . $this->inject($params["text"]) . "%' or
 				ru_name like '%" . $this->inject($params["text"]) . "%' or
-				ru_addr like '%" . $this->inject($params["text"]) . "%'  or
+				aa.ad_jibun like '%" . $this->inject($params["text"]) . "%'  or
 				ru_price_type like '%" . $this->inject($params["text"]) . "%' or
 				ru_work_type like '%" . $this->inject($params["text"]) . "%' or
 				ru_my_type like '%" . $this->inject($params["text"]) . "%'
@@ -3980,7 +3989,8 @@ class memberModel extends MY_Model
 		$body = "
 			(
 				select bb.*
-					,COALESCE(cc.ad_addr, bb.ru_addr) AS ad_addr
+					,cc.ad_addr AS ad_addr
+					,cc.ad_jibun AS ad_jibun
           ,MIN(CONCAT(cc.ad_doro, ' ', cc.ad_jibun)) AS s_addr
 					,MIN(cc.ad_gps_x) AS ad_gps_x
 					,MIN(cc.ad_gps_y) AS ad_gps_y
@@ -4071,7 +4081,7 @@ class memberModel extends MY_Model
 				aa.mm_nation like '%" . $search_text . "%' or
 				ru_work like '%" . $search_text . "%' or
 				ru_name like '%" . $search_text . "%' or
-				aa.ru_addr like '%" . $search_text . "%' or
+				aa.ad_jibun like '%" . $search_text . "%' or
 				aa.s_addr like '%" . $search_text . "%' or
 				aa.ad_addr like '%" . $search_text . "%' or
 				ru_price_type like '%" . $search_text . "%' or
@@ -4252,7 +4262,8 @@ class memberModel extends MY_Model
 		$body = "
 			(
 				select bb.*
-					,COALESCE(cc.ad_addr, bb.ru_addr) AS ad_addr
+					,cc.ad_addr AS ad_addr
+					,cc.ad_jibun AS ad_jibun
 					,cc.ad_gps_x
 					,cc.ad_gps_y
 					,aa.mm_name
@@ -4300,7 +4311,7 @@ class memberModel extends MY_Model
 				aa.mm_nation like '%" . $this->inject($params["text"]) . "%' or
 				ru_work like '%" . $this->inject($params["text"]) . "%' or
 				ru_name like '%" . $this->inject($params["text"]) . "%' or
-				ru_addr like '%" . $this->inject($params["text"]) . "%'  or
+				aa.ad_jibun like '%" . $this->inject($params["text"]) . "%'  or
 				ru_price_type like '%" . $this->inject($params["text"]) . "%' or
 				ru_work_type like '%" . $this->inject($params["text"]) . "%' or
 				ru_my_type like '%" . $this->inject($params["text"]) . "%'
@@ -4430,7 +4441,8 @@ class memberModel extends MY_Model
 		$body = "
 			(
 				select bb.*
-					,COALESCE(cc.ad_addr, bb.ru_addr) AS ad_addr
+					,cc.ad_addr AS ad_addr
+					,cc.ad_jibun AS ad_jibun
 					,cc.ad_gps_x
 					,cc.ad_gps_y
 					,aa.mm_name
@@ -4476,7 +4488,7 @@ class memberModel extends MY_Model
 				aa.mm_nation like '%" . $this->inject($params["text"]) . "%' or
 				ru_work like '%" . $this->inject($params["text"]) . "%' or
 				ru_name like '%" . $this->inject($params["text"]) . "%' or
-				ru_addr like '%" . $this->inject($params["text"]) . "%'  or
+				aa.ad_jibun like '%" . $this->inject($params["text"]) . "%'  or
 				ru_price_type like '%" . $this->inject($params["text"]) . "%' or
 				ru_work_type like '%" . $this->inject($params["text"]) . "%' or
 				ru_my_type like '%" . $this->inject($params["text"]) . "%'
@@ -6410,7 +6422,7 @@ LIMIT 0 , 200
 				s.sent_dt,
 				r.*,
 				m.mm_nation, m.mm_birth, m.mm_sex, m.mm_thumb,
-				COALESCE(addr.ad_addr, r.ru_addr) as ad_addr,
+				addr.ad_addr as ad_addr,
 				(case when bk.bk_idx is not null then 'Y' else 'N' end) as book_yn
 			FROM (
 				SELECT sent_dt, target_key, sender_type, receiver_mm_idx FROM st_match_alimtalk_sent

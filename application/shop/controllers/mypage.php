@@ -85,6 +85,10 @@
       // 대표 이력서 (대표 우선, 없으면 최신)
       $ru_idx = $this->member_model->getChatResumeIdx($this->mm_idx);
       $data["rep_resume"] = $ru_idx ? $this->member_model->getResume(["ru_idx" => $ru_idx]) : null;
+      // 화면 표시용 주소는 st_address(ad_addr)를 사용한다
+      if (!empty($data["rep_resume"])) {
+        $data["rep_resume"]["ad_addr"] = $this->member_model->getResumeAddrRow($ru_idx, $this->mm_idx)["ad_addr"];
+      }
 
 			$this->layout->shop('/mypage/mypage',$data);
 		}
@@ -593,6 +597,7 @@
 				"ru_nationality"=>isset($mem_info["mm_nation"]) ? $mem_info["mm_nation"] : "내국인", // 회원의 국적 정보 불러오기
 			];
 			$resume_info = $this->member_model->getResume(["ru_idx"=>$ru_idx]);
+			if ($resume_info) $resume_info["ad_addr"] = $this->member_model->getResumeAddrRow($ru_idx, $this->mm_idx)["ad_addr"];
 
 			if($ru_idx !=0 && $resume_info==null){
 				go_location("/mypage/resume_list","이력서가 존재하지 않습니다.");
@@ -650,7 +655,7 @@
 				// site_log는 없고, ru_idx != 0이고, DB에 데이터 있으면 → 기존 이력서 수정 (DB 우선 로드)
 				$info["ru_name"] = $resume_info["ru_name"];
 				$info["ru_work"] = array_map('trim', explode(",",$resume_info["ru_work"]));
-				$info["ru_addr"] = $resume_info["ru_addr"];
+				$info["ru_addr"] = $resume_info["ad_addr"]; // 화면 표시용 주소는 st_address(ad_addr)
 				$info["ru_price_type"] = array_map('trim', explode(",",$resume_info["ru_price_type"]));
 				$info["ru_work_type"] = array_map('trim', explode(",",$resume_info["ru_work_type"]));
 				$info["ru_desc"] = $resume_info["ru_desc"];

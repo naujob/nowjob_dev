@@ -12,7 +12,7 @@ $mi_arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 // 대표 이력서 조건 한 줄: 지역 · 업무 · 근무형태
 $mi_rs_cond = [];
 if ($rep_resume) {
-  $mi_addr = preg_split('/\s+/', trim((string)($rep_resume["ru_addr"] ?? "")));
+  $mi_addr = preg_split('/\s+/', trim((string)($rep_resume["ad_addr"] ?? "")));
   if (!empty($mi_addr[0])) $mi_rs_cond[] = implode(' ', array_slice($mi_addr, 0, 2));
   $mi_work = array_filter(array_map('trim', explode(',', (string)($rep_resume["ru_work"] ?? ""))));
   if ($mi_work) $mi_rs_cond[] = implode('/', array_map('t', array_slice($mi_work, 0, 2)));

@@ -821,7 +821,9 @@ class Mypage_proc extends CI_Controller
     }
     // 국적 기본값("내국인")을 채우지 않는다: 빈값이면 resume_complete()에서 mm_nation 을 덮어쓰지 않는다
     if ($ru_name == "" || $ru_name == $ru_addr) {
-    $seed = $ru_addr != "" ? $ru_addr : "우리 동네";
+    // 제목 기준 지역은 화면에 보이는 주소(ad_addr)를 쓴다. 없으면 기존 입력값 사용
+    $seed_addr = (!empty($ad_addr) && is_array($ad_addr) && !empty($ad_addr[0])) ? $ad_addr[0] : $ru_addr;
+    $seed = $seed_addr != "" ? $seed_addr : "우리 동네";
     $title_templates = [
       "[지역명]준비된 인재입니다!",
       "[지역명]바로 출근 가능합니다.",
@@ -1290,7 +1292,7 @@ class Mypage_proc extends CI_Controller
         "ru_name" => isset($step1["ru_name"]) ? $step1["ru_name"] : "",
         "ru_work" => isset($step1["ru_work"]) && is_array($step1["ru_work"]) ? arr_implode(",", $step1["ru_work"]) : (isset($step1["ru_work"]) ? $step1["ru_work"] : ""),
         "ru_work_img" => isset($step1["ru_work_img"]) && is_array($step1["ru_work_img"]) ? arr_implode(",", $step1["ru_work_img"]) : (isset($step1["ru_work_img"]) ? $step1["ru_work_img"] : ""),
-        "ru_addr" => isset($step1["ru_addr"]) ? $step1["ru_addr"] : "",
+        "ru_addr" => "", // 주소는 st_address(ad_type=RESUME)에만 저장한다 (ru_addr 쓰기 중단)
         "ru_price_type" => isset($step1["ru_price_type"]) && is_array($step1["ru_price_type"]) ? arr_implode(",", $step1["ru_price_type"]) : (isset($step1["ru_price_type"]) ? $step1["ru_price_type"] : ""),
         "ru_work_type" => isset($step1["ru_work_type"]) && is_array($step1["ru_work_type"]) ? arr_implode(",", $step1["ru_work_type"]) : (isset($step1["ru_work_type"]) ? $step1["ru_work_type"] : ""),
         "ru_month_price" => $ru_month_price,
@@ -1502,7 +1504,7 @@ class Mypage_proc extends CI_Controller
         "ru_name" => isset($step1["ru_name"]) ? $step1["ru_name"] : "",
         "ru_work" => isset($step1["ru_work"]) && is_array($step1["ru_work"]) ? arr_implode(",", $step1["ru_work"]) : (isset($step1["ru_work"]) ? $step1["ru_work"] : ""),
         "ru_work_img" => isset($step1["ru_work_img"]) && is_array($step1["ru_work_img"]) ? arr_implode(",", $step1["ru_work_img"]) : (isset($step1["ru_work_img"]) ? $step1["ru_work_img"] : ""),
-        "ru_addr" => isset($step1["ru_addr"]) ? $step1["ru_addr"] : "",
+        "ru_addr" => "", // 주소는 st_address(ad_type=RESUME)에만 저장한다 (ru_addr 쓰기 중단)
         "ru_price_type" => isset($step1["ru_price_type"]) && is_array($step1["ru_price_type"]) ? arr_implode(",", $step1["ru_price_type"]) : (isset($step1["ru_price_type"]) ? $step1["ru_price_type"] : ""),
         "ru_work_type" => isset($step1["ru_work_type"]) && is_array($step1["ru_work_type"]) ? arr_implode(",", $step1["ru_work_type"]) : (isset($step1["ru_work_type"]) ? $step1["ru_work_type"] : ""),
         "ru_month_price" => $ru_month_price,

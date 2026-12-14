@@ -208,7 +208,7 @@ function fWorkImg($str)
                                             <!--
                                         <td style="">
                                           <p class="area" style="display: block; width: auto; overflow: initial;"><?= $row['mm_phone'] ?></p>
-                                          <p class="area" style="display: block; width: auto; overflow: initial;"><?= $row['ru_addr'] ?></p>
+                                          <p class="area" style="display: block; width: auto; overflow: initial;"><?= $row['ad_addr'] ?></p>
                                         </td>
                                         <td>
                                           <p class="area" style="display: block; width: auto; overflow: initial;"><?= $row['ru_edu'] ?></p>
