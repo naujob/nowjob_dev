@@ -24,6 +24,13 @@
     display: inline-block;
   }
 
+  /* 채용정보/인재정보 헤더 옆 검색 건수 */
+  .page-search .search_header .search_cnt {
+    margin-left: 4px;
+    color: #57CCAF;
+    font-weight: bold;
+  }
+
   .page-search .search-top-cont .search-round .search-btn {
     margin-left: 5px;
     display: inline-block;
@@ -82,11 +89,11 @@
         </div> -->
         <div class="content-area">
 
-          <!-- <div class="search_title">
+          <div class="search_title">
             <span class="tt">"<?= htmlspecialchars($text, ENT_QUOTES, 'UTF-8') ?>"</span>검색결과 총<span class="cnt" id="total_count"></span>입니다.
-          </div> -->
+          </div>
 
-          <h5 class="search_header"><?= t('채용정보') ?></h5>
+          <h5 class="search_header"><?= t('채용정보') ?> <span class="search_cnt" id="cnt_1"></span></h5>
           <div class="result-wrap">
             <ol class="nc-list" id="ajaxList_1" data-page="1" style="min-height:200px;">
               <div class="nodata">
@@ -98,7 +105,7 @@
             </div>
           </div>
 
-          <h5 class="search_header" style="margin-top:50px;"><?= t('인재정보') ?></h5>
+          <h5 class="search_header" style="margin-top:50px;"><?= t('인재정보') ?> <span class="search_cnt" id="cnt_2"></span></h5>
           <div class="result-wrap">
             <ol class="nc-list" id="ajaxList_2" data-page="1" style="min-height:200px;">
               <div class="nodata">
@@ -153,7 +160,9 @@
 
   // 검색어는 JSON 문자열로 넣는다 (HEX 옵션으로 <, >, &, 따옴표를 이스케이프해 script 태그 탈출을 막는다)
   var text = <?= json_encode((string) $text, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-  var total_cnt = 0;
+  // 채용정보/인재정보 검색 건수 (서버 응답 count를 그대로 덮어쓴다. 페이지 이동 시 누적하지 않기 위함)
+  var cnt_1 = 0;
+  var cnt_2 = 0;
   var list_id_1 = "#ajaxList_1";
   var list_page_1 = 1;
   var list_id_2 = "#ajaxList_2";
@@ -161,6 +170,14 @@
 
   getBoardList_1(false);
   getBoardList_2(false);
+
+  // 섹션별 건수를 각 헤더(cnt_1, cnt_2)와 상단 "검색결과 총 N건"(total_count)에 표시
+  function renderSearchCount() {
+    var total = cnt_1 + cnt_2;
+    $("#cnt_1").text("(" + cnt_1.format() + t("건") + ")");
+    $("#cnt_2").text("(" + cnt_2.format() + t("건") + ")");
+    $("#total_count").text(total.format() + t("건"));
+  }
 
   function initPage_1(is_top) {
     list_page_1 = 1;
@@ -196,10 +213,9 @@
             $("#page_cont_1").html("");
           }
           showBoardList_1(ret.data.list_html, is_top);
-          total_cnt += parseInt(ret.data.count);
+          cnt_1 = parseInt(ret.data.count, 10) || 0;
+          renderSearchCount();
         }
-
-        $("#total_count").html(total_cnt.format() + t("건"));
 
         if (ret.data.count == 0) {
           showNoData(list_id_1);
@@ -258,9 +274,9 @@
             $("#page_cont_2").html("");
           }
           showBoardList_2(ret.data.list_html, is_top);
-          total_cnt += parseInt(ret.data.count);
+          cnt_2 = parseInt(ret.data.count, 10) || 0;
+          renderSearchCount();
         }
-        $("#total_count").html(total_cnt.format() + t("건"));
         if (ret.data.count == 0) {
           showNoData(list_id_2);
         }
