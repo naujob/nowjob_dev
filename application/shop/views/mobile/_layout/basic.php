@@ -195,7 +195,7 @@ $skip_date_libs = in_array(strtolower($this->router->fetch_class()), array('recr
   // 화면 본문(헤더·상세 상단)에서 이미 스위치를 그렸는지: partial 이 그릴 때 남긴 표시로 판단 (HTML 문자열 검사 대신)
   $lang_switch_drawn = !empty($GLOBALS['lang_switch_drawn']);
   // 플로팅 스위치를 그릴 화면 목록 (class/method 쌍). 본문에 스위치가 없는 화면만 넣는다
-  //  - job_post, hr_post: 플로팅 액션 그룹(stack 스위치)은 미리보기(?preview=1)에 없으므로, 미리보기에서만 플로팅이 뜬다
+  //  - job_post, hr_post: 플로팅 액션 그룹(stack 스위치)이 있는 화면. 미리보기(?preview=1)는 그룹을 빼므로 뷰가 $GLOBALS['lang_switch_drawn']을 남겨 플로팅도 막는다
   //  - job_list, hr_list, company 는 뺐다: list_v2 상단 바에 헤더 스위치가 항상 그려져 플로팅 조건($lang_switch_drawn)에서 걸러지므로 뜨지 않았다
   //    상단 바 스위치를 끄는 화면이 생기면 그때 여기에 다시 넣는다
   //  - job_map, hr_map 은 플로팅 대상이 아니다 (상단 바 스위치를 뺐고, 본문에 숨김 규칙이 따로 있다)

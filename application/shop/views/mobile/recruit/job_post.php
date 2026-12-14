@@ -721,6 +721,13 @@ if (!$isLogin) {
         <?php } ?>
 
         <!-- 플로팅 액션 버튼 그룹 -->
+        <?php
+        // 미리보기(?preview=1)에서는 stack 언어 스위치를 그리지 않는다.
+        // 그대로 두면 basic.php 가 플로팅 스위치를 대신 그리므로, 여기서 "자리 있음" 표시를 남겨 플로팅도 막는다
+        if ($isPreview) {
+            $GLOBALS['lang_switch_drawn'] = true;
+        }
+        ?>
         <?php if (!$isPreview) : ?>
         <div id="floating-actions" data-state="open" <?php echo ($userType === "COMP" && $isOwnRecruit) ? 'data-own-recruit="true"' : ''; ?>>
 
