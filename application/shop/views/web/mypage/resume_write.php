@@ -327,7 +327,7 @@
                     gap: 8px;
                     margin-left: auto;
                     cursor: pointer;
-                    margin-right: 335px;
+                    margin-right: 308px;
                 }
 
                 .rw-price-agree input {
