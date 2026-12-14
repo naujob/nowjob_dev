@@ -516,6 +516,8 @@
 
         // 4) 가입 포인트 지급 (정식 가입과 동일: 개인 5,000P / 기업 10,000P)
         $pay_point = ($mm_type == "COMP") ? 10000 : 5000;
+        // 잔액 증가는 원자적으로 처리하고, 변경 후 잔액을 장부에 기록한다 (이 블록은 위에서 시작한 트랜잭션 안)
+        $last_point = $this->member_model->changeMemberPoint($mm_idx, $pay_point);
         $result_point = $this->site_model->insertPointList([
           "mm_idx" => $mm_idx,
           "o_num" => "",
@@ -523,12 +525,11 @@
           "pt_type" => "JOIN",
           "pl_type" => "plus",
           "pl_point" => $pay_point,
-          "pl_last_point" => $pay_point,
+          "pl_last_point" => (int)$last_point,
           "pl_desc" => "회원가입 포인트 지급(" . number_format($pay_point) . "P)",
           "reg_id" => "system",
         ]);
-        $result_mp = $this->member_model->updateMember(["mm_point" => $pay_point], ["mm_idx" => $mm_idx]);
-        if ($result_point["code"] != "00" || $result_mp["code"] != "00") {
+        if ($last_point === null || $result_point["code"] != "00") {
           $this->db->trans_rollback();
           json_return("92", "오류가 발생하였습니다. 관리자에 문의 해주세요.");
         }
@@ -1207,7 +1208,12 @@
       }
 
       # 포인트 취소
-      $last_point = $mem_info["mm_point"] - $pm_usepoint; //$promotion_info["cd_val3"];
+      // 잔액 차감은 원자적으로 처리 (잔액 부족이면 null)
+      $last_point = $this->member_model->changeMemberPoint($mm_idx, -(int)$pm_usepoint);
+      if ($last_point === null) {
+        $this->db->trans_rollback();
+        json_return("91","포인트가 부족합니다. 다시 확인해 주세요.");
+      }
       $insert = [
         "mm_idx" => $mm_idx,
         "o_num"=>"",
@@ -1222,13 +1228,6 @@
       $result_point = $this->site_model->insertPointList($insert);
 
       if($result_point["code"]!="00"){
-        $this->db->trans_rollback();
-        json_return("91","데이터 등록시 오류가 발생하였습니다. 관리자에게 문의 부탁드립니다.");
-      }
-
-      $result_member = $this->member_model->updateMember(["mm_point"=>$last_point],["mm_idx"=>$mm_idx]);
-
-      if($result_member["code"]!="00"){
         $this->db->trans_rollback();
         json_return("91","데이터 등록시 오류가 발생하였습니다. 관리자에게 문의 부탁드립니다.");
       }

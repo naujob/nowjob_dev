@@ -952,21 +952,30 @@
               $pl_point = $pl_point * -1;
             }
 
-            $sql = " insert into st_point_list
-                     (mm_idx, pt_type, pl_sub_type, pl_type, pl_point, pl_last_point, pl_desc, reg_id, reg_dt)
-                     values(
-                      (select min(mm_idx) from st_member where mm_id = '".$params['mm_id']."'), 'EVENT', 'system', '".$params['pl_type']."',
-                      '".$pl_point."',
-                      ( (select mm_point from st_member
-                       where mm_idx = (select min(mm_idx) from st_member where mm_id = '".$params['mm_id']."') )
-                       + '".$pl_point."'),
-                      '포인트수동발급(".$params['pl_desc'].")', 'admin', now()
-                       ) ";
-            $query = $this->db->query($sql);
+            // 회원 번호 조회 (mm_id 중복 행이 있으면 가장 작은 mm_idx)
+            $mem_row = $this->db->select("mm_idx")->where("mm_id", $params['mm_id'])->order_by("mm_idx", "asc")->limit(1)->get("st_member")->row_array();
+            if (!$mem_row) {
+                json_return("97", "회원정보가 존재하지 않습니다.", "");
+            }
+            $mm_idx = (int)$mem_row["mm_idx"];
 
-            $sql2 = "  update st_member set mm_point = mm_point + '".$pl_point."'
-                      where mm_id = '".$params['mm_id']."' ";
-            $query = $this->db->query($sql2);
+            // 잔액 변경과 장부 기록을 한 트랜잭션으로 묶는다 (동시 지급·차감 시 잔액 손실 방지)
+            $this->db->trans_begin();
+            $last_point = $this->member_model->changeMemberPoint($mm_idx, (int)$pl_point);
+            if ($last_point === null) {
+                $this->db->trans_rollback();
+                json_return("98", "차감 가능한 회원 포인트가 부족합니다.", "");
+            }
+
+            $sql = "insert into st_point_list
+                     (mm_idx, pt_type, pl_sub_type, pl_type, pl_point, pl_last_point, pl_desc, reg_id, reg_dt)
+                     values (?, 'EVENT', 'system', ?, ?, ?, ?, 'admin', now())";
+            $query = $this->db->query($sql, [$mm_idx, $params['pl_type'], $pl_point, $last_point, '포인트수동발급(' . $params['pl_desc'] . ')']);
+            if (!$query) {
+                $this->db->trans_rollback();
+                json_return("91", "포인트 발급 처리 중 오류가 발생했습니다.", "");
+            }
+            $this->db->trans_commit();
 
 				    $primary_key = $params["pt_idx"];
 		    //}
@@ -1061,16 +1070,14 @@
 					exit;
 				}
 
-				$last_point = 0;
-				if($params["pl_type"]=="plus"){
-					$last_point = $mem_info["mm_point"] + $params["pl_point"];
-				}else{
-					$last_point = $mem_info["mm_point"] - $params["pl_point"];
-
-					if($last_point < 0){
-						json_return("98","차감 가능한 회원 포인트가 부족합니다.","");
-						exit;
-					}
+				// 잔액 변경과 장부 기록을 한 트랜잭션으로 묶는다 (동시 지급·차감 시 잔액 손실 방지)
+				$delta = ($params["pl_type"]=="plus") ? (int)$params["pl_point"] : -(int)$params["pl_point"];
+				$this->db->trans_begin();
+				$last_point = $this->member_model->changeMemberPoint($params["mm_idx"], $delta);
+				if($last_point === null){
+					$this->db->trans_rollback();
+					json_return("98","차감 가능한 회원 포인트가 부족합니다.","");
+					exit;
 				}
 
 		        $insert = [
@@ -1085,9 +1092,11 @@
 		        ];
 		        $result = $this->site_model->insertPointList($insert);
 
-				//회원 정보 갱신한다.
+				// 장부 기록 성공 시 커밋 (잔액은 changeMemberPoint에서 이미 변경됨)
 				if($result["code"]=="00"){
-					$result = $this->member_model->updateMember(["mm_point"=>$last_point],["mm_idx"=>$params["mm_idx"]]);
+					$this->db->trans_commit();
+				}else{
+					$this->db->trans_rollback();
 				}
 		    }
 

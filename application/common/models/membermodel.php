@@ -380,6 +380,39 @@ class memberModel extends MY_Model
 		return $this->db_update("st_member", $data, $where);
 	}
 
+	/**
+	 * 회원 포인트를 DB에서 원자적으로 증감한다.
+	 * - 읽고 계산해서 덮어쓰는 방식은 동시 요청 때 한쪽 차감이 사라지므로(lost update) 쓰지 않는다.
+	 * - st_member 행을 FOR UPDATE로 잠근 뒤 잔액을 확인하고 갱신하므로, 반드시 트랜잭션 안에서 호출한다.
+	 *
+	 * @param int $mm_idx 회원 번호
+	 * @param int $delta 증감 포인트 (차감은 음수, 지급은 양수)
+	 * @return int|null 변경 후 잔액. 회원이 없거나 차감 후 잔액이 음수가 되면 null (DB 변경 없음)
+	 */
+	function changeMemberPoint($mm_idx, $delta)
+	{
+		$mm_idx = (int)$mm_idx;
+		$delta = (int)$delta;
+
+		// 행 잠금: 같은 회원의 다른 포인트 변경은 트랜잭션이 끝날 때까지 기다린다
+		$row = $this->db->query("SELECT mm_point FROM st_member WHERE mm_idx = ? FOR UPDATE", [$mm_idx])->row_array();
+		if (!$row) {
+			return null;
+		}
+
+		$last_point = (int)$row["mm_point"] + $delta;
+		if ($last_point < 0) {
+			return null;
+		}
+
+		$this->db->query(
+			"UPDATE st_member SET mm_point = mm_point + ?, up_dt = ? WHERE mm_idx = ?",
+			[$delta, get_today(), $mm_idx]
+		);
+
+		return $last_point;
+	}
+
 	# 회원 탈퇴 공통 처리 (본인 탈퇴 'N' / 관리자 삭제 'H')
 	# - mm_idx 기준으로만 수정 (mm_id 중복 행이 있으므로)
 	# - 전화번호·DI·SNS키(mm_join_key)는 15일간 재가입·로그인 차단에 쓰므로 유지 → 15일 후 정리 배치에서 삭제

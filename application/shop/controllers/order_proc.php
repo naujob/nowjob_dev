@@ -720,12 +720,14 @@
 			$point_info = $this->setting_model->getCodeInfo(["cd_grp"=>"구매포인트","cd_key"=>$order_info["o_goods_code"]]);
 			// 이벤트로 받은 포인트도 함께 회수한다 (결제분 차감 후 잔액 / 이벤트분까지 차감 후 잔액)
 			$event_point = $this->order_model->getChargeEventPoint($order_info["o_num"]);
-			$base_last_point = $mem_info["mm_point"] - $point_info["cd_val2"];
-			$last_point = $base_last_point - $event_point;
-
-			if($last_point < 0){
+			// 차감 ~ 주문 상태 변경 ~ 포인트 회수 기록을 한 트랜잭션으로 묶는다. PG 취소가 실패하면 차감도 함께 되돌아간다
+			$this->db->trans_begin();
+			$last_point = $this->member_model->changeMemberPoint($mem_info["mm_idx"], -((int)$point_info["cd_val2"] + (int)$event_point));
+			if($last_point === null){
+				$this->db->trans_rollback();
 				json_return("91","보유 포인트가 부족하여 환불이 불가능합니다.");
 			}
+			$base_last_point = $last_point + (int)$event_point;
 
 			$this->order_model->setOrderLog($order_info["o_num"],"결제취소시도","싸이트",$mem_info["mm_name"] . "님이 결제 취소 시도 하셨습니다.");
 
@@ -736,11 +738,13 @@
 				//익월인경우 : HPP
 				if($order_info["o_paymethod"]=="HPP" && substr($order_info["o_pay_dt"],0,7)!=substr(get_today(),0,7)){
 					$this->order_model->setOrderLog($order_info["o_num"],"결제취소실패","싸이트","휴대폰 익월 취소로 결제 취소 실패");
+					$this->db->trans_rollback();
 					json_return("92","취소 처리가 불가능한 상태입니다. 관리자에 문의 해주세요.");
 				}else{
 					$result = $this->common->gpCancel($order_info["o_pg_name"],$pg_info,$order_info["o_paymethod"],"Refund",$order_info["o_tid"],"고객요청 취소",$price,$confirm_price);
 					if($result["code"]!="00"){
 						$this->order_model->setOrderLog($order_info["o_num"],"결제취소실패","싸이트","이니시스 실패 이유 : " . $result["msg"]);
+						$this->db->trans_rollback();
 						json_return("92",$result["msg"]);
 					}else{
 						$this->order_model->setOrderLog($order_info["o_num"],"결제취소성공","싸이트", $result["msg"]);
@@ -748,6 +752,7 @@
 				}
 			}else{
 				$this->order_model->setOrderLog($order_info["o_num"],"결제취소실패","싸이트","가상계좌 취소로 결제 취소 실패");
+				$this->db->trans_rollback();
 				json_return("92","가상계좌 결제 취소는 현재 불가능합니다. 관리자에 문의해주세요.");
 			}
 
@@ -797,8 +802,11 @@
 					$this->site_model->insertPointList($event_insert);
 				}
 
-				$this->member_model->updateMember(["mm_point"=>$last_point],["mm_idx"=>$order_info["mm_idx"]]);
+			}else{
+				$this->db->trans_rollback();
+				json_return("91","포인트 회수 중 오류가 발생했습니다. 관리자에 문의 해주세요.");
 			}
+			$this->db->trans_commit();
 
 			$this->order_model->setOrderLog($order_info["o_num"],"결제취소완료","싸이트", "결제 취소 최종 완료");
 

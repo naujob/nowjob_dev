@@ -261,7 +261,14 @@ class orderModel extends MY_Model {
 			return $last_point;
 		}
 
-		$event_last_point = $last_point + $point_info["cd_val2"];
+		// 이벤트 포인트 증가와 장부 기록을 한 트랜잭션으로 묶는다 (호출 전에 결제 포인트 트랜잭션은 이미 커밋됨)
+		$this->db->trans_begin();
+		$event_last_point = $this->member_model->changeMemberPoint($order["mm_idx"], (int)$point_info["cd_val2"]);
+		if($event_last_point === null){
+			$this->db->trans_rollback();
+			return $last_point;
+		}
+
 		$insert = [
 			"mm_idx" => $order["mm_idx"],
 			"o_num" => $order["o_num"],
@@ -275,10 +282,11 @@ class orderModel extends MY_Model {
 		];
 		$result_point = $this->site_model->insertPointList($insert);
 		if($result_point["code"]!="00"){
+			$this->db->trans_rollback();
 			return $last_point;
 		}
 
-		$this->member_model->updateMember(["mm_point"=>$event_last_point],["mm_idx"=>$order["mm_idx"]]);
+		$this->db->trans_commit();
 		return $event_last_point;
 	}
 
@@ -427,7 +435,8 @@ class orderModel extends MY_Model {
 					}else{
 						//포인트 지급 처리
 						$point_info = $this->setting_model->getCodeInfo(["cd_grp"=>"구매포인트","cd_key"=>$order["o_goods_code"]]);
-						$last_point = $mem_info["mm_point"] + $point_info["cd_val2"];
+						$this->db->trans_begin();
+						$last_point = $this->member_model->changeMemberPoint($mem_info["mm_idx"], (int)$point_info["cd_val2"]);
 
 						$insert = [
 							"mm_idx" => $mem_info["mm_idx"],
@@ -443,9 +452,11 @@ class orderModel extends MY_Model {
 
 						//회원 정보 갱신한다.
 						if($result_point["code"]=="00"){
-							$this->member_model->updateMember(["mm_point"=>$last_point],["mm_idx"=>$order["mm_idx"]]);
+							$this->db->trans_commit();
 							// 이벤트 대상 상품이면 같은 결제에 이벤트 포인트를 추가로 지급한다
 							$last_point = $this->addChargeEventPoint($order, $mem_info, $point_info, $last_point);
+						}else{
+							$this->db->trans_rollback();
 						}
 					}
 				}
@@ -506,7 +517,8 @@ class orderModel extends MY_Model {
 
 				//포인트 지급 처리
 				$point_info = $this->setting_model->getCodeInfo(["cd_grp"=>"구매포인트","cd_key"=>$order["o_goods_code"]]);
-				$last_point = $mem_info["mm_point"] + $point_info["cd_val2"];
+				$this->db->trans_begin();
+				$last_point = $this->member_model->changeMemberPoint($mem_info["mm_idx"], (int)$point_info["cd_val2"]);
 
 				$insert = [
 					"mm_idx" => $mem_info["mm_idx"],
@@ -522,9 +534,11 @@ class orderModel extends MY_Model {
 
 				//회원 정보 갱신한다.
 				if($result_point["code"]=="00"){
-					$this->member_model->updateMember(["mm_point"=>$last_point],["mm_idx"=>$order["mm_idx"]]);
+					$this->db->trans_commit();
 					// 이벤트 대상 상품이면 같은 결제에 이벤트 포인트를 추가로 지급한다
 					$last_point = $this->addChargeEventPoint($order, $mem_info, $point_info, $last_point);
+				}else{
+					$this->db->trans_rollback();
 				}
 
 				//로그등록
@@ -574,7 +588,8 @@ class orderModel extends MY_Model {
 
 					//포인트 지급 처리
 					$point_info = $this->setting_model->getCodeInfo(["cd_grp"=>"구매포인트","cd_key"=>$order["o_goods_code"]]);
-					$last_point = $mem_info["mm_point"] + $point_info["cd_val2"];
+					$this->db->trans_begin();
+					$last_point = $this->member_model->changeMemberPoint($mem_info["mm_idx"], (int)$point_info["cd_val2"]);
 
 					$insert = [
 						"mm_idx" => $mem_info["mm_idx"],
@@ -590,9 +605,11 @@ class orderModel extends MY_Model {
 
 					//회원 정보 갱신한다.
 					if($result_point["code"]=="00"){
-						$this->member_model->updateMember(["mm_point"=>$last_point],["mm_idx"=>$order["mm_idx"]]);
+						$this->db->trans_commit();
 						// 이벤트 대상 상품이면 같은 결제에 이벤트 포인트를 추가로 지급한다
 						$last_point = $this->addChargeEventPoint($order, $mem_info, $point_info, $last_point);
+					}else{
+						$this->db->trans_rollback();
 					}
 
 					//로그등록

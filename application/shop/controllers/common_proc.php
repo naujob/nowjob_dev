@@ -972,8 +972,13 @@ class Common_proc extends CI_Controller
 					if ($mem_info["mm_point"] < $point_price) {
 						json_return("90", "매일 2회 무료 제안보내기를 사용하셨습니다.<br/>포인트가 부족하여 인재정보 제안하기를 진행 할 수 없습니다. 포인트를 충전해주세요.<br/>보유포인트 : " . $mem_info["mm_point"] . "P<br/>사용포인트 : " . $point_price . "P");
 					} else {
-						# 포인트 차감
-						$last_point = $mem_info["mm_point"] - $point_price;
+						# 포인트 차감: 잔액 변경과 장부 기록을 한 트랜잭션으로 묶는다 (동시 요청 시 잔액 손실 방지)
+						$this->db->trans_begin();
+						$last_point = $this->member_model->changeMemberPoint($mm_idx, -$point_price);
+						if ($last_point === null) {
+							$this->db->trans_rollback();
+							json_return("90", "포인트가 부족하여 인재정보 제안하기를 진행 할 수 없습니다. 다시 확인해 주세요.");
+						}
 						$insert = [
 							"mm_idx" => $mm_idx,
 							"o_num" => "",
@@ -990,9 +995,8 @@ class Common_proc extends CI_Controller
 						if ($result_point["code"] != "00") {
 							$this->db->trans_rollback();
 							json_return("92", "포인트 차감시 문제가 발생하였습니다. 관리자에 문의 바랍니다.");
-						} else {
-							$this->member_model->updateMember(["mm_point" => $last_point], ["mm_idx" => $mm_idx]);
 						}
+						$this->db->trans_commit();
 					}
 				}
 			}

@@ -255,7 +255,11 @@ class Mypage_proc extends CI_Controller
     }
 
     # 포인트 취소
-    $last_point = $mem_info["mm_point"] - $pm_usepoint; //$promotion_info["cd_val3"];
+    $last_point = $this->member_model->changeMemberPoint($this->mm_idx, -(int)$pm_usepoint);
+    if ($last_point === null) {
+      $this->db->trans_rollback();
+      json_return("91", "포인트가 부족합니다. 다시 확인해 주세요.");
+    }
     $insert = [
       "mm_idx" => $this->mm_idx,
       "o_num" => "",
@@ -274,12 +278,6 @@ class Mypage_proc extends CI_Controller
       json_return("91", "데이터 등록시 오류가 발생하였습니다. 관리자에게 문의 부탁드립니다.");
     }
 
-    $result_member = $this->member_model->updateMember(["mm_point" => $last_point], ["mm_idx" => $this->mm_idx]);
-
-    if ($result_member["code"] != "00") {
-      $this->db->trans_rollback();
-      json_return("91", "데이터 등록시 오류가 발생하였습니다. 관리자에게 문의 부탁드립니다.");
-    }
 
     # 트랙젝션 완료
     $this->db->trans_commit();
@@ -326,7 +324,11 @@ class Mypage_proc extends CI_Controller
 
     # 포인트 취소 (최신 보유 포인트를 다시 읽어 계산)
     $mem_info = $this->member_model->getMember(["mm_idx" => $this->mm_idx]);
-    $last_point = $mem_info["mm_point"] + $promotion_info["pm_point"];
+    $last_point = $this->member_model->changeMemberPoint($this->mm_idx, (int)$promotion_info["pm_point"]);
+    if ($last_point === null) {
+      $this->db->trans_rollback();
+      json_return("91", "포인트 처리 중 오류가 발생했습니다. 관리자에게 문의 부탁드립니다.");
+    }
     $insert = [
       "mm_idx" => $this->mm_idx,
       "o_num" => "",
@@ -345,12 +347,6 @@ class Mypage_proc extends CI_Controller
       json_return("91", "데이터 등록시 오류가 발생하였습니다. 관리자에게 문의 부탁드립니다.");
     }
 
-    $result_member = $this->member_model->updateMember(["mm_point" => $last_point], ["mm_idx" => $this->mm_idx]);
-
-    if ($result_member["code"] != "00") {
-      $this->db->trans_rollback();
-      json_return("91", "데이터 등록시 오류가 발생하였습니다. 관리자에게 문의 부탁드립니다.");
-    }
 
     # 트랙젝션 완료
     $this->db->trans_commit();
