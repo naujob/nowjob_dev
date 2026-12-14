@@ -614,9 +614,7 @@ class Member_proc extends CI_Controller
         // 토큰이 있는 디바이스만 푸시 알림 활성화 (토큰이 없으면 활성화하지 않음)
         $this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
-        # 몽고 회원정보 DB업데이트
         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-        // 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 등록 없음
 
         if ($idsave == "Y") {
             setcookie("saved_id", $mm_id, time() + (86400 * 365), "/");
@@ -897,9 +895,7 @@ class Member_proc extends CI_Controller
         // 9) 토큰 보유 디바이스의 푸시 알림 활성화
         $this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
-        // 10) 몽고 DB에 사용자 정보/토큰 동기화
         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-        // 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 등록 없음
 
         // 11) 로그인 완료 응답
         json_return("00", "로그인 완료");
@@ -1129,9 +1125,7 @@ class Member_proc extends CI_Controller
             }
         }
 
-        // 7) 몽고 회원정보 DB 업데이트
         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-        // 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 등록 없음
 
         json_return("00", "로그인 완료");
     }
@@ -1355,9 +1349,7 @@ class Member_proc extends CI_Controller
         // 11) 토큰 보유 디바이스의 푸시 알림 활성화
         $this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
-        // 12) 몽고 DB에 사용자 정보/토큰 동기화
         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-        // 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 등록 없음
 
         // 13) 로그인 완료 응답
         json_return("00", "로그인 완료");
@@ -1419,9 +1411,7 @@ class Member_proc extends CI_Controller
         # 로그인 성공 시 해당 사용자의 모든 디바이스 중 토큰이 있는 경우 push_yn을 'Y'로 활성화
         $this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
-        # 몽고 회원정보 DB업데이트
         $mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-        // 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 등록 없음
 
         echo "<script>location.href='/';</script>";
     }
@@ -3495,7 +3485,6 @@ class Member_proc extends CI_Controller
                 # 로그 업데이트
                 $this->site_model->updateSiteLog(["sl_status" => "N", "mm_idx" => $mem_info["mm_idx"]], ["session_id" => session_id()]);
 
-                # 몽고 디비 추가
                 
                 $this->db->trans_commit();
 
@@ -3850,7 +3839,6 @@ class Member_proc extends CI_Controller
                 # 로그 업데이트
                 $this->site_model->updateSiteLog(["sl_status" => "N", "mm_idx" => $mem_info["mm_idx"]], ["session_id" => session_id()]);
 
-                # 몽고 디비 추가
                 
                 $this->db->trans_commit();
          
@@ -4152,7 +4140,6 @@ class Member_proc extends CI_Controller
                 # 로그 업데이트
                 $this->site_model->updateSiteLog(["sl_status" => "N", "mm_idx" => $mem_info["mm_idx"]], ["session_id" => session_id()]);
 
-                # 몽고 디비 추가
                 
                 $this->db->trans_commit();
 
@@ -4482,16 +4469,6 @@ class Member_proc extends CI_Controller
                 # 로그 업데이트
                 $this->site_model->updateSiteLog(["sl_status" => "N", "mm_idx" => $mem_info["mm_idx"]], ["session_id" => session_id()]);
 
-                # 몽고 디비 추가
-                // 커밋 전에 실행하므로 실패 시 롤백한다. 예외를 방치하면 PHP 치명 오류(500)가 나고 로그인 세션만 남는다.
-                try {
-                                    } catch (Exception $e) {
-                    error_log("[join_complete_proc COMP-PART] MongoDB 회원 등록 실패: " . $e->getMessage());
-                    $this->db->trans_rollback();
-                    // 롤백된 회원 행을 가리키는 로그인 세션 제거
-                    $this->user->clearLoginSession();
-                    return json_return("94", "회원 정보 연동 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
-                }
 
                 $this->db->trans_commit();
 

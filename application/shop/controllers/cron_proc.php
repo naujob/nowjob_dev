@@ -1167,36 +1167,6 @@ class Cron_proc extends CI_Controller
         echo "만료된 가상번호 회수: {$released}건\n";
     }
 
-    // 채팅 첨부파일 30일 경과분 자동 삭제
-    // crontab: 0 2 * * * curl -s https://nowjob.co.kr/cron_proc/cleanup_expired_chat_files > /dev/null 2>&1
-    public function cleanup_expired_chat_files()
-    {
-        $target_dirs = [
-            FCPATH . 'resource/uploads/chat',
-            FCPATH . 'resource/uploads/chat/resize',
-        ];
-         $expire_seconds = 30 * 24 * 60 * 60; // 30일
-        //$expire_seconds = 1 * 24 * 60 * 60; // 1일 (테스트용)
-        $now = time(); // 현재 시간
-        $deleted = 0;
-
-        foreach ($target_dirs as $dir) {
-            if (!is_dir($dir)) continue;
-            foreach (glob($dir . '/*') as $file) {
-                if (!is_file($file)) continue;
-                // filemtime은 파일의 마지막 수정 시간
-                // 채팅 파일은 업로드 후 수정되지 않으므로 filemtime = 업로드 시간
-                if (($now - filemtime($file)) > $expire_seconds) {
-                    if (@unlink($file)) {
-                        $deleted++;
-                    }
-                }
-            }
-        }
-
-        echo "[cleanup_expired_chat_files] 삭제된 파일 수: {$deleted}\n";
-    }
-
     // 채용공고 임시 사진 24시간 경과분 삭제 (등록완료 전 임시 폴더만 대상, 정식 폴더는 건드리지 않음)
     // crontab: 0 4 * * * curl -s https://nowjob.co.kr/cron_proc/cleanup_temp_recruit_images > /dev/null 2>&1
     public function cleanup_temp_recruit_images()
@@ -1223,16 +1193,6 @@ class Cron_proc extends CI_Controller
         }
 
         echo "[cleanup_temp_recruit_images] 삭제된 파일 수: {$deleted}\n";
-    }
-
-    // 전원 퇴장(CLOSED) 후 30일 경과한 채팅방 메시지 삭제
-    // crontab: 0 3 * * * curl -s https://nowjob.co.kr/cron_proc/cleanup_closed_room_messages > /dev/null 2>&1
-    public function cleanup_closed_room_messages()
-    {
-        // 채팅 기능 제거(2026-11-23): 채팅 저장소를 쓰지 않으므로 정리할 대상이 없다
-        echo "채팅 기능 제거로 중단된 작업입니다.\n";
-        return;
-
     }
 
     // 유료상품 보유 공고 자동 재등록 (새로운 공고 row를 매일 생성)

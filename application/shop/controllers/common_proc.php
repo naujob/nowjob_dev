@@ -108,15 +108,6 @@ class Common_proc extends CI_Controller
 
 			$result = $this->member_model->setMemberDevice($info, ["uuid" => $uuid]);
 
-			// FCM 토큰이 있고 푸시 동의가 Y인 경우 MongoDB에도 등록
-			if ($token != "" && $push_yn == "Y") {
-				$mem_device = $this->member_model->getMemberDevice(["uuid" => $uuid]);
-				if ($mem_device && $mem_device["mm_idx"] > 0) {
-					// 채팅 저장소 제거(2026-11-23): 토큰은 st_member_device에만 저장한다
-				} else {
-					// 사용자와 연결되지 않은 경우, 나중에 연결할 수 있도록 토큰만 저장
-				}
-			}
 		}
 
 		json_return("00", "성공");
@@ -171,7 +162,6 @@ class Common_proc extends CI_Controller
 	 * 호출: 네이티브 앱이 직접 HTTP API로 호출 (웹뷰 거치지 않음)
 	 * 처리:
 	 *   - MySQL st_member_device 테이블에 토큰 저장
-	 *   - 로그인 상태면 MongoDB에도 동기화
 	 *   - Socket.IO 서버에도 토큰 전송
 	 * 
 	 * @return void
@@ -297,8 +287,6 @@ class Common_proc extends CI_Controller
 
 				$result = $this->member_model->setMemberDevice($update_data, ["uuid" => $uuid]);
 
-				// 사용자가 연결되어 있으면 MongoDB에도 동기화 (업데이트된 mm_idx 사용)
-				$final_mm_idx = isset($update_data["mm_idx"]) ? $update_data["mm_idx"] : $device_info["mm_idx"];
 
 				json_return("00", "FCM 토큰이 성공적으로 등록되었습니다.");
 				return;
@@ -391,18 +379,17 @@ class Common_proc extends CI_Controller
 				$mysql_success = $result;
 			}
 
-			// 채팅 저장소 제거(2026-11-23): 토큰 저장은 st_member_device만 사용하므로 Mongo 갱신은 없다
 			// 기존 조건식 유지: 회원 정보가 있으면 "저장 성공"으로 본다
-			$mongo_success = false;
+			$member_exists = false;
 			$mem_info = $this->member_model->getMember(["mm_idx" => $mm_idx]);
 			if ($mem_info) {
-				$mongo_success = true;
+				$member_exists = true;
 			}
 
 			// 채팅 서버(Socket.IO)에 토큰을 알리던 호출은 제거됨(2026-11-23) — 채팅 서버가 꺼져 있으면 응답을 5초씩 기다리게 되므로 삭제
 
 			// 최소 하나라도 성공하면 성공으로 처리
-			if ($mysql_success || $mongo_success) {
+			if ($mysql_success || $member_exists) {
 				json_return("00", "FCM 토큰이 성공적으로 등록되었습니다.");
 			} else {
 				json_return("90", "FCM 토큰 등록에 실패했습니다.");
@@ -497,7 +484,7 @@ class Common_proc extends CI_Controller
 	/**
 	 * FCM 토큰 갱신 및 동기화 (현재 미사용)
 	 * 
-	 * 용도: 앱에서 주기적으로 FCM 토큰을 갱신하고 MySQL/MongoDB/Socket.IO에 동기화하는 함수
+	 * 용도: 앱에서 주기적으로 FCM 토큰을 갱신하고 MySQL/Socket.IO에 동기화하는 함수
 	 * 상태: 로그 분석 결과 실제 호출되지 않음 (update_token으로 대체)
 	 * 
 	 * @return void
@@ -549,18 +536,17 @@ class Common_proc extends CI_Controller
 				$mysql_success = $result;
 			}
 
-			// 채팅 저장소 제거(2026-11-23): 토큰 갱신은 st_member_device만 사용하므로 Mongo 갱신은 없다
 			// 기존 조건식 유지: 회원 정보가 있으면 "저장 성공"으로 본다
-			$mongo_success = false;
+			$member_exists = false;
 			$mem_info = $this->member_model->getMember(["mm_idx" => $mm_idx]);
 			if ($mem_info) {
-				$mongo_success = true;
+				$member_exists = true;
 			}
 
 			// 채팅 서버(Socket.IO)에 토큰을 알리던 호출은 제거됨(2026-11-23)
 
 			// 최소 하나라도 성공하면 성공으로 처리
-			if ($mysql_success || $mongo_success) {
+			if ($mysql_success || $member_exists) {
 				json_return("00", "FCM 토큰이 성공적으로 갱신되었습니다.");
 			} else {
 				json_return("90", "FCM 토큰 갱신에 실패했습니다.");
@@ -1695,7 +1681,6 @@ class Common_proc extends CI_Controller
 
 			$result = $this->member_model->updateMember(["mm_thumb" => $mm_thumb, "mm_img1" => $mm_thumb], ["mm_idx" => $mm_idx]);
 
-			#몽고 업데이트
 			$update = [
 				"user_id" => $mem_info["mm_id"],
 				"user_img" => $mm_thumb,

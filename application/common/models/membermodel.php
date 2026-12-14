@@ -437,9 +437,6 @@ class memberModel extends MY_Model
 		// 채팅 접속상태를 오프라인('N')으로 표시 (MySQL 트랜잭션 밖, 실패해도 탈퇴는 유지)
 		// user_status는 "접속 중 여부"라 다른 기기에서 소켓 재연결 시 'Y'로 돌아감 → 실제 채팅 차단은 별도 단계
 
-		// 채팅방 이름/사진을 "탈퇴회원"으로 즉시 익명화 (15일 뒤 정리 배치까지 기다리지 않음)
-		// 채팅 목록·채팅방은 매번 이 user 컬렉션에서 이름/사진을 실시간으로 가져오므로(chat_model.js getRoom/getRoomList),
-		// 여기서 한 번만 바꿔두면 기존 대화방·대화 내용은 그대로 둔 채 표시만 즉시 바뀐다
 
 		// 참여 중인 모든 채팅방에서 "나간 사람"으로 처리 (exit_room()과 동일한 상태 전이)
 		// 안 하면: ① 메시지 전송 차단이 로그인 차단에만 의존하게 되고 ② 상대가 안 나가는 한 방이 영원히
@@ -453,7 +450,6 @@ class memberModel extends MY_Model
 	# 관리자 삭제: 회원 행(st_member)과 연관 데이터를 실제로 DELETE (탈퇴 처리와 달리 행을 남기지 않음)
 	# - 공고·이력서·중고·주문·포인트·지원/제안·채팅방 행을 mm_idx / rc_idx / ru_idx / o_num 기준으로 함께 삭제
 	# - 재가입 차단(findRecentWithdrawn)에 쓰는 전화·DI도 같이 사라지므로 관리자 삭제 건은 재가입 차단 대상이 아님
-	# - 채팅 메시지(Mongo)는 유지하고 사용자 나감 처리·접속상태·이름/사진 익명화만 수행
 	# @param int $mm_idx 삭제할 회원 번호
 	# @return array ["code" => "00"|"90"|"99", "msg" => string]
 	function deleteMemberCompletely($mm_idx)
@@ -774,7 +770,7 @@ class memberModel extends MY_Model
 	# 공고/이력서/중고(+주소·경력·자격·북마크·조회기록) 삭제, 업로드 파일 삭제,
 	# (단, 채팅방·지원/제안 기록에 연결된 공고/이력서는 상대방 채팅 목록 유지를 위해 행을 남기고 내용만 비움)
 	# 주문 개인정보 익명화(기록은 보관), 포인트는 손대지 않음(보관), 기기 토큰 삭제,
-	# st_member 개인정보 전부 삭제, Mongo user 문서 익명화
+	# st_member 개인정보 전부 삭제
 	private function _cleanupWithdrawnMemberOne($mm_idx)
 	{
 		$mem_info = $this->getMember(["mm_idx" => $mm_idx]);
@@ -948,7 +944,6 @@ class memberModel extends MY_Model
 		// 이미 'Y'인 방은 건너뛰므로 탈퇴 시 처리된 회원에게 다시 실행해도 안전 ($mem_info의 mm_id는 del_ 변경 전 원래 아이디)
 		$this->_exitChatRoomsOnWithdraw($mem_info["mm_id"]);
 
-		// Mongo user 문서 익명화 (채팅방·메시지는 유지, 이름/사진만 제거)
 
 		
 		return true;

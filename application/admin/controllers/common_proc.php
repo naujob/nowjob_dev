@@ -42,7 +42,6 @@ class Common_proc extends CI_Controller
 			];
 			$result = $this->member_model->setMemberDevice($info, ["uuid" => $uuid]);
 			
-			# 몽고디비 업데이트 - 조건 수정
 			$mem_device = $this->member_model->getMemberDevice(["uuid" => $uuid]);
 		
 			if ($mem_device != null && $mem_device["mm_idx"] > 0) {
@@ -51,7 +50,6 @@ class Common_proc extends CI_Controller
 				
 				if ($mem_info != null) {
 					
-					// 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 갱신 없음
 					
 				} else {
 					
@@ -605,7 +603,6 @@ class Common_proc extends CI_Controller
 
 			$result = $this->member_model->updateMember(["mm_thumb" => $mm_thumb, "mm_img1" => $mm_thumb], ["mm_idx" => $mm_idx]);
 
-			#몽고 업데이트
 			$update = [
 				"user_id" => $mem_info["mm_id"],
 				"user_img" => $mm_thumb,

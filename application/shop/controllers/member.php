@@ -1049,9 +1049,7 @@ class Member extends CI_Controller
 			# 로그인 성공 시 해당 사용자의 모든 디바이스 중 토큰이 있는 경우 push_yn을 'Y'로 활성화
 			$this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
-			# 몽고 회원정보 DB업데이트
 			$mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-			// 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 등록 없음
 
 			return ["code" => "00", "msg" => "로그인 성공"];
 		} //로그인 성공
@@ -1118,9 +1116,7 @@ class Member extends CI_Controller
 			// 로그인 성공 시 디바이스 push_yn 활성화
 			$this->member_model->enablePushForTokenDevices($mem_info["mm_idx"]);
 
-			// 몽고 회원정보 DB업데이트
 			$mem_device = $this->member_model->getMemberDevice(["mm_idx" => $mem_info["mm_idx"]]);
-			// 채팅 저장소 제거(2026-11-23): Mongo 회원 사본 등록 없음
 
 			return ["code" => "00", "msg" => "로그인 성공"];
 		}

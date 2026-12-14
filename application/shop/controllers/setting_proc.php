@@ -97,7 +97,6 @@
 
             $result = $this->member_model->updatemember($update,["mm_id"=>$mm_id]);
 
-			#몽고 업데이트
 			$update["mm_id"] = $mm_id;
 			
             return json_return($result["code"],$result["msg"]);

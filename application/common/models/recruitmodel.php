@@ -2021,7 +2021,6 @@ function getRecruitActaiveList($mm_idx, $offset = 0, $limit = 20, $public_only =
 			$this->db->query("DELETE FROM st_bookmark WHERE bk_type = 'RECRUIT' AND bk_key = ?", array($rc_idx));
 			$this->db->query("DELETE FROM st_member_view WHERE mv_type = 'recruit' AND mv_key = ?", array($rc_idx));
 			// 지원·제안 기록과 채팅방을 먼저 지운다 (지원 기록이 채팅방 rm_idx를 참조하므로 기록 → 방 순서)
-			// 채팅방의 메시지는 MongoDB에 있으므로 여기서는 지우지 않는다
 			$this->db->query("DELETE FROM st_member_request WHERE rc_idx = ?", array($rc_idx));
 			$this->db->query("DELETE FROM st_room WHERE rc_idx = ?", array($rc_idx));
 			$this->db->query("DELETE FROM st_recruit WHERE rc_idx = ?", array($rc_idx));
