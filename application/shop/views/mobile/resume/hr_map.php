@@ -540,18 +540,39 @@
             applyRealtimeLocation(lat, lng);
           };
 
+          // iOS 위치 권한 요청 (splash와 같은 메시지 이름). 없으면 false
+          function requestIosLocationPermission() {
+            if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.requestLocationPermission) {
+              window.webkit.messageHandlers.requestLocationPermission.postMessage({});
+              return true;
+            }
+            return false;
+          }
+
+          // 진입 시 위치 권한 처리
+          // - granted: 저장된 권한으로 현재 위치 바로 가져옴
+          // - 아직 결정 안 됨(null/not_determined): 진입 시 권한 요청 (결과는 네이티브가 onLocationPermissionResult로 알려줌)
+          // - denied/never_ask_again/restricted: 다시 묻지 않음
           function initRealtimeLocationFromBridge() {
             var status = null;
             try {
               status = localStorage.getItem("nowjob_location_permission_status");
             } catch (e) {}
-            if (status !== "granted") {
+            if (status === "denied" || status === "never_ask_again" || status === "restricted") {
               return;
             }
+            var isGranted = status === "granted";
             var tryRequest = function() {
-              requestBridgeLocation();
+              if (isGranted) {
+                requestBridgeLocation();
+                return;
+              }
+              // iOS는 권한 요청 메시지, Android는 getLocation 호출이 기능 사용 시점의 권한 요청 역할
+              if (!requestIosLocationPermission()) {
+                requestBridgeLocation();
+              }
             };
-            if (isLocationBridgeReady()) {
+            if (isLocationBridgeReady() || (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.requestLocationPermission)) {
               tryRequest();
             } else {
               waitForLocationBridgeReady(1500, 100, tryRequest, function() {});
