@@ -207,25 +207,8 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
         sessionStorage.setItem("ios_permission_resumed", "1");
       } catch (e) {}
 
-      // 페이지 진입 요청이면 진입 처리, '적용하기'에서 요청한 경우만 아래 제출 흐름을 탄다
-      if (!window.__resumeAutoFlow) {
-        handleEntryPermissionResult(normalized);
-        return;
-      }
-      if (normalized === "granted") {
-        // Android는 getLocation 결과가 returnLocation으로 이어지므로, iOS만 여기서 위치를 가져온다
-        var isAndroidBridge = typeof APP_NOWAPK !== 'undefined' && APP_NOWAPK && typeof APP_NOWAPK.getLocation === 'function';
-        if (!isAndroidBridge) {
-          window.requestLocationForSubmit(false);
-        }
-        return;
-      }
-      // 거부: 로딩을 끄고 직접 주소를 고르게 한다
-      window.__resumeAutoFlow = false;
-      if (typeof window.hideAutoResumeLoading === 'function') {
-        window.hideAutoResumeLoading();
-      }
-      $('.quickinfo-region-field').trigger('click');
+      // 페이지 진입 시 요청한 권한의 결과 처리
+      handleEntryPermissionResult(normalized);
     };
 
     // 페이지 초기화 시 전역으로 노출 (DOM 로드 전에도 접근 가능)
@@ -724,29 +707,21 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
   // 자동이력서 제출용 위치 요청 (QuickInfo '적용하기'에서 직접 호출한다)
   // 과거에는 #btnResumeGuide 버튼 클릭으로 트리거했으나, 그 버튼을 만들던
   // resumeGuidePanel이 제거되어 함수로 분리했다.
-  // needPermission: 권한을 아직 정하지 않은 기기면 true (권한 팝업을 띄운다, 거부 시 직접 주소 선택으로 돌아감)
-  window.requestLocationForSubmit = function(needPermission) {
+  window.requestLocationForSubmit = function() {
     // 이 경로로 받은 위치 콜백은 제출용이라는 표시
     window.__resumeAutoFlow = true;
 
-    // 새 이력서 작성을 위해 임시저장 데이터 초기화 (권한 요청 단계에서는 거부되면 제출이 없으므로 지우지 않는다)
-    if (!needPermission) {
-      localStorage.removeItem("resume_draft_0_step1");
-      localStorage.removeItem("resume_draft_0_step2");
-      localStorage.removeItem("resume_draft_0_step3");
-      localStorage.removeItem("resume_draft_0_step4");
-      localStorage.removeItem("resume_draft_0_step5");
-    }
+    // 새 이력서 작성을 위해 임시저장 데이터 초기화
+    localStorage.removeItem("resume_draft_0_step1");
+    localStorage.removeItem("resume_draft_0_step2");
+    localStorage.removeItem("resume_draft_0_step3");
+    localStorage.removeItem("resume_draft_0_step4");
+    localStorage.removeItem("resume_draft_0_step5");
 
     if (typeof window.showAutoResumeLoading === 'function') {
       window.showAutoResumeLoading();
     }
-    var isAndroidBridge = typeof APP_NOWAPK !== 'undefined' && APP_NOWAPK && typeof APP_NOWAPK.getLocation === 'function';
-    if (needPermission && !isAndroidBridge && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.requestLocationPermission) {
-      // iOS: 권한 결과는 onLocationPermissionResult로 받는다 (허용 시 위치 요청, 거부 시 직접 선택)
-      window.webkit.messageHandlers.requestLocationPermission.postMessage({});
-    } else if (isAndroidBridge) {
-      // Android: 권한이 없으면 getLocation()이 권한 팝업을 띄우고, 허용 시 returnLocation으로 이어진다
+    if (typeof APP_NOWAPK !== 'undefined' && APP_NOWAPK && typeof APP_NOWAPK.getLocation === 'function') {
       APP_NOWAPK.getLocation();
     } else if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.startGettingLocation) {
       window.webkit.messageHandlers.startGettingLocation.postMessage({});
@@ -911,13 +886,6 @@ $jn_chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
     var hasLocationConsent = storedPermission === 'granted';
 
     if (!hasLocationConsent) {
-      // 아직 권한을 정하지 않은 기기(null/not_determined): 적용하기에서 위치 권한을 요청한다
-      // 거부·사용 불가(denied, never_ask_again, restricted)는 직접 주소를 고르게 한다
-      var undecidedPermission = storedPermission !== 'denied' && storedPermission !== 'never_ask_again' && storedPermission !== 'restricted';
-      if (undecidedPermission) {
-        window.requestLocationForSubmit(true);
-        return;
-      }
       $('.quickinfo-region-field').trigger('click');
       return;
     }
