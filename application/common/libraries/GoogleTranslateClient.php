@@ -22,8 +22,20 @@ class GoogleTranslateClient
     const MAX_CHARS_PER_REQUEST = 5000;
     const MAX_SEGMENTS_PER_REQUEST = 50;
 
+    // 요청과 요청 사이 최소 간격(초). 분당 한도에 걸리지 않도록 띄운다 (3초 = 분당 최대 20회)
+    const MIN_REQUEST_GAP_SEC = 3;
+
+    /** @var float 마지막으로 Google에 요청을 보낸 시각 (microtime) */
+    private $last_request_at = 0.0;
+
     /** @var array 설정값 */
     private $config = array();
+
+    /** @var array 사용할 API 키 목록 (순서: API키, API키2, API키3 …). 값은 로그에 남기지 않는다 */
+    private $api_keys = array();
+
+    /** @var int 지금 쓰고 있는 키 위치 (api_keys 기준). 한도 초과 시 다음 키로 넘어간다 */
+    private $key_index = 0;
 
     /** @var int 연결 타임아웃(초) */
     private $connect_timeout = 5;
@@ -57,16 +69,28 @@ class GoogleTranslateClient
             $setting = getSettingInfo(array('st_group' => '구글번역'));
         }
         $this->config['enabled'] = (isset($setting['사용여부']) && $setting['사용여부'] === 'Y');
-        $this->config['api_key'] = isset($setting['API키']) ? $setting['API키'] : '';
+
+        // API키, API키2, API키3 … 형태의 키를 번호 순서대로 모은다 (번호 없는 API키가 1번)
+        $found = array();
+        foreach ($setting as $st_key => $st_value) {
+            if ($st_value === '' || !preg_match('/^API키(\d*)$/u', $st_key, $m)) {
+                continue;
+            }
+            $found[] = array('order' => ($m[1] === '' ? 1 : (int)$m[1]), 'name' => $st_key, 'value' => $st_value);
+        }
+        usort($found, function ($a, $b) {
+            return $a['order'] <=> $b['order'];
+        });
+        $this->api_keys = $found;
     }
 
     /**
-     * 사용 가능 여부 (enabled + api_key 설정)
+     * 사용 가능 여부 (enabled + 키 1개 이상 설정)
      * @return bool
      */
     public function isEnabled()
     {
-        return !empty($this->config['enabled']) && !empty($this->config['api_key']);
+        return !empty($this->config['enabled']) && !empty($this->api_keys);
     }
 
     /**
@@ -194,13 +218,57 @@ class GoogleTranslateClient
     }
 
     /**
-     * API 1회 호출
+     * 묶음 1개를 번역한다. 키 한도(quota/rate limit)가 찼으면 다음 키로 바꿔 같은 묶음을 다시 보낸다.
+     * 키를 모두 써도 실패하면 마지막 오류를 그대로 돌려준다 (호출부는 보류 처리).
      * @param array  $chunk  키=>원문
      * @param string $format
      * @param string $target
-     * @return array ok, translations, error
+     * @return array ok, translations, error, rate_limited
      */
     private function requestChunk($chunk, $format, $target)
+    {
+        // 분당 한도는 잠깐 기다리면 풀리므로 같은 키로 간격을 늘려 가며 재시도한다 (키는 아끼고 시간을 쓴다)
+        $minute_waits = array(10, 20, 30); // 재시도 대기 초 (최대 3회)
+        $minute_try = 0;
+
+        while (true) {
+            $key = $this->api_keys[$this->key_index];
+            $res = $this->callApi($chunk, $format, $target, $key['value']);
+            if ($res['ok']) {
+                return $res;
+            }
+
+            // 1) 분당 한도: 기다렸다가 같은 키로 다시 보낸다
+            if (!empty($res['minute_limited']) && $minute_try < count($minute_waits)) {
+                $wait = $minute_waits[$minute_try];
+                $minute_try++;
+                error_log('[GoogleTranslate] ' . $key['name'] . ' 분당 한도 - ' . $wait . '초 후 재시도 (' . $minute_try . '/' . count($minute_waits) . ')');
+                sleep($wait);
+                continue;
+            }
+
+            // 2) 일일 한도: 다음 키로 넘겨서 같은 묶음을 다시 보낸다
+            if (!empty($res['key_limited']) && $this->key_index + 1 < count($this->api_keys)) {
+                error_log('[GoogleTranslate] ' . $key['name'] . ' 일일 한도 초과 - 다음 키(' . $this->api_keys[$this->key_index + 1]['name'] . ')로 전환');
+                $this->key_index++;
+                $minute_try = 0;
+                continue;
+            }
+
+            // 3) 그 밖의 오류, 또는 더 바꿀 키가 없음: 그대로 반환 (호출부에서 보류 처리)
+            return $res;
+        }
+    }
+
+    /**
+     * API 1회 호출 (지정한 키 하나로)
+     * @param array  $chunk   키=>원문
+     * @param string $format
+     * @param string $target
+     * @param string $api_key 사용할 API 키 값
+     * @return array ok, translations, error, rate_limited, key_limited
+     */
+    private function callApi($chunk, $format, $target, $api_key)
     {
         // q 파라미터를 반복해서 보낸다 (q=..&q=..). http_build_query 는 q[0]= 형태라 직접 조립
         $body = 'source=ko&target=' . rawurlencode($target) . '&format=' . $format;
@@ -208,10 +276,14 @@ class GoogleTranslateClient
             $body .= '&q=' . rawurlencode($text);
         }
 
-        // 요청 사이에 1초 쉬어서 짧은 시간에 몰리지 않게 한다 (첫 요청은 대기하지 않음)
-        if ($this->request_count > 0) {
-            usleep(1000000);
+        // 직전 요청과 최소 간격(MIN_REQUEST_GAP_SEC)을 맞춘다 (첫 요청은 대기하지 않음). 재시도도 여기서 간격을 지킨다
+        if ($this->last_request_at > 0) {
+            $wait = self::MIN_REQUEST_GAP_SEC - (microtime(true) - $this->last_request_at);
+            if ($wait > 0) {
+                usleep((int)($wait * 1000000));
+            }
         }
+        $this->last_request_at = microtime(true);
 
         // 로그용 집계 (글자 수만 센다. 원문은 저장하지 않는다)
         $this->request_count++;
@@ -219,7 +291,7 @@ class GoogleTranslateClient
             $this->sent_chars += mb_strlen($text, 'UTF-8');
         }
 
-        $ch = curl_init(self::ENDPOINT . '?key=' . rawurlencode($this->config['api_key']));
+        $ch = curl_init(self::ENDPOINT . '?key=' . rawurlencode($api_key));
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -235,15 +307,18 @@ class GoogleTranslateClient
 
         if ($response === false) {
             // 네트워크/DNS 오류도 일시적이므로 rate_limited(=일시 오류)로 표시해 재시도 횟수를 올리지 않는다
-            return array('ok' => false, 'translations' => array(), 'error' => 'curl 오류: ' . $curl_err, 'rate_limited' => true);
+            return array('ok' => false, 'translations' => array(), 'error' => 'curl 오류: ' . $curl_err, 'rate_limited' => true, 'key_limited' => false);
         }
         $json = json_decode($response, true);
         if ($http_code !== 200 || !isset($json['data']['translations']) || !is_array($json['data']['translations'])) {
             // 응답 본문에는 원문이 없고 오류 메시지만 있으므로 메시지만 반환
             $msg = isset($json['error']['message']) ? $json['error']['message'] : ('HTTP ' . $http_code);
             // 분당 호출/글자 수 한도 초과는 일시적 오류 (재시도 횟수를 올리지 않도록 호출부에 알려 준다)
-            $is_rate = ($http_code == 429) || (stripos($msg, 'rate limit') !== false) || (stripos($msg, 'quota') !== false);
-            return array('ok' => false, 'translations' => array(), 'error' => 'Google 번역 오류: ' . $msg, 'rate_limited' => $is_rate);
+            // 분당 한도: 429 또는 "rate limit" (User Rate Limit Exceeded) → 잠깐 기다리면 풀림
+            $is_minute = ($http_code == 429) || (stripos($msg, 'rate limit') !== false);
+            // 일일 한도: "Daily Limit Exceeded" 또는 quota 초과 → 그날은 안 풀리므로 키를 바꾼다
+            $is_daily = !$is_minute && ((stripos($msg, 'daily limit') !== false) || (stripos($msg, 'quota') !== false) || (stripos($msg, 'limit exceeded') !== false));
+            return array('ok' => false, 'translations' => array(), 'error' => 'Google 번역 오류: ' . $msg, 'rate_limited' => ($is_minute || $is_daily), 'minute_limited' => $is_minute, 'key_limited' => $is_daily);
         }
 
         $translations = array();
