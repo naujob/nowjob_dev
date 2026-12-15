@@ -107,6 +107,29 @@ function getPriceTypeJSFirst(price_type) {
 }
 
 /**
+ * 근무 형태 색상 클래스 (주간 wtype1, 야간 wtype2, 2교대 wtype3)
+ * 서버가 중국어 화면에서 번역문(白班 등)으로 내려줘도 같은 색이 나오도록 원문과 번역문을 모두 비교한다
+ * @param {string} text - 근무 형태 한 개 (원문 또는 번역문)
+ * @returns {string} 색상 클래스 (해당 없으면 빈 문자열)
+ */
+function getWorkTypeClass(text) {
+  const classMap = { '주간': 'wtype1', '야간': 'wtype2', '2교대': 'wtype3' };
+  if (Object.prototype.hasOwnProperty.call(classMap, text)) {
+    return classMap[text];
+  }
+  // 번역문으로 온 경우: 사전에서 같은 번역문을 가진 원문을 찾는다
+  const dict = window.I18N_ZH;
+  if (dict) {
+    for (const ko in classMap) {
+      if (dict[ko] === text) {
+        return classMap[ko];
+      }
+    }
+  }
+  return '';
+}
+
+/**
  * 근무 형태 추출 및 스타일 적용 (모든 값 처리)
  * @param {string} work_type - 근무 형태 문자열 (예: "주간,야간,2교대" 또는 HTML <span>주간</span><span>야간</span>)
  * @returns {string} 스타일이 적용된 근무 형태 (<em class="wtype1">주간</em><em class="wtype2">야간</em>)
@@ -136,14 +159,7 @@ function getWorkType(work_type) {
   // 모든 값을 처리하여 HTML 생성 (비교는 원문 기준, 표시만 번역)
   const trWork = typeof t === "function" ? t : (s) => s;
   return items.map((text, index) => {
-    let cls = '';
-    if (text === '주간') {
-      cls = 'wtype1';
-    } else if (text === '야간') {
-      cls = 'wtype2';
-    } else if (text === '2교대') {
-      cls = 'wtype3';
-    }
+    const cls = getWorkTypeClass(text);
     let result = `<em class="${cls}">${trWork(text)}</em>`;
     // 마지막 항목이 아니면 쉼표 추가
     if (index < items.length - 1) {
@@ -182,14 +198,7 @@ function getWorkTypeFirst(work_type) {
 
   // 첫 번째 값만 처리하여 HTML 생성 (비교는 원문 기준, 표시만 번역)
   const text = items[0];
-  let cls = '';
-  if (text === '주간') {
-    cls = 'wtype1';
-  } else if (text === '야간') {
-    cls = 'wtype2';
-  } else if (text === '2교대') {
-    cls = 'wtype3';
-  }
+  const cls = getWorkTypeClass(text);
   const trWorkFirst = typeof t === "function" ? t : (s) => s;
   return `<em class="${cls}">${trWorkFirst(text)}</em>`;
 }
@@ -224,14 +233,7 @@ function getWorkTypeNoComma(work_type) {
   // 모든 값을 처리하여 HTML 생성 (쉼표 없음, 비교는 원문 기준, 표시만 번역)
   const trWorkNC = typeof t === "function" ? t : (s) => s;
   return items.map(text => {
-    let cls = '';
-    if (text === '주간') {
-      cls = 'wtype1';
-    } else if (text === '야간') {
-      cls = 'wtype2';
-    } else if (text === '2교대') {
-      cls = 'wtype3';
-    }
+    const cls = getWorkTypeClass(text);
     return `<em class="${cls}">${trWorkNC(text)}</em>`;
   }).join('');
 }
