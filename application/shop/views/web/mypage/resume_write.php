@@ -490,6 +490,8 @@
                 /* 자기소개 textarea */
                 .rw-intro-textarea {
                     min-height: 324px;
+                    /* 자기소개는 입력할 때와 보기 화면에서 모두 17px로 보이게 한다 */
+                    font-size: 17px;
                     border-color: var(--rw-border-color);
                 }
 

@@ -10468,6 +10468,11 @@ body {
     line-height: 1.875;
 }
 
+/* 이력서 자기소개 본문 글자 크기 (PC 보기 화면 공통, 작성 화면 입력칸과 같은 17px) */
+.introduce-wrap {
+    font-size: 17px;
+}
+
 
 
 .pic-group {

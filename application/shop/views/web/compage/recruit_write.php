@@ -3143,6 +3143,57 @@
   // SmartEditor2 인스턴스를 담는 전역 변수 (모든 함수와 이벤트 핸들러에서 접근 가능)
   var oEditors = [];
 
+  // 공고 본문(rc_desc)의 고정 글자 크기. 에디터 기본값·붙여넣기·저장 직전 정리가 모두 이 값을 쓴다.
+  var RC_DESC_FONT_SIZE = "17px";
+
+  // 공고 본문 HTML의 글자 크기를 모두 RC_DESC_FONT_SIZE로 맞춰서 돌려준다 (저장 직전에 호출).
+  // 붙여넣기·끌어다 놓기·HTML 모드 입력 등 어떤 경로로 들어온 글이든 저장되는 값은 같은 크기가 된다.
+  function normalizeDescFontSize(html) {
+    // 화면에 붙지 않는 임시 문서에서 처리 (이미지 요청이나 스크립트 실행이 일어나지 않음)
+    var tmpDoc = document.implementation.createHTMLDocument('');
+    var root = tmpDoc.body;
+    root.innerHTML = html;
+
+    // 글도 이미지도 없는 빈 본문은 건드리지 않는다 (빈 값 검사에 영향 주지 않기 위함)
+    var plainText = (root.textContent || '').replace(/ /g, ' ').trim();
+    if (plainText === '' && !root.querySelector('img')) {
+      return html;
+    }
+
+    // 1) 글자 크기가 따로 지정된 요소는 모두 고정 크기로 바꾼다
+    var styledEls = root.querySelectorAll('[style]');
+    for (var i = 0; i < styledEls.length; i++) {
+      if (styledEls[i].style.fontSize) {
+        styledEls[i].style.fontSize = RC_DESC_FONT_SIZE;
+      }
+    }
+
+    // 2) 옛 방식 <font size="..."> 지정은 제거한다
+    var fontEls = root.querySelectorAll('font[size]');
+    for (var j = 0; j < fontEls.length; j++) {
+      fontEls[j].removeAttribute('size');
+    }
+
+    // 3) 글자 크기 지정이 아예 없는 글도 저장값에 크기가 남도록 최상위 요소마다 크기를 넣는다
+    var topNodes = Array.prototype.slice.call(root.childNodes);
+    for (var k = 0; k < topNodes.length; k++) {
+      var node = topNodes[k];
+      if (node.nodeType === 1) {
+        if (node.tagName !== 'BR' && node.tagName !== 'IMG') {
+          node.style.fontSize = RC_DESC_FONT_SIZE;
+        }
+      } else if (node.nodeType === 3 && node.nodeValue.trim() !== '') {
+        // 태그 없이 놓인 글자는 span으로 감싼다
+        var span = tmpDoc.createElement('span');
+        span.style.fontSize = RC_DESC_FONT_SIZE;
+        root.replaceChild(span, node);
+        span.appendChild(node);
+      }
+    }
+
+    return root.innerHTML;
+  }
+
   function viewLaw(no) {
     $('.law_popup').addClass('on');
 
@@ -3633,6 +3684,13 @@
 
       oEditors.getById["rc_desc"].exec("UPDATE_CONTENTS_FIELD", []); // 에디터의 내용이 textarea에 반영되도록 업데이트 명령 실행
 
+      // 저장 직전: 붙여넣은 글 포함 본문 전체의 글자 크기를 17px로 통일해서 textarea에 다시 넣는다
+      try {
+        $('#rc_desc').val(normalizeDescFontSize($('#rc_desc').val()));
+      } catch (e) {
+        console.error("본문 글자 크기 정리 중 오류:", e);
+      }
+
       var form = $('#frm_recruit');
 
       // 선택된 근무형태 확인
@@ -3904,11 +3962,11 @@
             // 시각적 기본값 설정: 기본 글자 크기를 17px로 설정
             oWYSIWYGDocument = oEditor.getWYSIWYGDocument();
             if (oWYSIWYGDocument && oWYSIWYGDocument.body) {
-              oWYSIWYGDocument.body.style.fontSize = "17px";
+              oWYSIWYGDocument.body.style.fontSize = RC_DESC_FONT_SIZE;
             }
 
             // 실제 글자 크기 적용 커맨드 실행 (커서 위치에 span 생성 → 이후 타이핑이 span 안에 들어감)
-            oEditor.exec("SET_FONTSIZE", ["17px"]);
+            oEditor.exec("SET_FONTSIZE", [RC_DESC_FONT_SIZE]);
           } catch (e) {
             console.error("폰트 크기 기본값 설정 중 오류:", e);
           }
@@ -3956,7 +4014,7 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;');
               // 커서 자리의 기존 글자 크기를 이어받지 않도록 붙여넣는 글 전체를 17px span으로 감싼다
-              oWYSIWYGDocument.execCommand('insertHTML', false, '<span style="font-size: 17px;">' + safe.replace(/\r\n|\r|\n/g, '<br>') + '</span>');
+              oWYSIWYGDocument.execCommand('insertHTML', false, '<span style="font-size: ' + RC_DESC_FONT_SIZE + ';">' + safe.replace(/\r\n|\r|\n/g, '<br>') + '</span>');
             });
           }
 
