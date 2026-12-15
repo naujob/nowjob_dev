@@ -4016,7 +4016,11 @@
               e.preventDefault();
 
               // HTML 특수문자 이스케이프 후 줄바꿈을 <br>로 변환 (Windows \r\n 포함)
+              // 원문의 빈 문단(<p>&nbsp;</p>)은 글자만 가져올 때 빈 줄 3개로 불어나므로,
+              // 연달아 나오는 빈 줄(공백만 있는 줄 포함)은 빈 줄 1개로 줄인다
               var safe = String(text)
+                .replace(/\r\n|\r/g, '\n')
+                .replace(/\n(?:[ \t 　]*\n)+/g, '\n\n')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
