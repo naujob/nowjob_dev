@@ -335,6 +335,7 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
                                     swapPageText(fromDict, toDict); // 고정 문구(제목·버튼 등)를 사전으로 바꾼다
                                     window.I18N_ZH = toDict;        // 화면 번역 함수(t())가 쓰는 사전을 맞춘다
                                     window.I18N_DICT_URL = nextDictUrl;
+                                    window.I18N_LANG = toDict ? 'zh' : 'ko'; // t()가 보는 화면 언어를 누른 언어로 맞춘다 (안 바꾸면 사전이 있어도 원문 반환)
                                     window.onLangSwitch(nextLang, function () {});
                                 } catch (err) {}
                             };
