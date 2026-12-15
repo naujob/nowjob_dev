@@ -247,8 +247,8 @@
                     // APP_NOWAPK 객체 존재 여부 확인
                     if (typeof APP_NOWAPK !== 'undefined' && APP_NOWAPK) {
                         try {
-                            // Android: 위치 권한은 기능 사용 시점에 요청하므로 여기서는 요청하지 않는다
-                            // 권한 팝업 표시 (네이티브 첫 실행 권한 팝업)
+                            // 네이티브 첫 실행 권한 팝업 (현재 카메라 권한만 요청)
+                            // 위치 권한은 여기서 요청하지 않는다 (기능 사용 시점에 getLocation()에서 요청)
                             if (typeof APP_NOWAPK.grantPopup === 'function') {
                                 APP_NOWAPK.grantPopup();
                             }
