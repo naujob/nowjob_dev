@@ -363,7 +363,8 @@ function formatPhoneNumber($number) {
             <div class="container">
                 <h3 class="secondary-title">상세업무정보</h3>
                 <!-- 작성내용 -->
-                <div class="desc" style="width: 100%; overflow-x: auto;">
+                <?php // rc-desc-body: 저장된 글자 크기와 상관없이 17px로 보이게 한다 (main.css) ?>
+                <div class="desc rc-desc-body" style="width: 100%; overflow-x: auto;">
                    <p><?= $info["rc_desc"] ?></p><br>
                 </div>
 				<div class="hashtag">

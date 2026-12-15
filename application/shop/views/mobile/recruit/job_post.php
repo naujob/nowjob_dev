@@ -553,7 +553,7 @@ if (!$isLogin) {
             <div class="jd-desc">
                 <div class="desc-clip">
                     <div class="desc">
-                        <div class="desc-content" data-field="rc_desc"><?= $info["rc_desc"] ?></div>
+                        <?php // rc-desc-body: 저장된 글자 크기와 상관없이 17px로 보이게 한다 (main.css) ?><div class="desc-content rc-desc-body" data-field="rc_desc"><?= $info["rc_desc"] ?></div>
                     </div>
                 </div>
                 <span data-field="hash_html" style="display:contents"><?= $jdf["hash_html"] ?></span>
@@ -1178,6 +1178,8 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
                     '<style>' +
                     'body{margin:20px;font-family:Apple SD Gothic Neo,Malgun Gothic,system-ui,-apple-system,Segoe UI,sans-serif;font-size:16px;line-height:1.6;color:#222;}' +
                     '.desc{width:100%;}' +
+                    // 새 창에는 main.css가 없으므로 본문 17px 고정 규칙을 여기에도 넣는다
+                    '.rc-desc-body,.rc-desc-body *{font-size:17px !important;}' +
                     '</style>' +
                     '</head>' +
                     '<body>' +
@@ -1219,7 +1221,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
                 if (descEl) {
                     // contenteditable div의 HTML을 그대로 사용 (\n을 <br>로 변환)
                     var descHtml = draftData.rc_desc.replace(/\n/g, '<br>');
-                    descEl.innerHTML = '<div class="desc-content">' + descHtml + '</div>';
+                    descEl.innerHTML = '<div class="desc-content rc-desc-body">' + descHtml + '</div>';
                 }
             }
 

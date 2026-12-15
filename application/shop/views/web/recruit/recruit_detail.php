@@ -436,7 +436,8 @@ function formatPhoneNumber($number) {
                         <h3 class="secondary-title">상세업무정보</h3>
                         <!-- 작성내용 -->
                         <div class="desc" style="clear:both;">
-                            <?= $info["rc_desc"] ?>
+                            <?php // rc-desc-body: 저장된 글자 크기와 상관없이 17px로 보이게 한다 (main.css) ?>
+                            <div class="rc-desc-body"><?= $info["rc_desc"] ?></div>
 							<div class="hashtag">
 								<?=getHashTag(convertHashtagString($info["rc_hash"]))?>
 							</div>

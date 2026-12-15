@@ -113,7 +113,8 @@ if (!function_exists('jobPostPcFields')) {
     $f["life"] = isset($info["rc_life_type"]) && $info["rc_life_type"] != "" ? getLifeType($info["rc_life_type"], "-v2") : "";
 
     // 상세업무정보: 설명 본문 + 해시태그 (두 칸을 한 번에 채운다)
-    $f["desc"] = $info["rc_desc"] . '<div class="hashtag">' . getHashTag(convertHashtagString($info["rc_hash"])) . '</div>';
+    // 본문은 rc-desc-body로 감싸 저장된 글자 크기와 상관없이 17px로 보이게 한다 (main.css)
+    $f["desc"] = '<div class="rc-desc-body">' . $info["rc_desc"] . '</div><div class="hashtag">' . getHashTag(convertHashtagString($info["rc_hash"])) . '</div>';
 
     // 마감 표시 글자 (D-day 칸, 마감이면 번역된 '마감')
     $dday_text = "";

@@ -1672,7 +1672,8 @@
                                   var oEditor = oEditors.getById["rc_desc"];
                                   if (oEditor) {
                                     var newContent = $('#rc_desc_' + idx).text();
-                                    oEditor.setContents(newContent);
+                                    // 불러온 예전 공고 본문도 에디터에 넣기 전에 17px로 맞춘다
+                                    oEditor.setContents(normalizeDescFontSize(newContent));
                                   } else {
                                     $('#rc_desc').text($('#rc_desc_' + idx).text());
                                   }
@@ -3963,6 +3964,13 @@
             oWYSIWYGDocument = oEditor.getWYSIWYGDocument();
             if (oWYSIWYGDocument && oWYSIWYGDocument.body) {
               oWYSIWYGDocument.body.style.fontSize = RC_DESC_FONT_SIZE;
+            }
+
+            // 수정 화면: 예전에 다른 크기로 저장된 본문을 열자마자 17px로 맞춘다 (바뀐 것이 있을 때만 다시 넣음)
+            var loadedDesc = oEditor.getContents();
+            var fixedDesc = normalizeDescFontSize(loadedDesc);
+            if (fixedDesc !== loadedDesc) {
+              oEditor.setContents(fixedDesc);
             }
 
             // 실제 글자 크기 적용 커맨드 실행 (커서 위치에 span 생성 → 이후 타이핑이 span 안에 들어감)

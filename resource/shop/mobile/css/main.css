@@ -10035,6 +10035,12 @@ form#frm {
     color: #BEBFC9;
 }
 
+/* 공고 상세업무정보 본문: 예전에 다른 크기로 저장된 글도 보기 화면에서는 17px로 고정 */
+.rc-desc-body,
+.rc-desc-body * {
+    font-size: 17px !important;
+}
+
 .introduce-wrap {
     font-size: var(--resume-write-input-font-size);
     color: #222;

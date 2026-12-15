@@ -294,7 +294,8 @@
                         <h3 class="secondary-title"><?= t('상세업무정보') ?></h3>
                         <!-- 작성내용 -->
                         <div class="desc">
-                            <?= sanitizeEditorHtml($info["rc_desc"]) ?><br>
+                            <?php // rc-desc-body: 저장된 글자 크기와 상관없이 17px로 보이게 한다 (main.css) ?>
+                            <div class="rc-desc-body"><?= sanitizeEditorHtml($info["rc_desc"]) ?></div><br>
                         </div>
                     </div>
 
