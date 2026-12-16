@@ -52,9 +52,12 @@ foreach ($card_list as $row) :
   </div>
 </li>
 <?php if ($card_ad_every > 0 && $card_index % $card_ad_every === 0) : ?>
+<?php $m_ad_banner = mobileAdBannerHtml(); ?>
 <li class="list-item ad-item-adsense">
   <div class="adsense-wrapper">
+    <?php if ($m_ad_banner !== '') : ?><?= $m_ad_banner ?><?php else : ?>
     <ins class="adsbygoogle" style="display:block" data-ad-format="fluid" data-ad-layout-key="-hd+j-2v-68+mb" data-ad-client="ca-pub-7573726661605583" data-ad-slot="9872127954"></ins>
+    <?php endif; ?>
   </div>
 </li>
 <?php endif; ?>

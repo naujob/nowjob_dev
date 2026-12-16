@@ -265,12 +265,13 @@ $ad_addr = trim($ad_addr);
     content: "";
     position: absolute;
     top: 0;
-    right: 0;
+    right: -2px;
     bottom: 0;
-    width: 1px;
-    height: 0.5em;
+    width: 4px;
+    height: 4px;
     margin: auto;
-    border-right: 1px solid #ACACAC;
+    border-radius: 50%;
+    background: #A9B6B0;
   }
 
   .content-info .summary>* {

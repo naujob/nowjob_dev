@@ -6830,12 +6830,13 @@ body {
     display: block;
     position: absolute;
     top: 0;
-    right: 0;
+    right: -2px;
     bottom: 0;
-    width: 1.75px;
-    height: 0.7em;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
     margin: auto;
-    background: #777777;
+    background: #A9B6B0;
 }
 .recruit-card .meta em:after {
     content: "";
@@ -7195,12 +7196,13 @@ body {
     display: block;
     position: absolute;
     top: 0;
-    right: -0.875px;
+    right: -2px;
     bottom: 0;
-    width: 1.75px;
-    height: 0.7em;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
     margin: auto;
-    background: #777777;
+    background: #A9B6B0;
 }
 
 .person-card .meta p:last-child:after {

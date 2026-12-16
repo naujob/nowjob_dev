@@ -657,11 +657,12 @@
 .page-hr-post .view-aside .history-body .summary p + p::before {
   content: "";
   display: inline-block;
-  width: 1.75px;
-  height: 0.7em;
-  margin: 0 8px;
-  background: #777;
-  vertical-align: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  margin: 0 9px;
+  background: #A9B6B0;
+  vertical-align: middle;
 }
 
 .page-hr-post .view-aside .history-body .summary2 {

@@ -68,6 +68,29 @@
                         </label>
 					</td>
                 </tr>
+                <!-- 요일·시간 노출 -->
+                <?php $bn_days_arr = getData($info, "bn_days") !== "" ? explode(",", getData($info, "bn_days")) : []; ?>
+                <tr>
+                    <th scope="col">노출 요일</th>
+                    <td>
+                        <div class="inline-wrap">
+                            <?php foreach (["1" => "월", "2" => "화", "3" => "수", "4" => "목", "5" => "금", "6" => "토", "0" => "일"] as $dk => $dv) : ?>
+                                <label style="margin-right:12px;"><input type="checkbox" class="js-bn-day" value="<?= $dk ?>" <?= in_array((string) $dk, $bn_days_arr, true) ? "checked" : "" ?>> <?= $dv ?></label>
+                            <?php endforeach; ?>
+                        </div>
+                        <input type="hidden" name="bn_days" id="bn_days" value="<?= getData($info, "bn_days") ?>" />
+                        <p class="exc1">선택 안 하면 매일 노출</p>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="col">노출 시간</th>
+                    <td class="inline-wrap">
+                        <label><input type="time" name="bn_stime" id="bn_stime" value="<?= getData($info, "bn_stime") ?>" /></label>
+                        <span>~</span>
+                        <label><input type="time" name="bn_etime" id="bn_etime" value="<?= getData($info, "bn_etime") ?>" /></label>
+                        <p class="exc1">비우면 하루 종일 노출 (22:00 ~ 02:00 처럼 자정을 넘겨도 됨)</p>
+                    </td>
+                </tr>
                 <tr>
                     <th scope="col">링크설정</th>
                     <td>
@@ -222,7 +245,13 @@
 	            return;
 	        }
 	        
-	        var form = $('#frm'); 
+	        $("#bn_days").val($(".js-bn-day:checked").map(function(){ return this.value; }).get().join(","));
+	        if(($("#bn_stime").val()=="") != ($("#bn_etime").val()=="")){
+	            COMMON.alert("노출 시간은 시작과 종료를 모두 입력해주세요.");
+	            return;
+	        }
+
+	        var form = $('#frm');
 			var params = new FormData(form[0]);
 			fileAjaxLoading("/admin/site/banner_edit_proc",params,function(result){
 				if(result.code == "00"){
