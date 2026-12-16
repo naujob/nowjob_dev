@@ -18,6 +18,27 @@ foreach (array_merge((array) $kw_db_popular, $kw_managed_popular) as $kw_item) {
     }
 }
 
+// 인기 검색어 화면 글자 번역 (중국어 페이지만 동작)
+// 1) 사전(t)에 있으면 사전 번역을 쓴다 (고정 문구 우선)
+// 2) 사전에 없으면 자동번역 메모리(st_translation)의 번역문을 쓴다
+// 3) 번역이 아직 없으면 원문을 보이고 대기열에 등록 → cron(translate_pending)이 번역한다
+// 검색에 쓰는 값(data-kw)은 항상 한국어 원문이다. 화면 글자(라벨)만 바꾼다.
+$kw_rows = array();
+foreach ($kw_popular as $kw) {
+    $kw_rows[] = array('kw' => $kw);
+}
+if (function_exists('translate_rows') && !empty($kw_rows)) {
+    $kw_rows = translate_rows($kw_rows, array('kw' => 'T'));
+}
+$kw_label = array(); // 원문 검색어 => 화면 글자
+foreach ($kw_popular as $i => $kw) {
+    $label = t($kw);
+    if ($label === $kw && isset($kw_rows[$i]['kw'])) {
+        $label = $kw_rows[$i]['kw']; // 사전에 없으면 자동번역 결과 (번역 전이면 원문)
+    }
+    $kw_label[$kw] = $label;
+}
+
 // 검색 로그에 남길 화면 종류 (job: 채용공고 / resume: 인재정보)
 $kw_list_kind = (isset($list_kind) && $list_kind === 'resume') ? 'resume' : 'job';
 
@@ -281,7 +302,7 @@ $kw_reg_title = ($kw_list_kind === 'resume') ? '인재정보 등록일' : '채�
       <h3 id="kwPopularTitle"><?= t('인기 검색어') ?></h3>
       <div class="kw-chips">
         <?php foreach ($kw_popular as $kw) : ?>
-          <button type="button" class="kw-chip" data-kw="<?= htmlspecialchars($kw, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(t($kw), ENT_QUOTES, 'UTF-8') ?></button>
+          <button type="button" class="kw-chip" data-kw="<?= htmlspecialchars($kw, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($kw_label[$kw], ENT_QUOTES, 'UTF-8') ?></button>
         <?php endforeach; ?>
       </div>
     </section>
