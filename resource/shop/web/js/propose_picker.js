@@ -30,12 +30,17 @@
     return (typeof window.t === 'function') ? window.t(text) : text;
   }
 
-  // 패널마다 따로 두는 값: 마지막으로 받은 공고 번호, 검색어, 진행 중인 요청, 요청 순번, 그린 공고 번호
+  // 패널마다 따로 두는 값: 마지막으로 받은 공고 번호, 검색어, 진행 중인 요청, 요청 순번, 그린 공고 번호, 목록을 받은 언어
   function stateOf(panel) {
     if (!panel.__pp) {
-      panel.__pp = { lastIdx: 0, keyword: '', xhr: null, seq: 0, ready: false, seen: {}, timer: null };
+      panel.__pp = { lastIdx: 0, keyword: '', xhr: null, seq: 0, ready: false, seen: {}, timer: null, lang: '' };
     }
     return panel.__pp;
+  }
+
+  // 지금 화면 언어 ('zh' | 'ko'). i18n-core.js 의 window.I18N_LANG 을 따른다 (언어 전환 시 m_lang_switch.js 가 바꾼다)
+  function currentLang() {
+    return window.I18N_LANG === 'zh' ? 'zh' : 'ko';
   }
 
   // 요소가 들어 있는 패널을 찾는다
@@ -135,10 +140,13 @@
    */
   function load(panel, reset, onDone) {
     var s = stateOf(panel);
+    // 받던 도중 언어가 바뀌었으면 이어 받기도 처음부터 다시 받는다 (앞 묶음과 뒤 묶음의 언어가 섞이지 않도록)
+    if (!reset && s.lang !== currentLang()) reset = true;
     if (reset) {
       // 앞선 요청은 버린다 (검색어를 빠르게 바꿀 때 옛 응답이 뒤늦게 덮어쓰지 않도록)
       if (s.xhr) s.xhr.abort();
       s.lastIdx = 0;
+      s.lang = currentLang(); // 이 목록을 받는 시점의 화면 언어
     } else if (panel.getAttribute('data-list-state') === 'loading') {
       return; // 이어 받는 중에는 또 받지 않는다
     }
@@ -256,7 +264,8 @@
     open: function (panel, onReady) {
       if (!panel) return;
       var s = stateOf(panel);
-      if (s.ready) {
+      // 받아 둔 목록이 지금 언어와 같을 때만 그대로 쓴다 (언어를 바꿨으면 새 언어로 다시 받는다)
+      if (s.ready && s.lang === currentLang()) {
         onReady();
         return;
       }
