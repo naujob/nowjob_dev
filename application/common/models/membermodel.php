@@ -1619,7 +1619,83 @@ class memberModel extends MY_Model
 	# 진행중인 채용공고만 표시하도록 rc_edate 조건 추가
 	function getRecruitActaiveListAll($mm_idx)
 	{
-		$sql = "
+		$sql = $this->_recruitActiveSelectSql() . "
+			where aa.mm_idx = '$mm_idx'
+			and aa.rc_status = 'Y' and aa.rc_auto_yn != 'Y' and aa.rc_sdate <= now() and aa.rc_edate >= now()
+      GROUP BY aa.rc_idx
+			order by max_up_dt desc, aa.rc_idx desc
+		";
+
+		$query = $this->db->query($sql);
+		return $query->result_array();
+	}
+
+	# 제안 팝업용 공고 목록 : 게재중인 공고를 공고 번호 최신순으로 $limit 건씩 (인재 상세의 "제안하기")
+	# $last_idx : 앞에서 받은 마지막 공고 번호 (0이면 처음부터). 그 번호보다 작은 공고부터 이어서 준다
+	# $keyword  : 공고 이름 검색어 ('' 이면 전체)
+	# 반환 : list(공고 전체 값), has_more(다음 묶음이 있는지), last_idx(이번 묶음의 마지막 공고 번호)
+	function getRecruitActaiveListPage($mm_idx, $last_idx = 0, $keyword = "", $limit = 20)
+	{
+		$limit = max(1, min(50, (int) $limit));
+		list($where, $binds) = $this->_recruitActiveWhere($mm_idx, $keyword);
+		if ((int) $last_idx > 0) {
+			$where .= " AND rc_idx < ?";
+			$binds[] = (int) $last_idx;
+		}
+
+		// 1단계: 이번 묶음의 공고 번호만 먼저 고른다 (한 건 더 받아 다음 묶음이 있는지 확인)
+		// 정렬 기준이 공고 번호라 앞에서 필요한 만큼만 읽는다. 공고 수가 많아도 느려지지 않는다
+		$rows = $this->db->query(
+			"SELECT rc_idx FROM st_recruit WHERE " . $where . " ORDER BY rc_idx DESC LIMIT " . ($limit + 1),
+			$binds
+		)->result_array();
+
+		$has_more = count($rows) > $limit;
+		$idxs = array();
+		foreach (array_slice($rows, 0, $limit) as $row) {
+			$idxs[] = (int) $row["rc_idx"];
+		}
+		if (empty($idxs)) {
+			return array("list" => array(), "has_more" => false, "last_idx" => 0);
+		}
+
+		// 2단계: 고른 공고에 대해서만 전체 값(지원 수·광고·방 목록 등)을 계산한다
+		$sql = $this->_recruitActiveSelectSql() . "
+			WHERE aa.rc_idx IN (" . implode(",", $idxs) . ") AND aa.mm_idx = ?
+			ORDER BY aa.rc_idx DESC
+		";
+		$list = $this->db->query($sql, array((int) $mm_idx))->result_array();
+
+		return array("list" => $list, "has_more" => $has_more, "last_idx" => end($idxs));
+	}
+
+	# 제안 팝업용 공고 수 : 게재중인 공고가 모두 몇 건인지 (검색어가 있으면 검색된 건수)
+	function getRecruitActaiveCount($mm_idx, $keyword = "")
+	{
+		list($where, $binds) = $this->_recruitActiveWhere($mm_idx, $keyword);
+		$row = $this->db->query("SELECT COUNT(*) AS cnt FROM st_recruit WHERE " . $where, $binds)->row_array();
+		return $row ? (int) $row["cnt"] : 0;
+	}
+
+	# 게재중인 공고 조건 (getRecruitActaiveListAll 과 같은 조건) + 공고 이름 검색
+	# 반환 : array(조건 문자열, 묶음 값 배열)
+	private function _recruitActiveWhere($mm_idx, $keyword = "")
+	{
+		$where = "mm_idx = ? AND rc_status = 'Y' AND rc_auto_yn != 'Y' AND rc_sdate <= NOW() AND rc_edate >= NOW()";
+		$binds = array((int) $mm_idx);
+		if ($keyword !== "") {
+			// 한 회원의 공고 안에서만 찾으므로 mm_idx 색인으로 좁힌 뒤 이름을 비교한다
+			// 검색어 안의 %, _ 는 글자 그대로 찾도록 ! 로 막는다 (따옴표 처리는 값 묶음이 한다)
+			$where .= " AND rc_name LIKE ? ESCAPE '!'";
+			$binds[] = "%" . str_replace(array("!", "%", "_"), array("!!", "!%", "!_"), $keyword) . "%";
+		}
+		return array($where, $binds);
+	}
+
+	# 게재중인 공고 조회의 공통 앞부분 : 공고 전체 칸 + 지원 수·본 지원자 수·광고·방 목록·최근 대화 시각
+	private function _recruitActiveSelectSql()
+	{
+		return "
 			select aa.*,
         (SELECT COUNT(*) FROM st_member_request
 				 WHERE mq_type = 'RECRUIT'
@@ -1641,14 +1717,7 @@ class memberModel extends MY_Model
          ), '()') AS rm_idx_list,
          (SELECT MAX(up_dt) FROM st_room WHERE rc_idx = aa.rc_idx AND reg_dt <> up_dt) AS max_up_dt
 			FROM st_recruit aa
-			where aa.mm_idx = '$mm_idx'
-			and aa.rc_status = 'Y' and aa.rc_auto_yn != 'Y' and aa.rc_sdate <= now() and aa.rc_edate >= now()
-      GROUP BY aa.rc_idx
-			order by max_up_dt desc, aa.rc_idx desc
 		";
-
-		$query = $this->db->query($sql);
-		return $query->result_array();
 	}
 
 	# 지원한 공고목록

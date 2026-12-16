@@ -324,6 +324,8 @@ if (!$isLogin) {
 <input type="hidden" name="ru_idx" value="<?= $info["ru_idx"] ?>" />
 <?= getCachCss("/resource/shop/mobile/css/m_detail_v2.css") ?>
 <?= getCachCss("/resource/shop/mobile/css/m_hr_post_v2.css") ?><?= getCashJs("/resource/shop/mobile/js/m_detail_v2.js") ?>
+<?php // 제안할 공고 고르기 패널: PC와 같은 스타일·스크립트를 쓴다 (web 폴더의 공용 파일) ?>
+<?= getCachCss("/resource/shop/web/css/nv_propose_picker.css") ?><?= getCashJs("/resource/shop/web/js/propose_picker.js") ?>
 <div class="post page page-view jd-page">
     <div class="jd-top">
         <a href="#" class="jd-top-btn" aria-label="<?= t('이전으로') ?>" onclick="<?= $isPopup ? 'closeHrPostPopup(event)' : 'goBackToEdit(event)' ?>"><?= jdIcon("back") ?></a>
@@ -907,82 +909,19 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
         }
 
         currentActionMode = 'propose';
-        // 공고 목록을 받아 채운 뒤 패널을 연다 (이미 받았으면 바로 연다)
-        loadProposeRecruitList(function() {
+        // 공고 목록(첫 20건)이 준비되면 패널을 연다. 이미 받았으면 바로 연다
+        // 받기·이어 받기·검색은 propose_picker.js 가 맡는다 (PC와 같은 파일)
+        var selectPanel = document.getElementById('selectPanel_hrPost');
+        if (!window.ProposePicker || !selectPanel) {
+            commonAlert(t("공고 목록을 불러오지 못했습니다."), function() {});
+            return;
+        }
+        ProposePicker.open(selectPanel, function() {
             $("[name='chk_request[]']").prop("checked", false);
             $("#selectPanel_hrPost").addClass("on");
         });
 
     });
-
-    /**
-     * 제안용 공고 목록을 받아 패널(#selectPanel_hrPost)에 채운다
-     * 상태는 패널의 data-list-state 로 관리한다: 없음(아직 안 받음) / loading(받는 중) / loaded(받음)
-     * 페이지 진입 때 미리 조회하지 않고 "제안하기"를 처음 누를 때 한 번만 요청한다
-     * @param {Function} onReady 목록이 준비된 뒤 실행할 함수
-     */
-    function loadProposeRecruitList(onReady) {
-        var $panel = $("#selectPanel_hrPost");
-        var state = $panel.attr("data-list-state");
-        if (state === "loaded") {
-            onReady();
-            return;
-        }
-        if (state === "loading") {
-            return; // 받는 중에 다시 누른 경우
-        }
-        $panel.attr("data-list-state", "loading");
-
-        $.ajax({
-            type: "POST",
-            url: "/resume_proc/propose_recruit_list",
-            dataType: "json",
-            timeout: 30000 // 공고가 많은 계정은 조회가 오래 걸린다
-        }).done(function(ret) {
-            if (!ret || ret.code != "00" || !ret.data) {
-                $panel.removeAttr("data-list-state");
-                commonAlert((ret && ret.msg) || t("공고 목록을 불러오지 못했습니다."), function() {});
-                return;
-            }
-            try {
-                renderProposeRecruitList($panel, ret.data.list || []);
-                $panel.attr("data-list-state", "loaded");
-                onReady();
-            } catch (err) {
-                $panel.removeAttr("data-list-state");
-                commonAlert(t("공고 목록을 불러오지 못했습니다."), function() {});
-            }
-        }).fail(function() {
-            $panel.removeAttr("data-list-state");
-            commonAlert(t("공고 목록을 불러오지 못했습니다."), function() {});
-        });
-    }
-
-    /**
-     * 받아온 공고 목록을 패널의 목록(ul.list)에 그린다. 공고 이름은 글자로만 넣는다(태그로 해석하지 않음)
-     * @param {jQuery} $panel 제안 패널
-     * @param {Array} list [{rc_idx, rc_name, period}]
-     */
-    function renderProposeRecruitList($panel, list) {
-        var $ul = $panel.find(".post-list ul.list").empty();
-        var frag = document.createDocumentFragment();
-        for (var i = 0; i < list.length; i++) {
-            var row = list[i];
-            var $li = $('<li style="border: 1px solid #ccc; border-radius: 10px; margin-bottom: 10px;">' +
-                '<div class="selectable-item">' +
-                '<label class="form-checkbox"><input type="radio" name="chk_request[]"><span class="label"></span><span class="sr-text"></span></label>' +
-                '<a href="javascript:void(0);" class="angle-link" style="background:none;"><strong></strong><span class="date"></span></a>' +
-                '</div></li>');
-            $li.find("input").val(row.rc_idx).attr("data-rc_name", row.rc_name);
-            $li.find(".sr-text").text(t('선택'));
-            $li.find("strong").text(row.rc_name);
-            $li.find(".date").text(row.period);
-            frag.appendChild($li[0]);
-        }
-        $ul[0].appendChild(frag);
-        // 빈 목록 문구는 목록이 비었을 때만 보인다
-        $panel.find(".is-empty_v2").css("display", list.length > 0 ? "none" : "");
-    }
 
     // 제안 공통 처리: 채팅방으로 이동하지 않고 완료 안내만 표시 (채팅 기능 일시 중단)
     var submitMemberRequest = function(rc_idx, ru_title) {

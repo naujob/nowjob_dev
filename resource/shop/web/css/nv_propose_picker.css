@@ -1,0 +1,100 @@
+/* 제안할 공고 고르기 패널 (인재 상세의 "제안하기") — PC·모바일 공용
+   마크업: application/shop/views/web/_partial/propose_picker.php
+   동작  : resource/shop/web/js/propose_picker.js
+   색: 진한 초록 #1B9D7D(누르는 것·선택) / 민트 #57CCAF 계열 옅은 바탕 #F3FAF7·#E6F5EF / 글자 #222·#6B7773 / 선 #E3E8E6
+   글자 크기는 15·17·21px 세 가지만 쓴다 (주소 찾기 팝업 nv_addr_popup.css 와 같은 기준) */
+
+/* ---------- 공통 ---------- */
+.layer-panel.pp-panel .pp{display:flex;flex-direction:column;background:#fff;font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;letter-spacing:-.2px;-webkit-font-smoothing:antialiased;overflow:hidden}
+.layer-panel.pp-panel .pp *{box-sizing:border-box}
+
+/* 머리: 제목 + 전체 건수 + 닫기 */
+.layer-panel.pp-panel .pp-h{position:relative;flex:none;padding:28px 76px 0 28px;background:none}
+.layer-panel.pp-panel .pp-title{display:flex;align-items:center;gap:8px;margin:0;padding:0;font-size:21px;font-weight:700;line-height:1.4;letter-spacing:-.4px;color:#222;text-align:left}
+.layer-panel.pp-panel .pp-n{flex:none;display:inline-flex;align-items:center;height:26px;padding:0 9px;border-radius:13px;background:#E6F5EF;font-size:15px;font-weight:700;line-height:1;color:#11654E;font-variant-numeric:tabular-nums}
+.layer-panel.pp-panel .pp-n:empty{display:none}
+.layer-panel.pp-panel .pp .btn-close-panel{position:absolute;top:22px;right:20px;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;z-index:1;-webkit-tap-highlight-color:transparent}
+.layer-panel.pp-panel .pp .btn-close-panel::before,.layer-panel.pp-panel .pp .btn-close-panel::after{content:"";position:absolute;top:50%;left:50%;width:18px;height:2px;margin:-1px 0 0 -9px;border-radius:1px;background:#6B7773;pointer-events:none}
+.layer-panel.pp-panel .pp .btn-close-panel::before{transform:rotate(45deg)}
+.layer-panel.pp-panel .pp .btn-close-panel::after{transform:rotate(-45deg)}
+.layer-panel.pp-panel .pp .btn-close-panel:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(27,157,125,.25)}
+
+/* 검색 칸 */
+.layer-panel.pp-panel .pp-f{flex:none;padding:18px 28px 0}
+.layer-panel.pp-panel .pp-in{display:flex;align-items:center;height:52px;margin:0;padding:0 14px 0 46px;border:1px solid #D3DCD8;border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238A9591' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.6-3.6'/%3E%3C/svg%3E") no-repeat 16px 50%;transition:border-color .12s,box-shadow .12s}
+.layer-panel.pp-panel .pp-in:focus-within{border-color:#1B9D7D;box-shadow:0 0 0 3px rgba(27,157,125,.15)}
+.layer-panel.pp-panel .pp-q{flex:1;min-width:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;font:inherit;font-size:17px;line-height:1.4;color:#222;text-align:left;outline:0;-webkit-appearance:none;appearance:none}
+.layer-panel.pp-panel .pp-q::placeholder{color:#A3ADA9;text-align:left}
+.layer-panel.pp-panel .pp-q::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
+/* 검색어 지우기(x): 회색 동그라미 안의 흰 x. 입력 칸이 비어 있으면(안내 문구가 보이면) 숨긴다 */
+.layer-panel.pp-panel .pp-clear{position:relative;flex:none;width:32px;height:32px;margin:0 -6px 0 6px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.layer-panel.pp-panel .pp-clear::before{content:"";position:absolute;top:50%;left:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#B4BEBA url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2 2l6 6M8 2l-6 6'/%3E%3C/svg%3E") no-repeat 50% 50%;transition:background-color .12s}
+.layer-panel.pp-panel .pp-clear:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(27,157,125,.25)}
+.layer-panel.pp-panel .pp-q:placeholder-shown ~ .pp-clear{display:none}
+
+/* 목록 (스크롤되는 곳) */
+.layer-panel.pp-panel .pp-b{position:relative;flex:1;min-height:0;padding:14px 28px 16px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.layer-panel.pp-panel .pp-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.layer-panel.pp-panel .pp-list li{margin:0;padding:0;border:0}
+.layer-panel.pp-panel .pp-row{position:relative;display:block;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.layer-panel.pp-panel .pp-radio{position:absolute;top:0;left:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.layer-panel.pp-panel .pp-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid #E3E8E6;border-radius:12px;background:#fff;transition:border-color .12s,background-color .12s,box-shadow .12s}
+.layer-panel.pp-panel .pp-chk{flex:none;width:24px;height:24px;border:2px solid #C9D3CF;border-radius:50%;background:#fff no-repeat 50% 50%;transition:border-color .12s,background-color .12s}
+.layer-panel.pp-panel .pp-tx{flex:1;min-width:0}
+.layer-panel.pp-panel .pp-nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:17px;font-weight:700;line-height:1.4;color:#222;overflow-wrap:anywhere}
+.layer-panel.pp-panel .pp-dt{display:block;margin-top:3px;font-style:normal;font-size:15px;line-height:1.4;color:#6B7773;font-variant-numeric:tabular-nums}
+@media (hover:hover){
+  .layer-panel.pp-panel .pp-row:hover .pp-card{border-color:#1B9D7D;background:#F3FAF7}
+  .layer-panel.pp-panel .pp .btn-close-panel:hover{background:#F2F5F4}
+  .layer-panel.pp-panel .pp-foot .btnProcess:hover{background:#178A6E}
+  .layer-panel.pp-panel .pp-retry:hover{background:#F3FAF7}
+  .layer-panel.pp-panel .pp-clear:hover::before{background-color:#8A9591}
+}
+/* 고른 공고: 옅은 민트 바탕 + 초록 테두리 + 체크 */
+.layer-panel.pp-panel .pp-radio:checked + .pp-card{border-color:#1B9D7D;background:#F3FAF7;box-shadow:inset 0 0 0 1px #1B9D7D}
+.layer-panel.pp-panel .pp-radio:checked + .pp-card .pp-chk{border-color:#1B9D7D;background-color:#1B9D7D;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+.layer-panel.pp-panel .pp-radio:focus-visible + .pp-card{box-shadow:0 0 0 3px rgba(27,157,125,.25)}
+.layer-panel.pp-panel .pp-radio:checked:focus-visible + .pp-card{box-shadow:inset 0 0 0 1px #1B9D7D,0 0 0 3px rgba(27,157,125,.25)}
+
+/* 받는 중 표시 */
+.layer-panel.pp-panel .pp-more{display:none;justify-content:center;margin:0;padding:16px 0 4px}
+.layer-panel.pp-panel[data-list-state="loading"] .pp-more{display:flex}
+.layer-panel.pp-panel .pp-spin{width:22px;height:22px;border:2.5px solid #DDEDE7;border-top-color:#1B9D7D;border-radius:50%;animation:pp-spin .7s linear infinite}
+@keyframes pp-spin{to{transform:rotate(360deg)}}
+
+/* 빈 목록·실패 안내 */
+.layer-panel.pp-panel .pp-none{display:none;margin:0;padding:48px 0 32px;font-size:17px;line-height:1.5;color:#6B7773;text-align:center}
+.layer-panel.pp-panel[data-empty="all"] .pp-none-all,.layer-panel.pp-panel[data-empty="search"] .pp-none-search{display:block}
+.layer-panel.pp-panel[data-list-state="loading"] .pp-none{display:none}
+.layer-panel.pp-panel .pp-err{display:none;padding:20px 0 8px;text-align:center}
+.layer-panel.pp-panel[data-list-state="error"] .pp-err{display:block}
+.layer-panel.pp-panel .pp-err p{margin:0 0 12px;font-size:15px;line-height:1.5;color:#6B7773}
+.layer-panel.pp-panel .pp-retry{height:40px;padding:0 16px;border:1px solid #1B9D7D;border-radius:10px;background:#fff;font:inherit;font-size:15px;font-weight:700;color:#1B9D7D;cursor:pointer}
+
+/* 바닥: 보내기 */
+.layer-panel.pp-panel .pp-foot{flex:none;display:block;padding:12px 28px 24px;border-top:1px solid #EEF1F0;background:#fff}
+.layer-panel.pp-panel .pp-foot .btnProcess{display:block;float:none;width:100%;height:56px;margin:0;padding:0;border:0;border-radius:12px;background:#1B9D7D;font:inherit;font-size:17px;font-weight:700;line-height:1;color:#fff;cursor:pointer;transition:background-color .12s}
+.layer-panel.pp-panel .pp-foot .btnProcess:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(27,157,125,.35)}
+/* 등록된 공고가 하나도 없으면 검색 칸과 보내기 버튼은 필요 없다 */
+.layer-panel.pp-panel[data-empty="all"] .pp-f,.layer-panel.pp-panel[data-empty="all"] .pp-foot{display:none}
+
+/* ---------- PC: 화면 가운데 창 ---------- */
+#selectPanel.pp-panel{position:fixed}
+#selectPanel.pp-panel .panel-container.pp{top:50%;left:50%;right:auto;bottom:auto;width:520px;max-width:calc(100vw - 40px);height:min(680px,calc(100vh - 80px));max-height:none;margin:0;border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.22);transform:translate(-50%,-50%);transition:none}
+
+/* ---------- 모바일: 아래에서 올라오는 시트 ---------- */
+#selectPanel_hrPost.pp-panel .panel-container.pp{min-height:62%;max-height:86.8%}
+/* 등록된 공고가 없으면 안내 문구 높이만큼만 차지한다 (빈 창이 크게 뜨지 않도록) */
+#selectPanel.pp-panel[data-empty="all"] .panel-container.pp{height:auto}
+#selectPanel_hrPost.pp-panel[data-empty="all"] .panel-container.pp{min-height:0}
+.layer-panel.pp-panel[data-empty="all"] .pp-none-all{padding:40px 0 48px}
+#selectPanel_hrPost.pp-panel .pp-h{padding:26px 68px 0 20px}
+#selectPanel_hrPost.pp-panel .pp .btn-close-panel{top:20px;right:12px}
+#selectPanel_hrPost.pp-panel .pp-f{padding:16px 20px 0}
+#selectPanel_hrPost.pp-panel .pp-b{padding:12px 20px 16px}
+#selectPanel_hrPost.pp-panel .pp-foot{padding:12px 20px calc(16px + env(safe-area-inset-bottom))}
+
+@media (prefers-reduced-motion:reduce){
+  .layer-panel.pp-panel .pp-card,.layer-panel.pp-panel .pp-chk,.layer-panel.pp-panel .pp-in,.layer-panel.pp-panel .pp-foot .btnProcess{transition:none}
+  .layer-panel.pp-panel .pp-spin{animation-duration:1.6s}
+}

@@ -632,18 +632,25 @@ class Resume_proc extends CI_Controller
       return;
     }
 
-    // 게재중인 공고 전체 값을 그대로 돌려준다 (예전에 페이지 진입 때 쓰던 조회와 같다: 정렬·집계 포함)
-    // 화면 표시용 기간(2026.01.01 ~ 2026.01.31)만 period 로 덧붙인다
-    $list = array();
-    foreach ($this->member_model->getRecruitActaiveListAll($this->user->getUserIdx()) as $row) {
-      if (empty($row["rc_idx"])) {
-        continue;
-      }
-      $row["period"] = get_yyyymmdd((string) $row["rc_sdate"]) . " ~ " . get_yyyymmdd((string) $row["rc_edate"]);
-      $list[] = $row;
+    // 입력값 정리: 마지막으로 받은 공고 번호(숫자만), 검색어(앞뒤 공백 제거, 50자까지)
+    $mm_idx = $this->user->getUserIdx();
+    $last_idx = max(0, (int) input_post("last_idx", 0));
+    $keyword = mb_substr(trim((string) input_post("keyword", "")), 0, 50, "UTF-8");
+
+    // 공고 번호 최신순으로 20건씩. 값은 공고 전체 값을 그대로 돌려준다
+    $result = $this->member_model->getRecruitActaiveListPage($mm_idx, $last_idx, $keyword, 20);
+
+    // 화면 표시용 기간(2026.01.01 ~ 2026.01.31)을 period 로 덧붙인다
+    foreach ($result["list"] as $key => $row) {
+      $result["list"][$key]["period"] = get_yyyymmdd((string) $row["rc_sdate"]) . " ~ " . get_yyyymmdd((string) $row["rc_edate"]);
     }
 
-    json_return("00", "조회성공", array("list" => $list));
+    // 전체 건수는 첫 묶음을 받을 때만 센다 (스크롤로 이어 받을 때는 다시 세지 않음)
+    if ($last_idx === 0) {
+      $result["total"] = $this->member_model->getRecruitActaiveCount($mm_idx, $keyword);
+    }
+
+    json_return("00", "조회성공", $result);
   }
 
   // 인재정보 캐시 갱신 (Cron 또는 HTTP 요청)

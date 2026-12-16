@@ -173,38 +173,12 @@ if ($hr_sheet_part === 'share') : ?>
 <?php endif;
 
 if ($hr_sheet_part === 'select') : ?>
-<div id="selectPanel_hrPost" class="layer-panel card-type" tabindex="-1" data-disable-form-reset="true">
-    <div class="panel-container">
-        <div class="panel-header" style="background: #57CCAF; color: #fff; padding-top: 1.25rem; margin-bottom: 20px;">
-            <!-- 약관제목 -->
-            <h2 class="panel-title" style="color:#fff;"><?= t('진행중인 채용공고') ?></h2>
-            <button type="button" aria-controls="selectPanel_hrPost" class="btn-close-panel js-toggle-panel"><span class="sr-text"><?= t('닫기') ?></span></button>
-        </div>
-        <div class="panel-body" style="padding: 2rem 1.375rem 1.5rem;">
-            <div class="panel-content">
-                <div class="terms-wrap">
-
-                    <div class="post-list">
-                        <?php // 공고 목록은 "제안하기"를 누를 때 화면 스크립트(mobile/resume/hr_post.php :: loadProposeRecruitList)가 받아서 채운다 ?>
-                        <ul class="list" data-lang-skip></ul>
-                        <?php // 빈 목록 문구는 항상 그려 두고, 받아온 목록이 비었을 때만 스크립트가 보인다 (글자 옮기기에서 화면·응답 구조가 같도록) ?>
-                        <div class="is-empty_v2" style="display:none;">
-                            <p><?= t('등록된 채용공고가 없습니다.') ?></p>
-                        </div>
-                    </div>
-
-                    <!-- //목록 -->
-                </div>
-            </div>
-            <div class="panel-footer" style="position: relative; margin-top: 60px; ">
-                <div class="sticky-bottom" style="width:100%;">
-                    <button type="button" style="width:100%;" aria-controls="selectPanel_hrPost" class="btnProcess btn btn-primary js-toggle-panel bottom-sheet-action"><?= t('보내기') ?></button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-<?php endif;
+<?php
+    // 패널 마크업은 PC·모바일 공용 파일 하나에서 만든다. 목록은 "제안하기"를 누를 때 propose_picker.js 가 20건씩 받아 채운다
+    $pp_id = 'selectPanel_hrPost';
+    $pp_submit_controls = 'selectPanel_hrPost'; // 모바일은 보내기를 누르면 패널이 닫힌다
+    include(APPPATH . 'views/web/_partial/propose_picker.php');
+endif;
 
 if ($hr_sheet_part === 'login') :
     renderBottomSheet(
