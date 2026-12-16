@@ -414,6 +414,10 @@ class Recruit extends CI_Controller
 
     $addr_info = $this->user->getAddrInfo();
 
+    // 언어 전환 재요청(lang_refresh=1)은 글자만 받으므로 세션의 순서 seed를 바꾸지 않는다
+    // (이 요청이 seed를 새로 만들면 바로 뒤의 목록 AJAX(keep_seed=Y)가 새 순서를 받아 추천 공고가 섞인다)
+    $is_lang_refresh_req = (input_get('lang_refresh', 0) == 1);
+
     // 초기 채용공고 데이터 로드 및 포맷팅 (검색조건 적용 — AJAX getRecruitList()와 같은 파라미터 형식)
     $initial_params = array_merge($search, [
       'page' => $requested_page,
@@ -423,7 +427,7 @@ class Recruit extends CI_Controller
       'order_by' => 'recent',
       'compidx' => '',
       // 유료 공고 정렬 seed (페이지 간 순서 유지, 진입마다 변경)
-      'seed' => resolveRecruitListSeed($requested_page)
+      'seed' => resolveRecruitListSeed($requested_page, $is_lang_refresh_req)
     ]);
     // PC 첫 화면(검색조건 없는 진입)은 서버가 목록·추천을 그린다 (조건이 있으면 JS가 URL 조건으로 AJAX 조회)
     $pc_ssr = $is_web && isPcListSsrEntry();

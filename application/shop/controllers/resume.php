@@ -56,6 +56,9 @@ class Resume extends CI_Controller
     // 첫 화면은 항상 1페이지(1~20번째)부터 그린다 (recruit.php::job_list()와 동일 패턴)
     // 모바일 목록은 스크롤 끝에서 다음 20건을 이어 붙이는 방식이라 주소의 page 값과 마지막 페이지 쿠키(resume_list_page)를 쓰지 않는다
     $requested_page = 1;
+    // 언어 전환 재요청(lang_refresh=1)은 글자만 받으므로 세션의 순서 seed를 바꾸지 않는다
+    // (이 요청이 seed를 새로 만들면 바로 뒤의 목록 AJAX(keep_seed=Y)가 새 순서를 받아 인재 순서가 섞인다)
+    $is_lang_refresh_req = (input_get('lang_refresh', 0) == 1);
 
     $addr_info = $this->user->getAddrInfo();
     $mm_idx = $this->user->getUserIdx();
@@ -104,12 +107,12 @@ class Resume extends CI_Controller
       $pc_page = $pc_ssr ? 1 : max(1, (int) input_get('page', 1));
       $pc_sort = (!$pc_ssr && input_get('sort', '') === 'fav') ? 'fav' : 'recent';
       $pc_search = $has_saved_condition ? $search_params : normalizeResumeSearchParams(array());
-      $pc_loaded = $this->_queryResumeList($pc_page, $pc_search, $pc_reg_date, $pc_sort);
+      $pc_loaded = $this->_queryResumeList($pc_page, $pc_search, $pc_reg_date, $pc_sort, $is_lang_refresh_req);
       $initial_resumes = isset($pc_loaded['list']) ? $pc_loaded['list'] : array();
       $loaded_count = isset($pc_loaded['count']) ? (int) $pc_loaded['count'] : 0;
       $initial_pagenation = isset($pc_loaded['pagenation']) ? $pc_loaded['pagenation'] : '';
     } elseif (!$is_web) {
-      $loaded = $this->_loadInitialResumes($requested_page, $search_params_arg, getUrlRegDate());
+      $loaded = $this->_loadInitialResumes($requested_page, $search_params_arg, getUrlRegDate(), $is_lang_refresh_req);
       $initial_resumes = $loaded["list"];
       $loaded_count = $loaded["count"];
     }
@@ -335,7 +338,8 @@ class Resume extends CI_Controller
   // 첫 화면 목록 조회 (PC·모바일 공통): 정리된 검색 조건(normalizeResumeSearchParams 결과)으로 목록 AJAX와 같은 모델 함수를 부른다
   // 한 번에 30명 (PC 페이지·모바일 묶음 크기와 같음), 검색어는 첫 화면에서 쓰지 않는다
   // 반환: 모델 결과 그대로 (count, list, pagenation, page)
-  private function _queryResumeList($page, $search_params, $reg_days, $order_by)
+  // $keep_seed: true면 세션의 순서 seed를 그대로 쓴다 (언어 전환 재요청용, 순서를 새로 뽑지 않는다)
+  private function _queryResumeList($page, $search_params, $reg_days, $order_by, $keep_seed = false)
   {
     return $this->member_model->getResumeSearchList2025(array_merge($search_params, array(
       "pagesize" => 30,
@@ -345,20 +349,20 @@ class Resume extends CI_Controller
       "order_by" => $order_by,
       "ru_work" => "",
       "reg_days" => $reg_days,
-      "seed" => resolveResumeListSeed($page), // 첫 화면 순서를 세션에 남겨 언어 전환 시 같은 순서를 쓴다
+      "seed" => resolveResumeListSeed($page, $keep_seed), // 첫 화면 순서를 세션에 남겨 언어 전환 시 같은 순서를 쓴다
     )));
   }
 
   // 첫 화면 인재 목록. 저장 조건이 있으면 목록 AJAX와 같은 모델 함수로, 없으면 조건 없는 직접 쿼리로 가져온다
   // 반환: list(원본 행), count(모델을 쓸 때만 필터된 전체 개수, 직접 쿼리는 null)
-  private function _loadInitialResumes($page, $search_params, $reg_days = "")
+  private function _loadInitialResumes($page, $search_params, $reg_days = "", $keep_seed = false)
   {
     // 등록일(reg)만 걸린 경우에도 모델 함수로 조회하도록, 조건 배열이 없으면 빈 조건을 쓴다
     if ($search_params === null && $reg_days !== "") {
       $search_params = normalizeResumeSearchParams(array());
     }
     if ($search_params !== null) {
-      $result = $this->_queryResumeList($page, $search_params, $reg_days, "recent");
+      $result = $this->_queryResumeList($page, $search_params, $reg_days, "recent", $keep_seed);
       return array("list" => $result["list"], "count" => (int) $result["count"]);
     }
 
