@@ -679,8 +679,7 @@ class Resume extends CI_Controller
     $info["ru_hit"] = isset($info["ru_hit"]) ? $info["ru_hit"] + 1 : 0;
     $data["view_list"] = $view_list;
     $data["reco_list"] = $reco_list["list"];
-    // hr_post.php에서는 모든 게재 중인 공고를 조회 (제안 조건 없음)
-    $data["recruit_list"] = ($is_data_request || $is_pc_data) ? array() : $this->member_model->getRecruitActaiveListAll($this->mm_idx);
+    // 제안용 공고 목록은 여기서 조회하지 않는다. "제안하기"를 누를 때 /resume_proc/propose_recruit_list 로 받는다
     $data["info"] = $info;
     $data["addr"] = $addr;
     $data["kakao_key"] = $kakao_key;
@@ -707,7 +706,6 @@ class Resume extends CI_Controller
       //    팝업 언어 전환 때 클라이언트가 이 HTML에서 글자만 옮겨 쓴다 (별도 전체 페이지 재요청 없음)
       require_once(get_base_url() . '/application/shop/views/mobile/_partial/bottom_sheet_template.php');
       $mem_info = $data["mem_info"];
-      $recruit_list = $data["recruit_list"]; // 빈 배열 (제안 목록 행은 언어 전환 대상이 아님)
       $sheets_html = '';
       foreach (array('owner', 'share', 'select', 'login') as $hr_sheet_part) {
         ob_start();

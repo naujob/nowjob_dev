@@ -2,7 +2,7 @@
 // 인재 상세 바텀시트 묶음. 두 곳이 같이 쓴다:
 //   1) resume/hr_post.php 화면 (그 자리에 그대로 출력)
 //   2) resume.php 의 format=data 응답 (ob_start 로 문자열로 받아 sheets_html 에 담는다 → 팝업 언어 전환 때 글자만 옮김)
-// 쓰는 변수: $hr_sheet_part, $info, $mem_info, $kakao_key, $recruit_list (두 곳 모두 준비되어 있어야 한다)
+// 쓰는 변수: $hr_sheet_part, $info, $mem_info, $kakao_key (두 곳 모두 준비되어 있어야 한다)
 //   owner  : 개인회원 본인 이력서 삭제 시트 (보일지 여부는 화면 쪽이 정한다)
 //   share  : 공유하기 패널 (카카오·다른 앱 공유 스크립트 포함)
 //   select : 제안 리스트 패널 (채용공고 선택). 목록 행은 DB 값이라 언어 옮기기에서 뺀다 (data-lang-skip)
@@ -185,47 +185,10 @@ if ($hr_sheet_part === 'select') : ?>
                 <div class="terms-wrap">
 
                     <div class="post-list">
-                        <?php
-                        // 변수가 존재하고 배열인지 확인
-                        $hasRecruits = isset($recruit_list) && is_array($recruit_list) && count($recruit_list) > 0;
-                        $validRecruitCount = 0; // 실제로 출력된 유효한 채용공고 개수
-
-                        if ($hasRecruits) {
-                            // 유효한 채용공고 개수 먼저 계산
-                            foreach ($recruit_list as $row) {
-                                if (!empty($row["rc_idx"]) && $row["rc_idx"] != "0" && $row["rc_idx"] != 0) {
-                                    $validRecruitCount++;
-                                }
-                            }
-                        }
-                        ?>
-                        <ul class="list" data-lang-skip>
-                            <?php if ($hasRecruits && $validRecruitCount > 0) : ?>
-                                <?php foreach ($recruit_list as $row) : ?>
-                                    <?php
-                                    // rc_idx가 유효한지 확인 (null, 빈 값, 0 체크)
-                                    if (empty($row["rc_idx"]) || $row["rc_idx"] == "0" || $row["rc_idx"] == 0) {
-                                        continue; // 유효하지 않은 항목은 건너뛰기
-                                    }
-                                    ?>
-                                    <li style="border: 1px solid #ccc; border-radius: 10px; margin-bottom: 10px;">
-                                        <div class="selectable-item">
-                                            <label class="form-checkbox">
-                                                <input type="radio" name="chk_request[]" value="<?= htmlspecialchars($row["rc_idx"], ENT_QUOTES, 'UTF-8') ?>" data-rc_name="<?= htmlspecialchars(isset($row["rc_name"]) ? $row["rc_name"] : '', ENT_QUOTES, 'UTF-8') ?>">
-                                                <span class="label"></span>
-                                                <span class="sr-text"><?= t('선택') ?></span>
-                                            </label>
-                                            <a href="javascript:void(0);" class="angle-link" style="background:none;">
-                                                <strong><?= $row["rc_name"] ?></strong>
-                                                <span class="date"><?= get_yyyymmdd($row["rc_sdate"]) ?> ~ <?= get_yyyymmdd($row["rc_edate"]) ?></span>
-                                            </a>
-                                        </div>
-                                    </li>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
-                        </ul>
-                        <?php // 빈 목록 문구는 항상 그려 두고 목록이 있을 때만 숨긴다 (글자 옮기기에서 화면·응답 구조가 같도록) ?>
-                        <div class="is-empty_v2"<?= ($hasRecruits && $validRecruitCount > 0) ? ' style="display:none;"' : '' ?>>
+                        <?php // 공고 목록은 "제안하기"를 누를 때 화면 스크립트(mobile/resume/hr_post.php :: loadProposeRecruitList)가 받아서 채운다 ?>
+                        <ul class="list" data-lang-skip></ul>
+                        <?php // 빈 목록 문구는 항상 그려 두고, 받아온 목록이 비었을 때만 스크립트가 보인다 (글자 옮기기에서 화면·응답 구조가 같도록) ?>
+                        <div class="is-empty_v2" style="display:none;">
                             <p><?= t('등록된 채용공고가 없습니다.') ?></p>
                         </div>
                     </div>

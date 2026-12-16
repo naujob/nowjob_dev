@@ -612,6 +612,12 @@ function fRemoveBigAdrPHP($arg)
     .info-table .value.work-type em {
     color: #222;
 }
+
+  /* 제안 패널: 받아온 공고 목록이 비었으면 안내 문구만, 있으면 보내기 버튼만 보인다 */
+  #selectPanel[data-empty="false"] .is-empty-v2,
+  #selectPanel[data-empty="true"] .panel-footer {
+    display: none;
+  }
 </style>
 <div id="content" class="page page-view page-hr-post">
   <main class="page-content">
@@ -1121,7 +1127,7 @@ include APPPATH . 'views/web/_layout/reco_list_template.php';
 ?>
 
 <!-- 제안 리스트 -->
-<div id="selectPanel" class="layer-panel card-type" tabindex="-1">
+<div id="selectPanel" class="layer-panel card-type" tabindex="-1" data-empty="false">
   <div class="panel-container" style="max-width:500px;margin: 190px auto;height: 513px;">
     <div class="panel-header">
       <!-- 약관제목 -->
@@ -1132,62 +1138,23 @@ include APPPATH . 'views/web/_layout/reco_list_template.php';
       <div class="panel-content">
         <div class="terms-wrap">
           <div class="post-list">
-            <ul class="list">
-              <?php
-              // 변수가 존재하고 배열인지 확인
-              $hasRecruits = isset($recruit_list) && is_array($recruit_list) && count($recruit_list) > 0;
-              $validRecruitCount = 0; // 실제로 출력된 유효한 채용공고 개수
-
-              if ($hasRecruits) {
-                // 유효한 채용공고 개수 먼저 계산
-                foreach ($recruit_list as $row) {
-                  if (!empty($row["rc_idx"]) && $row["rc_idx"] != "0" && $row["rc_idx"] != 0) {
-                    $validRecruitCount++;
-                  }
-                }
-              }
-              ?>
-              <?php if ($hasRecruits && $validRecruitCount > 0) : ?>
-                <?php foreach ($recruit_list as $row) : ?>
-                  <?php
-                  // rc_idx가 유효한지 확인 (null, 빈 값, 0 체크)
-                  if (empty($row["rc_idx"]) || $row["rc_idx"] == "0" || $row["rc_idx"] == 0) {
-                    continue; // 유효하지 않은 항목은 건너뛰기
-                  }
-                  ?>
-                  <li>
-                    <div class="selectable-item" style="position:relative;">
-                      <label class="form-checkbox" style="position:absolute;top:40px;">
-                        <input type="radio" name="chk_request[]" value="<?= $row["rc_idx"] ?>" data-rc_name="<?= $row["rc_name"] ?>">
-                        <span class="label"></span>
-                        <span class="sr-text"><?= t('선택') ?></span>
-                      </label>
-                      <p style="padding:20px;padding-left:30px;">
-                        <strong><?= $row["rc_name"] ?></strong><br />
-                        <span class="date"><?= get_yyyymmdd($row["rc_sdate"]) ?> ~ <?= get_yyyymmdd($row["rc_edate"]) ?></span>
-                      </p>
-                    </div>
-                  </li>
-                <?php endforeach; ?>
-              <?php else : ?>
-                <div class="is-empty-v2">
-                  <p><?= t('등록된 채용공고가 없습니다.') ?></p>
-                </div>
-              <?php endif; ?>
-            </ul>
+            <?php // 공고 목록은 "제안하기"를 누를 때 loadProposeRecruitList()가 받아서 채운다 (페이지 진입 때 조회하지 않음) ?>
+            <ul class="list"></ul>
+            <?php // 빈 목록 문구와 보내기 버튼은 패널의 data-empty 값에 따라 CSS로 보이고 숨긴다 ?>
+            <div class="is-empty-v2">
+              <p><?= t('등록된 채용공고가 없습니다.') ?></p>
+            </div>
           </div>
 
           <!-- //목록 -->
         </div>
       </div>
     </div>
-    <?php if ($validRecruitCount > 0) : ?>
-      <div class="panel-footer">
-        <div class="sticky-bottom" style="width:100%;">
-          <button type="button" style="width:100%;" aria-controls="terms2Panel" class="btnProcess btn btn-primary js-toggle-panel"><?= t('보내기') ?></button>
-        </div>
+    <div class="panel-footer">
+      <div class="sticky-bottom" style="width:100%;">
+        <button type="button" style="width:100%;" aria-controls="terms2Panel" class="btnProcess btn btn-primary js-toggle-panel"><?= t('보내기') ?></button>
       </div>
-    <?php endif; ?>
+    </div>
   </div>
 </div>
 <!-- //제안 리스트 -->
@@ -1242,22 +1209,89 @@ include APPPATH . 'views/web/_layout/reco_list_template.php';
       return false;
     }
 
-    $("[name='chk_request[]']").prop("checked", false);
-    // [설명] '제안 보내기' 버튼 클릭 시 제안 선택 패널을 화면에 표시
-    // main.js의 openPanel 함수 사용
-    if (typeof openPanel === 'function') {
+    // 공고 목록을 받아 채운 뒤 제안 선택 패널을 연다 (이미 받았으면 바로 연다)
+    loadProposeRecruitList(function() {
+      $("[name='chk_request[]']").prop("checked", false);
+      // main.js의 openPanel 함수 사용
       var selectPanel = document.getElementById('selectPanel');
-      if (selectPanel) {
+      if (typeof openPanel === 'function' && selectPanel) {
         openPanel(selectPanel);
       } else {
         $("#selectPanel").addClass("on");
       }
-    } else {
-      $("#selectPanel").addClass("on");
-    }
+    });
 
     return false;
   });
+
+  /**
+   * 제안용 공고 목록을 받아 패널(#selectPanel)에 채운다
+   * 상태는 패널의 data-list-state 로 관리한다: 없음(아직 안 받음) / loading(받는 중) / loaded(받음)
+   * 페이지 진입 때 미리 조회하지 않고 "제안하기"를 처음 누를 때 한 번만 요청한다
+   * @param {Function} onReady 목록이 준비된 뒤 실행할 함수
+   */
+  function loadProposeRecruitList(onReady) {
+    var $panel = $("#selectPanel");
+    var state = $panel.attr("data-list-state");
+    if (state === "loaded") {
+      onReady();
+      return;
+    }
+    if (state === "loading") {
+      return; // 받는 중에 다시 누른 경우
+    }
+    $panel.attr("data-list-state", "loading");
+
+    var failMsg = t("공고 목록을 불러오지 못했습니다.");
+    $.ajax({
+      type: "POST",
+      url: "/resume_proc/propose_recruit_list",
+      dataType: "json",
+      timeout: 30000 // 공고가 많은 계정은 조회가 오래 걸린다
+    }).done(function(ret) {
+      if (!ret || ret.code != "00" || !ret.data) {
+        $panel.removeAttr("data-list-state");
+        commonAlert((ret && ret.msg) || failMsg, function() {});
+        return;
+      }
+      try {
+        renderProposeRecruitList($panel, ret.data.list || []);
+        $panel.attr("data-list-state", "loaded");
+        onReady();
+      } catch (err) {
+        $panel.removeAttr("data-list-state");
+        commonAlert(failMsg, function() {});
+      }
+    }).fail(function() {
+      $panel.removeAttr("data-list-state");
+      commonAlert(failMsg, function() {});
+    });
+  }
+
+  /**
+   * 받아온 공고 목록을 패널의 목록(ul.list)에 그린다. 공고 이름은 글자로만 넣는다(태그로 해석하지 않음)
+   * @param {jQuery} $panel 제안 패널
+   * @param {Array} list [{rc_idx, rc_name, period}]
+   */
+  function renderProposeRecruitList($panel, list) {
+    var $ul = $panel.find(".post-list ul.list").empty();
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < list.length; i++) {
+      var row = list[i];
+      var $li = $('<li><div class="selectable-item" style="position:relative;">' +
+        '<label class="form-checkbox" style="position:absolute;top:40px;"><input type="radio" name="chk_request[]"><span class="label"></span><span class="sr-text"></span></label>' +
+        '<p style="padding:20px;padding-left:30px;"><strong></strong><br /><span class="date"></span></p>' +
+        '</div></li>');
+      $li.find("input").val(row.rc_idx).attr("data-rc_name", row.rc_name);
+      $li.find(".sr-text").text(t('선택'));
+      $li.find("strong").text(row.rc_name);
+      $li.find(".date").text(row.period);
+      frag.appendChild($li[0]);
+    }
+    $ul[0].appendChild(frag);
+    // 빈 목록이면 안내 문구를, 아니면 보내기 버튼을 보인다 (CSS가 data-empty 로 처리)
+    $panel.attr("data-empty", list.length > 0 ? "false" : "true");
+  }
 
   // 기업회원이 구직자에게 전화(050 안심번호) 연결: 로그인/기업회원 여부 확인 후 가상번호 요청
   $(document).off('click', '#btnCallResume').on('click', '#btnCallResume', function(e) {

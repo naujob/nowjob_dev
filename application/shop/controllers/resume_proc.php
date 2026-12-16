@@ -618,6 +618,34 @@ class Resume_proc extends CI_Controller
     json_return("00", "조회성공", $result);
   }
 
+  // 제안 팝업용 공고 목록: 인재 상세에서 "제안하기"를 누를 때 요청한다 (PC·모바일 공용)
+  // 페이지 진입 때 미리 조회하지 않는다. 공고가 많은 기업회원은 진입이 느려지기 때문
+  function propose_recruit_list()
+  {
+    // 보안: 로그인한 기업회원 본인의 공고만 돌려준다 (회원 번호는 요청값이 아니라 로그인 정보에서 읽는다)
+    if (!$this->user->isLogin()) {
+      json_return("90", "로그인이 필요합니다.");
+      return;
+    }
+    if ($this->user->getUserType() != "COMP") {
+      json_return("97", "기업회원만 이용 가능합니다.");
+      return;
+    }
+
+    // 게재중인 공고 전체 값을 그대로 돌려준다 (예전에 페이지 진입 때 쓰던 조회와 같다: 정렬·집계 포함)
+    // 화면 표시용 기간(2026.01.01 ~ 2026.01.31)만 period 로 덧붙인다
+    $list = array();
+    foreach ($this->member_model->getRecruitActaiveListAll($this->user->getUserIdx()) as $row) {
+      if (empty($row["rc_idx"])) {
+        continue;
+      }
+      $row["period"] = get_yyyymmdd((string) $row["rc_sdate"]) . " ~ " . get_yyyymmdd((string) $row["rc_edate"]);
+      $list[] = $row;
+    }
+
+    json_return("00", "조회성공", array("list" => $list));
+  }
+
   // 인재정보 캐시 갱신 (Cron 또는 HTTP 요청)
   function refreshResumeCache() {
     // 환경 판별 (dev vs prod)
