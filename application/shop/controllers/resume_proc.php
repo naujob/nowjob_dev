@@ -640,6 +640,9 @@ class Resume_proc extends CI_Controller
     // 공고 번호 최신순으로 20건씩. 값은 공고 전체 값을 그대로 돌려준다
     $result = $this->member_model->getRecruitActaiveListPage($mm_idx, $last_idx, $keyword, 20);
 
+    // 웹·모바일 중국어 페이지: 공고명을 자동번역문으로 바꾼다 (한국어 페이지에서는 원문 그대로)
+    $result["list"] = translate_rows($result["list"], array('rc_name' => 'T'));
+
     // 화면 표시용 기간(2026.01.01 ~ 2026.01.31)을 period 로 덧붙인다
     foreach ($result["list"] as $key => $row) {
       $result["list"][$key]["period"] = get_yyyymmdd((string) $row["rc_sdate"]) . " ~ " . get_yyyymmdd((string) $row["rc_edate"]);
