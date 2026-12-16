@@ -73,7 +73,7 @@
 .nv-search .panel-footer .sticky-bottom.view-footer{position:static;display:flex;gap:10px;margin:0;padding:0;border:0;box-shadow:none;background:none}
 .nv-search .panel-footer .sticky-bottom.view-footer::after{display:none}
 .nv-search .panel-footer .view-footer .btn,
-.nv-search .nvs-foot .nvs-btn{display:flex;align-items:center;justify-content:center;gap:4px;height:56px;margin:0;padding:0;border:0;border-radius:12px;font:inherit;font-size:19px;font-weight:700;line-height:1;cursor:pointer}
+.nv-search .nvs-foot .nvs-btn{display:flex;align-items:center;justify-content:center;gap:4px;height:auto;margin:0;padding:1.3rem 0;border:0;border-radius:12px;font:inherit;font-size:1.3rem;font-weight:900;line-height:1;cursor:pointer}
 .nv-search .panel-footer .view-footer .btn.btn-reset,
 .nv-search .nvs-foot .nvs-btn-reset{flex:none;width:116px;border:1px solid #E1E7E4;background:#fff;color:#444}
 .nv-search .panel-footer .view-footer .btn.btn-search,
@@ -92,10 +92,10 @@
 .nv-search .nvs-top .nvs-x{position:absolute;top:14px;right:8px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:#111;cursor:pointer}
 .nv-search .nvs-top .nvs-x svg{width:24px;height:24px}
 .nv-search .nvs-find{position:relative;flex:none;padding:12px 20px;border-bottom:1px solid #EEF1F0}
-.nv-search .nvs-find input{width:100%;height:48px;margin:0;padding:0 14px 0 44px;border:1px solid #D3DCD8;border-radius:12px;background:#fff;font:inherit;font-size:17px;color:#111;text-align:left;outline:none;-webkit-appearance:none;appearance:none}
-.nv-search .nvs-find input::placeholder{color:#8A9591;text-align:left}
+.nv-search .nvs-find input{width:100%;height:56px;margin:0;padding:0 14px 0 44px;border:1px solid #D3DCD8;border-radius:12px;background:#fff;font:inherit;font-size:19px;color:#111;text-align:left;outline:none;-webkit-appearance:none;appearance:none}
+.nv-search .nvs-find input::placeholder{color:#888;font-size:19px;text-align:left; font-weight:400}
 .nv-search .nvs-find input:focus{border-color:#1B9D7D;box-shadow:0 0 0 3px rgba(27,157,125,.15)}
-.nv-search .nvs-find svg{position:absolute;top:26px;left:34px;width:20px;height:20px;color:#8A9591;pointer-events:none}
+.nv-search .nvs-find svg{position:absolute;top:31px;left:34px;width:20px;height:20px;color:#8A9591;pointer-events:none}
 .nv-search .nvs-cols{display:grid;flex:1;min-height:0;grid-template-columns:80px 1.25fr 1fr}
 .nv-search .nvs-col{position:relative;min-width:0;padding:0 6px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .nv-search .nvs-col::-webkit-scrollbar{display:none}
