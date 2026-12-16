@@ -204,6 +204,25 @@ if (!function_exists('t')) {
     }
 }
 
+if (!function_exists('t_lang')) {
+    /**
+     * 지정한 언어(ko · zh)의 문구를 돌려준다. 현재 요청의 언어와 상관없이 쓴다.
+     * 언어 전환 때 서버를 다시 부르지 않도록 두 언어 글자를 화면에 함께 넣을 때 사용한다 (예: 추천기업 카드).
+     * @param string $ko 한국어 원문
+     * @param string $lang 'ko' 또는 'zh'
+     * @return string
+     */
+    function t_lang($ko, $lang)
+    {
+        if ($lang !== 'zh') {
+            return $ko;
+        }
+        $dict = site_lang_dict();
+        $key = trim($ko);
+        return isset($dict[$key]) ? $dict[$key] : $ko;
+    }
+}
+
 if (!function_exists('t_point_desc')) {
     /**
      * 포인트 내역 설명(pl_desc·pm_name) 화면 표시용: 괄호를 풀어 " · "로 잇고 고정문구만 번역

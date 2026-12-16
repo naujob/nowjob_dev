@@ -166,7 +166,8 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
   <?php if (!empty($hot_companies['chunks'])) : ?>
   <div class="section" id="hotListSection" data-desc-seed="<?= isset($hot_desc_seed) ? (int) $hot_desc_seed : 0 ?>">
     <div class="container">
-      <h2 class="secondary-title index" style="margin: 0 0px 1.1rem;"><?= t('추천기업') ?></h2>
+      <?php // 언어 버튼은 data-txt-ko / data-txt-zh 의 글자를 그대로 꺼내 쓴다 (서버 재요청 없음, js: applyHotListLang) ?>
+      <h2 class="secondary-title index" style="margin: 0 0px 1.1rem;" data-txt-ko="<?= htmlspecialchars(t_lang('추천기업', 'ko'), ENT_QUOTES, 'UTF-8') ?>" data-txt-zh="<?= htmlspecialchars(t_lang('추천기업', 'zh'), ENT_QUOTES, 'UTF-8') ?>"><?= t('추천기업') ?></h2>
       <div class="hot-list" style="display: flex; flex-direction: column;">
         <div class="slider-wrap keen-slider">
           <?php foreach ($hot_companies['chunks'] as $chunk) : ?>
@@ -177,8 +178,8 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
                     <div class="nvm-logo"><img src="<?= htmlspecialchars($row['comp_img'], ENT_QUOTES, 'UTF-8') ?>" alt=""></div>
                     <div class="nvm-txt">
                       <strong class="nvm-name"><?= htmlspecialchars($row['mm_comp_name'], ENT_QUOTES, 'UTF-8') ?></strong>
-                      <p class="nvm-desc"><?= htmlspecialchars($row['comp_desc'], ENT_QUOTES, 'UTF-8') ?></p>
-                      <span class="nvm-live"><?= t('공고') ?> <?= number_format((int) $row['cnt']) ?><?= t('건') ?></span>
+                      <p class="nvm-desc" data-txt-ko="<?= htmlspecialchars($row['comp_desc_ko'], ENT_QUOTES, 'UTF-8') ?>" data-txt-zh="<?= htmlspecialchars($row['comp_desc_zh'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($row['comp_desc'], ENT_QUOTES, 'UTF-8') ?></p>
+                      <span class="nvm-live" data-txt-ko="<?= htmlspecialchars($row['live_text_ko'], ENT_QUOTES, 'UTF-8') ?>" data-txt-zh="<?= htmlspecialchars($row['live_text_zh'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($row['live_text'], ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
                     <span class="nvm-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
                   </a>
@@ -769,17 +770,31 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
     return (hotEl && hotEl.getAttribute("data-desc-seed")) ? "desc_seed=" + hotEl.getAttribute("data-desc-seed") : "";
   };
 
+  // 추천기업 카드 글자를 새 언어로 바꾼다 (서버를 다시 부르지 않는다)
+  // 페이지를 열 때 한국어·중국어 글자를 data-txt-ko / data-txt-zh 에 함께 받아 두었으므로, 여기서는 글자만 옮긴다
+  // 업체 선택·순서·문구는 그대로 유지된다
+  function applyHotListLang(lang) {
+    var sec = document.getElementById("hotListSection");
+    if (!sec) return;
+    var key = (lang === "zh") ? "txtZh" : "txtKo";
+    var els = sec.querySelectorAll("[data-txt-ko]");
+    for (var i = 0; i < els.length; i++) {
+      var val = els[i].dataset[key];
+      if (typeof val === "string") els[i].textContent = val;
+    }
+  }
+
   // 언어 스위치: 새로고침 없이 카드 목록만 새 언어로 교체한다 (js/m_lang_switch.js 가 쿠키를 바꾼 뒤 호출)
   window.onLangSwitch = function(newLang, done) {
     var anchor = listScroller.getAnchor();
     list_restoring = true;
     setListLoading(true); // 목록만 흐리게 (전체 화면 가리기 없음)
-    // 목록 밖의 조각(마퀴·추천기업·배너·하단 메뉴)을 새 언어로 맞춘다 (m_lang_switch.js)
-    // 추천기업 문구는 페이지 기준 번호(desc_seed)를 같이 보내 처음 열었을 때와 같은 문구를 받는다 (window.langPageExtra 와 같은 값)
-    var hotSeedQuery = window.langPageExtra();
+    // 추천기업은 서버를 다시 부르지 않고 화면에 받아 둔 두 언어 글자로 바로 바꾼다 (목록 기준이 바뀌지 않도록)
+    applyHotListLang(newLang);
+    // 목록 밖의 조각(마퀴·배너·하단 메뉴)을 새 언어로 맞춘다 (m_lang_switch.js)
     // 검색 바(.search-option)와 상세검색 패널(#advancedSearch)도 새 언어로 맞춘다 (지역 칩·카운터 등 동적 영역은 data-lang-skip 으로 제외됨)
     var fragmentsDone = (typeof window.refreshTextFragments === "function")
-      ? window.refreshTextFragments(["#recruitStatusBanner", "#hotListSection", ".main-visual", ".bottom-nav", ".search-option", "#advancedSearch", "a.sch-open", "#keywordSearchPopup", "#searchResultCount"], null, hotSeedQuery)
+      ? window.refreshTextFragments(["#recruitStatusBanner", ".main-visual", ".bottom-nav", ".search-option", "#advancedSearch", "a.sch-open", "#keywordSearchPopup", "#searchResultCount"], null, window.langPageExtra())
       : null;
     // 자리 복원은 위 글자가 모두 바뀐 뒤에 한다 (나중에 바뀌면 그만큼 아래로 밀린다)
     // 맨 위에 있던 경우는 카드 기준이 아니라 맨 위(0)로 고정한다

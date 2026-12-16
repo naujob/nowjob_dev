@@ -1707,19 +1707,34 @@ function getRandomCompDesc($comp_name)
 		. '<br><span style="color: #666;">' . t($descriptions[$randomIndex]) . '</span>';
 }
 
-# 회사 설명 문구만 (글자, 모바일 추천기업 카드용)
-# $seed 를 주면 같은 값마다 같은 문구를 고른다 (언어 전환 때 문구가 다시 뽑히지 않도록). 없으면 무작위
-function getRandomCompDescText($seed = null)
+# 회사 설명 문구 원문 목록 (한국어). 추천기업 문구의 단일 출처
+function getCompDescSourceList()
 {
-	$descriptions = [
+	return [
 		"내일을 만들어 나갈 인재를 모집합니다.",
 		"함께 할 인재를 모집합니다.",
 		"직원을 모집합니다.",
 		"함께 성장할 인재를 모집합니다.",
 		"함께 할 인재를 찾습니다."
 	];
+}
+
+# 회사 설명 문구만 (글자, 모바일 추천기업 카드용)
+# $seed 를 주면 같은 값마다 같은 문구를 고른다 (언어 전환 때 문구가 다시 뽑히지 않도록). 없으면 무작위
+function getRandomCompDescText($seed = null)
+{
+	$descriptions = getCompDescSourceList();
 	$index = ($seed === null) ? mt_rand(0, count($descriptions) - 1) : ((int) $seed) % count($descriptions);
 	return t($descriptions[$index]);
+}
+
+# 회사 설명 문구를 한국어·중국어 둘 다 돌려준다 (언어 전환 때 서버를 다시 부르지 않도록 화면에 함께 넣는다)
+# 반환: ['ko' => 한국어 문구, 'zh' => 중국어 문구]
+function getCompDescPair($seed)
+{
+	$descriptions = getCompDescSourceList();
+	$ko = $descriptions[((int) $seed) % count($descriptions)];
+	return ['ko' => $ko, 'zh' => t_lang($ko, 'zh')];
 }
 
 /**

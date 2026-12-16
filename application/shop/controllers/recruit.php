@@ -761,13 +761,21 @@ class Recruit extends CI_Controller
     foreach (array_chunk(array_slice($up_list, 0, 12), 3) as $chunk) {
       $formatted_chunk = [];
       foreach ($chunk as $row) {
+        // 페이지 기준 번호 + 회사 번호로 문구를 고른다 (같은 페이지에서는 같은 문구)
+        $desc_pair = getCompDescPair($desc_seed + (isset($row['mm_idx']) ? (int) $row['mm_idx'] : 0));
+        $cnt = isset($row['cnt']) ? (int) $row['cnt'] : 0;
+        // 두 언어 글자를 모두 화면에 넣어 두고, 언어 버튼은 서버를 부르지 않고 이 글자만 바꾼다
         $formatted_chunk[] = [
           'mm_idx' => isset($row['mm_idx']) ? $row['mm_idx'] : '',
           'mm_comp_name' => isset($row['mm_comp_name']) ? $row['mm_comp_name'] : '',
           'comp_img' => getCompImg($row),
-          // 페이지 기준 번호 + 회사 번호로 문구를 고른다 (같은 페이지·언어 전환에서는 같은 문구)
-          'comp_desc' => getRandomCompDescText($desc_seed + (isset($row['mm_idx']) ? (int) $row['mm_idx'] : 0)),
-          'cnt' => isset($row['cnt']) ? (int) $row['cnt'] : 0
+          'comp_desc' => $desc_pair[site_lang() === 'zh' ? 'zh' : 'ko'],
+          'comp_desc_ko' => $desc_pair['ko'],
+          'comp_desc_zh' => $desc_pair['zh'],
+          'live_text' => t_lang('공고', site_lang()) . ' ' . number_format($cnt) . t_lang('건', site_lang()),
+          'live_text_ko' => t_lang('공고', 'ko') . ' ' . number_format($cnt) . t_lang('건', 'ko'),
+          'live_text_zh' => t_lang('공고', 'zh') . ' ' . number_format($cnt) . t_lang('건', 'zh'),
+          'cnt' => $cnt
         ];
       }
       $formatted_chunks[] = $formatted_chunk;
