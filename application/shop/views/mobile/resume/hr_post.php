@@ -523,6 +523,10 @@ if (!$isLogin) {
             <?php endif; ?>
             <?php if ($isPopup && is_app_ad_enabled()) : ?>
             <!-- 팝업 하단 광고 칸: 신고하기 버튼 아래. 광고 허용 조건(운영 도메인 + 앱)일 때만 그린다 -->
+            <?php $m_ad_banner = mobileAdBannerHtml(); ?>
+            <?php if ($m_ad_banner !== '') : ?>
+            <div class="jd-ad" style="margin-top:16px;"><?= $m_ad_banner ?></div>
+            <?php else : ?>
             <div class="jd-ad adsense-wrapper" style="margin-top:16px;">
                 <ins class="adsbygoogle" style="display:block" data-ad-format="fluid" data-ad-layout-key="-hd+j-2v-68+mb" data-ad-client="ca-pub-7573726661605583" data-ad-slot="9872127954"></ins>
             </div>
@@ -534,6 +538,7 @@ if (!$isLogin) {
                     } catch (e) {}
                 })();
             </script>
+            <?php endif; ?>
             <?php endif; ?>
         </section>
 

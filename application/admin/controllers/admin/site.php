@@ -171,6 +171,11 @@
 			$bn_pc_img = $this->common->img_upload_url("site","bn_pc_img");
 			$bn_m_img = $this->common->img_upload_url("site","bn_m_img");
 
+			// 요일·시간 노출 값 정리
+			$bn_days = implode(",", array_values(array_intersect(explode(",", isset($params["bn_days"]) ? $params["bn_days"] : ""), ["0","1","2","3","4","5","6"])));
+			$bn_stime = (isset($params["bn_stime"]) && preg_match("/^([01]\d|2[0-3]):[0-5]\d$/", $params["bn_stime"])) ? $params["bn_stime"] : "";
+			$bn_etime = (isset($params["bn_etime"]) && preg_match("/^([01]\d|2[0-3]):[0-5]\d$/", $params["bn_etime"])) ? $params["bn_etime"] : "";
+
 		    //처리
 		    $result = [];
 		    $primary_key = 0;
@@ -193,6 +198,9 @@
 			        "bn_text2" => $params["bn_text2"],
 			        "bn_text3" => isset($params["bn_text3"]) ? $params["bn_text3"]:"",
 			        "bn_sort" => $params["bn_sort"],
+			        "bn_days" => $bn_days,
+			        "bn_stime" => $bn_stime,
+			        "bn_etime" => $bn_etime,
 		            "reg_id" => getAdminInfo("admin_id"),
 		        ];
 
@@ -221,6 +229,9 @@
 			        "bn_text2" => $params["bn_text2"],
 			        "bn_text3" => isset($params["bn_text3"]) ? $params["bn_text3"]:"",
 			        "bn_sort" => $params["bn_sort"],
+			        "bn_days" => $bn_days,
+			        "bn_stime" => $bn_stime,
+			        "bn_etime" => $bn_etime,
 		            "up_id" => getAdminInfo("admin_id"),
 		            "up_dt" => get_today(),
 		        ];

@@ -188,6 +188,9 @@ function getBannerList($bg_code, $limit = 50)
 
 	$banner_list = [];
 	foreach ($list as $row) {
+		if (!isBannerInSchedule($row)) {
+			continue;
+		}
 		$bn_name = $row["bn_name"];
 		$bn_text1 = $row["bn_text1"];
 		$bn_text2 = $row["bn_text2"];
@@ -231,6 +234,53 @@ function getBannerList($bg_code, $limit = 50)
 	}
 
 	return $banner_list;
+}
+
+# 배너 요일·시간 노출 조건
+function isBannerInSchedule($row)
+{
+	$days = isset($row["bn_days"]) ? trim((string) $row["bn_days"]) : "";
+	if ($days !== "" && !in_array(date("w"), explode(",", $days), true)) {
+		return false;
+	}
+	$stime = isset($row["bn_stime"]) ? (string) $row["bn_stime"] : "";
+	$etime = isset($row["bn_etime"]) ? (string) $row["bn_etime"] : "";
+	if ($stime === "" || $etime === "" || $stime === $etime) {
+		return true;
+	}
+	$now = date("H:i");
+	return $stime < $etime ? ($now >= $stime && $now < $etime) : ($now >= $stime || $now < $etime);
+}
+
+# 모바일 애드센스 대체 배너
+function mobileAdBannerHtml()
+{
+	static $list = null;
+	static $script_done = false;
+	if ($list === null) {
+		$list = getBannerList("BN00990001", 10);
+	}
+	if (empty($list)) {
+		return "";
+	}
+	$bn = $list[array_rand($list)];
+	$img = htmlspecialchars($bn["bg_img"], ENT_QUOTES, "UTF-8");
+	if ($img === "") {
+		return "";
+	}
+	$alt = htmlspecialchars($bn["bn_name"], ENT_QUOTES, "UTF-8");
+	$img_tag = '<img src="' . $img . '" alt="' . $alt . '" loading="lazy" style="display:block;width:100%;height:auto;border-radius:8px;">';
+	if ($bn["bn_link_yn"] === "Y") {
+		$href = htmlspecialchars($bn["bn_link"], ENT_QUOTES, "UTF-8");
+		$html = '<a href="' . $href . '" target="' . $bn["bn_link_type"] . '" class="js-m-ad-banner" data-bn="' . (int) $bn["bd_idx"] . '" style="display:block;">' . $img_tag . '</a>';
+	} else {
+		$html = $img_tag;
+	}
+	if (!$script_done) {
+		$script_done = true;
+		$html .= '<script>if(!window.mAdBannerBound){window.mAdBannerBound=true;$(document).on("click",".js-m-ad-banner",function(){if(typeof comAjax==="function"){comAjax("/common_proc/log_ad_click",{page_type:"m_ad_"+$(this).data("bn")},function(){});}});}</script>';
+	}
+	return $html;
 }
 
 # 설정정보 가져오기
