@@ -1586,6 +1586,8 @@ include APPPATH . 'views/web/_layout/reco_list_template.php';
         return;
       }
       fillHrPostPcFields(root, ret.data);
+      // 추천인재(#nvPeople)는 목록 요청으로 그린 카드라 위 칸 채우기 대상이 아니다 → 바뀐 언어 쿠키로 다시 받아 그린다
+      getRecoList();
       if (typeof done === 'function') done();
     }).fail(function() {
       location.reload();

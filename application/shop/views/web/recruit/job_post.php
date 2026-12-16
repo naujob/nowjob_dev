@@ -1615,6 +1615,8 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
           return;
         }
         fillJobPostPcFields(root, ret.data);
+        // 관련공고(#rvJobs)는 서버가 그린 카드 HTML이라 위 칸 채우기 대상이 아니다 → 바뀐 언어 쿠키로 다시 받아 그린다
+        getRecoList();
         if (typeof done === 'function') done();
       }).fail(function() {
         location.reload();
@@ -1767,4 +1769,4 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
     });
 
   });
-</script>
+</script>
