@@ -30,7 +30,7 @@ $jn_ck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
             <?php if ($this->user->getUserType() == 'COMP') { ?>
                 <div class="act">
                     <a href="/"><?= t('메인으로 가기') ?></a>
-                    <a href="/compage/recruit_write" class="go"><?= t('채용공고 등록하기') ?></a>
+                    <a href="/compage/recruit_write" class="go" onclick="return fGoRecruitWrite(this.href);"><?= t('채용공고 등록하기') ?></a>
                 </div>
             <?php } else { ?>
                 <div class="act solo">
@@ -41,6 +41,21 @@ $jn_ck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
     </main><!-- //page-content -->
 </div><!-- //page -->
 <script>
+    /**
+     * 채용공고 등록하기 버튼 처리
+     * 사업자등록번호가 없으면 사업자정보 인증 팝업을 먼저 띄우고,
+     * 인증이 끝나면 채용공고 작성 페이지로 이동한다 (top_line.php의 fRecruitWriteStart와 같은 방식).
+     * true를 반환하면 링크가 그대로 이동하고, false면 이동을 막는다.
+     */
+    function fGoRecruitWrite(url) {
+        if (!window.NOWJOB_COMP_INFO || NOWJOB_COMP_INFO.hasCompCert) return true;
+        // 기업회원이 아니면 인증 팝업 대상이 아니므로 기존 링크 동작 유지
+        if (NOWJOB_COMP_INFO.userType !== 'COMP') return true;
+        $('#dimcont').data('from-recruit-write', true);
+        $('#dimwrap, #dimcont').show();
+        return false;
+    }
+
     if (getCookie("non_mem_last_resume") != '' && getCookie("non_mem_last_resume") != 'null') {
         var msg = '';
         //   msg = '<a href="' + getCookie("non_mem_last_resume") + '" class="btn-round btn-tertiary" style="width: 580px;">인재정보 계속보기</a><br />';

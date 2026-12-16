@@ -27,7 +27,7 @@
      <div class="form-action-wrap" id="non_mem_last_cont"></div>
 
      <div class="jn-foot">
-         <a href="/compage/recruit_write1_1" class="jn-go on"><?= t('채용공고 등록하기') ?></a>
+         <a href="/compage/recruit_write1_1" class="jn-go on" onclick="return fGoRecruitWrite1_1(this.href);"><?= t('채용공고 등록하기') ?></a>
          <a href="/recruit/job_list" class="jn-go jn-sub"><?= t('메인으로 바로가기') ?></a>
      </div>
  </div>
@@ -41,6 +41,32 @@
          document.cookie = "join_sns_type=; path=/; max-age=0";
          document.cookie = "join_sns_key=; path=/; max-age=0";
      } catch (e) {}
+
+     /**
+      * 채용공고 등록하기 버튼 처리
+      * 사업자등록번호(hasCompCert)가 없으면 사업자정보 인증 바텀시트를 먼저 띄우고,
+      * 인증이 끝나면(comp_info_popup.php의 fBizSave → __compCertDone) 채용공고 작성 페이지(url)로 이동한다.
+      * 이 페이지는 main_menu.php를 include하지 않으므로 requireCompCertWithGuide를 쓰지 않고 직접 처리한다.
+      * true를 반환하면 링크가 그대로 이동하고, false면 이동을 막는다.
+      */
+     function fGoRecruitWrite1_1(url) {
+         // 기업회원이 아니거나 로그인 정보가 없으면 기존 링크 동작 유지 (작성 페이지에서 안내)
+         if (!window.NOWJOB_COMP_INFO || !NOWJOB_COMP_INFO.isLogin || NOWJOB_COMP_INFO.userType !== 'COMP') return true;
+         if (NOWJOB_COMP_INFO.hasCompCert) return true;
+
+         // 인증 완료 후 이동할 동작 등록
+         window.__compCertDone = function() {
+             location.href = url;
+         };
+         if (typeof fMemUpdateType === 'function') {
+             fMemUpdateType('all');
+         } else if (typeof openCompInfoPanel === 'function') {
+             openCompInfoPanel();
+         } else {
+             commonAlert(t("기업정보 입력 팝업을 불러올 수 없습니다.<br>페이지를 새로고침 후 다시 시도해주세요."), function() {});
+         }
+         return false;
+     }
 
      if (getCookie("non_mem_last_resume") != '') {
          var msg = '';
