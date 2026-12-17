@@ -73,6 +73,11 @@ class Resume_proc extends CI_Controller
       $result["list_html"] = $this->load->view($card_partial, array("card_list" => $result["list"], "mm_type" => $this->user->getUserType(), "card_ad_every" => (is_app_ad_enabled() ? 20 : 0)), true);
       $result["list_count"] = count($result["list"]);
       unset($result["list"]);
+      // 모바일 상단 마퀴(인재정보/신규인재)도 검색 결과와 같은 시점 값으로 갱신하도록 1페이지 응답에 함께 보낸다
+      if ((int) $page === 1 && getDeviceType() != "web") {
+        $result["status_all"] = number_format($this->member_model->getResumeActiveTotalCnt()) . t('개');
+        $result["status_today"] = number_format($this->member_model->getResumeTodayRegCnt()) . t('건');
+      }
     }
     json_return("00", "조회성공", $result);
   }

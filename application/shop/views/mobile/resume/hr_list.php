@@ -530,6 +530,7 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
           listScroller.replaceAll(listHtml);
           $("#total_count").html(serverTotal);
           renderSearchResultCount();
+          renderStatusBanner(ret.data);
           showEmpty();
           applyLastClickedHighlight();
           updateHasMore(listLen);
@@ -643,6 +644,18 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
     return !!(search_array.text || search_array.category || search_array.work_type || search_array.week ||
       search_array.price_type || search_array.sex || search_array.nationality || search_array.sage || search_array.eage ||
       (Array.isArray(search_addr) && search_addr.length > 0));
+  }
+
+  // 상단 마퀴(인재정보, 신규인재) 값을 서버 응답 값으로 바꾼다 (첫 번째=전체, 두 번째=오늘 등록)
+  function renderStatusBanner(data) {
+    if (!data || typeof data.status_all !== "string" || typeof data.status_today !== "string") {
+      return;
+    }
+    var $values = $("#resumeStatusBanner .marquee-item .value");
+    if ($values.length >= 2) {
+      $values.eq(0).text(data.status_all);
+      $values.eq(1).text(data.status_today);
+    }
   }
 
   // 검색 결과 수 줄을 현재 조건과 total_count에 맞춰 다시 그린다
@@ -805,6 +818,7 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
           listScroller.replaceAll(listHtml);
           listScroller.scrollToTop(); // 목록이 20건으로 줄었으므로 맨 위에서 다시 시작
           renderSearchResultCount();
+          renderStatusBanner(ret.data);
           showEmpty();
           applyLastClickedHighlight();
           updateHasMore(listLen);

@@ -4016,6 +4016,35 @@ class memberModel extends MY_Model
 		return $list;
 	}
 
+	// 게시중 이력서 전체 개수 (모바일 인재목록 상단 마퀴 "인재정보"용, 필터와 무관)
+	function getResumeActiveTotalCnt()
+	{
+		$sql = "
+			SELECT COUNT(DISTINCT bb.ru_idx) AS total
+			FROM st_member aa
+			INNER JOIN st_resume bb ON aa.mm_idx = bb.mm_idx AND bb.ru_status = 'Y' AND bb.ru_show_yn = 'Y'
+			WHERE aa.mm_status = 'Y'
+		";
+		$row = $this->db->query($sql)->row_array();
+		return isset($row['total']) ? (int) $row['total'] : 0;
+	}
+
+	// 오늘 새로 등록된 이력서 개수 ("오늘등록" 검색 결과와 같은 기준: reg_dt만, 서울 날짜)
+	// reg_dt를 DATE()로 가공하지 않고 범위 비교해 인덱스를 쓸 수 있게 한다
+	function getResumeTodayRegCnt()
+	{
+		$today = (new DateTime("now", new DateTimeZone("Asia/Seoul")))->format("Y-m-d");
+		$sql = "
+			SELECT COUNT(DISTINCT bb.ru_idx) AS total
+			FROM st_member aa
+			INNER JOIN st_resume bb ON aa.mm_idx = bb.mm_idx AND bb.ru_status = 'Y' AND bb.ru_show_yn = 'Y'
+				AND bb.reg_dt >= '{$today} 00:00:00' AND bb.reg_dt < DATE_ADD('{$today}', INTERVAL 1 DAY)
+			WHERE aa.mm_status = 'Y'
+		";
+		$row = $this->db->query($sql)->row_array();
+		return isset($row['total']) ? (int) $row['total'] : 0;
+	}
+
 	function getResumeSearchList2025($params)
 	{
 		// 검색어의 나이 낱말(20대 등)은 나이 범위 조건으로 바꾼다 (LIKE로는 나이 범위를 찾을 수 없음)

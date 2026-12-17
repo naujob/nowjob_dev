@@ -139,19 +139,8 @@ class Resume extends CI_Controller
     // 화면에 표시되지 않는 "오늘 등록된 이력서 개수"(today_recruit_count) 조회는 제거함 — hr_list.php는 today_resume_active_count만 사용
     $today_recruit_count = 0;
 
-    // 오늘 새로 등록된 이력서 개수 조회 ("오늘등록" 검색 결과와 같은 기준: reg_dt만, 서울 날짜)
-    // reg_dt를 DATE()로 가공하지 않고 범위 비교해 인덱스를 쓸 수 있게 함 (recruitmodel.php::getRecruitTodayTotalCnt와 동일 패턴)
-    $today_seoul = (new DateTime("now", new DateTimeZone("Asia/Seoul")))->format("Y-m-d");
-    $sql_today_active_count = "
-      SELECT COUNT(DISTINCT bb.ru_idx) as total
-      FROM st_member aa
-      INNER JOIN st_resume bb ON aa.mm_idx = bb.mm_idx AND bb.ru_status = 'Y' AND bb.ru_show_yn = 'Y'
-        AND bb.reg_dt >= '{$today_seoul} 00:00:00' AND bb.reg_dt < DATE_ADD('{$today_seoul}', INTERVAL 1 DAY)
-      WHERE aa.mm_status = 'Y'
-    ";
-    $query_today_active_count = $this->db->query($sql_today_active_count);
-    $today_active_result = $query_today_active_count->row_array();
-    $today_resume_active_count = isset($today_active_result['total']) ? $today_active_result['total'] : 0;
+    // 오늘 새로 등록된 이력서 개수 ("오늘등록" 검색 결과와 같은 기준, 검색 AJAX 응답과 같은 모델 함수 사용)
+    $today_resume_active_count = $this->member_model->getResumeTodayRegCnt();
 
     // 추천인재 순서 기준 번호: 페이지를 열 때마다 새로 뽑고, 언어 전환 재요청은 reco_seed 로 받은 같은 번호를 써서 같은 사람·같은 순서를 유지한다
     $reco_seed = (int) input_get('reco_seed', 0);
@@ -394,14 +383,7 @@ class Resume extends CI_Controller
   // 필터와 무관한 전체 인재 개수
   private function _countAllResumes()
   {
-    $sql = "
-      SELECT COUNT(DISTINCT bb.ru_idx) as total
-      FROM st_member aa
-      INNER JOIN st_resume bb ON aa.mm_idx = bb.mm_idx AND bb.ru_status = 'Y' AND bb.ru_show_yn = 'Y'
-      WHERE aa.mm_status = 'Y'
-    ";
-    $count_result = $this->db->query($sql)->row_array();
-    return isset($count_result['total']) ? (int) $count_result['total'] : 0;
+    return $this->member_model->getResumeActiveTotalCnt();
   }
 
   // 저장된 조건이 하나라도 걸려 있는지 (지역/업직종/근무형태/요일/급여/성별/나이)
