@@ -139,16 +139,14 @@ class Resume extends CI_Controller
     // 화면에 표시되지 않는 "오늘 등록된 이력서 개수"(today_recruit_count) 조회는 제거함 — hr_list.php는 today_resume_active_count만 사용
     $today_recruit_count = 0;
 
-    // 오늘 등록·수정된 이력서 개수 조회
-    // reg_dt/up_dt를 DATE()로 가공하지 않고 범위 비교해 인덱스를 쓸 수 있게 함 (recruitmodel.php::getRecruitTodayTotalCnt와 동일 패턴)
+    // 오늘 새로 등록된 이력서 개수 조회 ("오늘등록" 검색 결과와 같은 기준: reg_dt만, 서울 날짜)
+    // reg_dt를 DATE()로 가공하지 않고 범위 비교해 인덱스를 쓸 수 있게 함 (recruitmodel.php::getRecruitTodayTotalCnt와 동일 패턴)
+    $today_seoul = (new DateTime("now", new DateTimeZone("Asia/Seoul")))->format("Y-m-d");
     $sql_today_active_count = "
       SELECT COUNT(DISTINCT bb.ru_idx) as total
       FROM st_member aa
       INNER JOIN st_resume bb ON aa.mm_idx = bb.mm_idx AND bb.ru_status = 'Y' AND bb.ru_show_yn = 'Y'
-        AND (
-          (bb.reg_dt >= CURDATE() AND bb.reg_dt < CURDATE() + INTERVAL 1 DAY)
-          OR (bb.up_dt >= CURDATE() AND bb.up_dt < CURDATE() + INTERVAL 1 DAY)
-        )
+        AND bb.reg_dt >= '{$today_seoul} 00:00:00' AND bb.reg_dt < DATE_ADD('{$today_seoul}', INTERVAL 1 DAY)
       WHERE aa.mm_status = 'Y'
     ";
     $query_today_active_count = $this->db->query($sql_today_active_count);

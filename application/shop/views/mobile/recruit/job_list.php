@@ -441,6 +441,18 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
       (Array.isArray(search_addr) && search_addr.length > 0));
   }
 
+  // 상단 마퀴(채용정보, 신규채용) 값을 서버 응답 값으로 바꾼다 (첫 번째=전체, 두 번째=오늘 등록)
+  function renderStatusBanner(data) {
+    if (!data || typeof data.status_all !== "string" || typeof data.status_today !== "string") {
+      return;
+    }
+    var $values = $("#recruitStatusBanner .marquee-item .value");
+    if ($values.length >= 2) {
+      $values.eq(0).text(data.status_all);
+      $values.eq(1).text(data.status_today);
+    }
+  }
+
   // 검색 결과 수 줄을 현재 조건과 total_count에 맞춰 다시 그린다
   function renderSearchResultCount() {
     var $box = $("#searchResultCount");
@@ -601,6 +613,7 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
           listScroller.replaceAll(listHtml);
           listScroller.scrollToTop(); // 목록이 20건으로 줄었으므로 맨 위에서 다시 시작
           renderSearchResultCount();
+          renderStatusBanner(ret.data);
           showEmpty();
           applyLastClickedHighlight();
           updateHasMore(listLen);
@@ -849,6 +862,7 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
           listScroller.replaceAll(listHtml);
           $("#total_count").html(serverTotal);
           renderSearchResultCount();
+          renderStatusBanner(ret.data);
           showEmpty();
           applyLastClickedHighlight();
           updateHasMore(listLen);

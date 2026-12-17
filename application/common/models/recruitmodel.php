@@ -1522,13 +1522,8 @@ private function _likeLiteral($value)
 	# 오늘 등록된 전체 공고 건수 (게재중 기준)
 	function getRecruitTodayTotalCnt()
 	{
-		$cached = $this->_readSharedRecruitCount("today", 60);
-		if ($cached !== null) {
-			return $cached;
-		}
-		$value = $this->_queryRecruitTodayTotalCnt();
-		$this->_writeSharedRecruitCount("today", $value);
-		return $value;
+		// 캐시 없이 매번 센다: 60초 캐시를 쓰면 "오늘등록" 검색결과 건수(실시간)와 어긋났다
+		return $this->_queryRecruitTodayTotalCnt();
 	}
 
 	private function _queryRecruitTodayTotalCnt()
