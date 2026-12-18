@@ -22,7 +22,7 @@ if ($this->user->isLogin() && ($this->user->getUserType() == "MEM" || $this->use
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <meta name="viewport" content="width=1920">
-    <title><?= t('나우잡 | 내 주변 일자리. 맞춤형 구인구직 플랫폼') ?></title>
+    <title>나우잡 | 내 주변 일자리. 맞춤형 구인구직 플랫폼</title>
     <!-- 다국어: canonical/hreflang + JS t() 함수 (중국어면 사전 로드) -->
     <?= site_lang_head_tags($app_base_url) ?>
     <!-- Google Fonts - Noto Sans KR -->
