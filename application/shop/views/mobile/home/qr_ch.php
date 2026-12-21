@@ -99,10 +99,10 @@
 
     </div>
     <div class="qr-store">
-        <a href="https://play.google.com/store/apps/details?id=app.nowapk.com&pcampaignid=web_share">
+        <a href="intent://details?id=app.nowapk.com#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dapp.nowapk.com;end">
             <img src="<?= RES_PATH ?>/img/qr/qr_google.svg" alt="Google Play QR">
         </a>
-        <a href="https://apps.apple.com/kr/app/나우잡/id6446226901">
+        <a href="itms-apps://itunes.apple.com/kr/app/id6446226901">
             <img src="<?= RES_PATH ?>/img/qr/qr_ios.svg" alt="App Store QR">
         </a>
     </div>
