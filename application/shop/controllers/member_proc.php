@@ -933,8 +933,6 @@ class Member_proc extends CI_Controller
         }
         $data = json_decode($response, true);
         if (!is_array($data) || isset($data["errcode"])) {
-            // 실패 사유(에러 코드·메시지)만 남긴다 (토큰 값은 기록하지 않음)
-            error_log("[wechat_user_info] sns/userinfo 실패 errcode=" . (isset($data["errcode"]) ? $data["errcode"] : "none") . " errmsg=" . (isset($data["errmsg"]) ? $data["errmsg"] : "none"));
             return false;
         }
         return $data;
@@ -1149,12 +1147,6 @@ class Member_proc extends CI_Controller
         } else {
             $gender = "";
         }
-
-        // 성별 확인 로그: 위챗 원본 sex 값과 변환 결과 (openid·unionid 값은 남기지 않고 존재 여부만 기록)
-        error_log("[wechat_login] 성별 확인 user_info=" . ($user_info ? "ok" : "fail")
-            . " sex_raw=" . (($user_info && isset($user_info["sex"])) ? $user_info["sex"] : "none")
-            . " gender=" . ($gender !== "" ? $gender : "empty")
-            . " has_unionid=" . ($unionid != "" ? "Y" : "N"));
 
         // 3) 위챗 가입 회원인지 조회 (정상 회원만) - unionid 우선, openid 폴백
         // 우선순위: unionid 먼저 시도 → 없으면 openid로 시도 (기존 회원 호환성)
