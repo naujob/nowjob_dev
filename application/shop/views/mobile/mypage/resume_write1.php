@@ -2374,22 +2374,6 @@ $_draft_ru_idx = (int) (isset($info["ru_idx"]) ? $info["ru_idx"] : 0);
         setupPageScrollPadding();
         $(window).on("resize", setupPageScrollPadding);
 
-        // [진단] 상세업무(자기소개) 입력란 포커스 후 위치 확인 (확인 후 제거)
-        $(document).on("focusin", "#ru_desc_editor", function() {
-            var editor = this;
-            setTimeout(function() {
-                var pageEl = $(".page")[0];
-                var footer = $(".sticky-bottom.view-footer")[0];
-                BrowserLogger.info("resume ru_desc_editor 포커스 후 위치", {
-                    editorBottom: editor.getBoundingClientRect().bottom,
-                    footerTop: footer ? footer.getBoundingClientRect().top : null,
-                    pageScrollTop: pageEl ? pageEl.scrollTop : null,
-                    vvHeight: window.visualViewport ? window.visualViewport.height : null,
-                    innerHeight: window.innerHeight
-                });
-            }, 800);
-        });
-
         // 희망지역 삭제 버튼 이벤트
         $(document).on("click", "#addr_location .js-del-item", function() {
             var $item = $(this).closest(".location-field-item");
