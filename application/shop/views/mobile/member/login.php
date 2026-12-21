@@ -472,15 +472,12 @@ window.onload = function() {
           Kakao.API.request({
             url: '/v2/user/me',
             success: function(res) {
-              // 카카오 응답에서 사용자 정보 추출 (휴대폰, 성별, 생일, 이메일; 이름은 요청하지 않음)
+              // 카카오 응답에서 사용자 정보 추출 (휴대폰, 성별, 생일; 이름·이메일은 받지 않는다)
               var kakaoid = res.id;
-              // 이름은 카카오에 요청하지 않으므로 빈 값으로 보낸다 (서버는 빈 이름이면 kakao_{id}로 대체)
-              var kakaoname = "";
               var kakaophone = (res.kakao_account && res.kakao_account.phone_number) ? res.kakao_account.phone_number : "";
               var kakaogender = (res.kakao_account && res.kakao_account.gender) ? res.kakao_account.gender : "";
               var kakaobirthyear = (res.kakao_account && res.kakao_account.birthyear) ? res.kakao_account.birthyear : "";
               var kakaobirthday = (res.kakao_account && res.kakao_account.birthday) ? res.kakao_account.birthday : "";
-              var kakaoemail = (res.kakao_account && res.kakao_account.email) ? res.kakao_account.email : "";
 
               // 전화번호 포맷 변환: +82 10-9002-5528 → 01090025528
               if (kakaophone) {
@@ -500,12 +497,10 @@ window.onload = function() {
               params["mm_join_type"] = "KAKAO";
               params["mm_join_key"] = kakaoid;
               params["kakaoid"] = kakaoid;
-              params["kakaoname"] = kakaoname;
               params["kakaophone"] = kakaophone;
               params["kakaogender"] = gender;
               params["kakaobirthyear"] = kakaobirthyear;
               params["kakaobirthday"] = kakaobirthday;
-              params["kakaoemail"] = kakaoemail;
               // 서버가 카카오 API로 토큰 주인을 확인하도록 액세스 토큰 전달
               params["access_token"] = (authObj && authObj.access_token) ? authObj.access_token : Kakao.Auth.getAccessToken();
               comAjax("/member_proc/login", params, function(ret) {
@@ -622,8 +617,7 @@ window.onload = function() {
     var gender = parts[2]; //gender   Male 있으면, Female
     var birthyear = parts[3] || ""; //year     생년
     var birthday = parts[4] || ""; //birthday 생일
-    var email = parts[5]; //email    undefined
-    var name = parts[6]; //name     undefined
+    // parts[5](이메일), parts[6](이름)은 네이티브가 보내지만 받지 않는다 (사용하지 않음)
     // 액세스 토큰: 서버가 카카오 API로 토큰 주인을 확인하는 데 사용
     // 빈 값이 걸러진 result 배열이 아니라 원본 parts에서 읽어야 인덱스가 밀리지 않는다
     var accessToken = parts[7] || "";
@@ -671,12 +665,10 @@ window.onload = function() {
     params["mm_join_type"] = "KAKAO";
     params["mm_join_key"] = result[0];
     params["kakaoid"] = result[0];
-    params["kakaoname"] = name || "";
     params["kakaophone"] = phone || "";
     params["kakaogender"] = genderConverted;
     params["kakaobirthyear"] = birthyear_clean || "";
     params["kakaobirthday"] = birthday_clean || "";
-    params["kakaoemail"] = email || "";
     params["access_token"] = accessToken; // 서버 검증용 (없으면 기존 동작)
     comAjax("/member_proc/login", params, function(ret) {
       if (ret.code == "00") {
@@ -814,11 +806,9 @@ window.onload = function() {
     var parts = msg.split('^');
     var uniqueval = parts[0];
     var username = parts[1];
-    var email = parts[2];
     var gender = parts[3];
     var phonenum = parts[4];
     var birthyear = parts[5] || ""; // iOS 앱에서 전달한 생년 (선택사항)
-    var birthday = parts[6] || ""; // iOS 앱에서 전달한 생일 (선택사항)
     var accessToken = parts[7] || ""; // 서버가 네이버 API로 토큰 주인을 확인하는 데 사용
 
     if (gender == 'M') gender = "남";
@@ -831,10 +821,8 @@ window.onload = function() {
       params["mm_join_key"] = uniqueval;
       params["naverphone"] = phonenum;
       params["navername"] = username;
-      params["naveremail"] = email;
       params["navergender"] = gender;
       params["naverbirthyear"] = birthyear || ""; // iOS 앱에서 전달받은 생년
-      params["naverbirthday"] = birthday || ""; // iOS 앱에서 전달받은 생일
       params["access_token"] = accessToken; // 서버 검증용 (없으면 기존 동작)
       comAjax("/member_proc/login", params, function(ret) {
         if (ret.code == "00") {
@@ -870,7 +858,7 @@ window.onload = function() {
   }
 
   // 카카오 로그인 콜백: 안드로이드 네이티브 앱(IntroActivity.kakaoLoginStart)에서 호출됨
-  // 파라미터: 로그인 상태, 카카오 ID, 이름, 휴대폰, 성별, 생년, 생일, 이메일, 액세스 토큰
+  // 파라미터: 로그인 상태, 카카오 ID, 이름(받지 않음), 휴대폰, 성별, 생년, 생일, 이메일(받지 않음), 액세스 토큰
   // accessToken: 서버가 카카오 API로 토큰 주인을 확인하는 데 사용 (구버전 앱은 전달하지 않음 → undefined)
   function kakaoLoginAndCallback(status, id, name, phone, gender, birthyear, birthday, email, accessToken) {
     if (status === "success") {
@@ -892,12 +880,10 @@ window.onload = function() {
       params["mm_join_type"] = "KAKAO";
       params["mm_join_key"] = id;
       params["kakaoid"] = id;
-      params["kakaoname"] = name || "";
       params["kakaophone"] = phone || "";
       params["kakaogender"] = genderConverted;
       params["kakaobirthyear"] = birthyear || "";
       params["kakaobirthday"] = birthday || "";
-      params["kakaoemail"] = email || "";
       params["access_token"] = accessToken || ""; // 서버 검증용 (없으면 기존 동작)
       comAjax("/member_proc/login", params, function(ret) {
         if (ret.code == "00") {
@@ -947,10 +933,8 @@ window.onload = function() {
       params["mm_join_key"] = id;
       params["naverphone"] = phone;
       params["navername"] = name;
-      params["naveremail"] = email;
       params["navergender"] = gender || ""; // 안드로이드에서 전달받은 성별
       params["naverbirthyear"] = birthyear || ""; // 생년
-      params["naverbirthday"] = birthday || ""; // 생일
       params["access_token"] = accessToken || ""; // 서버 검증용 (없으면 기존 동작)
       comAjax("/member_proc/login", params, function(ret) {
         if (ret.code == "00") {
@@ -985,10 +969,27 @@ window.onload = function() {
     }
   }
 
+  // 구글 로그인 값 확인용 로그: 서버 전송 직전 params를 BrowserLogger로 남긴다 (ID 토큰 값은 제외, 존재 여부와 길이만 기록)
+  function logGoogleLoginParams(source, params) {
+    var safe = {};
+    Object.keys(params).forEach(function(key) {
+      if (key !== "id_token") safe[key] = params[key];
+    });
+    safe.has_id_token = !!params["id_token"];
+    safe.id_token_length = params["id_token"] ? String(params["id_token"]).length : 0;
+    if (typeof BrowserLogger !== 'undefined') {
+      BrowserLogger.info("GOOGLE_LOGIN_PARAMS:" + source, safe);
+    }
+  }
+
   // 구글 로그인 콜백: 안드로이드 네이티브 앱(IntroActivity.googleLoginStart)에서 호출됨
   // 파라미터: 로그인 상태, Google ID Token, 이메일, 이름
   function googleLoginAndCallback(status, idToken, email, name) {
     if (status !== "success") {
+      // 실패 사유만 남긴다 (실패 시 idToken 자리에 사유 문자열이 들어온다)
+      if (typeof BrowserLogger !== 'undefined') {
+        BrowserLogger.info("GOOGLE_LOGIN_FAIL:android", { status: status, reason: idToken || "" });
+      }
       hideLoginLoading();
       // 사용자가 구글 로그인 창을 직접 닫은 경우(안드로이드 SIGN_IN_CANCELLED)는 실패 안내를 띄우지 않는다
       // 이 경우 idToken 자리에 실패 사유 문자열이 들어온다
@@ -1002,11 +1003,10 @@ window.onload = function() {
     showLoginLoading();
 
     // 구글 ID Token을 서버에 전송하여 검증 및 로그인/회원가입 처리
+    logGoogleLoginParams("android", { id_token: idToken });
     $.post(
       "/member_proc/google_login", {
-        id_token: idToken,
-        email: email || "",
-        name: name || ""
+        id_token: idToken
       },
       function(ret) {
         if (typeof ret === "string") {
@@ -1020,6 +1020,9 @@ window.onload = function() {
           }
         }
 
+        if (typeof BrowserLogger !== 'undefined') {
+          BrowserLogger.info("GOOGLE_LOGIN_RESULT:android", { code: ret.code, msg: ret.msg });
+        }
         if (ret.code == "00") {
           navigateHomeAfterLogin("GOOGLE");
           return;
@@ -1035,7 +1038,7 @@ window.onload = function() {
             document.cookie = "join_sns_key=" + encodeURIComponent(ret.data.join_key) + "; path=/; max-age=86400";
           } catch (e) {}
           // 전화번호 인증 팝업 표시 (구글 회원가입 전 전화번호 중복 확인 및 인증)
-          openGoogleJoinPhonePopup(ret.data.join_key, email, name);
+          openGoogleJoinPhonePopup(ret.data.join_key, "GOOGLE");
         } else {
           hideLoginLoading();
           loginBottomAlert(ret.msg || t("로그인 실패"), function() {});
@@ -1048,11 +1051,30 @@ window.onload = function() {
     });
   }
 
+  // 위챗 로그인 값 확인용 로그: 서버 전송 직전 params를 BrowserLogger로 남긴다 (임시 코드 값은 제외, 존재 여부와 길이만 기록)
+  // source: 경로 구분용 문자열 (android / ios)
+  function logWeChatLoginParams(source, params) {
+    var safe = {};
+    Object.keys(params).forEach(function(key) {
+      if (key !== "code") safe[key] = params[key];
+    });
+    safe.has_code = !!params["code"];
+    safe.code_length = params["code"] ? String(params["code"]).length : 0;
+    if (typeof BrowserLogger !== 'undefined') {
+      BrowserLogger.info("WECHAT_LOGIN_PARAMS:" + source, safe);
+    }
+  }
+
   // 위챗 로그인 콜백: 안드로이드 네이티브 앱(HomeActivity.onWeChatLoginCallback)에서 호출됨
   // 파라미터: 로그인 상태, WeChat 임시 코드 (서버에서 access token 교환용)
   // 실패 시 code 자리에 안드로이드는 실패 사유 문자열을, iOS는 빈 값을 전달함
-  function onWeChatLoginAndCallback(status, code) {
+  function onWeChatLoginAndCallback(status, code, source) {
+    source = source || "android";
     if (status !== 'success' || !code) {
+      // 실패 사유만 남긴다 (임시 코드 값은 기록하지 않음)
+      if (typeof BrowserLogger !== 'undefined') {
+        BrowserLogger.info("WECHAT_LOGIN_FAIL:" + source, { status: status, reason: status === 'success' ? '' : (code || '') });
+      }
       hideLoginLoading();
       handleWeChatLoginFailure(status === 'success' ? '' : (code || ''));
       return;
@@ -1061,6 +1083,7 @@ window.onload = function() {
     showLoginLoading();
 
     // 위챗 임시 코드를 서버에 전송 → 서버에서 access token 교환 및 사용자 정보 조회
+    logWeChatLoginParams(source, { code: code });
     $.post(
       "/member_proc/wechat_login", {
         code: code
@@ -1077,6 +1100,9 @@ window.onload = function() {
           }
         }
 
+        if (typeof BrowserLogger !== 'undefined') {
+          BrowserLogger.info("WECHAT_LOGIN_RESULT:" + source, { code: ret.code, msg: ret.msg });
+        }
         if (ret.code == "00") {
           navigateHomeAfterLogin("WECHAT");
           return;
@@ -1090,7 +1116,7 @@ window.onload = function() {
             document.cookie = "join_sns_key=" + encodeURIComponent(ret.data.join_key) + "; path=/; max-age=86400";
           } catch (e) {}
           // 구글과 동일한 전화번호 인증 팝업 재사용 (gPhoneJoinType=WECHAT)
-          openGoogleJoinPhonePopup(ret.data.join_key, "", ret.data.username || "", "WECHAT");
+          openGoogleJoinPhonePopup(ret.data.join_key, "WECHAT");
         } else {
           hideLoginLoading();
           loginBottomAlert(ret.msg || t("로그인 실패"), function() {});
@@ -1130,7 +1156,7 @@ window.onload = function() {
   // 파라미터: 로그인 상태, WeChat 임시 코드
   // → 안드로이드와 동일한 로직으로 처리 (코드 통일)
   function onWeChatLoginIosCallback(status, code) {
-    onWeChatLoginAndCallback(status, code);
+    onWeChatLoginAndCallback(status, code, "ios");
   }
 
   /*
@@ -1151,8 +1177,6 @@ window.onload = function() {
    * ========================================================= */
   var gPhoneJoinKey = "";
   var gPhoneJoinType = ""; // 소셜 로그인 타입 (GOOGLE, WECHAT 등) - 팝업 열 때 설정
-  var gPhoneEmail = "";
-  var gPhoneName = "";
   var gPhoneTimer;
   var gPhoneRemainTime = 180;
   var gPhoneIsAuth = false;
@@ -1178,23 +1202,17 @@ window.onload = function() {
   }
 
   /**
-   * 구글 회원가입 전화번호 인증 팝업 열기
-   * @param {string} joinKey  구글 join_key
-   * @param {string} email    구글 이메일
-   * @param {string} name     구글 이름
-   */
-  /**
    * 구글 회원가입 전화번호 인증 팝업 열기 — bottom sheet 애니메이션
+   * @param {string} joinKey   SNS join_key
+   * @param {string} joinType  GOOGLE / WECHAT / WEB (기본 GOOGLE)
    */
-  function openGoogleJoinPhonePopup(joinKey, email, name, joinType) {
+  function openGoogleJoinPhonePopup(joinKey, joinType) {
     // 로그인 중 오버레이 해제 (팝업이 열린 상태이므로 뒤 화면은 잠금 처리)
     hideLoginLoading();
     $("html, body").css("overflow", "hidden");
 
     gPhoneJoinKey = joinKey;
     gPhoneJoinType = joinType || "GOOGLE";
-    gPhoneEmail = email || "";
-    gPhoneName = name || "";
 
     // 가입 인증 용도로 초기화 (휴대폰 로그인은 openPhoneLoginSheet에서 LOGIN으로 바꿈)
     gPhoneMode = "JOIN";
@@ -1259,12 +1277,6 @@ window.onload = function() {
 
     var phoneVal = $("#gphone-input").val(); // 인증 완료된 전화번호
     var joinFields = { join_key: gPhoneJoinKey, join_type: gPhoneJoinType };
-    if (gPhoneEmail) {
-      // 이메일·이름은 로그인 단계에서 서버 세션에 저장되어 있으므로 보내지 않는다
-    }
-    if (gPhoneName) {
-      // (이름은 세션 값 사용)
-    }
     if (phoneVal) {
       joinFields.phonenum = phoneVal;
     }
@@ -1348,7 +1360,7 @@ window.onload = function() {
    * @param {string} [phone]  미리 알고 있는 번호가 있을 경우 전달 (없으면 시트 안에서 입력)
    */
   function openPhoneLoginSheet(phone) {
-    openGoogleJoinPhonePopup("", "", "", "WEB");
+    openGoogleJoinPhonePopup("", "WEB");
     gPhoneMode = "LOGIN";
 
     // LOGIN 모드: 인증번호 입력란을 처음부터 표시
@@ -1900,13 +1912,11 @@ window.onload = function() {
       <?php
       $join_key = isset($_GET['join_key']) ? $_GET['join_key'] : '';
       $join_type = isset($_GET['join_type']) ? $_GET['join_type'] : '';
-      $email = isset($_GET['email']) ? $_GET['email'] : '';
-      $username = isset($_GET['username']) ? $_GET['username'] : '';
       $allowed_sns_types = ['GOOGLE', 'WECHAT'];
       if (!empty($join_key) && !empty($join_type) && in_array($join_type, $allowed_sns_types)) {
       ?>
         setTimeout(function() {
-          openGoogleJoinPhonePopup('<?= $join_key ?>', '<?= $email ?>', '<?= $username ?>', '<?= $join_type ?>');
+          openGoogleJoinPhonePopup('<?= $join_key ?>', '<?= $join_type ?>');
           // 페이지 새로고침 시 팝업이 다시 떠서 무한 루프 방지
           if (window.history.replaceState) {
             window.history.replaceState({}, document.title, window.location.pathname);

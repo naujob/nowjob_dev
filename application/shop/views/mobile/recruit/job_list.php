@@ -1485,12 +1485,10 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
       return false;
     }
     if (popup.getAttribute('data-loading') === 'true') {
-      if (window.BrowserLogger) BrowserLogger.info('[openJobPostPopup] 로딩 중이라 무시: ' + rcIdx);
       return false; // 로드 중이면 무시 (중복 클릭 방지)
     }
     // 일반 열기는 이미 열려 있으면 무시. 제자리 갱신은 열린 상태에서 들어오므로 예외
     if (!inPlace && popup.getAttribute('data-state') === 'open') {
-      if (window.BrowserLogger) BrowserLogger.info('[openJobPostPopup] 이미 열려 있어 무시: ' + rcIdx);
       return false;
     }
     popup.setAttribute('data-loading', 'true');
@@ -1648,12 +1646,10 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
         // 중간에 예외가 나도 로딩 상태를 풀어 다음 클릭이 막히지 않게 한다
         popup.setAttribute('data-loading', 'false');
         console.error('[openJobPostPopup] 팝업 처리 중 오류', err);
-        if (window.BrowserLogger) BrowserLogger.error('[openJobPostPopup] 팝업 처리 중 오류: ' + err);
       }
       });
     }).fail(function(jqXHR, textStatus) {
       popup.setAttribute('data-loading', 'false');
-      if (window.BrowserLogger) BrowserLogger.info('[openJobPostPopup] 요청 실패: ' + rcIdx + ' / ' + textStatus);
       // 사용자 입장에서 조용히 실패하지 않도록 안내한다 (언어 전환 재요청은 이미 열린 팝업이라 안내하지 않음)
       if (!inPlace) {
         commonAlert(t("공고 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요."), function() {});
