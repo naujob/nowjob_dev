@@ -251,8 +251,7 @@ class Member extends CI_Controller
 				$sns_info = [
 					"join_type" => "KAKAO",
 					"join_key" => $kakao_id,
-					"username" => isset($kakao_account["name"]) && $kakao_account["name"] != "" ? $kakao_account["name"] : "kakao_" . $kakao_id,
-					"email" => isset($kakao_account["email"]) ? $kakao_account["email"] : "",
+					"username" => "kakao_" . $kakao_id, // 이름·이메일은 받지 않는다
 					"gender" => isset($kakao_account["gender"]) ? ($kakao_account["gender"] == "male" ? "남" : ($kakao_account["gender"] == "female" ? "여" : "")) : "",
 					"phonenum" => $phonenum,
 					"birthyear" => isset($kakao_account["birthyear"]) ? $kakao_account["birthyear"] : (!empty($existing_sns["birthyear"]) ? $existing_sns["birthyear"] : ""),
@@ -625,11 +624,9 @@ class Member extends CI_Controller
 					"join_type" => "NAVER",
 					"join_key" => $naver_id,
 					"username" => isset($naver_response["name"]) ? $naver_response["name"] : "naver_" . $naver_id,
-					"email" => isset($naver_response["email"]) ? $naver_response["email"] : "",
 					"gender" => isset($naver_response["gender"]) ? (($naver_response["gender"] == "M") ? "남" : (($naver_response["gender"] == "F") ? "여" : "")) : "",
 					"phonenum" => $phonenum,
 					"birthyear" => isset($naver_response["birthyear"]) ? $naver_response["birthyear"] : (!empty($existing_sns["birthyear"]) ? $existing_sns["birthyear"] : ""),
-					"birthday" => isset($naver_response["birthday"]) ? $naver_response["birthday"] : (!empty($existing_sns["birthday"]) ? $existing_sns["birthday"] : ""),
 				];
 
 				// 성별도 기존 데이터가 있으면 우선 사용 (앱에서 변환된 값 유지)
@@ -661,7 +658,6 @@ class Member extends CI_Controller
 				$data["msg"] = $return["msg"];
 				$data["res_id"] = $naver_id;
 				$data["username"] = $sns_info["username"];
-				$data["email"] = $sns_info["email"];
 				$data["phonenum"] = $sns_info["phonenum"];
 				$data["gender"] = $sns_info["gender"];
 				$data["sns_info"] = $sns_info;
@@ -833,29 +829,7 @@ class Member extends CI_Controller
 		$token_data = $verify["data"];
 		// Google 계정의 고유 식별자(sub, subject)
 		$google_sub = $token_data["sub"];
-		$email = isset($token_data["email"]) ? $token_data["email"] : "";
-		$name = "";
-
-		// 사용자 정보 가져오기 (가능한 경우)
-		if (!empty($token_response["access_token"])) {
-			$user_info_url = "https://openidconnect.googleapis.com/v1/userinfo";
-			$user_info_headers = array(
-				"Authorization: Bearer " . $token_response["access_token"]
-			);
-			$user_info_result = $this->call_google_api($user_info_headers, $user_info_url);
-			$user_info_response = json_decode($user_info_result[0], true);
-
-			if (is_array($user_info_response)) {
-				if (isset($user_info_response["email"]) && $user_info_response["email"] != "") {
-					$email = $user_info_response["email"];
-				}
-				if (isset($user_info_response["name"]) && $user_info_response["name"] != "") {
-					$name = $user_info_response["name"];
-				} else if (isset($user_info_response["given_name"]) && $user_info_response["given_name"] != "") {
-					$name = $user_info_response["given_name"];
-				}
-			}
-		}
+		// 이메일·이름은 받지 않는다 (userinfo 조회도 하지 않음)
 
 		$return = $this->login_process("GOOGLE", $google_sub);
 		if ($return["code"] == "00") {
@@ -865,12 +839,6 @@ class Member extends CI_Controller
 			// 신규 회원: 로그인 페이지로 리다이렉트해 전화번호 입력 (가입 방식 무관 중복 감지)
 			// join_sns=1: 페이지 로드 시 openGoogleJoinPhonePopup 자동 호출 신호
 			$join_url = "/member/login?join_sns=1&join_key=" . urlencode($google_sub) . "&join_type=GOOGLE";
-			if (!empty($email)) {
-				$join_url .= "&email=" . urlencode($email);
-			}
-			if (!empty($name)) {
-				$join_url .= "&username=" . urlencode($name);
-			}
 			oauth_go($join_url);
 		} else if ($return["code"] == "91") {
 			// 15일 이내 탈퇴 회원: 공통 탈퇴 문구 안내

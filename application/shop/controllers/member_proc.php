@@ -207,10 +207,6 @@ class Member_proc extends CI_Controller
             $kakao_user = $result["data"];
             $kakao_account = isset($kakao_user["kakao_account"]) ? $kakao_user["kakao_account"] : [];
 
-            // 이름은 카카오에 요청하지 않으므로 항상 빈 값 (응답에 남아 있는 이전 동의 값도 사용하지 않음)
-            // 빈 이름이면 호출부에서 kakao_{id}를 아이디로 사용한다
-            $name = "";
-
             // 성별: 카카오는 male/female(소문자)로 주므로 기존 처리에 맞춰 대문자로 통일
             $gender = isset($kakao_account["gender"]) ? strtoupper($kakao_account["gender"]) : "";
             if ($gender != "MALE" && $gender != "FEMALE") {
@@ -221,8 +217,6 @@ class Member_proc extends CI_Controller
                 "ok" => true,
                 "join_key" => (string)$kakao_user["id"],
                 "phone" => normalizeSnsPhone(isset($kakao_account["phone_number"]) ? $kakao_account["phone_number"] : ""),
-                "name" => $name,
-                "email" => isset($kakao_account["email"]) ? $kakao_account["email"] : "",
                 "gender" => $gender,
                 "birthyear" => isset($kakao_account["birthyear"]) ? $kakao_account["birthyear"] : "",
                 "birthday" => isset($kakao_account["birthday"]) ? $kakao_account["birthday"] : "",
@@ -251,10 +245,8 @@ class Member_proc extends CI_Controller
                 "join_key" => (string)$naver_user["id"],
                 "phone" => normalizeSnsPhone(isset($naver_user["mobile"]) ? $naver_user["mobile"] : ""),
                 "name" => isset($naver_user["name"]) ? $naver_user["name"] : "",
-                "email" => isset($naver_user["email"]) ? $naver_user["email"] : "",
                 "gender" => $gender,
                 "birthyear" => isset($naver_user["birthyear"]) ? $naver_user["birthyear"] : "",
-                "birthday" => isset($naver_user["birthday"]) ? $naver_user["birthday"] : "",
             ];
         }
 
@@ -319,23 +311,20 @@ class Member_proc extends CI_Controller
             $sns_phone = "";
             if ($mm_join_type == "KAKAO") {
                 $kakaoid = input_post("kakaoid", "");
-                $kakaoname = input_post("kakaoname", "");
+                // 이름·이메일은 받지 않는다 (카카오 아이디는 kakao_{id}로 대체)
                 $kakaophone = input_post("kakaophone", "");
                 $kakaogender = input_post("kakaogender", "");
                 $kakaobirthyear = input_post("kakaobirthyear", "");
                 $kakaobirthday = input_post("kakaobirthday", "");
-                $kakaoemail = input_post("kakaoemail", "");
                 // 국제표기(+82 10-...)로 올 수 있으므로 네이버·애플과 같이 국내 번호로 정규화
                 $sns_phone = normalizeSnsPhone($kakaophone);
 
                 // 토큰이 검증됐으면 클라이언트 값 대신 카카오가 확인해준 값만 사용 (위조 차단)
                 if ($token_verified) {
                     $kakaoid = $verified_sns["join_key"];
-                    $kakaoname = $verified_sns["name"];
                     $kakaogender = $verified_sns["gender"];
                     $kakaobirthyear = $verified_sns["birthyear"];
                     $kakaobirthday = $verified_sns["birthday"];
-                    $kakaoemail = $verified_sns["email"];
                     // 카카오가 번호를 주지 않으면(스코프 미동의) 클라이언트 값을 그대로 두되 신뢰하지는 않는다
                     if ($verified_sns["phone"] != "") {
                         $sns_phone = $verified_sns["phone"];
@@ -344,23 +333,20 @@ class Member_proc extends CI_Controller
                 }
 
                 // 로그 기록 (선택사항)
-                // error_log("카카오 로그인 파라미터: kakaoid=" . $kakaoid . ", kakaoname=" . $kakaoname);
+                // error_log("카카오 로그인 파라미터: kakaoid=" . $kakaoid);
             } else if ($mm_join_type == "NAVER") {
                 // 네이버 로그인 시 파라미터 받기
                 $navername = input_post("navername", "");
-                $naveremail = input_post("naveremail", "");
+                // 이메일·생일은 받지 않는다
                 $navergender = input_post("navergender", "");
                 $naverbirthyear = input_post("naverbirthyear", "");
-                $naverbirthday = input_post("naverbirthday", "");
                 $sns_phone = normalizeSnsPhone(input_post("naverphone", ""));
 
                 // 토큰이 검증됐으면 클라이언트 값 대신 네이버가 확인해준 값만 사용 (위조 차단)
                 if ($token_verified) {
                     $navername = $verified_sns["name"];
-                    $naveremail = $verified_sns["email"];
                     $navergender = $verified_sns["gender"];
                     $naverbirthyear = $verified_sns["birthyear"];
-                    $naverbirthday = $verified_sns["birthday"];
                     // 네이버가 번호를 주지 않으면(스코프 미동의) 클라이언트 값을 그대로 두되 신뢰하지는 않는다
                     if ($verified_sns["phone"] != "") {
                         $sns_phone = $verified_sns["phone"];
@@ -422,8 +408,7 @@ class Member_proc extends CI_Controller
                         $sns_info = [
                             "join_type" => "KAKAO",
                             "join_key" => $mm_join_key,
-                            "username" => !empty($kakaoname) ? $kakaoname : "kakao_" . $mm_join_key,
-                            "email" => !empty($kakaoemail) ? $kakaoemail : "",
+                            "username" => "kakao_" . $mm_join_key,
                             "gender" => $gender_converted,
                             "phonenum" => $sns_phone,
                             // 카카오 원본 생년월일은 변형 없이 그대로 전달 (st_member_kakao_birth에 원본 보관용)
@@ -464,12 +449,10 @@ class Member_proc extends CI_Controller
                             "join_type" => "NAVER",
                             "join_key" => $mm_join_key,
                             "username" => !empty($navername) ? $navername : "naver_" . $mm_join_key,
-                            "email" => !empty($naveremail) ? $naveremail : "",
                             "gender" => $gender_converted,
                             "phonenum" => $sns_phone,
                             // 개인정보 보호: 월·일은 저장하지 않고 출생연도만 남긴다
                             "birthyear" => !empty($naverbirthyear) ? $naverbirthyear : "",
-                            "birthday" => "",
                         ];
 
                         // 기존 로그 삭제
@@ -707,8 +690,7 @@ class Member_proc extends CI_Controller
     function google_login()
     {
         $id_token = input_post("id_token", "");
-        $email = input_post("email", "");
-        $name = input_post("name", "");
+        // 이메일·이름은 받지 않는다
 
         if ($id_token == "") {
             json_return("99", "정상적인 접근이 아닙니다.");
@@ -735,12 +717,6 @@ class Member_proc extends CI_Controller
 
         $token_data = $verify["data"];
         $google_sub = $token_data["sub"];
-        if ($email == "" && !empty($token_data["email"])) {
-            $email = $token_data["email"];
-        }
-        if ($name == "" && !empty($token_data["name"])) {
-            $name = $token_data["name"];
-        }
 
         // 1) 구글 가입 회원인지 조회 (정상 회원만)
         $mem_info = $this->member_model->getMember([
@@ -766,8 +742,7 @@ class Member_proc extends CI_Controller
                 $sns_info = [
                     "join_type" => "GOOGLE",
                     "join_key" => $google_sub,
-                    "username" => !empty($name) ? $name : "google_" . $google_sub,
-                    "email" => !empty($email) ? $email : "",
+                    "username" => "google_" . $google_sub,
                 ];
 
                 // **"회원가입을 하러 온 손님의 정보를 장부에 임시로 적어두는 과정"**
@@ -791,8 +766,6 @@ class Member_proc extends CI_Controller
                 json_return("90", "회원정보를 찾을수 없습니다.", [
                     "join_key"  => $google_sub,
                     "join_type" => "GOOGLE",
-                    "name"      => !empty($name) ? $name : "",
-                    "email"     => !empty($email) ? $email : ""
                 ]);
                 exit;
             }
@@ -960,6 +933,8 @@ class Member_proc extends CI_Controller
         }
         $data = json_decode($response, true);
         if (!is_array($data) || isset($data["errcode"])) {
+            // 실패 사유(에러 코드·메시지)만 남긴다 (토큰 값은 기록하지 않음)
+            error_log("[wechat_user_info] sns/userinfo 실패 errcode=" . (isset($data["errcode"]) ? $data["errcode"] : "none") . " errmsg=" . (isset($data["errmsg"]) ? $data["errmsg"] : "none"));
             return false;
         }
         return $data;
@@ -1004,9 +979,7 @@ class Member_proc extends CI_Controller
 
         $kakao_id = $kakao_user["id"];
         $kakao_account = isset($kakao_user["kakao_account"]) ? $kakao_user["kakao_account"] : [];
-        $email = isset($kakao_account["email"]) ? $kakao_account["email"] : "";
-        // 이름은 카카오에 요청하지 않으므로 빈 값 (아래 가입 처리에서 kakao_{id}로 대체)
-        $name = "";
+        // 이름·이메일은 받지 않는다 (아래 가입 처리에서 kakao_{id}로 대체)
         $gender = isset($kakao_account["gender"]) ? ($kakao_account["gender"] == "male" ? "남" : ($kakao_account["gender"] == "female" ? "여" : "")) : "";
         $phonenum = isset($kakao_account["phone_number"]) ? $kakao_account["phone_number"] : "";
 
@@ -1058,8 +1031,7 @@ class Member_proc extends CI_Controller
                 $sns_info = [
                     "join_type" => "KAKAO",
                     "join_key" => $kakao_id,
-                    "username" => !empty($name) ? $name : "kakao_" . $kakao_id,
-                    "email" => !empty($email) ? $email : "",
+                    "username" => "kakao_" . $kakao_id,
                     "gender" => $gender,
                     "phonenum" => $phonenum
                 ];
@@ -1084,8 +1056,6 @@ class Member_proc extends CI_Controller
                 json_return("90", "회원정보를 찾을 수 없습니다.", [
                     "join_key" => $kakao_id,
                     "join_type" => "KAKAO",
-                    "name" => !empty($name) ? $name : "",
-                    "email" => !empty($email) ? $email : ""
                 ]);
                 exit;
             }
@@ -1179,6 +1149,12 @@ class Member_proc extends CI_Controller
         } else {
             $gender = "";
         }
+
+        // 성별 확인 로그: 위챗 원본 sex 값과 변환 결과 (openid·unionid 값은 남기지 않고 존재 여부만 기록)
+        error_log("[wechat_login] 성별 확인 user_info=" . ($user_info ? "ok" : "fail")
+            . " sex_raw=" . (($user_info && isset($user_info["sex"])) ? $user_info["sex"] : "none")
+            . " gender=" . ($gender !== "" ? $gender : "empty")
+            . " has_unionid=" . ($unionid != "" ? "Y" : "N"));
 
         // 3) 위챗 가입 회원인지 조회 (정상 회원만) - unionid 우선, openid 폴백
         // 우선순위: unionid 먼저 시도 → 없으면 openid로 시도 (기존 회원 호환성)
