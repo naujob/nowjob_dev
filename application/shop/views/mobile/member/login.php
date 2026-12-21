@@ -969,27 +969,10 @@ window.onload = function() {
     }
   }
 
-  // 구글 로그인 값 확인용 로그: 서버 전송 직전 params를 BrowserLogger로 남긴다 (ID 토큰 값은 제외, 존재 여부와 길이만 기록)
-  function logGoogleLoginParams(source, params) {
-    var safe = {};
-    Object.keys(params).forEach(function(key) {
-      if (key !== "id_token") safe[key] = params[key];
-    });
-    safe.has_id_token = !!params["id_token"];
-    safe.id_token_length = params["id_token"] ? String(params["id_token"]).length : 0;
-    if (typeof BrowserLogger !== 'undefined') {
-      BrowserLogger.info("GOOGLE_LOGIN_PARAMS:" + source, safe);
-    }
-  }
-
   // 구글 로그인 콜백: 안드로이드 네이티브 앱(IntroActivity.googleLoginStart)에서 호출됨
   // 파라미터: 로그인 상태, Google ID Token, 이메일, 이름
   function googleLoginAndCallback(status, idToken, email, name) {
     if (status !== "success") {
-      // 실패 사유만 남긴다 (실패 시 idToken 자리에 사유 문자열이 들어온다)
-      if (typeof BrowserLogger !== 'undefined') {
-        BrowserLogger.info("GOOGLE_LOGIN_FAIL:android", { status: status, reason: idToken || "" });
-      }
       hideLoginLoading();
       // 사용자가 구글 로그인 창을 직접 닫은 경우(안드로이드 SIGN_IN_CANCELLED)는 실패 안내를 띄우지 않는다
       // 이 경우 idToken 자리에 실패 사유 문자열이 들어온다
@@ -1003,7 +986,6 @@ window.onload = function() {
     showLoginLoading();
 
     // 구글 ID Token을 서버에 전송하여 검증 및 로그인/회원가입 처리
-    logGoogleLoginParams("android", { id_token: idToken });
     $.post(
       "/member_proc/google_login", {
         id_token: idToken
@@ -1020,9 +1002,6 @@ window.onload = function() {
           }
         }
 
-        if (typeof BrowserLogger !== 'undefined') {
-          BrowserLogger.info("GOOGLE_LOGIN_RESULT:android", { code: ret.code, msg: ret.msg });
-        }
         if (ret.code == "00") {
           navigateHomeAfterLogin("GOOGLE");
           return;
@@ -1051,30 +1030,12 @@ window.onload = function() {
     });
   }
 
-  // 위챗 로그인 값 확인용 로그: 서버 전송 직전 params를 BrowserLogger로 남긴다 (임시 코드 값은 제외, 존재 여부와 길이만 기록)
-  // source: 경로 구분용 문자열 (android / ios)
-  function logWeChatLoginParams(source, params) {
-    var safe = {};
-    Object.keys(params).forEach(function(key) {
-      if (key !== "code") safe[key] = params[key];
-    });
-    safe.has_code = !!params["code"];
-    safe.code_length = params["code"] ? String(params["code"]).length : 0;
-    if (typeof BrowserLogger !== 'undefined') {
-      BrowserLogger.info("WECHAT_LOGIN_PARAMS:" + source, safe);
-    }
-  }
-
   // 위챗 로그인 콜백: 안드로이드 네이티브 앱(HomeActivity.onWeChatLoginCallback)에서 호출됨
   // 파라미터: 로그인 상태, WeChat 임시 코드 (서버에서 access token 교환용)
   // 실패 시 code 자리에 안드로이드는 실패 사유 문자열을, iOS는 빈 값을 전달함
   function onWeChatLoginAndCallback(status, code, source) {
     source = source || "android";
     if (status !== 'success' || !code) {
-      // 실패 사유만 남긴다 (임시 코드 값은 기록하지 않음)
-      if (typeof BrowserLogger !== 'undefined') {
-        BrowserLogger.info("WECHAT_LOGIN_FAIL:" + source, { status: status, reason: status === 'success' ? '' : (code || '') });
-      }
       hideLoginLoading();
       handleWeChatLoginFailure(status === 'success' ? '' : (code || ''));
       return;
@@ -1083,7 +1044,6 @@ window.onload = function() {
     showLoginLoading();
 
     // 위챗 임시 코드를 서버에 전송 → 서버에서 access token 교환 및 사용자 정보 조회
-    logWeChatLoginParams(source, { code: code });
     $.post(
       "/member_proc/wechat_login", {
         code: code
@@ -1100,9 +1060,6 @@ window.onload = function() {
           }
         }
 
-        if (typeof BrowserLogger !== 'undefined') {
-          BrowserLogger.info("WECHAT_LOGIN_RESULT:" + source, { code: ret.code, msg: ret.msg });
-        }
         if (ret.code == "00") {
           navigateHomeAfterLogin("WECHAT");
           return;
