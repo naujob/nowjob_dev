@@ -108,10 +108,10 @@
                         </td>
                         <td><?= $start - $key ?></td>
                         <?php
-                            // 사업자 인증 완료(mm_comp_num 입력됨)는 초록색으로 표시 (앱 기존 기준: !empty(mm_comp_num))
-                            $_comp_cert_style = !empty($row["mm_comp_num"]) ? ' style="color:#16a34a;font-weight:bold;"' : '';
+                            // 사업자 인증 완료(mm_comp_num 입력됨)면 td에 comp-cert-ok 클래스를 붙여 유형 배지를 초록색으로 (hook.css)
+                            $_comp_cert_class = !empty($row["mm_comp_num"]) ? ' class="comp-cert-ok"' : '';
                             ?>
-                        <td><span<?= $_comp_cert_style ?>><?= getCompType($row["mm_comp_type"]) ?></span> <?= ($row["mm_comp_type"] == "OUT" && $row["mm_comp_out_yn"] == "N") ? "<p style='margin-top:5px;'>승인대기</p>" : "" ?></td>
+                        <td<?= $_comp_cert_class ?>><?= getCompType($row["mm_comp_type"]) ?> <?= ($row["mm_comp_type"] == "OUT" && $row["mm_comp_out_yn"] == "N") ? "<p style='margin-top:5px;'>승인대기</p>" : "" ?></td>
                         <td><?= ($row["mm_join_type_nm"] == "이메일") ? "PASS" : $row["mm_join_type_nm"] ?></td>
                         <td><?= $row["mm_id"] ?></td>
                         <td><?= $row["mm_comp_name"] ?></td>

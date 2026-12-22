@@ -12,6 +12,8 @@
 /* 주문 상태 정보 */
 .order-wait {padding:4px 8px;border:solid 1px #aaa;text-align:center;color:#aaa;font-size:11px;color:#999;}
 .order-payed {padding:4px 8px;border:solid 1px #333;text-align:center;color:#333;font-size:11px;}
+/* 사업자 인증 완료 회원의 유형 배지 (comp_list 유형 열) */
+.comp-cert-ok .order-payed {color:#16a34a;border-color:#16a34a;font-weight:bold;}
 .order-dlv-wait {padding:4px 8px;border:solid 1px #56a901;text-align:center;color:#56a901;font-size:11px;color:#56a901;;}
 .order-dlv-send {padding:4px 8px;border:solid 1px #008aff;text-align:center;color:#008aff;font-size:11px;color:#008aff;}
 .order-dlv-comp {padding:4px 8px;border:solid 1px #008aff;text-align:center;color:#008aff;font-size:11px;background:#008aff;color:#fff;}
