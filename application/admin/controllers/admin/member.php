@@ -201,6 +201,7 @@
                 "mm_nation" => $mm_nation,
                 "mm_type"=>"COMP",
                 "include_hidden" => true, // 기업회원 목록은 비노출(H) 회원도 표시
+                "with_max_rc_edate" => true, // 채용공고 마감일(가장 늦은 공고) 컬럼 표시
             ];
             $result = $this->member_model->getMemberList($params);
 

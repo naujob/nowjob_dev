@@ -22,20 +22,6 @@
                             </div>
                         </div>
                     </td>
-                    <th scope="row">회원상태</th>
-                    <td class="inline-wrap">
-                       	<?=inputRadio("mm_status","mm_status",[""=>"전체","Y"=>"가입회원","N"=>"탈퇴회원","S"=>"자격정지","H"=>"비노출"],$search["mm_status"])?>
-					</td>
-                </tr>
-                 <tr>
-                    <th scope="row">성별</th>
-                    <td class="inline-wrap">
-                       	<?=inputRadio("mm_sex","mm_sex",[""=>"전체","남"=>"남자","여"=>"여자"],$search["mm_sex"])?>
-					</td>
-                    <th scope="row">국적</th>
-                    <td class="inline-wrap">
-                       	<?=inputRadio("mm_nation","mm_nation",[""=>"전체","내국인"=>"내국인","외국인"=>"외국인"],$search["mm_nation"])?>
-					</td>
                 </tr>
                 </tbody>
             </table>
@@ -62,7 +48,6 @@
             	<col width="50" />
                 <col width="50" />
                <col width="70" />
-                <col width="70" />
                 <col width="100" />
                 <col width="100" />
                 <col width="100" />
@@ -85,7 +70,6 @@
 			        </div>
                 </th>
                 <th scope="col">번호</th>
-                <th scope="col">상태</th>
                 <th scope="col">가입유형</th>
                 <th scope="col">아이디</th>
                 <th scope="col">회원명</th>
@@ -111,12 +95,6 @@
 				        </div>
 	                </td>
 	                <td><?=$start - $key?></td>
-	                <td>
-	                	<?=getMemberStatus($row["mm_status"])?>
-	                	<?php if($row["mm_status"]!="S" && $row["stop_dt"]!="0000-00-00 00:00:00") : ?>
-	                		 <br/><p class="" style="color:#f33;margin-top:4px;">자격정지이력</p>
-	                	<?php endif; ?>
-	                </td>
 	                <?php
 	                // NICE 본인인증 가입(PASS)은 DB가 WEB으로 남아 있으므로 표시만 PASS로 바꾼다
 	                // 관리자 생성 회원은 mm_di가 "MC0**"로 시작하며 WEB 그대로 표시
