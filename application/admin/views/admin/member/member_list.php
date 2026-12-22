@@ -22,6 +22,20 @@
                             </div>
                         </div>
                     </td>
+                    <th scope="row">회원상태</th>
+                    <td class="inline-wrap">
+                       	<?=inputRadio("mm_status","mm_status",[""=>"전체","Y"=>"가입회원","N"=>"탈퇴회원","S"=>"자격정지","H"=>"비노출"],$search["mm_status"])?>
+					</td>
+                </tr>
+                 <tr>
+                    <th scope="row">성별</th>
+                    <td class="inline-wrap">
+                       	<?=inputRadio("mm_sex","mm_sex",[""=>"전체","남"=>"남자","여"=>"여자"],$search["mm_sex"])?>
+					</td>
+                    <th scope="row">국적</th>
+                    <td class="inline-wrap">
+                       	<?=inputRadio("mm_nation","mm_nation",[""=>"전체","내국인"=>"내국인","외국인"=>"외국인"],$search["mm_nation"])?>
+					</td>
                 </tr>
                 </tbody>
             </table>

@@ -22,6 +22,20 @@
                                 </div>
                             </div>
                         </td>
+                        <th scope="row">회원상태</th>
+                        <td class="inline-wrap">
+                            <?= inputRadio("mm_status", "mm_status", ["" => "전체", "Y" => "가입회원", "N" => "탈퇴회원", "S" => "자격정지", "H" => "비노출"], $search["mm_status"]) ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row">성별</th>
+                        <td class="inline-wrap">
+                            <?= inputRadio("mm_sex", "mm_sex", ["" => "전체", "남" => "남자", "여" => "여자"], $search["mm_sex"]) ?>
+                        </td>
+                        <th scope="row">국적</th>
+                        <td class="inline-wrap">
+                            <?= inputRadio("mm_nation", "mm_nation", ["" => "전체", "내국인" => "내국인", "외국인" => "외국인"], $search["mm_nation"]) ?>
+                        </td>
                     </tr>
                 </tbody>
             </table>
@@ -93,7 +107,11 @@
                             </div>
                         </td>
                         <td><?= $start - $key ?></td>
-                        <td><?= getCompType($row["mm_comp_type"]) ?> <?= ($row["mm_comp_type"] == "OUT" && $row["mm_comp_out_yn"] == "N") ? "<p style='margin-top:5px;'>승인대기</p>" : "" ?></td>
+                        <?php
+                            // 사업자 인증 완료(mm_comp_num 입력됨)는 초록색으로 표시 (앱 기존 기준: !empty(mm_comp_num))
+                            $_comp_cert_style = !empty($row["mm_comp_num"]) ? ' style="color:#16a34a;font-weight:bold;"' : '';
+                            ?>
+                        <td><span<?= $_comp_cert_style ?>><?= getCompType($row["mm_comp_type"]) ?></span> <?= ($row["mm_comp_type"] == "OUT" && $row["mm_comp_out_yn"] == "N") ? "<p style='margin-top:5px;'>승인대기</p>" : "" ?></td>
                         <td><?= ($row["mm_join_type_nm"] == "이메일") ? "PASS" : $row["mm_join_type_nm"] ?></td>
                         <td><?= $row["mm_id"] ?></td>
                         <td><?= $row["mm_comp_name"] ?></td>
