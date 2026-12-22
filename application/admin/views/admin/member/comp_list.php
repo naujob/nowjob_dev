@@ -22,20 +22,6 @@
                                 </div>
                             </div>
                         </td>
-                        <th scope="row">회원상태</th>
-                        <td class="inline-wrap">
-                            <?= inputRadio("mm_status", "mm_status", ["" => "전체", "Y" => "가입회원", "N" => "탈퇴회원", "S" => "자격정지", "H" => "비노출"], $search["mm_status"]) ?>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row">성별</th>
-                        <td class="inline-wrap">
-                            <?= inputRadio("mm_sex", "mm_sex", ["" => "전체", "남" => "남자", "여" => "여자"], $search["mm_sex"]) ?>
-                        </td>
-                        <th scope="row">국적</th>
-                        <td class="inline-wrap">
-                            <?= inputRadio("mm_nation", "mm_nation", ["" => "전체", "내국인" => "내국인", "외국인" => "외국인"], $search["mm_nation"]) ?>
-                        </td>
                     </tr>
                 </tbody>
             </table>
@@ -62,14 +48,12 @@
                 <col width="50" />
                 <col width="50" />
                 <col width="70" />
-                <col width="70" />
                 <col width="60" />
                 <col width="100" />
                 <col width="100" />
                 <col width="100" />
                 <col width="80" />
-                <col width="50" />
-                <col width="80" />
+                <col width="100" />
                 <col width="100" />
                 <col width="50" />
                 <col width="100" />
@@ -85,16 +69,14 @@
                         </div>
                     </th>
                     <th scope="col">번호</th>
-                    <th scope="col">상태</th>
                     <th scope="col">유형</th>
                     <th scope="col">가입유형</th>
                     <th scope="col">아이디</th>
                     <th scope="col">사업장명</th>
                     <th scope="col">연락처</th>
-                    <th scope="col">국적</th>
-                    <th scope="col">성별</th>
                     <th scope="col">보유포인트</th>
                     <th scope="col">가입일</th>
+                    <th scope="col">채용공고마감일</th>
                     <th scope="col">광고수신<br>동의</th>
                     <th scope="col">관리</th>
                 </tr>
@@ -111,18 +93,14 @@
                             </div>
                         </td>
                         <td><?= $start - $key ?></td>
-                        <td>
-                            <?= getMemberStatus($row["mm_status"]) ?>
-                        </td>
                         <td><?= getCompType($row["mm_comp_type"]) ?> <?= ($row["mm_comp_type"] == "OUT" && $row["mm_comp_out_yn"] == "N") ? "<p style='margin-top:5px;'>승인대기</p>" : "" ?></td>
                         <td><?= ($row["mm_join_type_nm"] == "이메일") ? "PASS" : $row["mm_join_type_nm"] ?></td>
                         <td><?= $row["mm_id"] ?></td>
                         <td><?= $row["mm_comp_name"] ?></td>
                         <td><?= str_replace("-", "", $row["mm_phone"]) ?></td>
-                        <td><?= $row["mm_nation"] ?></td>
-                        <td><?= $row["mm_sex"] ?></td>
                         <td><?= number_format($row["mm_point"]) ?></td>
                         <td><?= $row["reg_dt"] ?></td>
+                        <td><?= $row["rc_edate_max"] ?: "공고없음" ?></td>
                         <td><?php echo $row["mm_agree_ad"] === "Y" ? "동의" : ($row["mm_agree_ad"] === "N" ? "미동의" : "미확인"); ?></td>
                         <td>
                             <?php if ($row["mm_comp_out_yn"] == "N" && $row["mm_comp_type"] == "OUT") : ?>

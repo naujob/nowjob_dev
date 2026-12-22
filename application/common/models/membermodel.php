@@ -1090,6 +1090,12 @@ class memberModel extends MY_Model
 			    end) as mm_join_type_nm"
 		];
 
+		// 기업회원 목록 전용: 채용공고 마감일(rc_edate)이 가장 늦은 공고 기준 (공고가 없으면 NULL)
+		// 회원 1명당 공고 여러 건이므로 MAX로 1행만 가져오며, LIMIT 이후 표시 행에만 계산된다
+		if (!empty($params["with_max_rc_edate"])) {
+			$cols[] = "(SELECT LEFT(MAX(rc.rc_edate), 10) FROM st_recruit rc WHERE rc.mm_idx = aa.mm_idx) as rc_edate_max";
+		}
+
 		//바디 어느 표를 볼지 정하기
 		$body = "
 			st_member aa
