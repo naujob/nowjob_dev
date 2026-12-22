@@ -25,6 +25,8 @@
 
   .page-map .result-wrap {
     width: 490px;
+    height: 100%; /* 부모(.result-wrap-container)와 같은 높이: 전역 CSS의 85%를 덮어쓴다 */
+    box-sizing: border-box; /* 패딩을 height 안에 포함해 부모 높이를 넘지 않게 한다 */
     padding: 22px 0 10px 10px;
     z-index: 2;
     overflow: visible;
@@ -430,7 +432,7 @@
           <p class="current-area" style="">
             <span id="myLocation" class="myLocationBtn" data-loading="true"></span>
           </p>
-          <div class="list" style="margin-top: 20px;">
+          <div class="list" style="margin-top: 20px;margin-bottom: 10px;">
             <div class="reco-content">
             </div>
             <div class="scroll-content">
