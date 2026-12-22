@@ -2,6 +2,13 @@
 RewriteEngine On
 RewriteBase /
 
+# 내부 문서·작업 폴더와 최상위 작업 파일은 웹에서 열리지 않게 한다 (앱 실행에 쓰이지 않음)
+RewriteRule ^(docs|md|tools|scripts)(/|$) - [F,L]
+RewriteRule ^(truncate|[^/]+\.xlsx)$ - [F,L]
+
+# 업로드 폴더에서는 PHP를 실행하지 않는다 (올라온 파일이 서버에서 실행되는 것을 막는다)
+RewriteRule ^resource/uploads/.*\.(php[0-9]?|phtml|phar|pht)(/.*)?$ - [F,L,NC]
+
 # index.php 직접 요청은 그대로 처리
 RewriteRule ^index\.php$ - [L]
 
@@ -44,6 +51,16 @@ RewriteRule ^ index.php [L,QSA]
 <FilesMatch "^(CLAUDE\.md|patch_temp\.txt|codex-save\.sh|setup_users\.js|check_room_data\.js|check_chat_logs\.php|create_app_version_policy\.sql|정리\.txt)$">
     Require all denied
 </FilesMatch>
+
+# ── 보안: 브라우저 보호용 응답 헤더 ──
+<IfModule mod_headers.c>
+# 파일 종류를 브라우저가 멋대로 추측하지 않게 한다
+Header always set X-Content-Type-Options "nosniff"
+# 다른 사이트가 우리 화면을 틀(iframe) 안에 끼워 넣지 못하게 한다. 결제창(이니시스)은 우리 주소를 틀 안에서 열기 때문에 허용한다
+Header always set Content-Security-Policy "frame-ancestors 'self' https://*.nowjob.co.kr https://*.inicis.com"
+# 운영 도메인은 항상 HTTPS로만 접속하게 한다 (admin/api/dev 호스트에는 보내지 않는다)
+Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on' && %{HTTP_HOST} =~ /^(www\.)?nowjob\.co\.kr$/"
+</IfModule>
 
 # 글자로 된 응답(HTML/CSS/JS/JSON/SVG)을 압축해서 보낸다 (받는 양을 줄여 화면 전환을 빠르게)
 # 모듈이 없는 서버에서는 이 블록 전체가 무시된다. 이미지·글꼴(woff2)은 이미 압축돼 있어 대상에서 뺀다.
