@@ -9,7 +9,7 @@ class Bizcall_webhook extends CI_Controller
 		// 알려진 통신사 IP가 아닌 곳에서 오면 로그만 남긴다 (차단하지 않음). 로그가 쌓이면 차단 여부를 정한다
 		$sender_ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
 		if (!in_array($sender_ip, $this->known_sender_ips, true) && !is_internal_request()) {
-			error_log('[WEBHOOK_CHECK] 알려지지 않은 출발지의 통화기록 웹훅 path=/bizcall_webhook/cdr');
+			error_log('[WEBHOOK_CHECK] 알려지지 않은 출발지의 통화기록 웹훅 path=/bizcall_webhook/cdr REMOTE_ADDR=' . $sender_ip . ' UA=' . (isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '-'));
 		}
 
 		$seq    = input_post("seq", "");
