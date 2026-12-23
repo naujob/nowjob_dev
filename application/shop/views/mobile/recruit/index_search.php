@@ -1913,6 +1913,7 @@
      var $sheet = $('#nvsSheet');
      var T = [];
      var openKey = ''; // 시트를 열었을 때 고른 지역 (닫을 때 바뀌었는지 비교)
+     var NVS_CLOSE_MS = 320; // 시트가 닫히는 시간 (nv_search.css 의 .nvs-sheet transition 과 같은 값)
      var sidoRows = null;
      var guRows = {};
      var dongRows = {};
@@ -2207,7 +2208,8 @@
        $('#nvsFind').blur();
        if (wasOpen && pickKey() !== openKey) {
          openKey = pickKey();
-         applyPicksToList();
+         // 목록 갱신은 닫히는 움직임이 끝난 뒤에 한다 (같이 하면 화면이 끊겨 보인다)
+         setTimeout(applyPicksToList, NVS_CLOSE_MS);
        }
      }
 

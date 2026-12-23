@@ -83,8 +83,9 @@
 .nv-search .panel-footer .btn small,.nv-search .nvs-foot small{margin-left:4px;font-size:15px;font-weight:600;opacity:.85}
 
 /* 근무지역 선택 시트 */
-.nv-search .nvs-dim{position:absolute;inset:0;z-index:120;background:rgba(10,30,22,.45);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s .2s}
-.nv-search .nvs-sheet{position:absolute;left:0;right:0;bottom:0;z-index:121;display:flex;height:90%;flex-direction:column;border-radius:22px 22px 0 0;background:#fff;transform:translateY(100%);visibility:hidden;transition:transform .26s cubic-bezier(.2,.8,.2,1),visibility 0s .26s}
+/* 닫힐 때(기본 상태의 transition): 천천히 출발해 .32초 동안 내려간다. 시간을 바꾸면 closeSheet 의 NVS_CLOSE_MS 도 같이 바꾼다 */
+.nv-search .nvs-dim{position:absolute;inset:0;z-index:120;background:rgba(10,30,22,.45);opacity:0;visibility:hidden;transition:opacity .32s ease,visibility 0s .32s}
+.nv-search .nvs-sheet{position:absolute;left:0;right:0;bottom:0;z-index:121;display:flex;height:90%;flex-direction:column;border-radius:22px 22px 0 0;background:#fff;transform:translateY(100%);visibility:hidden;will-change:transform;transition:transform .32s cubic-bezier(.4,0,.2,1),visibility 0s .32s}
 .nv-search.nvs-open .nvs-dim{opacity:1;visibility:visible;transition:opacity .2s ease}
 .nv-search.nvs-open .nvs-sheet{transform:none;visibility:visible;transition:transform .26s cubic-bezier(.2,.8,.2,1)}
 .nv-search .nvs-top{position:relative;flex:none;padding:10px 8px 0;text-align:center}
