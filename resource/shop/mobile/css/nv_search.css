@@ -88,7 +88,9 @@
 .nv-search.nvs-open .nvs-dim{opacity:1;visibility:visible;transition:opacity .2s ease}
 .nv-search.nvs-open .nvs-sheet{transform:none;visibility:visible;transition:transform .26s cubic-bezier(.2,.8,.2,1)}
 .nv-search .nvs-top{position:relative;flex:none;padding:10px 8px 0;text-align:center}
-.nv-search .nvs-grab{width:40px;height:4px;margin:0 auto 6px;border-radius:2px;background:#D5DDD9}
+/* 손잡이: 누르는 면적(140x32)은 넓게, 보이는 막대는 ::before 로 그린다. 누르면 시트가 닫힌다 */
+.nv-search .nvs-grab{position:relative;z-index:1;width:140px;height:32px;margin:-10px auto -12px;cursor:pointer}
+.nv-search .nvs-grab::before{content:"";position:absolute;top:10px;left:50%;width:48px;height:5px;margin-left:-24px;border-radius:3px;background:#D5DDD9}
 .nv-search .nvs-top h3{height:44px;margin:0;font-size:19px;font-weight:700;line-height:44px;color:#111}
 .nv-search .nvs-top .nvs-x{position:absolute;top:14px;right:8px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:#111;cursor:pointer}
 .nv-search .nvs-top .nvs-x svg{width:24px;height:24px}

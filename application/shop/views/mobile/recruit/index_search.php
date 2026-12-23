@@ -2269,7 +2269,7 @@
 
      window.nvsOpenRegionSheet = openSheet;
 
-     $('#nvsClose, #nvsDim').on('click', closeSheet);
+     $('#nvsClose, #nvsDim, #nvsSheet .nvs-grab').on('click', closeSheet);
      $('#nvsReset').on('click', function() {
        T = [];
        commitPicks();
