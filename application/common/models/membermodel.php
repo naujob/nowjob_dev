@@ -6869,6 +6869,16 @@ LIMIT 0 , 200
 		return $this->db_insert("bizcall_logs", $data);
 	}
 
+	# 기업회원이 이력서(ru_idx)의 전화하기를 누른 기록을 st_resume_call_log에 1건 저장 (기업별 클릭 수 집계용)
+	function insertResumeCallLog($mm_idx, $ru_idx)
+	{
+		return $this->db_insert("st_resume_call_log", array(
+			"mm_idx" => (int)$mm_idx,
+			"ru_idx" => (int)$ru_idx,
+			"reg_dt" => date("Y-m-d H:i:s"),
+		));
+	}
+
 	// 5분 제한: 최근 5분 이내 중복 제안/지원 여부 확인
 	function checkDuplicateRequestWithinFiveMin($mq_type, $rc_idx, $ru_idx)
 	{
