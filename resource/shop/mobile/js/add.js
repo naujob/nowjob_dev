@@ -146,6 +146,16 @@ function closeOpenLayerPanel() {
     return true;
 }
 
+// 근무지역 선택 시트(상세검색 패널 안)가 열려 있으면 시트만 닫는다 (닫았으면 true)
+// 시트는 상세검색 패널 위에 떠 있으므로, 패널 닫기(closeOpenLayerPanel)보다 먼저 확인해야 패널이 같이 닫히지 않는다
+function closeRegionSheetIfOpen() {
+    if (typeof window.isNvsRegionSheetOpen !== 'function' || !window.isNvsRegionSheetOpen()) {
+        return false;
+    }
+    window.closeNvsRegionSheet();
+    return true;
+}
+
 // 회원가입 흐름 방문 플래그: 가입 페이지를 거쳐 로그인에 왔는지 기록한다
 // 앱 WebView는 location.replace도 새 히스토리로 쌓으므로, 로그인 뒤로가기에서 이 값으로 가입 페이지 복귀를 막는다
 var JOIN_FLOW_FLAG = 'join_flow_visited';
@@ -210,6 +220,10 @@ function customBack() {
         // 검색 팝업(최근/인기 검색어)은 상세검색 패널 위에 떠 있을 수 있으므로 패널보다 먼저 닫기
         if (typeof window.isKeywordSearchPopupOpen === 'function' && window.isKeywordSearchPopupOpen()) {
             window.closeKeywordSearchPopup();
+            return;
+        }
+
+        if (closeRegionSheetIfOpen()) {
             return;
         }
 
@@ -1006,6 +1020,10 @@ function handleAndroidBack() {
         // 검색 팝업(최근/인기 검색어)은 상세검색 패널 위에 떠 있을 수 있으므로 패널보다 먼저 닫기
         if (typeof window.isKeywordSearchPopupOpen === 'function' && window.isKeywordSearchPopupOpen()) {
             window.closeKeywordSearchPopup();
+            return;
+        }
+
+        if (closeRegionSheetIfOpen()) {
             return;
         }
 

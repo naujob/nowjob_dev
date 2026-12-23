@@ -589,7 +589,7 @@
        </div>
      </div>
      <!-- 근무지역 선택 시트 -->
-     <div class="nvs-dim" id="nvsDim"></div>
+     <div class="nvs-dim" ㄱid="nvsDim"></div>
      <section class="nvs-sheet" id="nvsSheet" aria-label="<?= t('근무지역 선택') ?>">
        <div class="nvs-top">
          <div class="nvs-grab"></div>
@@ -611,7 +611,10 @@
          <div class="nvs-chips" id="nvsChips" data-lang-skip></div>
        </div>
        <div class="nvs-foot">
-         <button type="button" class="nvs-btn nvs-btn-reset" id="nvsReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><?= t('초기화') ?></button>       </div>
+         <button type="button" class="nvs-btn nvs-btn-reset" id="nvsReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><?= t('초기화') ?></button>
+         <!-- 확인: 고른 지역은 이미 적용돼 있으므로 시트만 닫는다 -->
+         <button type="button" class="nvs-btn nvs-btn-ok" id="nvsOk"><?= t('확인') ?></button>
+       </div>
      </section>
    </div>
  </div>
@@ -2270,8 +2273,13 @@
      }
 
      window.nvsOpenRegionSheet = openSheet;
+     // 기기 뒤로가기(안드로이드)·스와이프(iOS)에서 시트만 먼저 닫을 수 있게 add.js 에 열림 여부와 닫기를 내준다
+     window.isNvsRegionSheetOpen = function() {
+       return $panel.hasClass('nvs-open');
+     };
+     window.closeNvsRegionSheet = closeSheet;
 
-     $('#nvsClose, #nvsDim, #nvsSheet .nvs-grab').on('click', closeSheet);
+     $('#nvsClose, #nvsDim, #nvsOk, #nvsSheet .nvs-grab').on('click', closeSheet);
      $('#nvsReset').on('click', function() {
        T = [];
        commitPicks();
