@@ -1090,6 +1090,15 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
         var ru_idx = $("[name=ru_idx]").val();
         comAjax("/resume_proc/get_call_number", { ru_idx: ru_idx }, function(ret) {
             $btn.attr('data-loading', 'false');
+            // 사업자 미인증 기업이 무료 횟수(5회)를 넘음: 번호 대신 사업자 인증 팝업 안내
+            if (ret.code == "81") {
+                if (typeof window.requireCompCertWithGuide === 'function') {
+                    window.requireCompCertWithGuide();
+                } else {
+                    commonAlert(ret.msg || t("사업자 인증 후에 사용할 수 있습니다."), function() {});
+                }
+                return;
+            }
         if (ret.code == "00" && ret.data && ret.data.vn) {
                 location.href = "tel:" + ret.data.vn;
             } else {

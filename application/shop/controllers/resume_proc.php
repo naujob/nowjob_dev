@@ -764,8 +764,19 @@ class Resume_proc extends CI_Controller
       return;
     }
 
-    // 기업별 전화하기 클릭 수 기록 (번호 발급 성공 여부와 관계없이 누른 클릭을 모두 저장)
-    $this->member_model->insertResumeCallCount($this->user->getUserIdx(), $ru_idx);
+    // 사업자등록번호(mm_comp_num)가 없는 기업은 전화하기를 회사 전체 합계 5회까지만 허용한다
+    // 화면 검사만으로는 우회할 수 있으므로 서버에서 막는다 (6번째 클릭은 기록하지 않음)
+    $mm_idx = $this->user->getUserIdx();
+    $currentUserInfo = $this->user->getCurrentUserInfo();
+    $hasBusinessCert = !empty($currentUserInfo["mm_comp_num"]);
+    $RESUME_CALL_LIMIT_UNCERTIFIED = 5;
+    if (!$hasBusinessCert && $this->member_model->getResumeCallTotal($mm_idx) >= $RESUME_CALL_LIMIT_UNCERTIFIED) {
+      json_return("81", "사업자 인증 후에 사용할 수 있습니다.");
+      return;
+    }
+
+    // 기업별 전화하기 클릭 수 기록 (번호 발급 성공 여부와 관계없이 허용된 클릭을 저장)
+    $this->member_model->insertResumeCallCount($mm_idx, $ru_idx);
 
     $phone = $this->member_model->getPhoneByRuIdx($ru_idx);
     if (!$phone) {

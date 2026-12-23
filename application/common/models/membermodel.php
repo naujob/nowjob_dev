@@ -6883,6 +6883,14 @@ LIMIT 0 , 200
 		return $this->db->query($sql, array((int)$mm_idx, (int)$ru_idx));
 	}
 
+	# 기업회원(mm_idx)이 모든 이력서에서 전화하기를 누른 합계 (회사 전체 기준 제한 확인용)
+	function getResumeCallTotal($mm_idx)
+	{
+		$sql = "SELECT COALESCE(SUM(cnt), 0) AS total FROM st_resume_call_count WHERE mm_idx = ?";
+		$result = $this->db->query($sql, array((int)$mm_idx))->row_array();
+		return isset($result["total"]) ? (int)$result["total"] : 0;
+	}
+
 	// 5분 제한: 최근 5분 이내 중복 제안/지원 여부 확인
 	function checkDuplicateRequestWithinFiveMin($mq_type, $rc_idx, $ru_idx)
 	{

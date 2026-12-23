@@ -1240,6 +1240,16 @@ include APPPATH . 'views/web/_partial/propose_picker.php';
     $btn.attr('data-state', 'loading');
 
     comAjax("/resume_proc/get_call_number", { ru_idx: ruIdx }, function(ret) {
+      // 사업자 미인증 기업이 무료 횟수(5회)를 넘음: 번호 대신 사업자 인증 팝업 안내
+      if (ret.code == "81") {
+        $btn.attr('data-state', 'idle');
+        if (typeof requireCompCertWithGuide === 'function') {
+          requireCompCertWithGuide();
+        } else {
+          commonAlert(ret.msg || t("사업자 인증 후에 사용할 수 있습니다."), function() {});
+        }
+        return;
+      }
       if (ret.code == "00" && ret.data && ret.data.vn) {
         $btn.attr('data-state', 'revealed');
         // 안심번호: 0507-1661-6100처럼 4-4-4 (11자리는 3-4-4)
