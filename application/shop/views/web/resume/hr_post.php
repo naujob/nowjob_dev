@@ -614,6 +614,22 @@ function fRemoveBigAdrPHP($arg)
     .info-table .value.work-type em {
     color: #222;
 }
+
+/* 사업자 인증 안내 팝업 (전화하기 전용). id 뒤에 번호가 붙으므로 ^= 로 찾는다. 공통 팝업에는 영향 없음 */
+[id^="popupCallCertGuide"] .popup-container[role=alertdialog] {
+    min-width: 26em;             /* 상자 최소 너비 (기존 19.6875em) */
+}
+[id^="popupCallCertGuide"] .popup-content {
+    padding: 28px 24px;          /* 안쪽 여백 */
+}
+[id^="popupCallCertGuide"] .popup-content .msg {
+    font-size: 19px;             /* 안내 글자 크기 (기존 약 16px) */
+    line-height: 1.6;
+}
+[id^="popupCallCertGuide"] .popup-footer .btn {
+    min-height: 72px;            /* 버튼 높이 (기존 56px) */
+    font-size: 18px;             /* 버튼 글자 크기 */
+}
 </style>
 <div id="content" class="page page-view page-hr-post">
   <main class="page-content">
