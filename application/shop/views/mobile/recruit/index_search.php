@@ -589,7 +589,7 @@
        </div>
      </div>
      <!-- 근무지역 선택 시트 -->
-     <div class="nvs-dim" ㄱid="nvsDim"></div>
+     <div class="nvs-dim" id="nvsDim"></div>
      <section class="nvs-sheet" id="nvsSheet" aria-label="<?= t('근무지역 선택') ?>">
        <div class="nvs-top">
          <div class="nvs-grab"></div>

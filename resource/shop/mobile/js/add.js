@@ -993,6 +993,11 @@ window.isAnyPopupOpen = function() {
     if (typeof window.isKeywordSearchPopupOpen === 'function' && window.isKeywordSearchPopupOpen()) {
         return true;
     }
+    // 근무지역 선택 시트: 안드로이드는 이 함수가 true 일 때만 handleAndroidBack() 을 부른다
+    // (job_list·hr_list 는 네이티브가 뒤로가기를 막는 화면이라, 여기서 알리지 않으면 시트를 닫을 기회가 없다)
+    if (typeof window.isNvsRegionSheetOpen === 'function' && window.isNvsRegionSheetOpen()) {
+        return true;
+    }
 
     return false;
 };
