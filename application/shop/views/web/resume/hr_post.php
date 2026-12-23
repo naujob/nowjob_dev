@@ -1241,13 +1241,18 @@ include APPPATH . 'views/web/_partial/propose_picker.php';
 
     comAjax("/resume_proc/get_call_number", { ru_idx: ruIdx }, function(ret) {
       // 사업자 미인증 기업이 무료 횟수(5회)를 넘음: 번호 대신 사업자 인증 팝업 안내
+      // 전화하기 전용 안내 팝업 (공고등록용 requireCompCertWithGuide 문구를 쓰지 않는다)
       if (ret.code == "81") {
         $btn.attr('data-state', 'idle');
-        if (typeof requireCompCertWithGuide === 'function') {
-          requireCompCertWithGuide();
-        } else {
-          commonAlert(ret.msg || t("사업자 인증 후에 사용할 수 있습니다."), function() {});
-        }
+        openPopup('modal', {
+          id: 'popupCallCertGuide',
+          content: '<div class="popup-guide-msg">' + t('사업자 인증 후에 전화하기를 사용할 수 있습니다.') + '</div>',
+          firstButton: t('취소'),
+          secondButton: t('기업정보입력'),
+          secondCallback: function() {
+            openCompInfoPopup();
+          }
+        });
         return;
       }
       if (ret.code == "00" && ret.data && ret.data.vn) {

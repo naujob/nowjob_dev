@@ -1091,12 +1091,18 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
         comAjax("/resume_proc/get_call_number", { ru_idx: ru_idx }, function(ret) {
             $btn.attr('data-loading', 'false');
             // 사업자 미인증 기업이 무료 횟수(5회)를 넘음: 번호 대신 사업자 인증 팝업 안내
+            // (공고등록용 requireCompCertWithGuide 문구를 쓰지 않고, 전화하기 전용 안내 팝업을 띄운다)
             if (ret.code == "81") {
-                if (typeof window.requireCompCertWithGuide === 'function') {
-                    window.requireCompCertWithGuide();
-                } else {
-                    commonAlert(ret.msg || t("사업자 인증 후에 사용할 수 있습니다."), function() {});
-                }
+                openPopup('modal', {
+                    id: 'popupCallCertGuide',
+                    content: '<div class="popup-guide-msg">' + t('사업자 인증 후에 전화하기를 사용할 수 있습니다.') + '</div>',
+                    firstButton: '<div class="btn-comp-info">' + t('기업정보입력') + '</div>',
+                    firstCallback: function() {
+                        setTimeout(function() {
+                            openCompInfoPopup();
+                        }, 150);
+                    }
+                });
                 return;
             }
         if (ret.code == "00" && ret.data && ret.data.vn) {
