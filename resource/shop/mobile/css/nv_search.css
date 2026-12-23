@@ -76,8 +76,9 @@
 .nv-search .nvs-foot .nvs-btn{display:flex;align-items:center;justify-content:center;gap:4px;height:auto;margin:0;padding:1.3rem 0;border:0;border-radius:12px;font:inherit;font-size:1.3rem;font-weight:900;line-height:1;cursor:pointer}
 .nv-search .panel-footer .view-footer .btn.btn-reset,
 .nv-search .nvs-foot .nvs-btn-reset{flex:none;width:116px;border:1px solid #E1E7E4;background:#fff;color:#444}
-.nv-search .panel-footer .view-footer .btn.btn-search,
-.nv-search .nvs-foot .nvs-btn-apply{flex:1;background:#1B9D7D;color:#fff}
+/* 지역 시트는 적용하기 버튼이 없어 초기화가 한 줄을 다 쓴다 */
+.nv-search .nvs-foot .nvs-btn-reset{flex:1;width:auto}
+.nv-search .panel-footer .view-footer .btn.btn-search{flex:1;background:#1B9D7D;color:#fff}
 .nv-search .panel-footer .btn svg,.nv-search .nvs-foot svg{width:20px;height:20px}
 .nv-search .panel-footer .btn small,.nv-search .nvs-foot small{margin-left:4px;font-size:15px;font-weight:600;opacity:.85}
 

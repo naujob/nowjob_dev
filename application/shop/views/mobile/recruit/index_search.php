@@ -284,7 +284,6 @@
      'pickGu' => t('왼쪽에서 시·군·구를 고르세요'),
      'none' => t('찾는 지역이 없어요'),
      'empty' => t('아직 고른 지역이 없어요'),
-     'apply' => t('적용하기'),
      'search' => t('검색하기'),
      'cond' => t('조건'),
      'weekday' => t('평일'),
@@ -612,9 +611,7 @@
          <div class="nvs-chips" id="nvsChips" data-lang-skip></div>
        </div>
        <div class="nvs-foot">
-         <button type="button" class="nvs-btn nvs-btn-reset" id="nvsReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><?= t('초기화') ?></button>
-         <button type="button" class="nvs-btn nvs-btn-apply" id="nvsApply" data-lang-skip><?= t('적용하기') ?></button>
-       </div>
+         <button type="button" class="nvs-btn nvs-btn-reset" id="nvsReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><?= t('초기화') ?></button>       </div>
      </section>
    </div>
  </div>
@@ -1210,6 +1207,14 @@
    var $sageInput = $('#sageInput');
    var $eageInput = $('#eageInput');
 
+   // '전체' 상태에서 항목을 누르면 그 항목 하나만 고른 것으로 바꾼다
+   // ('전체'일 때 항목들은 화면엔 꺼져 보이지만 실제로는 모두 체크돼 있어, 그대로 두면 누른 항목만 빠지고 나머지가 선택된다)
+   function pickOnlyClickedWhenAll($anyCheckbox, $itemCheckboxes, clicked) {
+     if (!$anyCheckbox.is(':checked')) return;
+     $itemCheckboxes.prop('checked', false);
+     $(clicked).prop('checked', true);
+   }
+
    function updateWorkTypeSelectionState() {
      if (!$workTypeAnyCheckbox.length) return;
      // 하나도 없거나 전부 고른 상태는 모두 '전체'다 (항목 변경 시 처리와 같은 기준)
@@ -1242,6 +1247,7 @@
    });
 
    $workTypeItemCheckboxes.on('change', function() {
+     pickOnlyClickedWhenAll($workTypeAnyCheckbox, $workTypeItemCheckboxes, this);
      var totalCount = $workTypeItemCheckboxes.length;
      var checkedCount = $workTypeItemCheckboxes.filter(':checked').length;
 
@@ -1288,6 +1294,7 @@
    });
 
    $weekItemCheckboxes.on('change', function() {
+     pickOnlyClickedWhenAll($weekAnyCheckbox, $weekItemCheckboxes, this);
      var totalCount = $weekItemCheckboxes.length;
      var checkedCount = $weekItemCheckboxes.filter(':checked').length;
 
@@ -1334,6 +1341,7 @@
    });
 
    $priceTypeItemCheckboxes.on('change', function() {
+     pickOnlyClickedWhenAll($priceTypeAnyCheckbox, $priceTypeItemCheckboxes, this);
      var totalCount = $priceTypeItemCheckboxes.length;
      var checkedCount = $priceTypeItemCheckboxes.filter(':checked').length;
 
@@ -1380,6 +1388,7 @@
    });
 
    $sexItemCheckboxes.on('change', function() {
+     pickOnlyClickedWhenAll($sexAnyCheckbox, $sexItemCheckboxes, this);
      var totalCount = $sexItemCheckboxes.length;
      var checkedCount = $sexItemCheckboxes.filter(':checked').length;
 
@@ -1426,6 +1435,7 @@
    });
 
    $nationalityItemCheckboxes.on('change', function() {
+     pickOnlyClickedWhenAll($nationalityAnyCheckbox, $nationalityItemCheckboxes, this);
      var totalCount = $nationalityItemCheckboxes.length;
      var checkedCount = $nationalityItemCheckboxes.filter(':checked').length;
 
@@ -1902,6 +1912,7 @@
      var $panel = $('#advancedSearch');
      var $sheet = $('#nvsSheet');
      var T = [];
+     var openKey = ''; // 시트를 열었을 때 고른 지역 (닫을 때 바뀌었는지 비교)
      var sidoRows = null;
      var guRows = {};
      var dongRows = {};
@@ -1998,6 +2009,7 @@
          rest.push(r);
          T = rest;
        }
+       commitPicks();
        drawSheet();
      }
 
@@ -2167,12 +2179,12 @@
        drawCols();
        drawChips();
        $('#nvsCnt').text(T.length);
-       $('#nvsApply').html(esc(TXT.apply) + (T.length ? '<small>' + T.length + '</small>' : ''));
        if ($sheet.hasClass('searching')) drawResults();
      }
 
      function openSheet() {
        T = readState();
+       openKey = pickKey();
        var last = T[T.length - 1];
        if (last) {
          var p = last.addr.split(' ');
@@ -2188,13 +2200,26 @@
        setTimeout(scrollToOn, 0);
      }
 
+     // 시트를 닫는다. 열려 있는 동안 지역이 바뀌었으면 닫을 때 한 번만 목록에 반영한다
      function closeSheet() {
+       var wasOpen = $panel.hasClass('nvs-open');
        $panel.removeClass('nvs-open');
        $('#nvsFind').blur();
+       if (wasOpen && pickKey() !== openKey) {
+         openKey = pickKey();
+         applyPicksToList();
+       }
      }
 
-     // 적용: 옛 지역 팝업(적용하기)과 같은 순서로 지역 상태를 바꾸고 목록을 다시 불러온다
-     function applySheet() {
+     // 지금 고른 지역의 주소를 이어 붙인 값 (시트를 연 뒤 바뀌었는지 비교용)
+     function pickKey() {
+       return $.map(T, function(r) {
+         return r.addr;
+       }).join('|');
+     }
+
+     // 고른 지역(T)을 지역 상태 변수로 옮긴다
+     function picksToState() {
        var regions = [];
        var addrs = [];
        var areas = [];
@@ -2208,6 +2233,20 @@
        search_addr = addrs;
        searchAreaStr = JSON.stringify(areas);
        syncAddrPopupRegionState(true);
+       return { regions: regions, areas: areas };
+     }
+
+     // 고르거나 뺄 때마다: 지역 상태를 바꾸고 근무지역 칸(#regionSelectBtn)에 바로 보여준다 (요청 없음)
+     function commitPicks() {
+       picksToState();
+       updateSelectedRegionsDisplay();
+     }
+
+     // 시트를 닫을 때: 옛 '적용하기'와 같은 순서로 검색 조건을 확정하고 목록을 다시 불러온다
+     function applyPicksToList() {
+       var state = picksToState();
+       var regions = state.regions;
+       var areas = state.areas;
 
        if (typeof window.onRegionSelectionComplete === 'function') {
          window.onRegionSelectionComplete(regions);
@@ -2218,7 +2257,6 @@
            window.onChangeAreaApply({ addrNames: regions, addrNameText: addrName, searchArea: areas, searchAreaStr: searchAreaStr });
          } catch (e) {}
        }
-       closeSheet();
 
        if (typeof list_page !== 'undefined') list_page = 1;
        if (typeof list_id !== 'undefined' && typeof getBoardList === 'function') {
@@ -2234,9 +2272,9 @@
      $('#nvsClose, #nvsDim').on('click', closeSheet);
      $('#nvsReset').on('click', function() {
        T = [];
+       commitPicks();
        drawSheet();
      });
-     $('#nvsApply').on('click', applySheet);
      $('#nvsFind').on('input', function() {
        var q = $.trim(this.value);
        $sheet.toggleClass('searching', q !== '');
