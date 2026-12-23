@@ -1093,12 +1093,29 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
             // 사업자 미인증 기업이 무료 횟수(5회)를 넘음: 번호 대신 사업자 인증 팝업 안내
             // (공고등록용 requireCompCertWithGuide 문구를 쓰지 않고, 전화하기 전용 안내 팝업을 띄운다)
             if (ret.code == "81") {
+                // 이 페이지는 #hrPostPopup(z-index 1000) 안에서 열려서, 기본 z-index(150)인 사업자 바텀시트가 그 아래에 깔린다
+                // 레이어 자체의 z-index를 바꾸면 GSAP 애니메이션 레이어가 다시 그려지며 화면이 튕기므로, 바텀시트 쪽만 올린다
+                // (안내 팝업 .layer-popup 은 z-index 1100 이라 여전히 바텀시트 위에 뜬다)
                 openPopup('modal', {
                     id: 'popupCallCertGuide',
                     content: '<div class="popup-guide-msg">' + t('사업자 인증 후에 전화하기를 사용할 수 있습니다.') + '</div>',
                     firstButton: '<div class="btn-comp-info">' + t('기업정보입력') + '</div>',
                     firstCallback: function() {
                         setTimeout(function() {
+                            var sheet = document.getElementById('compInfoPanel');
+                            if (sheet) {
+                                sheet.style.zIndex = '1050';
+                                // 바텀시트가 닫히면(on 클래스 제거) 원래 z-index로 되돌린다
+                                if (window.MutationObserver) {
+                                    var observer = new MutationObserver(function() {
+                                        if (!sheet.classList.contains('on')) {
+                                            observer.disconnect();
+                                            sheet.style.zIndex = '';
+                                        }
+                                    });
+                                    observer.observe(sheet, { attributes: true, attributeFilter: ['class'] });
+                                }
+                            }
                             openCompInfoPopup();
                         }, 150);
                     }
