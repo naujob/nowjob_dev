@@ -6,30 +6,30 @@ $comp_popup_reqgbn = isset($comp_popup_reqgbn) ? $comp_popup_reqgbn : null;
 <div id="dimwrap" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; background-color: rgba(0,0,0,0.4);"></div>
 <style>
     /* 사업자정보 인증 팝업 */
-    .comp-popup-wrap{display:none;position:fixed;top:50%;left:50%;z-index:20;width:480px;max-width:calc(100% - 32px);padding:36px 32px 28px;border-radius:20px;background:#fff;box-shadow:0 24px 60px rgba(0,0,0,.22);box-sizing:border-box;font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;letter-spacing:-.2px;text-align:left;transform:translate(-50%,-50%)}
+    .comp-popup-wrap{display:none;position:fixed;top:50%;left:50%;z-index:20;width:560px;max-width:calc(100% - 32px);padding:40px 40px 32px;border-radius:20px;background:#fff;box-shadow:0 24px 60px rgba(0,0,0,.22);box-sizing:border-box;font-family:Pretendard,'Noto Sans KR',sans-serif;color:#222;letter-spacing:-.2px;text-align:left;transform:translate(-50%,-50%)}
     .comp-popup-wrap *{box-sizing:border-box}
-    .comp-popup-title{margin:0;font-size:21px;font-weight:700;line-height:1.4;letter-spacing:-.4px;color:#222}
-    .comp-popup-lead{margin:6px 0 0;font-size:15px;line-height:1.6;color:#6B7773}
-    .comp-popup-body{display:grid;gap:18px;margin-top:24px}
-    .comp-popup-f label{display:block;margin-bottom:8px;font-size:15px;font-weight:700;color:#444}
-    .comp-popup-in{display:flex;align-items:center;height:56px;padding:0 16px;border:1px solid #D3DCD8;border-radius:12px;background:#fff;transition:border-color .12s,box-shadow .12s}
+    .comp-popup-title{margin:0;font-size:26px;font-weight:700;line-height:1.4;letter-spacing:-.4px;color:#222}
+    .comp-popup-lead{margin:8px 0 0;font-size:18px;line-height:1.6;color:#6B7773}
+    .comp-popup-body{display:grid;gap:22px;margin-top:28px}
+    .comp-popup-f label{display:block;margin-bottom:10px;font-size:18px;font-weight:700;color:#444}
+    .comp-popup-in{display:flex;align-items:center;height:64px;padding:0 20px;border:1px solid #D3DCD8;border-radius:12px;background:#fff;transition:border-color .12s,box-shadow .12s}
     .comp-popup-in:focus-within{border-color:#1B9D7D;box-shadow:0 0 0 3px rgba(27,157,125,.15)}
-    .comp-popup-in input{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;font:inherit;font-size:17px;color:#222;outline:0}
+    .comp-popup-in input{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;font:inherit;font-size:20px;color:#222;outline:0}
     .comp-popup-in input::placeholder{color:#A3ADA9}
-    .comp-popup-in .ok{display:none;flex:none;width:22px;height:22px;color:#1B9D7D}
+    .comp-popup-in .ok{display:none;flex:none;width:26px;height:26px;color:#1B9D7D}
     .comp-popup-f.is-ok .ok{display:block}
-    .comp-popup-msg{display:none;align-items:center;gap:6px;margin:8px 0 0;font-size:15px;color:#D2483B}
-    .comp-popup-msg svg{flex:none;width:18px;height:18px}
+    .comp-popup-msg{display:none;align-items:center;gap:8px;margin:10px 0 0;font-size:17px;color:#D2483B}
+    .comp-popup-msg svg{flex:none;width:20px;height:20px}
     .comp-popup-f.is-err .comp-popup-in{border-color:#D2483B;box-shadow:0 0 0 3px rgba(210,72,59,.12)}
     .comp-popup-f.is-err .comp-popup-msg{display:flex}
-    .comp-popup-footer{display:flex;gap:10px;margin-top:28px}
-    .comp-popup-footer button{flex:1;height:56px;border:1px solid #D3DCD8;border-radius:12px;background:#fff;font:inherit;font-size:17px;font-weight:700;color:#444;cursor:pointer}
+    .comp-popup-footer{display:flex;gap:12px;margin-top:32px}
+    .comp-popup-footer button{flex:1;height:64px;border:1px solid #D3DCD8;border-radius:12px;background:#fff;font:inherit;font-size:20px;font-weight:700;color:#444;cursor:pointer}
     .comp-popup-footer button:hover{background:#F6F8F7}
-    .comp-popup-footer .comp-popup-button{flex:1.6;display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:#1B9D7D;color:#fff}
+    .comp-popup-footer .comp-popup-button{flex:1.6;display:flex;align-items:center;justify-content:center;gap:10px;border:0;background:#1B9D7D;color:#fff}
     .comp-popup-footer .comp-popup-button:hover{background:#178A6E}
     .comp-popup-footer .comp-popup-button:disabled{background:#C5CFCB;cursor:default}
     .comp-popup-wrap.is-load .comp-popup-footer .comp-popup-button:disabled{background:#1B9D7D;opacity:.85;cursor:progress}
-    .comp-popup-sp{display:none;width:20px;height:20px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:compPopSpin .8s linear infinite}
+    .comp-popup-sp{display:none;width:24px;height:24px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:compPopSpin .8s linear infinite}
     .comp-popup-wrap.is-load .comp-popup-sp{display:block}
     @keyframes compPopSpin{to{transform:rotate(360deg)}}
     @media (prefers-reduced-motion:reduce){.comp-popup-sp{animation:none}}
