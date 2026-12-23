@@ -765,7 +765,7 @@ class Resume_proc extends CI_Controller
     }
 
     // 기업별 전화하기 클릭 수 기록 (번호 발급 성공 여부와 관계없이 누른 클릭을 모두 저장)
-    $this->member_model->insertResumeCallLog($this->user->getUserIdx(), $ru_idx);
+    $this->member_model->insertResumeCallCount($this->user->getUserIdx(), $ru_idx);
 
     $phone = $this->member_model->getPhoneByRuIdx($ru_idx);
     if (!$phone) {
