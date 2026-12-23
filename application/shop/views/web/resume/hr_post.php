@@ -615,20 +615,21 @@ function fRemoveBigAdrPHP($arg)
     color: #222;
 }
 
-/* 사업자 인증 안내 팝업 (전화하기 전용). id 뒤에 번호가 붙으므로 ^= 로 찾는다. 공통 팝업에는 영향 없음 */
-[id^="popupCallCertGuide"] .popup-container[role=alertdialog] {
-    min-width: 26em;             /* 상자 최소 너비 (기존 19.6875em) */
+/* 사업자 인증 안내 팝업 (전화하기 전용). id 뒤에 번호가 붙으므로 ^= 로 찾는다. 공통 팝업에는 영향 없음
+   새 팝업 디자인(nv_popup.css)이 .layer-popup .nv-pop ... 으로 먼저 지정하므로,
+   .layer-popup[id^=...] 로 범위를 더 좁혀 우선순위를 높이고 필요한 곳만 !important 를 쓴다 */
+.layer-popup[id^="popupCallCertGuide"] .popup-container.nv-pop {
+    width: 560px;                /* 상자 너비 (기존 480px) */
+    max-width: calc(100% - 40px);
 }
-[id^="popupCallCertGuide"] .popup-content {
-    padding: 28px 24px;          /* 안쪽 여백 */
-}
-[id^="popupCallCertGuide"] .popup-content .msg {
-    font-size: 19px;             /* 안내 글자 크기 (기존 약 16px) */
+.layer-popup[id^="popupCallCertGuide"] .nv-pop .popup-content .msg {
+    font-size: 50px !important;  /* 안내 글자 크기 (기존 17px) */
     line-height: 1.6;
 }
-[id^="popupCallCertGuide"] .popup-footer .btn {
-    min-height: 72px;            /* 버튼 높이 (기존 56px) */
-    font-size: 18px;             /* 버튼 글자 크기 */
+.layer-popup[id^="popupCallCertGuide"] .nv-pop .popup-footer .btn {
+    min-height: 72px !important; /* 버튼 높이 (기존 56px) */
+    height: 72px !important;
+    font-size: 20px !important;  /* 버튼 글자 크기 (기존 17px) */
 }
 </style>
 <div id="content" class="page page-view page-hr-post">
