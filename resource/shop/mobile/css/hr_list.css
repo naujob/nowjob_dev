@@ -515,6 +515,15 @@ body {
   pointer-events: auto;
 }
 
+/* 상세 화면이 열린 동안에는 바텀시트를 열어도 body를 fixed로 만들지 않는다.
+   body가 fixed + transform이 되면 상세 화면(position: fixed, body 안에 있음)이 위치가 밀려 뒤의 목록이 보인다.
+   (스크롤 잠금은 overflow: hidden 으로 유지되고, 상세 화면은 자체 스크롤을 쓴다) */
+body.hr-post-open.no-scroll {
+  position: static !important;
+  transform: none !important;
+  width: auto !important;
+}
+
 /* 아래 item-info 스타일은 목록 카드 블록(.section.is-last) 안에서 쓰던 원문 */
 .item-info .thumb {
   width: 5rem;

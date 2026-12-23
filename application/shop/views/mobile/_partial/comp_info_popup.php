@@ -49,8 +49,8 @@ require_once __DIR__ . '/bottom_sheet_template.php';
 
     <!-- 헤더 -->
     <div class="cip-head">
-      <h2 class="cip-title" id="cipTitle"><?= t('사업자정보 인증') ?></h2>
-      <p class="cip-lead"><?= t('채용공고를 올리려면 사업자 인증이 필요해요.') ?></p>
+      <h2 class="cip-title" id="cipTitle" data-i18n="사업자정보 인증"><?= t('사업자정보 인증') ?></h2>
+      <p class="cip-lead" data-i18n="채용공고를 올리려면 사업자 인증이 필요해요."><?= t('채용공고를 올리려면 사업자 인증이 필요해요.') ?></p>
     </div>
 
     <!-- 본문 -->
@@ -62,7 +62,7 @@ require_once __DIR__ . '/bottom_sheet_template.php';
           <div class="cip-fields">
             <!-- 사업자 등록번호: 보이는 칸은 하이픈, 보내는 값(#bizno)은 숫자만 -->
             <div class="biznobox cip-f" id="cipNo">
-              <label for="biznoView"><?= t('사업자 등록번호') ?></label>
+              <label for="biznoView" data-i18n="사업자 등록번호"><?= t('사업자 등록번호') ?></label>
               <div class="cip-in">
                 <input type="text" id="biznoView" inputmode="numeric" maxlength="12" placeholder="000-00-00000" autocomplete="off">
                 <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
@@ -75,9 +75,9 @@ require_once __DIR__ . '/bottom_sheet_template.php';
 
             <!-- 사업자명 -->
             <div class="compnamebox cip-f" id="cipNm">
-              <label for="comp_name"><?= t('상호(사업자명)') ?></label>
+              <label for="comp_name" data-i18n="상호(사업자명)"><?= t('상호(사업자명)') ?></label>
               <div class="cip-in">
-                <input type="text" name="comp_name" id="comp_name" placeholder="<?= t('사업자등록증에 적힌 상호') ?>" autocomplete="organization">
+                <input type="text" name="comp_name" id="comp_name" data-i18n-ph="사업자등록증에 적힌 상호" placeholder="<?= t('사업자등록증에 적힌 상호') ?>" autocomplete="organization">
               </div>
               <p class="cip-msg" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg><span></span></p>
               <input type="hidden" name="mm_comp_type">
@@ -164,7 +164,7 @@ require_once __DIR__ . '/bottom_sheet_template.php';
     <div class="bottom-sheet-footer">
       <div class="bottom-sheet-sticky-bottom">
         <div class="cip-btns">
-          <button type="button" class="cip-cancel" onclick="closeCompInfoPanel();"><?= t('취소') ?></button>
+          <button type="button" class="cip-cancel" data-i18n="취소" onclick="closeCompInfoPanel();"><?= t('취소') ?></button>
           <button type="button" id="btnBizAuth" onclick="fBizAuth();" class="cip-go" disabled><span class="cip-sp" aria-hidden="true"></span><span class="cip-go-t"><?= t('인증하기') ?></span></button>
         </div>
         <?php /* 주석처리 - 완료 버튼
@@ -286,9 +286,21 @@ require_once __DIR__ . '/bottom_sheet_template.php';
     });
   }
 
+  // 시트의 고정 글자를 현재 화면 언어로 다시 쓴다 (서버가 처음 그린 한국어는 언어를 바꿔도 그대로 남기 때문)
+  // data-i18n: 글자, data-i18n-ph: 입력칸 안내 문구. t()는 현재 화면 언어를 따른다
+  window.cipApplyI18n = function () {
+    $('#compInfoPanel [data-i18n]').each(function () {
+      this.textContent = t(this.getAttribute('data-i18n'));
+    });
+    $('#compInfoPanel [data-i18n-ph]').each(function () {
+      this.setAttribute('placeholder', t(this.getAttribute('data-i18n-ph')));
+    });
+  };
+
   // 기업정보 수정 타입 설정 함수
   function fMemUpdateType(type) {
     var $panel = document.getElementById('compInfoPanel');
+    if (window.cipApplyI18n) window.cipApplyI18n();
 
     if (type == 'compname') {
       $('.compnamebox').show();

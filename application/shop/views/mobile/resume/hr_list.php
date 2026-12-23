@@ -1427,6 +1427,8 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
       // 일반 열기일 때만: body 잠금, 열림 기록, 슬라이드 열기 애니메이션 (제자리 갱신은 건너뜀)
       if (!inPlace) {
         document.body.style.overflow = 'hidden';
+        // 상세 화면이 열려 있는 동안 body를 fixed로 바꾸지 않도록 표시 (hr_list.css 참고)
+        document.body.classList.add('hr-post-open');
         localStorage.setItem('resume_came_from_hr_post', 'true');
         localStorage.setItem('came_from_hr_list', 'true');
         sessionStorage.setItem('resume_highlight_ru_idx', ruIdx);
@@ -1518,6 +1520,7 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
   // 실제 닫기 (히스토리는 건드리지 않음)
   window.__closeHrPostPopupNow = function() {
     window.hrPostHistoryPushed = false;
+    document.body.classList.remove('hr-post-open');
 
     // 진행 중인 선택 패널(공고 선택)이 열려 있으면 닫기 (상태 잔존 방지)
     var $selectPanel = $("#selectPanel");
