@@ -830,6 +830,25 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
 ?>
 <!-- //제안 리스트 -->
 
+<!-- 사업자 정보 바텀시트가 이 상세 화면 안에서 열리도록 자리를 둔다 (실제 내용은 공용 partial, 열 때 여기로 옮겨진다) -->
+<div id="hrPostCompSheetHost"></div>
+<script>
+  /* 상세 화면을 열 때 사업자 정보 바텀시트(#compInfoPanel)를 이 화면 안으로 옮긴다
+     (제안 패널처럼 같은 레이어 안에 있어야 가려지지 않는다). 원래 자리는 주석 표시로 기억해 두고,
+     방을 닫을 때 hr_list.php 의 restoreCompInfoSheet() 가 그 자리로 되돌린다 */
+  window.moveCompInfoSheetIntoPage = function() {
+    var sheet = document.getElementById('compInfoPanel');
+    var host = document.getElementById('hrPostCompSheetHost');
+    if (!sheet || !host || host.contains(sheet)) return;
+    if (!window.__compSheetPlaceholder) {
+      window.__compSheetPlaceholder = document.createComment('compInfoPanel-placeholder');
+      sheet.parentNode.insertBefore(window.__compSheetPlaceholder, sheet);
+    }
+    host.appendChild(sheet);
+  };
+  window.moveCompInfoSheetIntoPage();
+</script>
+
 <script>
     // 페이지 로드 시 주소 정리 함수 적용 - 동적 로드 시에도 즉시 실행
     (function() {
@@ -1090,32 +1109,19 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
         var ru_idx = $("[name=ru_idx]").val();
         comAjax("/resume_proc/get_call_number", { ru_idx: ru_idx }, function(ret) {
             $btn.attr('data-loading', 'false');
-            // 사업자 미인증 기업이 무료 횟수(5회)를 넘음: 번호 대신 사업자 인증 팝업 안내
-            // (공고등록용 requireCompCertWithGuide 문구를 쓰지 않고, 전화하기 전용 안내 팝업을 띄운다)
+            // 사업자 미인증 기업이 무료 횟수(5회)를 넘음: 전화하기 전용 안내 팝업을 띄운다
+            // 기업정보입력을 누르면 바텀시트는 이 상세 화면 안(#hrPostCompSheetHost)에서 열린다
             if (ret.code == "81") {
-                // 이 페이지는 #hrPostPopup(z-index 1000) 안에서 열려서, 기본 z-index(150)인 사업자 바텀시트가 그 아래에 깔린다
-                // 레이어 자체의 z-index를 바꾸면 GSAP 애니메이션 레이어가 다시 그려지며 화면이 튕기므로, 바텀시트 쪽만 올린다
-                // (안내 팝업 .layer-popup 은 z-index 1100 이라 여전히 바텀시트 위에 뜬다)
                 openPopup('modal', {
                     id: 'popupCallCertGuide',
                     content: '<div class="popup-guide-msg">' + t('사업자 인증 후에 전화하기를 사용할 수 있습니다.') + '</div>',
                     firstButton: '<div class="btn-comp-info">' + t('기업정보입력') + '</div>',
                     firstCallback: function() {
+                        // 인증 저장이 끝나면 페이지를 새로고침하는 대신 전화하기를 다시 실행한다
+                        window.__compCertDone = function() {
+                            $btn.trigger('click');
+                        };
                         setTimeout(function() {
-                            var sheet = document.getElementById('compInfoPanel');
-                            if (sheet) {
-                                sheet.style.zIndex = '1050';
-                                // 바텀시트가 닫히면(on 클래스 제거) 원래 z-index로 되돌린다
-                                if (window.MutationObserver) {
-                                    var observer = new MutationObserver(function() {
-                                        if (!sheet.classList.contains('on')) {
-                                            observer.disconnect();
-                                            sheet.style.zIndex = '';
-                                        }
-                                    });
-                                    observer.observe(sheet, { attributes: true, attributeFilter: ['class'] });
-                                }
-                            }
                             openCompInfoPopup();
                         }, 150);
                     }

@@ -1363,6 +1363,8 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
       // 제자리 갱신이면 프로필 사진(이미 받은 img 노드)을 따로 떼어 둔다
       // 사진은 언어와 무관하므로 새 HTML로 다시 그리면 같은 이미지를 또 받게 된다
       var prevAvatar = inPlace ? popup.querySelector('.hp-avatar') : null;
+      // 내용을 갈아끼우기 전에 사업자 정보 바텀시트를 원래 자리로 돌려놓는다 (새 HTML 로드 후 hr_post.php 가 다시 옮긴다)
+      window.restoreCompInfoSheet();
       popup.innerHTML = html;
       popup.setAttribute('data-loading', 'false');
 
@@ -1495,6 +1497,24 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
     window.__closeHrPostPopupNow();
   };
 
+  /* 사업자 정보 바텀시트(#compInfoPanel)를 상세 화면 밖(원래 자리)으로 되돌린다.
+     상세 화면을 열 때 hr_post.php 가 이 시트를 상세 화면 안으로 옮기는데,
+     내용을 갈아끼우거나 닫을 때 시트가 함께 지워지지 않도록 먼저 되돌려 둔다 */
+  window.restoreCompInfoSheet = function() {
+    var sheet = document.querySelector('#hrPostPopup #compInfoPanel');
+    var placeholder = window.__compSheetPlaceholder;
+    window.__compSheetPlaceholder = null;
+    // 시트를 되돌리면 상세 화면에서 걸어 둔 "인증 후 전화하기" 콜백도 더 이상 쓰지 않는다
+    window.__compCertDone = null;
+    if (!sheet) return;
+    if (placeholder && placeholder.parentNode) {
+      placeholder.parentNode.insertBefore(sheet, placeholder);
+      placeholder.parentNode.removeChild(placeholder);
+    } else {
+      document.body.appendChild(sheet);
+    }
+  };
+
   // 실제 닫기 (히스토리는 건드리지 않음)
   window.__closeHrPostPopupNow = function() {
     window.hrPostHistoryPushed = false;
@@ -1518,6 +1538,8 @@ if (isset($__sr_state['eage']) && (string) $__sr_state['eage'] !== '') $has_sear
       ease: "power1.out",
       onComplete: function() {
         document.getElementById('hrPostPopup').setAttribute('data-state', 'closed');
+        // 내용을 지우기 전에 사업자 정보 바텀시트를 원래 자리로 돌려놓는다
+        window.restoreCompInfoSheet();
         $('#hrPostPopup').html('');
 
         // 닫는 중에 눌린 카드가 있으면 이제 연다 (히스토리 추가는 openHrPostPopup 내부에서 처리)

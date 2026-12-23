@@ -3317,11 +3317,12 @@ input:checked~.benefit-label.btn:after {
 }
 
 .popup-guide-msg {
-    font-size: 16px;
+    font-size: 21px;
     text-align: center;
     line-height: 1.6;
     padding: 35px 53px;
     word-break: keep-all;
+    font-weight: 500;
 }
 
 /* Pagination */
