@@ -62,7 +62,8 @@
 
       var rcIdx = $(this).data('rc_idx');
       if (rcIdx) {
-        var url = '/recruit/job_post/' + rcIdx;
+        // from=match: 상세 화면 뒤로가기가 매칭 리스트로 돌아오도록 표시
+        var url = '/recruit/job_post/' + rcIdx + '?from=match';
         location.href = url;
       }
     });

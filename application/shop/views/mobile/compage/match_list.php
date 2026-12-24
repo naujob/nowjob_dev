@@ -76,7 +76,8 @@ $show_corp_only_alert = isset($user_type) && $user_type !== "COMP";
 
       var ruIdx = $(this).data('ru_idx');
       if (ruIdx) {
-        var url = '/resume/hr_post/' + ruIdx;
+        // from=match: 상세 화면 뒤로가기가 매칭 리스트로 돌아오도록 표시
+        var url = '/resume/hr_post/' + ruIdx + '?from=match';
         location.href = url;
       }
     });
