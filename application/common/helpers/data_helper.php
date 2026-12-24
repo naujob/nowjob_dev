@@ -263,6 +263,10 @@ function mobileAdBannerHtml()
 	if (empty($list)) {
 		return "";
 	}
+	// 광고 자리마다 배너 30%, 애드센스 70%
+	if (mt_rand(1, 100) > 30) {
+		return "";
+	}
 	$bn = $list[array_rand($list)];
 	$img = htmlspecialchars($bn["bg_img"], ENT_QUOTES, "UTF-8");
 	if ($img === "") {
