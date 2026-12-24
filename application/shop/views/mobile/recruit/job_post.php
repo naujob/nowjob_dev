@@ -456,21 +456,34 @@ if (!$isLogin) {
                 <?php
                 // 슬라이더 이미지: 표시용은 md(800), 확대보기(data-mfp-src)는 원본 lg를 쓴다.
                 // srcset을 함께 주면 고해상도 단말에서만 브라우저가 lg를 고른다.
+                // 첫 장은 화면 맨 위에 바로 보이므로 지연 로딩 없이 즉시 받고, 둘째 장부터는 브라우저 기본 지연 로딩(loading="lazy")에 맡긴다.
+                // 흐림 배경(--bg)은 해상도가 필요 없어 sm(400)을 쓴다.
                 $_slider_imgs = ["rc_img1", "rc_img2", "rc_img3", "rc_img4", "rc_img5", "rc_img99"];
+                $_img_first = true;
                 foreach ($_slider_imgs as $_img_key) :
                     $_img_url = isset($info[$_img_key]) ? $info[$_img_key] : "";
                     if ($_img_url == "") {
                         continue;
                     }
-                    $_img_display = get_img_variant($_img_url, "md");
-                    $_img_srcset = get_img_srcset($_img_url);
+                    $_img_display = htmlspecialchars(get_img_variant($_img_url, "md"), ENT_QUOTES, 'UTF-8');
+                    $_img_bg = htmlspecialchars(get_img_variant($_img_url, "sm"), ENT_QUOTES, 'UTF-8');
+                    $_img_srcset = htmlspecialchars(get_img_srcset($_img_url), ENT_QUOTES, 'UTF-8');
+                    $_img_full = htmlspecialchars($_img_url, ENT_QUOTES, 'UTF-8');
                 ?>
-                    <div class="keen-slider__slide" style="--bg:url('<?= htmlspecialchars($_img_display, ENT_QUOTES, 'UTF-8') ?>')">
-                        <img data-src="<?= $_img_display ?>"
-                            <?php if ($_img_srcset != "") : ?>data-srcset="<?= $_img_srcset ?>" sizes="100vw" <?php endif; ?>
-                            data-mfp-src="<?= $_img_url ?>" alt="" class="lozad">
+                    <div class="keen-slider__slide" style="--bg:url('<?= $_img_bg ?>')">
+                        <?php if ($_img_first) : ?>
+                            <img src="<?= $_img_display ?>"
+                                <?php if ($_img_srcset != "") : ?>srcset="<?= $_img_srcset ?>" sizes="100vw" <?php endif; ?>
+                                data-mfp-src="<?= $_img_full ?>" alt="" fetchpriority="high" decoding="async">
+                        <?php else : ?>
+                            <img src="<?= $_img_display ?>"
+                                <?php if ($_img_srcset != "") : ?>srcset="<?= $_img_srcset ?>" sizes="100vw" <?php endif; ?>
+                                data-mfp-src="<?= $_img_full ?>" alt="" loading="lazy" decoding="async">
+                        <?php endif; ?>
                     </div>
-                <?php endforeach; ?>
+                <?php
+                    $_img_first = false;
+                endforeach; ?>
             </div>
         </div>
 
