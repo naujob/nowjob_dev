@@ -595,10 +595,15 @@ class Resume_proc extends CI_Controller
     $ru_idx = input_post("ru_idx", "");
     $rc_idx = input_post("rc_idx", "");
 
-    // 같은 공고로 같은 이력서에 이미 제안했으면 다시 제안할 수 있도록 안내 (code 02 + rm_idx)
+    // 같은 공고로 같은 이력서에 이미 제안했으면 언제 보냈고 어떻게 됐는지 이력을 함께 안내한다 (code 02)
+    // history: 제안 일시·푸시 여부·공고 확인·지원 여부·다시 제안 가능 여부 (화면: propose_history.js)
     $active_rm_idx = $this->member_model->findActiveRequestRoom("RESUME", $mm_idx, $rc_idx, $ru_idx, $this->user->getUserId(), $this->user->getUserPhone());
     if ($active_rm_idx) {
-      json_return("02", "이미 제안을 보냈습니다. 다시 보내시겠습니까.", array("rm_idx" => $active_rm_idx, "exited_before" => "N"));
+      json_return("02", t("이미 제안한 인재입니다."), array(
+        "rm_idx" => $active_rm_idx,
+        "exited_before" => "N",
+        "history" => $this->member_model->getProposeHistory($mm_idx, $rc_idx, $ru_idx),
+      ));
       return;
     }
 
@@ -614,13 +619,16 @@ class Resume_proc extends CI_Controller
         // 그 소유자가 이 공고에 RECRUIT(지원)으로 보낸 활성 요청이 있는지 확인
         $active_rm_idx = $this->member_model->findActiveRequestRoom("RECRUIT", $owner_mm_idx, $rc_idx, $ru_idx, $this->user->getUserId(), $this->user->getUserPhone());
         if ($active_rm_idx) {
-          json_return("02", "이미 회원이 지원한 공고입니다. 다시 제안을 보내시겠습니까.", array("rm_idx" => $active_rm_idx, "exited_before" => "N"));
+          // 회원이 먼저 지원한 공고: 제안 이력이 없으므로 언제 지원했는지만 문구에 붙여 안내한다
+          $apply_dt = $this->member_model->getApplyDtByResumeOwner($rc_idx, $ru_idx);
+          $apply_text = !empty($apply_dt) ? "<br>(" . date("m.d H:i", strtotime($apply_dt)) . " " . t("지원함") . ")" : "";
+          json_return("02", t("이미 회원이 지원한 공고입니다.") . $apply_text, array("rm_idx" => $active_rm_idx, "exited_before" => "N"));
           return;
         }
       }
     }
 
-    json_return("00", "조회성공", $result);
+    json_return("00", "조회성공");
   }
 
   // 제안 팝업용 공고 목록: 인재 상세에서 "제안하기"를 누를 때 요청한다 (PC·모바일 공용)
@@ -787,9 +795,11 @@ class Resume_proc extends CI_Controller
     $realNumber = preg_replace('/[^0-9]/', '', $phone);
 
     // 기존 유효한 번호가 있으면 재사용
+    // call_text: 전화하기 버튼 근처 한 줄 문구 (방금 누른 것까지 반영된 횟수·시각)
+    $call_text = $this->member_model->getResumeCallText($mm_idx, $ru_idx);
     $vn = $this->member_model->getActiveVirtualNumber($ru_idx);
     if ($vn) {
-      json_return("00", "success", array("vn" => $vn));
+      json_return("00", "success", array("vn" => $vn, "call_text" => $call_text));
       return;
     }
 
@@ -814,6 +824,30 @@ class Resume_proc extends CI_Controller
     }
 
     $this->member_model->upsertAssignedVirtualNumber($vn, $ru_idx, $realNumber, $expireHours);
-    json_return("00", "success", array("vn" => $vn));
+    json_return("00", "success", array("vn" => $vn, "call_text" => $call_text));
+  }
+
+  # 전화 시도 내역: 기업회원이 이 인재에게 전화하기를 누른 시각 목록 (전화 한 줄 문구를 누를 때 요청, PC·모바일 공용)
+  function call_history()
+  {
+    // 보안: 로그인한 기업회원 본인의 기록만 돌려준다 (회원 번호는 요청값이 아니라 로그인 정보에서 읽는다)
+    if (!$this->user->isLogin()) {
+      json_return("90", "로그인이 필요합니다.");
+      return;
+    }
+    if ($this->user->getUserType() != "COMP") {
+      json_return("97", "기업회원만 이용 가능합니다.");
+      return;
+    }
+
+    // 입력값 정리: 이력서 번호는 숫자만 받는다
+    $ru_idx = max(0, (int) input_post("ru_idx", 0));
+    if ($ru_idx === 0) {
+      json_return("99", "잘못된 요청입니다.");
+      return;
+    }
+
+    $result = $this->member_model->getResumeCallLogList($this->user->getUserIdx(), $ru_idx, 20);
+    json_return("00", "조회성공", $result);
   }
 } //class

@@ -614,6 +614,12 @@ class Resume extends CI_Controller
       $querycnt = $this->db->query($sqlcnt);
     }
 
+    // 지원받은 이력서를 기업회원이 열어본 시각 기록 (개인의 지원 이력 팝업 "기업 확인" 표시용)
+    // 처음 연 시각만 남는다. 미리보기·언어 전환 재요청은 기록하지 않는다
+    if (!$isPreview && !$is_lang_refresh && $this->user->isLogin() == true && $this->user->getUserType() == "COMP") {
+      $this->member_model->markApplyViewed($this->mm_idx, $ru_idx);
+    }
+
     # 내가본 인재
     $view_list = [];
     // 표시값 JSON 요청(format=data)은 화면용 내가본 인재 목록이 필요 없으므로 조회·번역을 건너뛴다
@@ -706,7 +712,10 @@ class Resume extends CI_Controller
     $data["chat_rm_idx"] = "";
     $data["chat_rc_idx"] = "";
     $data["chat_tab"] = "2"; // PC에서 기본값: 탭2(제안한 인재)
+    // 전화하기 버튼 근처 한 줄 문구 (예: 최근 전화 시도 12.20 14:30 · 총 3회). 기업회원이 이 인재에게 누른 기록이 없으면 빈 값
+    $data["call_text"] = "";
     if ($this->user->getUserType() == "COMP") {
+      $data["call_text"] = $this->member_model->getResumeCallText($this->mm_idx, $ru_idx);
       // 정식 ru_idx + 더미 ru_idx 둘 다 조회
       $dummy_ru_idx_row = $this->db->query(
         "SELECT ru_idx FROM st_resume WHERE mm_idx = ? AND ru_auto_yn = 'Y'",

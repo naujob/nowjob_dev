@@ -98,3 +98,26 @@
   .layer-panel.pp-panel .pp-card,.layer-panel.pp-panel .pp-chk,.layer-panel.pp-panel .pp-in,.layer-panel.pp-panel .pp-foot .btnProcess{transition:none}
   .layer-panel.pp-panel .pp-spin{animation-duration:1.6s}
 }
+
+/* ---------- 제안 이력·전화 시도 내역 (propose_history.js 가 알림창 안에 그린다) — PC·모바일 공용 ---------- */
+.ph{text-align:left}
+.ph .ph-title{margin:0 0 14px;font-size:18px;font-weight:700;line-height:1.4;color:#1F2A27;text-align:center}
+.ph .ph-list{margin:0;padding:6px 0;list-style:none;border-top:1px solid #EEF1F0;border-bottom:1px solid #EEF1F0;max-height:46vh;overflow-y:auto}
+.ph .ph-row{display:flex;align-items:flex-start;gap:12px;padding:8px 2px;font-size:15px;line-height:1.5}
+.ph .ph-label{flex:none;min-width:64px;font-weight:700;color:#1B9D7D}
+.ph .ph-value{flex:1;min-width:0;color:#1F2A27;word-break:keep-all}
+.ph .ph-sub{display:block;font-size:13.5px;color:#6B7773}
+/* 지원: 아직 없으면 흐리게, 지원했으면 강조 */
+.ph .ph-row[data-done="false"] .ph-label,.ph .ph-row[data-done="false"] .ph-value{color:#6B7773}
+.ph .ph-row[data-done="true"] .ph-value{font-weight:700}
+.ph .ph-note{margin:12px 0 0;font-size:14px;line-height:1.5;color:#6B7773;text-align:center}
+
+/* 전화하기 버튼 근처 한 줄: 누르면 시도 내역 팝업 */
+.call-history-line{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:36px;margin:0;padding:6px 12px;border:0;background:transparent;font:inherit;font-size:14px;line-height:1.4;color:#4A5753;text-align:center;cursor:pointer}
+.call-history-line[data-visible="false"]{display:none}
+.call-history-line[data-loading="true"]{opacity:.6;pointer-events:none}
+.call-history-line .call-history-arrow{flex:none;font-size:16px;color:#1B9D7D}
+/* 모바일: 플로팅 버튼 묶음 안에서 전화하기 아래에 붙는 작은 알약 모양 */
+.call-history-line.call-history-line--float{width:auto;min-height:32px;padding:5px 12px;border-radius:999px;background:#fff;box-shadow:0 0 12px rgba(20,60,45,.18);font-size:12.5px;font-weight:600;white-space:nowrap}
+#floating-actions[data-state="closed"] .call-history-line{display:none}
+.call-history-line:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(27,157,125,.35);border-radius:8px}

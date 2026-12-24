@@ -889,10 +889,16 @@ class Recruit_proc extends CI_Controller
 			return;
 		}
 
-		// 같은 이력서로 같은 공고에 이미 지원했으면 다시 지원할 수 있도록 안내 (code 02 + rm_idx)
+		// 같은 이력서로 같은 공고에 이미 지원했으면 언제 지원했고 어떻게 됐는지 이력을 함께 안내한다 (code 02)
+		// history: 지원 일시·푸시 여부·기업 확인·다시 지원 가능 여부 (화면: propose_history.js)
 		$active_rm_idx = $this->member_model->findActiveRequestRoom("RECRUIT", $mm_idx, $rc_idx, $ru_idx, $this->user->getUserId(), $this->user->getUserPhone());
 		if ($active_rm_idx) {
-			json_return("02", "이미 지원했습니다. 다시 보내시겠습니까.", array("rm_idx" => $active_rm_idx, "ru_idx" => $ru_idx, "exited_before" => "N"));
+			json_return("02", "이미 지원한 공고입니다.", array(
+				"rm_idx" => $active_rm_idx,
+				"ru_idx" => $ru_idx,
+				"exited_before" => "N",
+				"history" => $this->member_model->getApplyHistory($mm_idx, $rc_idx, $ru_idx),
+			));
 			return;
 		}
 
@@ -908,7 +914,7 @@ class Recruit_proc extends CI_Controller
 				// 그 소유자가 이 이력서에 RESUME(제안)으로 보낸 활성 요청이 있는지 확인
 				$active_rm_idx = $this->member_model->findActiveRequestRoom("RESUME", $owner_mm_idx, $rc_idx, $ru_idx, $this->user->getUserId(), $this->user->getUserPhone());
 				if ($active_rm_idx) {
-					json_return("02", "이미 기업에서 제안한 공고입니다. 다시 지원을 보내시겠습니까.", array("rm_idx" => $active_rm_idx, "ru_idx" => $ru_idx, "exited_before" => "N"));
+					json_return("02", "이미 기업에서 제안한 공고입니다.", array("rm_idx" => $active_rm_idx, "ru_idx" => $ru_idx, "exited_before" => "N"));
 					return;
 				}
 			}
@@ -943,7 +949,33 @@ class Recruit_proc extends CI_Controller
 		);
 
 		$result = $this->recruit_model->insertCallLog($data);
-		json_return("00", "success");
+
+		// call_text: 전화하기 근처 한 줄 문구 (방금 누른 것까지 반영). 로그인 회원의 전화하기 기록에만 돌려준다
+		$call_text = "";
+		if ($mm_idx && $cl_type == "CALL") {
+			$call_text = $this->member_model->getRecruitCallText($mm_idx, $rc_idx);
+		}
+		json_return("00", "success", array("call_text" => $call_text));
+	}
+
+	# 공고 전화 시도 내역: 로그인 회원이 이 공고의 전화하기를 누른 시각 목록 (전화 한 줄 문구를 누를 때 요청, PC·모바일 공용)
+	function call_history()
+	{
+		// 보안: 로그인한 회원 본인의 기록만 돌려준다 (회원 번호는 요청값이 아니라 로그인 정보에서 읽는다)
+		if (!$this->user->isLogin()) {
+			json_return("90", "로그인이 필요합니다.");
+			return;
+		}
+
+		// 입력값 정리: 공고 번호는 숫자만 받는다
+		$rc_idx = max(0, (int) input_post("rc_idx", 0));
+		if ($rc_idx === 0) {
+			json_return("99", "잘못된 요청입니다.");
+			return;
+		}
+
+		$result = $this->member_model->getRecruitCallLogList($this->user->getUserIdx(), $rc_idx, 20);
+		json_return("00", "조회성공", $result);
 	}
 
 

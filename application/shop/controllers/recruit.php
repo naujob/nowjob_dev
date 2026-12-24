@@ -1005,6 +1005,12 @@ class Recruit extends CI_Controller
       $querycnt = $this->db->query($sqlcnt);
     }
 
+    // 제안받은 공고를 개인회원이 열어본 시각 기록 (기업의 제안 이력 팝업 "확인" 표시용)
+    // 처음 연 시각만 남는다. 미리보기·언어 전환 재요청은 기록하지 않는다
+    if (!$is_lang_refresh && $preview != 1 && $this->user->isLogin() == true && $this->mm_type != "COMP") {
+      $this->member_model->markProposeViewed($this->mm_idx, $rc_idx);
+    }
+
     # 내가본 채용공고
     $view_list = [];
     // 표시값 JSON 요청(format=data)은 화면용 내가본 공고 목록이 필요 없으므로 조회·번역을 건너뛴다
@@ -1080,6 +1086,9 @@ class Recruit extends CI_Controller
     $data["mem_info"] = agencyMemInfo($this->member_model->getMember(["mm_idx" => $info["mm_idx"]]), $info);
     $data["mm_type"] = $this->mm_type;
     $data["is_popup"] = $is_ajax;
+    // 전화하기 근처 한 줄 문구 (예: 최근 전화 시도 12.20 14:30 · 총 3회). 로그인 회원이 이 공고에 누른 기록이 없으면 빈 값
+    // 언어 전환용 데이터 요청(format=data·pcdata)에서는 쓰지 않으므로 조회하지 않는다
+    $data["call_text"] = ($this->user->isLogin() == true && !$is_data_request && !$is_pc_data) ? $this->member_model->getRecruitCallText($this->mm_idx, $rc_idx) : "";
 
     // PC 언어 전환: 번역되는 칸만 JSON으로 돌려준다 (format=pcdata). PC 뷰와 같은 함수(web/_partial/job_post_fields.php)로 값을 만든다
     if ($is_pc_data) {

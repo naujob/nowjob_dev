@@ -901,6 +901,11 @@ class Common_proc extends CI_Controller
 			$dup_ru_idx = null;      // 이미 보낸 요청의 이력서 번호 (재전송 메시지 카드용)
 			$dup_exited_before = "N"; // 나갔다가 들어온 이력 유무 (팝업 표시 여부 분기용)
 			$sms_targets = array(); // 신규 지원/제안 건 (응답 후 상대방에게 SMS 발송용)
+			// 다시 제안·다시 지원 요청 여부: 상세 화면에서 1건을 보낼 때만 받는다 (일괄 제안은 대상 아님)
+			$is_resend = (in_array($mq_type, array("RESUME", "RECRUIT")) && input_post("resend", "") === "Y" && count($mq_idxs) == 1);
+			$resend_key = null;  // 다시 보내기로 처리할 대상 (공고 번호 rc_idx + 이력서 번호 ru_idx)
+			$resend_ms_idx = 0;  // 다시 보내기로 등록한 발송 이력 번호 (st_member_request_send.ms_idx)
+			$dup_rc_idx = null;  // 이미 보낸 요청의 공고 번호 (이력 안내용)
 			foreach ($mq_idxs as $idx) {
 				$data["mq_type"] = $mq_type;
 				$data["mm_idx"] = $mm_idx;
@@ -919,7 +924,7 @@ class Common_proc extends CI_Controller
 					$proposal_rm_idx = $this->member_model->findActiveRequestRoom("RESUME", $owner_mm_idx, $data["rc_idx"], $data["ru_idx"], $user_id, $user_phone);
 					if ($proposal_rm_idx) {
 						// exited_before: 옛 채팅방 나가기 이력 값. 화면이 읽으므로 항상 "N"으로 내려준다
-						json_return("02", "이미 기업에서 제안한 공고입니다. 다시 지원을 보내시겠습니까?", array("rm_idx" => $proposal_rm_idx, "exited_before" => "N"));
+						json_return("02", "이미 기업에서 제안한 공고입니다.", array("rm_idx" => $proposal_rm_idx, "exited_before" => "N"));
 					}
 				} else if ($mq_type == "RESUME") {
 					$data["ru_idx"] = $idx;
@@ -932,21 +937,53 @@ class Common_proc extends CI_Controller
 				// 같은 공고 + 같은 이력서로 이미 보낸 요청이면 다시 등록하지 않고 기존 채팅방으로 안내
 				$active_rm_idx = $this->member_model->findActiveRequestRoom($mq_type, $mm_idx, $data["rc_idx"], $data["ru_idx"], $user_id, $user_phone);
 				if ($active_rm_idx) {
+					// 다시 보내기(resend=Y): 이미 보낸 제안·지원이지만 조건(대기 기간 경과, 횟수 미만 등)이 맞으면 통과시킨다
+					// 여기서는 미리 걸러내기만 하고, 실제 허용은 아래 claimProposeResend 가 한 번에 판단한다
+					if ($is_resend) {
+						$resend_history = $this->member_model->getRequestSendHistory($mq_type, $mm_idx, $data["rc_idx"], $data["ru_idx"]);
+						if (!empty($resend_history["can_resend"])) {
+							$resend_key = array("rc_idx" => $data["rc_idx"], "ru_idx" => $data["ru_idx"]);
+							$request_idxs[] = $idx;
+							continue;
+						}
+					}
 					$dup_rm_idx = $active_rm_idx;
 					$dup_ru_idx = $data["ru_idx"];
+					$dup_rc_idx = $data["rc_idx"];
 					continue;
 				}
 
 				$request_idxs[] = $idx;
 			}
 
+			// 중복 안내 문구 (제안·지원)
+			$dup_msg = ($mq_type == "RECRUIT") ? "이미 지원한 공고입니다." : "이미 제안한 인재입니다.";
+
 			// 모든 대상이 이미 보낸 요청이면 기록/포인트/메시지 없이 기존 채팅방 번호만 반환
 			if (empty($request_idxs)) {
-				$dup_msg = ($mq_type == "RECRUIT") ? "이미 지원했습니다." : "이미 제안을 보냈습니다.";
-				json_return("02", $dup_msg, ["rm_idx" => $dup_rm_idx, "ru_idx" => $dup_ru_idx, "exited_before" => $dup_exited_before]);
+				$dup_data = ["rm_idx" => $dup_rm_idx, "ru_idx" => $dup_ru_idx, "exited_before" => $dup_exited_before];
+				// 언제 보냈고 어떻게 됐는지 이력을 함께 보낸다 (화면: propose_history.js)
+				if (!empty($dup_ru_idx) && !empty($dup_rc_idx)) {
+					$dup_data["history"] = $this->member_model->getRequestSendHistory($mq_type, $mm_idx, $dup_rc_idx, $dup_ru_idx);
+				}
+				json_return("02", $dup_msg, $dup_data);
 			}
 			// 여러 대상(웹 일괄 제안) 중 일부만 중복이면 남은 대상만 처리 (포인트도 남은 대상 기준으로 계산)
 			$mq_idxs = $request_idxs;
+
+			// 다시 보내기 자리 잡기: 조건 판단과 발송 이력 등록을 한 쿼리로 처리한다 (동시에 두 번 눌러도 한 번만 성공)
+			// 실패하면(그 사이 조건이 바뀜) 포인트·푸시 없이 이력만 안내한다
+			if ($resend_key !== null) {
+				$resend_ms_idx = $this->member_model->claimProposeResend($mm_idx, $resend_key["rc_idx"], $resend_key["ru_idx"], $mq_type);
+				if (!$resend_ms_idx) {
+					json_return("02", $dup_msg, [
+						"rm_idx" => null,
+						"ru_idx" => $resend_key["ru_idx"],
+						"exited_before" => "N",
+						"history" => $this->member_model->getRequestSendHistory($mq_type, $mm_idx, $resend_key["rc_idx"], $resend_key["ru_idx"]),
+					]);
+				}
+			}
 
 			# 포인트 차감 처리 (다이렉트 채팅은 위에서 이미 분기되어 여기 오지 않음)
 			if (!$is_direct_chat) {
@@ -970,6 +1007,8 @@ class Common_proc extends CI_Controller
 
 					$point_price = ($point_info["cd_val3"] * $point_cnt);
 					if ($mem_info["mm_point"] < $point_price) {
+						// 포인트 부족으로 보내지 못하면 방금 잡은 다시 제안 이력을 되돌린다 (다시 제안 기회를 쓰지 않은 것으로)
+						$this->member_model->cancelProposeSend($resend_ms_idx);
 						json_return("90", "매일 2회 무료 제안보내기를 사용하셨습니다.<br/>포인트가 부족하여 인재정보 제안하기를 진행 할 수 없습니다. 포인트를 충전해주세요.<br/>보유포인트 : " . $mem_info["mm_point"] . "P<br/>사용포인트 : " . $point_price . "P");
 					} else {
 						# 포인트 차감: 잔액 변경과 장부 기록을 한 트랜잭션으로 묶는다 (동시 요청 시 잔액 손실 방지)
@@ -977,6 +1016,7 @@ class Common_proc extends CI_Controller
 						$last_point = $this->member_model->changeMemberPoint($mm_idx, -$point_price);
 						if ($last_point === null) {
 							$this->db->trans_rollback();
+							$this->member_model->cancelProposeSend($resend_ms_idx);
 							json_return("90", "포인트가 부족하여 인재정보 제안하기를 진행 할 수 없습니다. 다시 확인해 주세요.");
 						}
 						$insert = [
@@ -994,6 +1034,7 @@ class Common_proc extends CI_Controller
 
 						if ($result_point["code"] != "00") {
 							$this->db->trans_rollback();
+							$this->member_model->cancelProposeSend($resend_ms_idx);
 							json_return("92", "포인트 차감시 문제가 발생하였습니다. 관리자에 문의 바랍니다.");
 						}
 						$this->db->trans_commit();
@@ -1051,18 +1092,31 @@ class Common_proc extends CI_Controller
 					$data["rm_idx"] = $rm_idx;
 				}
 
-				// 지원/제안 기록: DELETE 후 INSERT (중복 시 덮어씌우기)
-				$result = $this->member_model->setMemberRequest($data, $data);
+				$propose_ms_idx = 0; // 이번 제안·지원의 발송 이력 번호 (푸시 발송 여부를 기록할 행)
+				if ($resend_ms_idx) {
+					// 다시 보내기: 기존 행을 지우지 않고 보낸 시각만 지금으로 바꾼다 (발송 이력은 위에서 이미 등록됨)
+					$this->member_model->touchProposeRequest($mm_idx, $data["rc_idx"], $data["ru_idx"], $mq_type);
+					$propose_ms_idx = $resend_ms_idx;
+				} else {
+					// 지원/제안 기록: DELETE 후 INSERT (중복 시 덮어씌우기)
+					$result = $this->member_model->setMemberRequest($data, $data);
+					// 발송 이력 1행 추가 (언제 몇 번째로 보냈는지 — 이력 안내용)
+					if (!empty($data["rc_idx"]) && !empty($data["ru_idx"])) {
+						$propose_ms_idx = $this->member_model->addProposeSend($mq_type, $mm_idx, $data["rc_idx"], $data["ru_idx"]);
+					}
+				}
 
 				// 신규 지원(RECRUIT)/제안(RESUME)을 SMS 발송 대상으로 모아둔다 (응답 후 발송)
+				// ms_idx: 문자 발송 여부를 기록할 발송 이력 행 번호
 				if ($mq_type == "RECRUIT") {
-					$sms_targets[] = array("mq_type" => "RECRUIT", "rc_idx" => $idx, "ru_idx" => $data["ru_idx"]);
+					$sms_targets[] = array("mq_type" => "RECRUIT", "rc_idx" => $idx, "ru_idx" => $data["ru_idx"], "ms_idx" => $propose_ms_idx);
 				} else if ($mq_type == "RESUME") {
-					$sms_targets[] = array("mq_type" => "RESUME", "rc_idx" => $data["rc_idx"], "ru_idx" => $idx);
+					$sms_targets[] = array("mq_type" => "RESUME", "rc_idx" => $data["rc_idx"], "ru_idx" => $idx, "ms_idx" => $propose_ms_idx);
 				}
 
 				// 지원하기 푸시알림 (채용공고 소유자에게)
 				if ($mq_type == "RECRUIT") {
+					$apply_push_yn = "N"; // 이번 지원의 푸시 발송 여부 (기업이 알림을 꺼 두었거나 토큰이 없으면 N으로 남는다)
 					try {
 						// error_log("[PUSH_APPLICATION] 지원하기 푸시 알림 시작 - rc_idx: " . $idx . ", mm_idx: " . $mm_idx . ", ru_idx: " . $data["ru_idx"]);
 
@@ -1126,6 +1180,7 @@ class Common_proc extends CI_Controller
 										];
 
 										$fcm_result = sendFcm($info, $token_list);
+										$apply_push_yn = "Y";
 										// error_log("[PUSH_APPLICATION] FCM 푸시 발송 - recipient_mm_id: " . $member_info['mm_id'] . ", applicant: " . $applicant_name);
 									} else {
 										// error_log("[PUSH_APPLICATION_WARN] FCM 토큰 없어 푸시 발송 스킵 - recipient_mm_id: " . $member_info['mm_id']);
@@ -1138,10 +1193,13 @@ class Common_proc extends CI_Controller
 					} catch (Exception $push_error) {
 						// error_log("[PUSH_APPLICATION_ERROR] 지원하기 푸시 알림 처리 중 예외 발생 - rc_idx: " . $idx . ", error: " . $push_error->getMessage());
 					}
+					// 푸시 발송 여부를 이번 발송 이력 행에 남긴다 (지원 이력 팝업의 "푸시 발송됨/푸시 알림 꺼짐")
+					$this->member_model->setProposeSendPush($propose_ms_idx, $apply_push_yn);
 				}
 
 				// 제안하기 푸시알림 (이력서 소유자에게)
 				if ($mq_type == "RESUME") {
+					$propose_push_yn = "N"; // 이번 제안의 푸시 발송 여부 (토큰이 없거나 알림을 꺼 두면 N으로 남는다)
 					try {
 						// error_log("[PUSH_OFFER] 제안하기 푸시 알림 시작 - ru_idx: " . $idx . ", mm_idx: " . $mm_idx . ", rc_idx: " . $data["rc_idx"]);
 
@@ -1205,6 +1263,7 @@ class Common_proc extends CI_Controller
 										];
 
 										$fcm_result = sendFcm($info, $token_list);
+										$propose_push_yn = "Y";
 										// error_log("[PUSH_OFFER] FCM 푸시 발송 - recipient_mm_id: " . $member_info['mm_id'] . ", company: " . $company_name);
 									} else {
 										// error_log("[PUSH_OFFER_WARN] FCM 토큰 없어 푸시 발송 스킵 - recipient_mm_id: " . $member_info['mm_id']);
@@ -1217,6 +1276,8 @@ class Common_proc extends CI_Controller
 					} catch (Exception $push_error) {
 						// error_log("[PUSH_OFFER_ERROR] 제안하기 푸시 알림 처리 중 예외 발생 - ru_idx: " . $idx . ", error: " . $push_error->getMessage());
 					}
+					// 푸시 발송 여부를 이번 발송 이력 행에 남긴다 (이력 팝업의 "푸시 발송됨/푸시 알림 꺼짐")
+					$this->member_model->setProposeSendPush($propose_ms_idx, $propose_push_yn);
 				}
 			}
 
@@ -1234,7 +1295,9 @@ class Common_proc extends CI_Controller
 			}
 			ignore_user_abort(true);
 			foreach ($sms_targets as $sms_target) {
-				$this->_send_request_sms($sms_target["mq_type"], $sms_target["rc_idx"], $sms_target["ru_idx"], $mm_idx);
+				$sms_sent = $this->_send_request_sms($sms_target["mq_type"], $sms_target["rc_idx"], $sms_target["ru_idx"], $mm_idx);
+				// 문자를 보냈는지 발송 이력에 남긴다 (이력 팝업의 "문자 발송됨" 안내용)
+				$this->member_model->setProposeSendSms($sms_target["ms_idx"], $sms_sent ? "Y" : "N");
 			}
 			exit;
 		} catch (Exception $e) {
@@ -1252,19 +1315,20 @@ class Common_proc extends CI_Controller
 
 	# 지원하기/제안하기 시 상대방에게 LMS 발송 (실패해도 지원/제안 처리에는 영향 없음)
 	# RECRUIT: 공고 기업에게 지원 알림 / RESUME: 이력서 주인(개인)에게 제안 알림
+	# 반환: 문자를 실제로 보냈으면 true, 조건이 안 맞거나 발송에 실패했으면 false (발송 이력의 문자 여부 기록용)
 	private function _send_request_sms($mq_type, $rc_idx, $ru_idx, $applicant_mm_idx)
 	{
 		try {
 			if ($mq_type == "RECRUIT") {
 				$recruit_row = $this->db->where('rc_idx', $rc_idx)->get('st_recruit')->row_array();
 				if (!$recruit_row) {
-					return;
+					return false;
 				}
 				$receiver_mm_idx = $recruit_row["mm_idx"];
 			} else {
 				$resume_row = $this->db->where('ru_idx', $ru_idx)->get('st_resume')->row_array();
 				if (!$resume_row) {
-					return;
+					return false;
 				}
 				$receiver_mm_idx = $resume_row["mm_idx"];
 			}
@@ -1275,17 +1339,17 @@ class Common_proc extends CI_Controller
 			}
 			// 정상 회원 + 연락처 + 알림 설정 ON인 경우만 발송
 			if (!$receiver || $receiver["mm_status"] != "Y" || empty($receiver["mm_phone"])) {
-				return;
+				return false;
 			}
 			if ($receiver["alarm_apply"] != "Y") {
-				return;
+				return false;
 			}
 
 			// 광고 수신 동의값: Y(동의) / N(거부) / 빈값(미응답)
 			// 거부(N)는 발송하지 않고, 미응답(빈값)은 (광고) 표기 + 무료거부 번호를 붙여 발송
 			$agree_ad = isset($receiver["mm_agree_ad"]) ? trim((string)$receiver["mm_agree_ad"]) : '';
 			if ($agree_ad == "N") {
-				return;
+				return false;
 			}
 			$is_ad_format = ($agree_ad != "Y");
 
@@ -1309,9 +1373,12 @@ class Common_proc extends CI_Controller
 			if ($is_ad_format) {
 				$msg = "(광고)\n" . $msg . "\n무료거부 0808100095";
 			}
-			$this->common->sendNotificationSms($receiver["mm_phone"], $msg, 'LMS', $subject);
+			$sms_result = $this->common->sendNotificationSms($receiver["mm_phone"], $msg, 'LMS', $subject);
+			// 문자 업체가 접수했을 때만 보낸 것으로 본다 (code 00)
+			return is_array($sms_result) && isset($sms_result["code"]) && $sms_result["code"] === "00";
 		} catch (Exception $sms_error) {
 			// SMS 실패는 지원 처리 결과에 영향을 주지 않는다 (발송 결과는 st_sms_send_list에 남음)
+			return false;
 		}
 	}
 

@@ -1044,6 +1044,14 @@ function fRemoveBigAdrPHP($arg)
                 <button type="button" id="btnCallResume" class="btn-request btn-primary" data-state="idle">
                   <span class="call-text"><?= t('전화하기') ?></span>
                 </button>
+                <?php
+                // 전화 이력 한 줄: 이 인재에게 전화하기를 누른 마지막 시각과 횟수 (서버에서 완성, 기록이 없으면 숨김)
+                // 누르면 시도 내역 팝업이 열린다 (propose_history.js). 전화하기 뒤에는 응답의 call_text 로 문구만 바꾼다
+                $call_text = isset($call_text) ? (string) $call_text : '';
+                ?>
+                <button type="button" class="call-history-line js-call-history" data-visible="<?= $call_text !== '' ? 'true' : 'false' ?>" data-loading="false" data-ru_idx="<?= (int) $info["ru_idx"] ?>">
+                  <span class="call-history-text"><?= htmlspecialchars($call_text, ENT_QUOTES, 'UTF-8') ?></span><span class="call-history-arrow" aria-hidden="true">›</span>
+                </button>
                 <?php } ?>
 
                 <?php if ($isPreview) { ?>
@@ -1146,7 +1154,7 @@ $pp_id = 'selectPanel';
 $pp_submit_controls = ''; // PC는 보내기를 눌러도 패널을 열어 둔다
 include APPPATH . 'views/web/_partial/propose_picker.php';
 ?>
-<?= getCashJs(RES_PATH . "/js/propose_picker.js") ?>
+<?= getCashJs(RES_PATH . "/js/propose_picker.js") ?><?= getCashJs(RES_PATH . "/js/propose_history.js") ?>
 <!-- //제안 리스트 -->
 
 <script>
@@ -1280,6 +1288,10 @@ include APPPATH . 'views/web/_partial/propose_picker.php';
         else if (vn.length == 11) vn = vn.replace(/^(\d{3})(\d{4})(\d{4})$/, "$1-$2-$3");
         else vn = ret.data.vn;
         $btn.find('.call-text').text(vn);
+        // 전화 이력 한 줄을 방금 누른 것까지 반영된 문구로 바꾼다
+        if (window.ProposeHistory) {
+          ProposeHistory.setCallText(ret.data.call_text || '');
+        }
       } else {
         $btn.attr('data-state', 'idle');
         commonAlert(ret.msg || t("전화 연결에 실패했습니다."), function() {});
@@ -1321,6 +1333,63 @@ include APPPATH . 'views/web/_partial/propose_picker.php';
     location.href = url;
   };
 
+  // 제안 보내기: 차감 포인트 확인 → 확인 팝업 → 제안 요청. resend=true 면 "다시 제안"으로 보낸다 (허용 여부는 서버가 다시 판단)
+  // proposeSending: 요청 중 다시 눌러 두 번 보내는 것을 막는다
+  var proposeSending = false;
+  var checkAndSendPropose = function(rc_idx, resend) {
+    var params = {};
+    params["mq_idxs"] = [$("[name='ru_idx']").val()];
+    params["rc_idx"] = rc_idx;
+    params["mq_type"] = "RESUME";
+    if (resend) {
+      params["resend"] = "Y";
+    }
+
+    comAjax("/common_proc/member_request_check", params, function(ret_1) {
+      if (ret_1.code != "00") {
+        commonAlert(ret_1.msg, function() {});
+        return;
+      }
+      var add_text = (ret_1.data.point_yn == "Y" ? "<br/>" + ret_1.data.point_price + t("P 포인트가 차감됩니다.") : "");
+      var ask_text = resend ? t('로 다시 제안을 보내시겠습니까?') : t('로 제안을 보내시겠습니까?');
+      openPopup('confirm', {
+        content: '<em>' + t('해당공고') + '</em><br> ' + ask_text + add_text,
+        secondCallback: function() {
+          if (proposeSending) return;
+          proposeSending = true;
+          comAjax("/common_proc/member_request", params, function(ret) {
+            proposeSending = false;
+            if (ret.code == "00") {
+              // 제안 완료 후 "제안보낸 인재" 목록(bookmark_person3)으로 이동
+              goAfterPropose("/compage/bookmark_person3", resend ? t("다시 제안했습니다.") : t("제안이 완료되었습니다."));
+            } else if (ret.code == "02") {
+              // 이미 제안한 인재(그 사이 조건이 바뀐 경우 포함): 이력만 다시 안내한다
+              showProposeHistory(ret, rc_idx);
+            } else {
+              commonAlert(ret.msg, function() {
+                $("#selectPanel").removeClass("on");
+              });
+            }
+          });
+          // comAjax 가 실패 콜백을 주지 않으므로, 응답이 없을 때를 대비해 잠금을 풀어 둔다
+          setTimeout(function() { proposeSending = false; }, 10000);
+        }
+      });
+    });
+  };
+
+  // 제안 이력 팝업 (propose_history.js): 다시 제안하기를 누르면 같은 흐름을 resend 로 다시 탄다
+  var showProposeHistory = function(ret, rc_idx) {
+    $("#selectPanel").removeClass("on");
+    if (!window.ProposeHistory) {
+      commonAlert(ret.msg, function() {});
+      return;
+    }
+    ProposeHistory.show(ret, function() {
+      checkAndSendPropose(rc_idx, true);
+    });
+  };
+
   $(".btnProcess").click(function() {
     if ($("[name='chk_request[]']:checked").length == 0) {
       commonAlert(t("제안하실 공고를 선택해주세요."), function() {});
@@ -1337,41 +1406,10 @@ include APPPATH . 'views/web/_partial/propose_picker.php';
 
       if (ret.code == "00") {
         //제안가능
-        var mq_idxs = new Array();
-        mq_idxs.push($("[name='ru_idx']").val());
-
-        var params = {};
-        params["mq_idxs"] = mq_idxs;
-        params["rc_idx"] = rc_idx;
-        params["mq_type"] = "RESUME";
-
-        comAjax("/common_proc/member_request_check", params, function(ret_1) {
-          if (ret_1.code == "00") {
-            var add_text = (ret_1.data.point_yn == "Y" ? "<br/>" + ret_1.data.point_price + t("P 포인트가 차감됩니다.") : "");
-            openPopup('confirm', {
-              content: '<em>' + t('해당공고') + '</em><br> ' + t('로 제안을 보내시겠습니까?') + add_text,
-              secondCallback: function() {
-                comAjax("/common_proc/member_request", params, function(ret) {
-                  if (ret.code == "00") {
-                    // 제안 완료 후 "제안보낸 인재" 목록(bookmark_person3)으로 이동
-                    goAfterPropose("/compage/bookmark_person3", t("제안이 완료되었습니다."));
-                  } else {
-                    //console.error("제안보내기 오류:", ret);
-                    commonAlert(ret.msg, function() {
-                      $("#selectPanel").removeClass("on");
-                    });
-                    return;
-                  }
-                });
-              }
-            });
-          } else {
-            commonAlert(ret_1.msg, function() {});
-          }
-        });
-
-
-
+        checkAndSendPropose(rc_idx, false);
+      } else if (ret.code == "02") {
+        // 이미 제안한 인재: 언제 보냈고 어떻게 됐는지 이력을 보여준다. 다시 제안할 수 있으면 버튼이 함께 나온다
+        showProposeHistory(ret, rc_idx);
       } else if (ret.code == "01") {
         commonAlert("<em>" + t("5분 후") + "</em> " + t("다시 제안이 가능합니다."), function() {
           // 알림 후 패널 닫기

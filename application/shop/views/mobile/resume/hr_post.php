@@ -325,7 +325,7 @@ if (!$isLogin) {
 <?= getCachCss("/resource/shop/mobile/css/m_detail_v2.css") ?>
 <?= getCachCss("/resource/shop/mobile/css/m_hr_post_v2.css") ?><?= getCashJs("/resource/shop/mobile/js/m_detail_v2.js") ?>
 <?php // 제안할 공고 고르기 패널: PC와 같은 스타일·스크립트를 쓴다 (web 폴더의 공용 파일) ?>
-<?= getCachCss("/resource/shop/web/css/nv_propose_picker.css") ?><?= getCashJs("/resource/shop/web/js/propose_picker.js") ?>
+<?= getCachCss("/resource/shop/web/css/nv_propose_picker.css") ?><?= getCashJs("/resource/shop/web/js/propose_picker.js") ?><?= getCashJs("/resource/shop/web/js/propose_history.js") ?>
 <div class="post page page-view jd-page">
     <div class="jd-top">
         <a href="#" class="jd-top-btn" aria-label="<?= t('이전으로') ?>" onclick="<?= $isPopup ? 'closeHrPostPopup(event)' : 'goBackToEdit(event)' ?>"><?= jdIcon("back") ?></a>
@@ -672,6 +672,14 @@ if (!$isLogin) {
                     <img src="/resource/shop/mobile/img/call-post.png" alt="<?= t('전화') ?>">
                     <span class="action-label"><?= t('전화하기') ?></span>
                 </a>
+                <?php
+                // 전화 이력 한 줄: 이 인재에게 전화하기를 누른 마지막 시각과 횟수 (서버에서 완성, 기록이 없으면 숨김)
+                // 누르면 시도 내역 팝업이 열린다 (propose_history.js). 전화하기 뒤에는 응답의 call_text 로 문구만 바꾼다
+                $call_text = isset($call_text) ? (string) $call_text : '';
+                ?>
+                <button type="button" class="call-history-line call-history-line--float js-call-history" data-visible="<?= $call_text !== '' ? 'true' : 'false' ?>" data-loading="false" data-ru_idx="<?= (int) $info["ru_idx"] ?>">
+                    <span class="call-history-text"><?= htmlspecialchars($call_text, ENT_QUOTES, 'UTF-8') ?></span><span class="call-history-arrow" aria-hidden="true">›</span>
+                </button>
             <?php endif; ?>
         </div><!-- //#floating-actions -->
         <?php endif; ?>
@@ -947,6 +955,60 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
 
     });
 
+    // 제안 보내기 요청. resend=true 면 "다시 제안"으로 보낸다 (허용 여부는 서버가 다시 판단)
+    // proposeSending: 요청 중 다시 눌러 두 번 보내는 것을 막는다
+    var proposeSending = false;
+    var sendMemberRequest = function(rc_idx, resend) {
+        if (proposeSending) return;
+        proposeSending = true;
+
+        var params = {};
+        params["mq_idxs"] = [$("[name='ru_idx']").val()];
+        params["rc_idx"] = rc_idx;
+        params["mq_type"] = "RESUME";
+        if (resend) {
+            params["resend"] = "Y";
+        }
+
+        comAjax("/common_proc/member_request", params, function(ret) {
+            proposeSending = false;
+            $("#selectPanel_hrPost").removeClass("on");
+            if (ret.code == "00") {
+                // 채팅방으로 이동하지 않고 완료 안내만 표시, 현재 페이지 유지
+                commonAlert(resend ? t("다시 제안했습니다.") : t("제안이 완료되었습니다."), function() {});
+            } else if (ret.code == "02") {
+                // 이미 제안한 인재(그 사이 조건이 바뀐 경우 포함): 이력만 다시 안내한다
+                showProposeHistory(ret, rc_idx);
+            } else {
+                commonAlert(ret.msg, function() {});
+            }
+        });
+        // comAjax 가 실패 콜백을 주지 않으므로, 응답이 없을 때를 대비해 잠금을 풀어 둔다
+        setTimeout(function() { proposeSending = false; }, 10000);
+    };
+
+    // 제안 이력 팝업 (propose_history.js). 상세가 팝업(#hrPostPopup)으로 열려 있어도 이력 팝업이 그 위에 보이게 한다
+    var showProposeHistory = function(ret, rc_idx) {
+        var restoreZ = function() { $('#hrPostPopup').css('z-index', '1000'); };
+        if (!window.ProposeHistory) {
+            commonAlert(ret.msg, function() {});
+            return;
+        }
+        $('#hrPostPopup').css('z-index', '200');
+        ProposeHistory.show(ret, function() {
+            restoreZ();
+            sendMemberRequest(rc_idx, true);
+        }, restoreZ);
+        // 닫기(X) 버튼이나 배경을 눌러 닫을 때도 원래대로 되돌린다
+        setTimeout(function() {
+            var $popup = $('.layer-popup.in').last();
+            $popup.find('.btn-close-popup').one('click', restoreZ);
+            $popup.one('click', function(e) {
+                if (e.target === this) restoreZ();
+            });
+        }, 50);
+    };
+
     // 제안 공통 처리: 채팅방으로 이동하지 않고 완료 안내만 표시 (채팅 기능 일시 중단)
     var submitMemberRequest = function(rc_idx, ru_title) {
         //오늘 제안여부 및 지원 여부 확인 (제안만 시간 제한 체크)
@@ -989,35 +1051,14 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
                     },
                     secondCallback: function() {
                         restoreZIndex();
-                        var params = {};
-                        params["mq_idxs"] = mq_idxs;
-                        params["rc_idx"] = rc_idx;
-                        params["mq_type"] = "RESUME";
-
-                        comAjax("/common_proc/member_request", params, function(ret) {
-                            if (ret.code == "00") {
-                                // 채팅방으로 이동하지 않고 완료 안내만 표시, 현재 페이지 유지
-                                $("#selectPanel_hrPost").removeClass("on");
-                                commonAlert(t("제안이 완료되었습니다."), function() {});
-                            } else if (ret.code == "02") {
-                                // 이미 제안한 인재: 채팅방 이동 없이 안내만 표시
-                                $("#selectPanel_hrPost").removeClass("on");
-                                commonAlert(ret.msg, function() {});
-                                return;
-                            } else {
-                                commonAlert(ret.msg, function() {
-                                    $("#selectPanel_hrPost").removeClass("on");
-                                });
-                                return;
-                            }
-                        });
+                        sendMemberRequest(rc_idx, false);
                     }
                 });
                 $('.btn-close-popup').hide();
             } else if (ret.code == "02") {
-                // 이미 제안한 인재: 채팅방 이동 없이 안내만 표시
+                // 이미 제안한 인재: 언제 보냈고 어떻게 됐는지 이력을 보여준다. 다시 제안할 수 있으면 버튼이 함께 나온다
                 $("#selectPanel_hrPost").removeClass("on");
-                commonAlert(ret.msg, function() {});
+                showProposeHistory(ret, rc_idx);
                 return;
             } else {
                 commonAlert(ret.msg, function() {
@@ -1129,6 +1170,10 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
                 return;
             }
         if (ret.code == "00" && ret.data && ret.data.vn) {
+                // 전화 이력 한 줄을 방금 누른 것까지 반영된 문구로 바꾼다
+                if (window.ProposeHistory) {
+                    ProposeHistory.setCallText(ret.data.call_text || '');
+                }
                 location.href = "tel:" + ret.data.vn;
             } else {
                 commonAlert(ret.msg || t("전화 연결에 실패했습니다."), function() {});
