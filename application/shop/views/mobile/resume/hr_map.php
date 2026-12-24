@@ -393,6 +393,31 @@
             content.style.background = 'rgba(255, 70, 70, 0.9)';
             content.style.boxShadow = '0 0 0 5px rgba(255, 70, 70, 0.4)';
           }
+
+          // 클러스터의 이력서 번호 목록
+          function getClusterUids(cluster) {
+            return cluster.getMarkers().map(function(m) { return m.uid; });
+          }
+
+          // 클러스터 선택 공통 처리: 빨강 표시 + pins 채우기 + 지도 중심 이동 (원 클릭·자동 선택이 함께 사용)
+          // 순서가 중요함: map.setCenter()는 실행 도중에 idle → 마커 추가 → 클러스터 전부 다시 만들기 → 'clustered'까지 한 번에 끝낸다.
+          // 선택을 setCenter 뒤에 기록하면 방금 누른 원이 이미 지워진 객체라 빨강 표시가 사라지므로, 반드시 먼저 기록한다.
+          // (먼저 기록해 두면 'clustered' 처리에서 pins[0]이 든 새 클러스터를 찾아 선택을 이어 준다)
+          function selectCluster(cluster) {
+            resetClusterStyle(selectedCluster);
+            selectedCluster = cluster;
+            pins = getClusterUids(cluster);
+            highlightClusterStyle(cluster);
+            map.setCenter(cluster.getCenter());
+            // 중심 이동으로 원에 핀이 더 묶였거나 원이 새로 만들어졌으면, 지금 빨강인 원 기준으로 목록을 맞춤
+            if (selectedCluster) {
+              var uids = getClusterUids(selectedCluster);
+              if (uids.length > 0) {
+                pins = uids;
+              }
+            }
+          }
+
           var cardUpTimer = null;
           kakao.maps.event.addListener(map, 'idle', function() {
             currentLevel = map.getLevel();
@@ -415,13 +440,7 @@
             }
           });
           kakao.maps.event.addListener(clusterer, 'clusterclick', function(cluster) {
-            const markerList = cluster.getMarkers();
-            const uidList = markerList.map(m => m.uid);
-            pins = [...uidList];
-            map.setCenter(cluster.getCenter());
-            resetClusterStyle(selectedCluster);
-            highlightClusterStyle(cluster);
-            selectedCluster = cluster;
+            selectCluster(cluster);
             var latlng = map.getCenter();
             currentLatitude = latlng.Ma;
             currentLongitude = latlng.La;
@@ -631,15 +650,7 @@
               return false;
             }
 
-            const markerList = matchedCluster.getMarkers();
-            const uidList = markerList.map(m => m.uid);
-
-            pins = [...uidList];
-            map.setCenter(matchedCluster.getCenter());
-
-            resetClusterStyle(selectedCluster);
-            highlightClusterStyle(matchedCluster);
-            selectedCluster = matchedCluster;
+            selectCluster(matchedCluster);
             // 지도 중심 좌표 → 행정구역 이름 만들기 → 화면에 출력
             searchAddrFromCoords(map.getCenter(), displayCenterInfo);
             fetchResumeList();
