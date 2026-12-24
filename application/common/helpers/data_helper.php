@@ -259,6 +259,12 @@ function mobileAdBannerHtml()
 	static $script_done = false;
 	if ($list === null) {
 		$list = getBannerList("BN00990001", 10);
+		// 아이폰 앱에서는 플레이스토어 링크 배너 제외
+		if (!empty($list) && get_app_os_type() === "ios") {
+			$list = array_values(array_filter($list, function ($b) {
+				return stripos($b["bn_link"], "intent://") !== 0 && stripos($b["bn_link"], "market://") !== 0 && stripos($b["bn_link"], "play.google.com") === false;
+			}));
+		}
 	}
 	if (empty($list)) {
 		return "";
