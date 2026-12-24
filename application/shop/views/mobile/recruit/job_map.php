@@ -352,17 +352,16 @@
                 batch.push(marker);
               }
               if (batch.length > 0) {
-                clusterer.addMarkers(batch, true); // true = 추가만 하고 다시 그리지 않음
+                // 마지막 묶음만 묶기(클러스터 계산)까지 실행 → 새 마커만 기존 원에 붙고, 이미 그려진 원은 그대로 둠
+                // (redraw()는 원을 전부 지우고 화면 근처 마커 전체를 처음부터 다시 묶어, 실측 0.1~1.4초씩 화면이 멈췄음)
+                var isLastBatch = idx >= todo.length;
+                clusterer.addMarkers(batch, !isLastBatch); // true = 추가만 하고 묶지 않음
               }
               if (idx < todo.length) {
                 setTimeout(step, 0); // 다음 묶음 전에 브라우저에 차례를 넘김 (터치·화면 갱신 처리)
                 return;
               }
 
-              // 모두 만들었으면 클러스터를 한 번만 다시 그림
-              if (todo.length > 0) {
-                clusterer.redraw(); // 마커들을 화면에 다시 배치하고 표시하는 함수 새로운 상태를 반영해서 화면을 갱신
-              }
               var job = markerJob;
               markerJob = null;
               job.callbacks.forEach(function(cb) {

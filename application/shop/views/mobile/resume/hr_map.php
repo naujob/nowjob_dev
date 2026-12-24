@@ -275,7 +275,7 @@
           // 화면 범위(상하좌우 50%씩 넓힌 영역) 안의 핀 중 아직 마커가 없는 것만 마커로 만들어 클러스터에 추가
           // - 전국 핀 2천여 개를 한 번에 만들면 화면이 1초 가까이 멈춤 → 화면 근처만 만든다
           // - 그래도 1천 개 가까이 되므로 100개씩 나눠 만들고, 사이사이 브라우저에 차례를 넘겨 화면이 반응하게 한다
-          // - 클러스터 다시 그리기는 묶음마다 하지 않고 마지막에 한 번만 한다
+          // - 묶기(클러스터 계산)는 묶음마다 하지 않고 마지막 묶음에서 한 번만 한다 (새 마커만 기존 원에 붙임)
           function addMarkersInView(onDone) {
             if (markerJob) {
               // 이미 만드는 중이면 끝난 뒤 새 화면 범위를 한 번 더 확인
@@ -320,17 +320,16 @@
                 batch.push(marker);
               }
               if (batch.length > 0) {
-                clusterer.addMarkers(batch, true); // true = 추가만 하고 다시 그리지 않음
+                // 마지막 묶음만 묶기(클러스터 계산)까지 실행 → 새 마커만 기존 원에 붙고, 이미 그려진 원은 그대로 둠
+                // (redraw()는 원을 전부 지우고 화면 근처 마커 전체를 처음부터 다시 묶어, 실측 0.1~1.4초씩 화면이 멈췄음)
+                var isLastBatch = idx >= todo.length;
+                clusterer.addMarkers(batch, !isLastBatch); // true = 추가만 하고 묶지 않음
               }
               if (idx < todo.length) {
                 setTimeout(step, 0); // 다음 묶음 전에 브라우저에 차례를 넘김 (터치·화면 갱신 처리)
                 return;
               }
 
-              // 모두 만들었으면 클러스터를 한 번만 다시 그림
-              if (todo.length > 0) {
-                clusterer.redraw();
-              }
               var job = markerJob;
               markerJob = null;
               job.callbacks.forEach(function(cb) {
