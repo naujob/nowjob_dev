@@ -118,7 +118,7 @@
                         <td><?= str_replace("-", "", $row["mm_phone"]) ?></td>
                         <td><?= number_format($row["mm_point"]) ?></td>
                         <td><?= $row["reg_dt"] ?></td>
-                        <td><?= $row["rc_edate_max"] ?: "공고없음" ?></td>
+                        <td><?= $row["rc_edate_max"] ?: " - " ?></td>
                         <td><?php echo $row["mm_agree_ad"] === "Y" ? "동의" : ($row["mm_agree_ad"] === "N" ? "미동의" : "미확인"); ?></td>
                         <td>
                             <?php if ($row["mm_comp_out_yn"] == "N" && $row["mm_comp_type"] == "OUT") : ?>
