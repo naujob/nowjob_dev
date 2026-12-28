@@ -58,7 +58,11 @@ class Cron_proc extends CI_Controller
             }
         }
 
-        // 차수 발송(1~3차) 슬롯 시각인가 (오전 10시 / 오후 4시). 슬롯이 아니면 null
+        // 격주 발송 주가 아니면 기존 일정 발송은 하지 않는다 (차수 발송은 영향 없음)
+        $regular_week = $this->_isRegularSendWeek();
+        if (!$regular_week) $regular_due = false;
+
+        // 차수 발송(1~3차) 슬롯 시각인가 (오전 10시 / 오후 3시). 슬롯이 아니면 null
         $stage_slot = $this->_currentStageSlotTime();
         if (!$regular_due && $stage_slot === null) {
             echo "⚠️  발송 대상 시각 아님\n";
@@ -74,6 +78,9 @@ class Cron_proc extends CI_Controller
         $holiday_map = $stage_enabled ? $this->match_model->getHolidayMap($today, date('Y-m-d', strtotime('+30 days'))) : array();
         // 차수 발송은 평일(주말·공휴일 제외) 슬롯에서만
         $stage_due = $stage_enabled && $stage_slot !== null && $this->_isBusinessDay($today, $holiday_map);
+        // 공휴일이면 기존 일정 발송도 하지 않는다 (주말은 설정 요일을 그대로 따른다)
+        // 공휴일 표(st_holiday)가 없으면 $holiday_map이 비어 있어 이 검사는 건너뛴다
+        if (isset($holiday_map[$today])) $regular_due = false;
         echo "[DEBUG] 기존 일정 발송: " . ($regular_due ? '예' : '아니오') . ", 차수 발송: " . ($stage_due ? "예({$stage_slot})" : '아니오') . "\n";
         if (!$regular_due && !$stage_due) {
             echo "⚠️  발송 대상 시각 아님 (주말·공휴일)\n";
@@ -145,7 +152,7 @@ class Cron_proc extends CI_Controller
             }
         }
 
-        // === 기존 일정 발송 (4차~, 기존 회원): 차수 진행 중인 회원은 수신 쪽에서 뺀다 ===
+        // === 기존 일정 발송 (4차~, 기존 회원, 격주): 차수 진행 중인 회원은 수신 쪽에서 뺀다 ===
         $regular_recruits = $this->_filterRowsByMember($recruits, $stage_comp['in_stage'], false);
         $regular_resumes  = $this->_filterRowsByMember($resumes, $stage_mem['in_stage'], false);
 
@@ -246,6 +253,14 @@ class Cron_proc extends CI_Controller
     }
 
     /**
+     * 수신인 한 명에게 매칭 알림을 보내려면 필요한 최소 매칭 건수. 이보다 적으면 이번에는 보내지 않는다
+     */
+    private function _matchMinSendCount()
+    {
+        return 3;
+    }
+
+    /**
      * 매칭 알림 SMS 발송 사용 여부 (정보형 SMS + 광고 SMS 둘 다 해당)
      * false면 SMS를 보내지 않는다. 알림톡은 영향 없음.
      * 광고 SMS만 받는 미응답 회원은 발송 자체를 건너뛰고 이력도 남기지 않아, 다시 켜면 다음 발송 때 대상이 된다.
@@ -260,7 +275,7 @@ class Cron_proc extends CI_Controller
      */
     private function _matchStageSlotTimes()
     {
-        return array('10:00', '16:00');
+        return array('10:00', '15:00');
     }
 
     /**
@@ -296,6 +311,19 @@ class Cron_proc extends CI_Controller
     private function _matchNearDongKm()
     {
         return 3;
+    }
+
+    /**
+     * 기존 일정 발송(격주)을 보내는 주인가
+     * 기준 월요일($anchor) 주부터 2주마다 발송. 기준 주는 발송 주다. 요일·시각은 설정값을 그대로 쓴다
+     */
+    private function _isRegularSendWeek()
+    {
+        $anchor = strtotime('2026-12-28'); // 기준 주의 월요일 (운영 반영 시 확인)
+        $this_monday = strtotime('monday this week', strtotime(date('Y-m-d')));
+        $weeks = (int)round(($this_monday - $anchor) / (7 * 86400));
+        // 음수 주차도 짝수/홀수를 맞게 판정하도록 0과만 비교한다
+        return $weeks % 2 === 0;
     }
 
     /**
@@ -953,6 +981,8 @@ class Cron_proc extends CI_Controller
 
         // 수신인당 한 통에 담을 최대 매칭 건수
         $per_receiver_limit = $this->_matchPerReceiverLimit();
+        // 수신인에게 알림을 보내려면 필요한 최소 매칭 건수
+        $min_send_count = $this->_matchMinSendCount();
         // 기업 매칭이면 true: 공고 1개의 매칭만 보낸다
         $single_source = !empty($cfg['single_source']);
         // 유료광고 사용 공고 (rc_idx => true)
@@ -1054,6 +1084,13 @@ class Cron_proc extends CI_Controller
                 }
                 $items = $picked;
                 echo "[DEBUG] [{$cfg['label']}] 수신 mm_idx={$receiver_idx}, 기준 공고 rc_idx={$best['source_idx']}, 유료=" . ($best['paid'] ? 'Y' : 'N') . "\n";
+            }
+
+            // 3-1-1) 새로 보낼 매칭이 최소 건수(3건) 미만이면 이번에는 보내지 않는다
+            //        기록도 남기지 않으므로 다음 발송 때 매칭이 쌓이면 다시 검토된다
+            if (count($items) < $min_send_count) {
+                echo "[DEBUG] [{$cfg['label']}] 수신 mm_idx={$receiver_idx}, 매칭 " . count($items) . "건 - 최소 {$min_send_count}건 미만이라 발송 안 함\n";
+                continue;
             }
 
             // 3-2) 지역 단계가 앞선 것 → 최신순으로 최대 5건
