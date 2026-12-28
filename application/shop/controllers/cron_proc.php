@@ -44,19 +44,46 @@ class Cron_proc extends CI_Controller
         echo "[DEBUG] PpurioClient 로드 성공\n";
 
         // 0. 발송 시각 사전 확인: 발송 시각이 아니면 이력서/공고를 읽지 않고 바로 끝낸다 (매분 실행 시 전체 조회 방지)
-        $any_due = false;
+        $today = date('Y-m-d');
+        // 기존 일정(설정 요일·시각) 발송 시각인가
+        $regular_due = false;
         foreach (array('usual', 'subs') as $pre_type) {
             $pre_setting = $this->ppurio_setting_model->getSetting($pre_type);
             if (empty($pre_setting)) continue;
             if ($this->_isMatchDayToday($pre_setting['comp_match_days']) && $this->_isAlarmWindowNow($pre_setting['comp_match_alarm1_time'])) {
-                $any_due = true;
+                $regular_due = true;
             }
             if ($this->_isMatchDayToday($pre_setting['mem_match_days']) && $this->_isAlarmWindowNow($pre_setting['mem_match_alarm1_time'])) {
-                $any_due = true;
+                $regular_due = true;
             }
         }
-        if (!$any_due) {
+
+        // 격주 발송 주가 아니면 기존 일정 발송은 하지 않는다 (차수 발송은 영향 없음)
+        $regular_week = $this->_isRegularSendWeek();
+        if (!$regular_week) $regular_due = false;
+
+        // 차수 발송(1~3차) 슬롯 시각인가 (오전 10시 / 오후 3시). 슬롯이 아니면 null
+        $stage_slot = $this->_currentStageSlotTime();
+        if (!$regular_due && $stage_slot === null) {
             echo "⚠️  발송 대상 시각 아님\n";
+            return;
+        }
+
+        // 차수 테이블이 아직 없으면 차수 기능을 끄고 기존 일정으로만 보낸다
+        $stage_enabled = $this->match_model->hasMatchStageTables();
+        if (!$stage_enabled) {
+            echo "⚠️  차수 테이블(st_match_stage, st_holiday) 없음 - 기존 일정 발송만 진행\n";
+        }
+        // 공휴일 목록 (오늘 ~ 30일 뒤: 다음 예정일 계산에 충분한 범위)
+        $holiday_map = $stage_enabled ? $this->match_model->getHolidayMap($today, date('Y-m-d', strtotime('+30 days'))) : array();
+        // 차수 발송은 평일(주말·공휴일 제외) 슬롯에서만
+        $stage_due = $stage_enabled && $stage_slot !== null && $this->_isBusinessDay($today, $holiday_map);
+        // 공휴일이면 기존 일정 발송도 하지 않는다 (주말은 설정 요일을 그대로 따른다)
+        // 공휴일 표(st_holiday)가 없으면 $holiday_map이 비어 있어 이 검사는 건너뛴다
+        if (isset($holiday_map[$today])) $regular_due = false;
+        echo "[DEBUG] 기존 일정 발송: " . ($regular_due ? '예' : '아니오') . ", 차수 발송: " . ($stage_due ? "예({$stage_slot})" : '아니오') . "\n";
+        if (!$regular_due && !$stage_due) {
+            echo "⚠️  발송 대상 시각 아님 (주말·공휴일)\n";
             return;
         }
 
@@ -84,7 +111,53 @@ class Cron_proc extends CI_Controller
         $paid_map = $this->match_model->getPaidRecruitIdxMap();
         echo "[DEBUG] 유료광고 사용 공고: " . count($paid_map) . "건\n";
 
+        // 차수(1~3차) 진행 중인 회원 집합: in_stage = 진행 중 전체, due_now = 지금 보낼 차례
+        $empty_sets = array('in_stage' => array(), 'due_now' => array());
+        $stage_comp = $stage_enabled ? $this->_buildStageSets('COMP', $recruits, $today) : $empty_sets;
+        $stage_mem  = $stage_enabled ? $this->_buildStageSets('MEM', $resumes, $today) : $empty_sets;
+        echo "[DEBUG] 차수 진행 중 - 기업: " . count($stage_comp['in_stage']) . "명(지금 대상 " . count($stage_comp['due_now']) . "명), 개인: "
+            . count($stage_mem['in_stage']) . "명(지금 대상 " . count($stage_mem['due_now']) . "명)\n";
+
+        // === 차수 발송 (1~3차): 평일 슬롯 시각에, 차례가 된 회원에게만 ===
+        if ($stage_due) {
+            // 매칭 조건은 usual 설정을 쓴다 (없으면 subs)
+            $stage_setting = $this->ppurio_setting_model->getSetting('usual');
+            if (empty($stage_setting)) {
+                $stage_setting = $this->ppurio_setting_model->getSetting('subs');
+            }
+            // 이번 슬롯 시작 시각: 이 시각 이후 이미 받은 회원은 다시 보내지 않는다
+            $slot_ts = strtotime($today . ' ' . $stage_slot);
+
+            if (!empty($stage_setting) && !empty($stage_comp['due_now'])) {
+                // 수신 쪽(공고)은 차례가 된 기업 것만, 대상 쪽(이력서)은 전체
+                $stage_recruits = $this->_filterRowsByMember($recruits, $stage_comp['due_now'], true);
+                $sent_map_corp = $this->_loadRecentSentMap('COMP');
+                $matches = $this->_collectBoundedMatches($resumes, $stage_recruits, $this->_parseConditions($stage_setting['comp_match_cond']), true, $sent_map_corp);
+                $sent_corp = $this->_sendCorpAlimtalk($matches, $current_week, $ppurio, $slot_ts, $paid_map,
+                    array('done_map' => $stage_comp['due_now'], 'holiday_map' => $holiday_map));
+                unset($matches, $sent_map_corp, $stage_recruits);
+                echo "[DEBUG] 차수 발송(기업) 완료: {$sent_corp}건\n";
+                $total_sent_corp += $sent_corp;
+            }
+
+            if (!empty($stage_setting) && !empty($stage_mem['due_now'])) {
+                $stage_resumes = $this->_filterRowsByMember($resumes, $stage_mem['due_now'], true);
+                $sent_map_mem = $this->_loadRecentSentMap('MEM');
+                $matches = $this->_collectBoundedMatches($stage_resumes, $recruits, $this->_parseConditions($stage_setting['mem_match_cond']), false, $sent_map_mem);
+                $sent_member = $this->_sendMemberAlimtalk($matches, $current_week, $ppurio, $slot_ts,
+                    array('done_map' => $stage_mem['due_now'], 'holiday_map' => $holiday_map));
+                unset($matches, $sent_map_mem, $stage_resumes);
+                echo "[DEBUG] 차수 발송(개인) 완료: {$sent_member}건\n";
+                $total_sent_member += $sent_member;
+            }
+        }
+
+        // === 기존 일정 발송 (4차~, 기존 회원, 격주): 차수 진행 중인 회원은 수신 쪽에서 뺀다 ===
+        $regular_recruits = $this->_filterRowsByMember($recruits, $stage_comp['in_stage'], false);
+        $regular_resumes  = $this->_filterRowsByMember($resumes, $stage_mem['in_stage'], false);
+
         foreach (array('usual', 'subs') as $pks_type) {
+            if (!$regular_due) break;
             echo "[DEBUG] === {$pks_type} 설정 처리 시작 ===\n";
             $setting = $this->ppurio_setting_model->getSetting($pks_type);
             if (empty($setting)) {
@@ -126,7 +199,7 @@ class Cron_proc extends CI_Controller
                 echo "[DEBUG] 기업 매칭 계산 시작...\n";
                 // 최근 발송 이력(수신인별)을 먼저 읽고, 공고마다 "이미 보낸 수 + 한 통에 담는 건수"까지만 후보로 모은다
                 $sent_map_corp = $this->_loadRecentSentMap('COMP');
-                $matches_for_corp = $this->_collectBoundedMatches($resumes, $recruits, $comp_cond_arr, true, $sent_map_corp);
+                $matches_for_corp = $this->_collectBoundedMatches($resumes, $regular_recruits, $comp_cond_arr, true, $sent_map_corp);
                 echo "[DEBUG] 기업 매칭 후보(공고별 상한 적용): " . count($matches_for_corp) . "건\n";
                 // 이번 발송 구간의 시작 시각: 이 시각 이후 이미 받은 기업은 다시 보내지 않는다
                 $comp_window_ts = strtotime(date('Y-m-d') . ' ' . $comp_match_alarm1_time);
@@ -140,7 +213,7 @@ class Cron_proc extends CI_Controller
             if ($mem_due) {
                 echo "[DEBUG] 개인 매칭 계산 시작...\n";
                 $sent_map_mem = $this->_loadRecentSentMap('MEM');
-                $matches_for_member = $this->_collectBoundedMatches($resumes, $recruits, $mem_cond_arr, false, $sent_map_mem);
+                $matches_for_member = $this->_collectBoundedMatches($regular_resumes, $recruits, $mem_cond_arr, false, $sent_map_mem);
                 echo "[DEBUG] 개인 매칭 후보(수신인별 상한 적용): " . count($matches_for_member) . "건\n";
                 // 이번 발송 구간의 시작 시각: 이 시각 이후 이미 받은 개인은 다시 보내지 않는다
                 $mem_window_ts = strtotime(date('Y-m-d') . ' ' . $mem_match_alarm1_time);
@@ -154,7 +227,7 @@ class Cron_proc extends CI_Controller
         // 4. 실행 결과 출력
         $elapsed = round(microtime(true) - $start_time, 2);
         if ($total_sent_corp == 0 && $total_sent_member == 0) {
-            echo "⚠️  발송 대상 시각 아님\n";
+            echo "⚠️  발송된 건 없음\n";
         } else {
             echo "✅ 매칭 알림톡 발송 완료 - 기업: {$total_sent_corp}건, 개인: {$total_sent_member}건, 소요시간: {$elapsed}초\n";
         }
@@ -180,6 +253,14 @@ class Cron_proc extends CI_Controller
     }
 
     /**
+     * 수신인 한 명에게 매칭 알림을 보내려면 필요한 최소 매칭 건수. 이보다 적으면 이번에는 보내지 않는다
+     */
+    private function _matchMinSendCount()
+    {
+        return 3;
+    }
+
+    /**
      * 매칭 알림 SMS 발송 사용 여부 (정보형 SMS + 광고 SMS 둘 다 해당)
      * false면 SMS를 보내지 않는다. 알림톡은 영향 없음.
      * 광고 SMS만 받는 미응답 회원은 발송 자체를 건너뛰고 이력도 남기지 않아, 다시 켜면 다음 발송 때 대상이 된다.
@@ -187,6 +268,332 @@ class Cron_proc extends CI_Controller
     private function _isMatchSmsEnabled()
     {
         return false;
+    }
+
+    /**
+     * 차수 발송(1~3차) 슬롯 시각. 평일 이 시각에 차례가 된 회원에게 보낸다
+     */
+    private function _matchStageSlotTimes()
+    {
+        return array('10:00', '15:00');
+    }
+
+    /**
+     * 차수 발송 적용 시작 시각. 가장 처음 등록한 공고/이력서가 이 시각 이후인 회원만 1차부터 시작한다
+     * (그 전에 등록한 기존 회원은 지금처럼 설정 요일·시각에만 받는다)
+     * 운영 반영 시 반영일로 바꾼다
+     */
+    private function _matchStageStartDate()
+    {
+        return '2026-12-28 00:00:00';
+    }
+
+    /**
+     * 차수 발송의 마지막 차수. 이 차수까지 받은 회원은 기존 일정 발송으로 넘어간다
+     */
+    private function _matchStageLastStep()
+    {
+        return 3;
+    }
+
+    /**
+     * 방금 마친 차수 → 다음 차수까지 기다리는 평일 수 (1차 후 3일, 2차 후 5일). 마지막 차수면 null
+     */
+    private function _matchStageGapDays($done_stage)
+    {
+        $gaps = array(1 => 3, 2 => 5);
+        return isset($gaps[$done_stage]) ? $gaps[$done_stage] : null;
+    }
+
+    /**
+     * 인접동으로 보는 거리(km): 두 법정동 중심 좌표 사이 직선 거리가 이 값 이내
+     */
+    private function _matchNearDongKm()
+    {
+        return 3;
+    }
+
+    /**
+     * 기존 일정 발송(격주)을 보내는 주인가
+     * 기준 월요일($anchor) 주부터 2주마다 발송. 기준 주는 발송 주다. 요일·시각은 설정값을 그대로 쓴다
+     */
+    private function _isRegularSendWeek()
+    {
+        $anchor = strtotime('2026-12-28'); // 기준 주의 월요일 (운영 반영 시 확인)
+        $this_monday = strtotime('monday this week', strtotime(date('Y-m-d')));
+        $weeks = (int)round(($this_monday - $anchor) / (7 * 86400));
+        // 음수 주차도 짝수/홀수를 맞게 판정하도록 0과만 비교한다
+        return $weeks % 2 === 0;
+    }
+
+    /**
+     * 평일인가 (주말 아님 + 공휴일 아님)
+     * $holiday_map: array('Y-m-d' => true)
+     */
+    private function _isBusinessDay($date, $holiday_map)
+    {
+        if ((int)date('N', strtotime($date)) >= 6) return false;
+        return !isset($holiday_map[$date]);
+    }
+
+    /**
+     * 평일만 세어 $days일 뒤 날짜 (주말·공휴일은 세지 않는다)
+     */
+    private function _addBusinessDays($date, $days, $holiday_map)
+    {
+        $ts = strtotime($date);
+        $left = (int)$days;
+        while ($left > 0) {
+            $ts = strtotime('+1 day', $ts);
+            if ($this->_isBusinessDay(date('Y-m-d', $ts), $holiday_map)) {
+                $left--;
+            }
+        }
+        return date('Y-m-d', $ts);
+    }
+
+    /**
+     * 지금이 차수 발송 슬롯 구간(슬롯 시각부터 10분)이면 그 슬롯 시각, 아니면 null
+     */
+    private function _currentStageSlotTime()
+    {
+        foreach ($this->_matchStageSlotTimes() as $slot_time) {
+            if ($this->_isAlarmWindowNow($slot_time)) {
+                return $slot_time;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 행 배열에서 회원 집합에 속한 행만 남기거나($keep = true) 뺀다($keep = false)
+     * $mm_set: array(mm_idx => 아무 값)
+     */
+    private function _filterRowsByMember($rows, $mm_set, $keep)
+    {
+        if (empty($mm_set)) {
+            return $keep ? array() : $rows;
+        }
+        $result = array();
+        foreach ($rows as $row) {
+            if (isset($mm_set[$row['mm_idx']]) === $keep) {
+                $result[] = $row;
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * 차수(1~3차) 진행 중인 회원 집합을 만든다
+     * $rows: 수신 쪽 활성 행 (기업이면 공고, 개인이면 이력서)
+     * 반환: array(
+     *   'in_stage' => array(mm_idx => 마친 차수)  진행 중 전체 (기존 일정 발송에서 뺀다)
+     *   'due_now'  => array(mm_idx => 마친 차수)  오늘 보낼 차례인 회원
+     * )
+     */
+    private function _buildStageSets($sender_type, $rows, $today)
+    {
+        $stage_map = $this->match_model->getMatchStageMap($sender_type);
+        $last_step = $this->_matchStageLastStep();
+        $start_dt = $this->_matchStageStartDate();
+        $start_ts = strtotime($start_dt);
+
+        $in_stage = array();
+        $due_now = array();
+
+        // 1) 이미 차수 기록이 있는 회원: 마지막 차수 전이면 진행 중, 예정일이 됐으면 오늘 대상
+        foreach ($stage_map as $mm_idx => $info) {
+            if ($info['stage'] >= $last_step) continue;
+            $in_stage[$mm_idx] = $info['stage'];
+            if ($info['next_due'] === null || $info['next_due'] <= $today) {
+                $due_now[$mm_idx] = $info['stage'];
+            }
+        }
+
+        // 2) 기록이 없는 회원: 시작 시각 이후 등록 건이 있는 회원만 후보로 추린 뒤, 그것이 첫 등록인지 DB로 확인
+        $candidates = array();
+        foreach ($rows as $row) {
+            $mm_idx = $row['mm_idx'];
+            if (isset($stage_map[$mm_idx]) || isset($candidates[$mm_idx])) continue;
+            if (strtotime($row['reg_dt']) >= $start_ts) {
+                $candidates[$mm_idx] = true;
+            }
+        }
+        if (!empty($candidates)) {
+            $new_members = $this->match_model->getFirstRegisteredAfter($sender_type, array_keys($candidates), $start_dt);
+            foreach ($new_members as $mm_idx) {
+                // 1차 대기 (마친 차수 0)
+                $in_stage[$mm_idx] = 0;
+                $due_now[$mm_idx] = 0;
+            }
+        }
+
+        return array('in_stage' => $in_stage, 'due_now' => $due_now);
+    }
+
+    /**
+     * 법정동코드에서 "같은 시" 키를 구한다 (구가 있는 시의 구끼리 묶는 용도, 지역 4차 기준)
+     * 도 지역이고 코드 5번째 자리가 0이 아니면 시 안의 구로 보고 앞 4자리를 키로 쓴다
+     * 예: 안산시 단원구 41273, 상록구 41271 → 둘 다 'C:4127'
+     * 서울·광역시·세종의 구, 구가 없는 시·군은 null (4차 없음)
+     */
+    private function _cityKeyFromBcode($bcode)
+    {
+        // 특별시·광역시·특별자치시 시도 코드: 이곳의 구는 위에 "시"가 따로 없다
+        $metro_sido = array('11', '26', '27', '28', '29', '30', '31', '36');
+        if (strlen($bcode) < 5) return null;
+        if (in_array(substr($bcode, 0, 2), $metro_sido, true)) return null;
+        if ($bcode[4] === '0') return null;
+        return 'C:' . substr($bcode, 0, 4);
+    }
+
+    /**
+     * 주소 행 하나의 지역 키 (지역 매칭 1~4차 기준에 쓰는 값)
+     * 반환: array(
+     *   'dong'    => 법정동코드 앞 8자리(읍면동) 또는 null
+     *   'sigungu' => 'B:' + 앞 5자리(시군구) 또는 null
+     *   'city'    => 같은 시 키(_cityKeyFromBcode) 또는 null
+     *   'text'    => 'T:' + 주소 글자(시도 시군구). 코드 없는 주소와 비교할 때 쓴다
+     *                코드가 있는 주소는 $with_text가 true일 때만 채운다 (주소마다 DB 조회가 들어가므로)
+     *   'nocode'  => 코드가 없는 주소일 때만 text와 같은 값 (코드 없는 주소 표시)
+     * )
+     * 코드 없는 주소는 3차에서만 글자로 비교한다: 한쪽이라도 코드가 없으면 양쪽 text가 같을 때 3차로 본다
+     */
+    private function _rowAreaKeys($row, &$area_cache, $with_text = false)
+    {
+        $keys = array('dong' => null, 'sigungu' => null, 'city' => null, 'text' => null, 'nocode' => null);
+        $bcode = isset($row['ad_bcode']) ? trim((string)$row['ad_bcode']) : '';
+        $has_code = $this->_isValidBcode($bcode);
+
+        if ($has_code) {
+            $keys['sigungu'] = 'B:' . substr($bcode, 0, 5);
+            $keys['city'] = $this->_cityKeyFromBcode($bcode);
+            // 읍면동 자리(6~8)가 000이면 시군구까지만 있는 코드라 동 키를 두지 않는다
+            if (strlen($bcode) >= 8 && substr($bcode, 5, 3) !== '000') {
+                $keys['dong'] = substr($bcode, 0, 8);
+            }
+        }
+
+        if (!$has_code || $with_text) {
+            $text_area = $this->_rowArea($row, $area_cache);
+            if ($text_area !== null) {
+                $keys['text'] = 'T:' . $text_area;
+                if (!$has_code) $keys['nocode'] = $keys['text'];
+            }
+        }
+        return $keys;
+    }
+
+    /**
+     * 지역 키로 쓸 수 있는 법정동코드인가 (숫자 5자리 이상)
+     */
+    private function _isValidBcode($bcode)
+    {
+        return strlen($bcode) >= 5 && ctype_digit($bcode);
+    }
+
+    /**
+     * 행 목록에 법정동코드가 없는 주소가 하나라도 있는가
+     * (있을 때만 전체 행의 주소 글자 키를 만든다. 전부 코드가 있으면 글자 비교용 DB 조회를 하지 않는다)
+     */
+    private function _hasRowWithoutBcode($rows)
+    {
+        foreach ($rows as $row) {
+            $bcode = isset($row['ad_bcode']) ? trim((string)$row['ad_bcode']) : '';
+            if (!$this->_isValidBcode($bcode)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * 두 좌표 사이 직선 거리(km, 하버사인 공식)
+     */
+    private function _distanceKm($lat1, $lng1, $lat2, $lng2)
+    {
+        $d_lat = deg2rad($lat2 - $lat1);
+        $d_lng = deg2rad($lng2 - $lng1);
+        $a = sin($d_lat / 2) * sin($d_lat / 2)
+           + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($d_lng / 2) * sin($d_lng / 2);
+        return 6371 * 2 * atan2(sqrt($a), sqrt(1 - $a));
+    }
+
+    /**
+     * 기준 동의 인접동 목록: 대상 쪽에 실제로 있는 동 가운데 중심 거리가 기준(km) 이내인 동
+     * $tgt_dong_index: array(동 코드 => ...) 대상 쪽 동 인덱스 (키만 쓴다)
+     * $coord_map: array(동 코드 => array('lat', 'lng')) / $near_cache: 동별 계산 결과 캐시
+     * 좌표가 없는 동은 인접동을 구할 수 없어 빈 배열
+     */
+    private function _nearDongs($dong, $tgt_dong_index, $coord_map, &$near_cache)
+    {
+        if (isset($near_cache[$dong])) return $near_cache[$dong];
+
+        $near = array();
+        if (isset($coord_map[$dong])) {
+            $origin = $coord_map[$dong];
+            $limit_km = $this->_matchNearDongKm();
+            // 위도 1도는 약 111km: 위도 차이만으로 먼 동은 거리 계산 없이 건너뛴다
+            $lat_gap = $limit_km / 111.0;
+            foreach ($tgt_dong_index as $tgt_dong => $unused) {
+                if ($tgt_dong == $dong || !isset($coord_map[$tgt_dong])) continue;
+                $tgt = $coord_map[$tgt_dong];
+                if (abs($tgt['lat'] - $origin['lat']) > $lat_gap) continue;
+                if ($this->_distanceKm($origin['lat'], $origin['lng'], $tgt['lat'], $tgt['lng']) <= $limit_km) {
+                    $near[] = $tgt_dong;
+                }
+            }
+        }
+        $near_cache[$dong] = $near;
+        return $near;
+    }
+
+    /**
+     * 수신 단위(공고/이력서) 하나의 후보 대상을 지역 단계별로 나눈다
+     * 1차: 같은 읍면동 / 2차: 인접동 / 3차: 같은 시군구 / 4차: 같은 시(구가 있는 시만)
+     * 한 대상은 가장 앞 단계에만 들어간다
+     * $recv_area: array('dong' => array(키 => true), 'sigungu' => ..., 'city' => ...)
+     * $tgt_index: array('dong' => array(키 => array(대상 id => true)), 'sigungu' => ..., 'city' => ...)
+     * 반환: array(1 => array(대상 id, ...), 2 => ..., 3 => ..., 4 => ...)
+     */
+    private function _tieredCandidateIds($recv_area, $tgt_index, $coord_map, &$near_cache)
+    {
+        $tiers = array(1 => array(), 2 => array(), 3 => array(), 4 => array());
+        $seen = array();
+        $dongs = isset($recv_area['dong']) ? array_keys($recv_area['dong']) : array();
+
+        // 단계별로 넣을 (단계, 대상 id 묶음) 목록을 순서대로 만든다
+        $steps = array();
+        foreach ($dongs as $dong) {
+            if (isset($tgt_index['dong'][$dong])) $steps[] = array(1, $tgt_index['dong'][$dong]);
+        }
+        foreach ($dongs as $dong) {
+            foreach ($this->_nearDongs($dong, $tgt_index['dong'], $coord_map, $near_cache) as $near_dong) {
+                $steps[] = array(2, $tgt_index['dong'][$near_dong]);
+            }
+        }
+        // 3차: 같은 시군구(코드) + 코드 없는 주소가 낀 경우의 글자 비교, 4차: 같은 시
+        // array(단계, 수신 쪽 키 종류, 대상 쪽 인덱스 종류)
+        $key_steps = array(
+            array(3, 'sigungu', 'sigungu'),
+            array(3, 'nocode', 'text'),    // 수신 쪽 주소에 코드가 없음 → 대상 쪽 전체와 글자로 비교
+            array(3, 'text', 'nocode'),    // 대상 쪽 주소에 코드가 없음 → 수신 쪽 글자와 비교
+            array(4, 'city', 'city'),
+        );
+        foreach ($key_steps as $key_step) {
+            list($tier, $recv_type, $tgt_type) = $key_step;
+            if (!isset($recv_area[$recv_type]) || !isset($tgt_index[$tgt_type])) continue;
+            foreach ($recv_area[$recv_type] as $key => $unused) {
+                if (isset($tgt_index[$tgt_type][$key])) $steps[] = array($tier, $tgt_index[$tgt_type][$key]);
+            }
+        }
+
+        foreach ($steps as $step) {
+            foreach ($step[1] as $tid => $unused) {
+                if (isset($seen[$tid])) continue;
+                $seen[$tid] = true;
+                $tiers[$step[0]][] = $tid;
+            }
+        }
+        return $tiers;
     }
 
     /**
@@ -229,41 +636,67 @@ class Cron_proc extends CI_Controller
 
     /**
      * 수신인 한 명의 후보 묶음(bucket)에 항목을 넣는다.
-     * 묶음에는 최신 $limit건(등록일 기준)만 남긴다. 같은 대상은 한 번만 넣는다.
+     * 묶음에는 우선순위가 높은 $limit건만 남긴다. 우선순위: 지역 단계(tier)가 앞선 것 → 등록일이 최신인 것
+     * 같은 대상은 한 번만 넣되, 더 앞선 단계로 다시 들어오면 그 단계로 바꾼다.
+     * $tier: 지역 단계 (1 같은 동, 2 인접동, 3 같은 시군구, 4 같은 시)
      */
-    private function _addBoundedCandidate(&$bucket, $target_id, $resume_row, $recruit_row, $reg_ts, $limit)
+    private function _addBoundedCandidate(&$bucket, $target_id, $resume_row, $recruit_row, $reg_ts, $tier, $limit)
     {
-        if (isset($bucket[$target_id])) return;
+        $item = array('resume' => $resume_row, 'recruit' => $recruit_row, 'reg_ts' => $reg_ts, 'tier' => $tier);
 
-        $item = array('resume' => $resume_row, 'recruit' => $recruit_row, 'reg_ts' => $reg_ts);
+        if (isset($bucket[$target_id])) {
+            if ($tier < $bucket[$target_id]['tier']) {
+                $bucket[$target_id] = $item;
+            }
+            return;
+        }
+
         if (count($bucket) < $limit) {
             $bucket[$target_id] = $item;
             return;
         }
 
-        // 묶음이 가득 찼으면 가장 오래된 항목과 비교해서 더 최신이면 교체
-        $min_key = null;
-        $min_ts = null;
+        // 묶음이 가득 찼으면 우선순위가 가장 낮은 항목(가장 뒤 단계, 그중 가장 오래된 것)을 찾는다
+        $worst_key = null;
+        $worst = null;
         foreach ($bucket as $key => $existing) {
-            if ($min_ts === null || $existing['reg_ts'] < $min_ts) {
-                $min_ts = $existing['reg_ts'];
-                $min_key = $key;
+            if ($worst === null
+                || $existing['tier'] > $worst['tier']
+                || ($existing['tier'] == $worst['tier'] && $existing['reg_ts'] < $worst['reg_ts'])) {
+                $worst = $existing;
+                $worst_key = $key;
             }
         }
-        if ($reg_ts > $min_ts) {
-            unset($bucket[$min_key]);
+        // 새 항목이 그것보다 우선순위가 높으면 교체
+        if ($tier < $worst['tier'] || ($tier == $worst['tier'] && $reg_ts > $worst['reg_ts'])) {
+            unset($bucket[$worst_key]);
             $bucket[$target_id] = $item;
         }
     }
 
     /**
+     * 묶음이 $tier보다 앞선 단계 항목만으로 이미 $limit건 찼는가 (찼으면 뒤 단계는 볼 필요가 없다)
+     */
+    private function _isBucketFullBeforeTier($bucket, $tier, $limit)
+    {
+        if (count($bucket) < $limit) return false;
+        $count = 0;
+        foreach ($bucket as $item) {
+            if ($item['tier'] < $tier) $count++;
+        }
+        return $count >= $limit;
+    }
+
+    /**
      * 매칭 후보를 수신인별로 상한을 두고 모은다 (메모리 절약용, 결과는 전체 계산과 같음)
-     * - 묶음별 상한 = 한 통에 담는 건수(5) + 최근 이미 보낸 대상 수
-     *   (이미 보낸 것이 최대 그만큼 섞여 있어도, 미발송 최신 5건은 항상 상한 안에 들어간다)
+     * - 묶음별 상한 = 한 통에 담는 건수(5). 최근 이미 보낸 대상($sent_map)은 여기서 미리 뺀다
+     * - 지역 조건이 켜져 있으면 지역 단계 순서로 5건을 채운다. 앞 단계에서 5건이 차면 뒤 단계는 보지 않는다
+     *   1차 같은 읍면동(법정동코드 앞 8자리) → 2차 인접동(중심 거리 3km 이내)
+     *   → 3차 같은 시군구(앞 5자리) → 4차 같은 시(구가 있는 시만, 앞 4자리)
      * - 묶음 단위: 개인 매칭은 수신인(mm_idx), 기업 매칭은 공고(rc_idx)
      *   (기업은 발송 때 공고 1개를 골라야 하므로 공고마다 후보를 따로 남긴다)
      * - $is_corp: true면 수신인=기업(공고 쪽), 대상=개인(이력서 쪽)
-     * 반환: array(array('resume' => 행, 'recruit' => 행), ...)
+     * 반환: array(array('resume' => 행, 'recruit' => 행, 'tier' => 지역 단계), ...)
      */
     private function _collectBoundedMatches($resumes, $recruits, $cond_arr, $is_corp, $sent_map)
     {
@@ -288,23 +721,27 @@ class Cron_proc extends CI_Controller
             if (!isset($tgt_first[$unit])) $tgt_first[$unit] = $row;
         }
 
-        // 2) 지역 조건이 켜져 있으면 지역 → 대상 목록 인덱스를 만든다 (전체 쌍 비교 대신 같은 지역만 확인)
+        // 2) 지역 조건이 켜져 있으면 지역 키 → 대상 목록 인덱스를 만든다 (전체 쌍 비교 대신 같은 지역만 확인)
+        //    키 종류: dong(읍면동), sigungu(시군구), city(같은 시)
         $area_cache = array();
-        $tgt_by_area = array();
-        $recv_areas = array();
+        $tgt_index = array('dong' => array(), 'sigungu' => array(), 'city' => array(), 'text' => array(), 'nocode' => array());
+        $recv_areas = array();   // 수신 단위 => array(키 종류 => array(키 => true))
+        $coord_map = array();    // 법정동 중심 좌표 (인접동 계산용)
+        $near_cache = array();   // 동별 인접동 계산 결과
         if ($use_area) {
+            // 법정동코드 없는 주소가 하나라도 있으면, 그 주소와 글자로 비교할 수 있게 전체 행의 글자 키도 만든다
+            $with_text = $this->_hasRowWithoutBcode($tgt_rows) || $this->_hasRowWithoutBcode($recv_rows);
             foreach ($tgt_rows as $row) {
-                $area = $this->_rowArea($row, $area_cache);
-                if ($area !== null) {
-                    $tgt_by_area[$area][$row[$tgt_unit_key]] = true;
+                foreach ($this->_rowAreaKeys($row, $area_cache, $with_text) as $type => $key) {
+                    if ($key !== null) $tgt_index[$type][$key][$row[$tgt_unit_key]] = true;
                 }
             }
             foreach ($recv_rows as $row) {
-                $area = $this->_rowArea($row, $area_cache);
-                if ($area !== null) {
-                    $recv_areas[$row[$recv_unit_key]][$area] = true;
+                foreach ($this->_rowAreaKeys($row, $area_cache, $with_text) as $type => $key) {
+                    if ($key !== null) $recv_areas[$row[$recv_unit_key]][$type][$key] = true;
                 }
             }
+            $coord_map = $this->match_model->getDongCoordMap();
         }
         $all_tgt_ids = array_keys($tgt_first);
 
@@ -312,41 +749,43 @@ class Cron_proc extends CI_Controller
         $per_limit = $this->_matchPerReceiverLimit();
         $buckets = array();
         foreach ($recv_first as $unit => $recv_row) {
+            // 지역 단계별 후보 (지역 조건이 꺼져 있으면 전체가 1단계)
             if ($use_area) {
                 if (!isset($recv_areas[$unit])) continue;
-                $cand_ids = array();
-                foreach ($recv_areas[$unit] as $area => $flag) {
-                    if (!isset($tgt_by_area[$area])) continue;
-                    foreach ($tgt_by_area[$area] as $tid => $flag2) {
-                        $cand_ids[$tid] = true;
-                    }
-                }
-                $cand_ids = array_keys($cand_ids);
+                $tiers = $this->_tieredCandidateIds($recv_areas[$unit], $tgt_index, $coord_map, $near_cache);
             } else {
-                $cand_ids = $all_tgt_ids;
+                $tiers = array(1 => $all_tgt_ids);
             }
-            if (empty($cand_ids)) continue;
 
             $mm_idx = $recv_row['mm_idx'];
             // 묶음 키: 기업 매칭은 공고 번호, 개인 매칭은 회원 번호
             $bucket_key = $is_corp ? $unit : $mm_idx;
             if (!isset($buckets[$bucket_key])) $buckets[$bucket_key] = array();
-            $limit = $per_limit + (isset($sent_map[$mm_idx]) ? count($sent_map[$mm_idx]) : 0);
+            // 이 수신인에게 최근 이미 보낸 대상 (target_key => true)
+            $sent_keys = isset($sent_map[$mm_idx]) ? $sent_map[$mm_idx] : array();
 
-            foreach ($cand_ids as $tid) {
-                $tgt_row = $tgt_first[$tid];
-                if ($is_corp) {
-                    $resume_row = $tgt_row;
-                    $recruit_row = $recv_row;
-                } else {
-                    $resume_row = $recv_row;
-                    $recruit_row = $tgt_row;
+            foreach ($tiers as $tier => $cand_ids) {
+                if (empty($cand_ids)) continue;
+                // 앞 단계만으로 5건이 찼으면 뒤 단계는 확인하지 않는다
+                if ($this->_isBucketFullBeforeTier($buckets[$bucket_key], $tier, $per_limit)) break;
+
+                foreach ($cand_ids as $tid) {
+                    if (isset($sent_keys[(string)$tid])) continue;
+
+                    $tgt_row = $tgt_first[$tid];
+                    if ($is_corp) {
+                        $resume_row = $tgt_row;
+                        $recruit_row = $recv_row;
+                    } else {
+                        $resume_row = $recv_row;
+                        $recruit_row = $tgt_row;
+                    }
+                    // 조건 판정은 항상 (이력서, 공고) 순서로 넘긴다
+                    if (!$this->_isMatched($resume_row, $recruit_row, $cond_arr)) continue;
+
+                    $reg_ts = (int)strtotime($tgt_row['reg_dt']);
+                    $this->_addBoundedCandidate($buckets[$bucket_key], $tid, $resume_row, $recruit_row, $reg_ts, $tier, $per_limit);
                 }
-                // 조건 판정은 항상 (이력서, 공고) 순서로 넘긴다
-                if (!$this->_isMatched($resume_row, $recruit_row, $cond_arr)) continue;
-
-                $reg_ts = (int)strtotime($tgt_row['reg_dt']);
-                $this->_addBoundedCandidate($buckets[$bucket_key], $tid, $resume_row, $recruit_row, $reg_ts, $limit);
             }
         }
 
@@ -354,7 +793,7 @@ class Cron_proc extends CI_Controller
         $result = array();
         foreach ($buckets as $bucket) {
             foreach ($bucket as $item) {
-                $result[] = array('resume' => $item['resume'], 'recruit' => $item['recruit']);
+                $result[] = array('resume' => $item['resume'], 'recruit' => $item['recruit'], 'tier' => $item['tier']);
             }
         }
         return $result;
@@ -489,9 +928,10 @@ class Cron_proc extends CI_Controller
      * $window_start_ts: 이번 발송 구간 시작 시각 / $paid_map: 유료광고 사용 공고 (rc_idx => true)
      * 반환: 발송 성공한 기업 수
      */
-    private function _sendCorpAlimtalk($matches, $current_week, $ppurio, $window_start_ts = 0, $paid_map = array())
+    private function _sendCorpAlimtalk($matches, $current_week, $ppurio, $window_start_ts = 0, $paid_map = array(), $stage_ctx = null)
     {
         return $this->_sendMatchNotices($matches, array(
+            'stage_ctx'       => $stage_ctx,       // 차수 발송일 때만 값이 있다 (_sendMatchNotices 설명 참고)
             'single_source'   => true,             // 공고 1개의 매칭만 보낸다
             'paid_map'        => $paid_map,        // 유료광고 공고 우선
             'window_start_ts' => $window_start_ts,
@@ -512,9 +952,10 @@ class Cron_proc extends CI_Controller
      * $window_start_ts: 이번 발송 구간 시작 시각
      * 반환: 발송 성공한 개인 수
      */
-    private function _sendMemberAlimtalk($matches, $current_week, $ppurio, $window_start_ts = 0)
+    private function _sendMemberAlimtalk($matches, $current_week, $ppurio, $window_start_ts = 0, $stage_ctx = null)
     {
         return $this->_sendMatchNotices($matches, array(
+            'stage_ctx'       => $stage_ctx,
             'single_source'   => false,
             'paid_map'        => array(),
             'window_start_ts' => $window_start_ts,
@@ -531,6 +972,8 @@ class Cron_proc extends CI_Controller
     /**
      * 매칭 알림 공통 발송 (기업/개인)
      * $cfg: _sendCorpAlimtalk / _sendMemberAlimtalk 에서 넘기는 방향 설정
+     * $cfg['stage_ctx']: 차수 발송(1~3차)일 때만 넘긴다. 발송에 성공하면 그 회원의 차수를 1 올린다
+     *   array('done_map' => array(mm_idx => 마친 차수), 'holiday_map' => 공휴일 목록)
      */
     private function _sendMatchNotices($matches, $cfg, $current_week, $ppurio)
     {
@@ -538,6 +981,8 @@ class Cron_proc extends CI_Controller
 
         // 수신인당 한 통에 담을 최대 매칭 건수
         $per_receiver_limit = $this->_matchPerReceiverLimit();
+        // 수신인에게 알림을 보내려면 필요한 최소 매칭 건수
+        $min_send_count = $this->_matchMinSendCount();
         // 기업 매칭이면 true: 공고 1개의 매칭만 보낸다
         $single_source = !empty($cfg['single_source']);
         // 유료광고 사용 공고 (rc_idx => true)
@@ -559,9 +1004,13 @@ class Cron_proc extends CI_Controller
             if (!isset($groups[$receiver_idx])) {
                 $groups[$receiver_idx] = array('receiver' => $receiver, 'items' => array());
             }
-            if (isset($groups[$receiver_idx]['items'][$item_key])) continue;
+            // 지역 단계 (1 같은 동 ~ 4 같은 시). 값이 없으면 1로 본다
+            $tier = isset($match['tier']) ? (int)$match['tier'] : 1;
+            // 같은 대상이 이미 있으면 더 앞선 단계일 때만 바꾼다
+            if (isset($groups[$receiver_idx]['items'][$item_key]) && $groups[$receiver_idx]['items'][$item_key]['tier'] <= $tier) continue;
 
             $groups[$receiver_idx]['items'][$item_key] = array(
+                'tier'          => $tier,
                 'target_idx'    => $target_idx,
                 'source_idx'    => $source_idx,
                 'target_name'   => $target[$cfg['target_name']],
@@ -637,15 +1086,32 @@ class Cron_proc extends CI_Controller
                 echo "[DEBUG] [{$cfg['label']}] 수신 mm_idx={$receiver_idx}, 기준 공고 rc_idx={$best['source_idx']}, 유료=" . ($best['paid'] ? 'Y' : 'N') . "\n";
             }
 
-            // 3-2) 최신순으로 최대 5건
+            // 3-1-1) 새로 보낼 매칭이 최소 건수(3건) 미만이면 이번에는 보내지 않는다
+            //        기록도 남기지 않으므로 다음 발송 때 매칭이 쌓이면 다시 검토된다
+            if (count($items) < $min_send_count) {
+                echo "[DEBUG] [{$cfg['label']}] 수신 mm_idx={$receiver_idx}, 매칭 " . count($items) . "건 - 최소 {$min_send_count}건 미만이라 발송 안 함\n";
+                continue;
+            }
+
+            // 3-2) 지역 단계가 앞선 것 → 최신순으로 최대 5건
             usort($items, function ($a, $b) {
+                if ($a['tier'] != $b['tier']) return ($a['tier'] < $b['tier']) ? -1 : 1;
                 if ($a['reg_ts'] == $b['reg_ts']) return 0;
                 return ($a['reg_ts'] > $b['reg_ts']) ? -1 : 1;
             });
             $items = array_slice($items, 0, $per_receiver_limit);
             $first = $items[0];
 
-            echo "[DEBUG] [{$cfg['label']}] 수신 mm_idx={$receiver_idx}, 동의=" . ($is_agreed ? 'Y' : '빈값') . ", 기록 대상 " . count($items) . "건\n";
+            // 지역 단계별 건수 (예: 1차 2건, 2차 2건, 3차 1건)
+            $tier_counts = array();
+            foreach ($items as $item) {
+                $tier_counts[$item['tier']] = isset($tier_counts[$item['tier']]) ? $tier_counts[$item['tier']] + 1 : 1;
+            }
+            $tier_text = array();
+            foreach ($tier_counts as $tier_no => $tier_cnt) {
+                $tier_text[] = "{$tier_no}차 {$tier_cnt}건";
+            }
+            echo "[DEBUG] [{$cfg['label']}] 수신 mm_idx={$receiver_idx}, 동의=" . ($is_agreed ? 'Y' : '빈값') . ", 기록 대상 " . count($items) . "건 (지역 " . implode(', ', $tier_text) . ")\n";
 
             // 4) 발송
             $sms = $this->_buildMatchSms($cfg['sender_type'], !$is_agreed, $first['target_idx'], count($items));
@@ -661,6 +1127,7 @@ class Cron_proc extends CI_Controller
                 echo "[DEBUG] [{$cfg['label']}] 알림톡 ok=" . ($ok ? 'true' : 'false') . ", error=" . (isset($result['error']) ? $result['error'] : 'N/A') . "\n";
                 if ($ok) {
                     $this->_insertMatchSent('st_match_alimtalk_sent', $cfg['sender_type'], $receiver_idx, $items, $current_week);
+                    $this->_advanceMatchStageIfNeeded($cfg, $receiver_idx);
                     $sent++;
 
                     // AI 매칭 PUSH 알림 1건 (1건이면 상세 화면, 2건 이상이면 매칭 목록 화면으로 연결)
@@ -686,6 +1153,7 @@ class Cron_proc extends CI_Controller
 
                 if ($ok) {
                     $this->_insertMatchSent('st_match_sms_sent', $cfg['sender_type'], $receiver_idx, $items, $current_week);
+                    $this->_advanceMatchStageIfNeeded($cfg, $receiver_idx);
                     $sent++;
                 }
             }
@@ -695,6 +1163,25 @@ class Cron_proc extends CI_Controller
         }
 
         return $sent;
+    }
+
+    /**
+     * 차수 발송(1~3차)이면 발송에 성공한 회원의 차수를 1 올리고 다음 예정일을 기록한다
+     * 기존 일정 발송·테스트 발송은 $cfg['stage_ctx']가 없어 아무 일도 하지 않는다
+     */
+    private function _advanceMatchStageIfNeeded($cfg, $receiver_idx)
+    {
+        if (empty($cfg['stage_ctx'])) return;
+
+        $ctx = $cfg['stage_ctx'];
+        // 방금 마친 차수 = 이전에 마친 차수 + 1
+        $done_stage = (isset($ctx['done_map'][$receiver_idx]) ? (int)$ctx['done_map'][$receiver_idx] : 0) + 1;
+        // 다음 차수 예정일: 오늘부터 평일만 세어 N일 뒤. 마지막 차수면 null
+        $gap_days = $this->_matchStageGapDays($done_stage);
+        $next_due = ($gap_days === null) ? null : $this->_addBusinessDays(date('Y-m-d'), $gap_days, $ctx['holiday_map']);
+
+        $this->match_model->advanceMatchStage($cfg['sender_type'], $receiver_idx, $next_due);
+        echo "[DEBUG] [{$cfg['label']}] 차수 기록 mm_idx={$receiver_idx}, {$done_stage}차 완료, 다음 예정일=" . ($next_due === null ? '없음(기존 일정으로 전환)' : $next_due) . "\n";
     }
 
     /**
@@ -1042,15 +1529,21 @@ class Cron_proc extends CI_Controller
     private function _groupResumesByRuIdx($resumes)
     {
         $grouped = array();
+        $area_cache = array();
 
         foreach ($resumes as $resume) {
             $ru_idx = $resume['ru_idx'];
             if (!isset($grouped[$ru_idx])) {
                 $grouped[$ru_idx] = array(
                     'resume' => $resume,
-                    'area_keys' => array()
+                    'area_keys' => array(),
+                    'area_info' => array()  // 지역 단계 판정용: array(키 종류 => array(키 => true))
                 );
             }
+            foreach ($this->_rowAreaKeys($resume, $area_cache, true) as $type => $area_key) {
+                if ($area_key !== null) $grouped[$ru_idx]['area_info'][$type][$area_key] = true;
+            }
+            $grouped[$ru_idx]['area_info']['addr'][$this->_rowAddrLabel($resume)] = true; // 테스트 출력용 주소 글자
             $key = $this->_addrToAreaKey($resume);
             if ($key !== null && !in_array($key, $grouped[$ru_idx]['area_keys'])) {
                 $grouped[$ru_idx]['area_keys'][] = $key;
@@ -1067,15 +1560,21 @@ class Cron_proc extends CI_Controller
     private function _groupRecruitsByRcIdx($recruits)
     {
         $grouped = array();
+        $area_cache = array();
 
         foreach ($recruits as $recruit) {
             $rc_idx = $recruit['rc_idx'];
             if (!isset($grouped[$rc_idx])) {
                 $grouped[$rc_idx] = array(
                     'recruit' => $recruit,
-                    'area_keys' => array()
+                    'area_keys' => array(),
+                    'area_info' => array()  // 지역 단계 판정용: array(키 종류 => array(키 => true))
                 );
             }
+            foreach ($this->_rowAreaKeys($recruit, $area_cache, true) as $type => $area_key) {
+                if ($area_key !== null) $grouped[$rc_idx]['area_info'][$type][$area_key] = true;
+            }
+            $grouped[$rc_idx]['area_info']['addr'][$this->_rowAddrLabel($recruit)] = true; // 테스트 출력용 주소 글자
             $key = $this->_addrToAreaKey($recruit);
             if ($key !== null && !in_array($key, $grouped[$rc_idx]['area_keys'])) {
                 $grouped[$rc_idx]['area_keys'][] = $key;
@@ -1482,7 +1981,7 @@ class Cron_proc extends CI_Controller
 
         $resume_areas_by_ru = array();
         foreach ($resumes_by_ru as $ru_idx => $resume_data) {
-            $resume_areas_by_ru[$ru_idx] = $resume_data['area_keys'];
+            $resume_areas_by_ru[$ru_idx] = $resume_data['area_info'];
         }
 
         // 4. 설정 타입별(usual, subs)로 기업 매칭 조건 적용
@@ -1506,16 +2005,18 @@ class Cron_proc extends CI_Controller
                 $resume = $resume_data['resume'];
                 $label = "ru_idx={$ru_idx} ({$resume['ru_name']} / {$resume['ru_work']})";
 
-                $reasons = $this->_getMatchFailReasons($resume, $recruit, $cond_arr, $resume_areas_by_ru[$ru_idx], $recruit_areas);
+                $reasons = $this->_getMatchFailReasons($resume, $recruit, $cond_arr, $resume_areas_by_ru[$ru_idx], $recruit_data['area_info']);
                 if (empty($reasons)) {
-                    $matched[] = $label;
+                    $matched[] = $label . $this->_areaTierText($cond_arr, $resume_areas_by_ru[$ru_idx], $recruit_data['area_info']);
                     continue;
                 }
 
                 foreach ($reasons as $reason) {
                     $fail_count[$reason] = isset($fail_count[$reason]) ? $fail_count[$reason] + 1 : 1;
                 }
-                $fail_lines[] = "  ❌ {$label} - 탈락 사유: " . implode(', ', $reasons);
+                // 지역 탈락이면 어느 단계에서 왜 안 맞았는지 주소·코드·거리를 함께 보여 준다
+                $area_detail = in_array('area', $reasons) ? "\n" . $this->_areaMismatchDetail($resume_areas_by_ru[$ru_idx], $recruit_data['area_info']) : '';
+                $fail_lines[] = "  ❌ {$label} - 탈락 사유: " . implode(', ', $reasons) . $area_detail;
             }
 
             echo "✅ 매칭 이력서: " . count($matched) . "건\n";
@@ -1523,7 +2024,7 @@ class Cron_proc extends CI_Controller
                 echo "  ✅ {$line}\n";
             }
             if (!empty($matched)) {
-                echo "[TEST] 기업 발송 시 대상 이력서: 최신순 최대 " . $this->_matchPerReceiverLimit() . "건 (이 공고가 기준 공고로 골라졌을 때) → 첫 번째: {$matched[0]}\n";
+                echo "[TEST] 기업 발송 시 대상 이력서: 지역 단계 → 최신순 최대 " . $this->_matchPerReceiverLimit() . "건 (이 공고가 기준 공고로 골라졌을 때) → 첫 번째: {$matched[0]}\n";
             }
 
             echo "[TEST] 탈락 이력서: " . count($fail_lines) . "건\n";
@@ -1619,6 +2120,145 @@ class Cron_proc extends CI_Controller
     }
 
     /**
+     * 테스트용: 회원 1명의 차수 발송(1~3차) 상태를 확인하고, 그 회원에게만 차수 발송을 실행한다
+     * 운영 발송(weekly_match_alimtalk)과 같은 함수를 쓰되 수신 쪽을 이 회원 것만 남겨 다른 회원에게는 나가지 않는다
+     * 슬롯 시각(10시/16시)은 보지 않는다 (호출 즉시 실행)
+     *
+     * 사용법 ($type: COMP 기업 / MEM 개인)
+     *   /cron_proc/test_match_stage/COMP/125          확인만 (차수·다음 예정일·오늘 대상 여부)
+     *   /cron_proc/test_match_stage/COMP/125/send     오늘 차례일 때만 실제 발송 + 차수 올림 (오늘 이미 받았으면 건너뜀)
+     *   /cron_proc/test_match_stage/COMP/125/force    예정일·주말·공휴일을 무시하고 다음 차수를 바로 발송 (반복 테스트용)
+     * 실제 발송(send/force)은 서버 자신(localhost) 또는 CLI에서 호출할 때만 된다
+     */
+    public function test_match_stage($type = 'COMP', $mm_idx = 0, $mode = '')
+    {
+        $sender_type = (strtoupper($type) === 'MEM') ? 'MEM' : 'COMP';
+        $is_corp = ($sender_type === 'COMP');
+        $mm_idx = intval($mm_idx);
+        $do_send = ($mode === 'send' || $mode === 'force');
+        if ($do_send) {
+            // 실제 문자·알림톡이 나가므로 외부에서 주소만 알아도 부를 수 없게 막는다
+            $client_ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
+            if (!is_cli() && !in_array($client_ip, array('127.0.0.1', '::1'))) {
+                header("HTTP/1.1 403 Forbidden");
+                echo "Forbidden - 실제 발송 테스트는 서버 안에서만 호출할 수 있습니다.\n";
+                exit;
+            }
+        }
+        echo "[TEST] 차수 발송 테스트 - 유형={$sender_type}, mm_idx={$mm_idx}, 모드=" . ($do_send ? $mode : '확인만') . "\n";
+
+        if (!$this->match_model->hasMatchStageTables()) {
+            echo "❌ 차수 테이블(st_match_stage, st_holiday)이 없습니다. 테이블을 먼저 만들어 주세요.\n";
+            return;
+        }
+
+        // 1. 오늘 날짜 상태
+        $today = date('Y-m-d');
+        $holiday_map = $this->match_model->getHolidayMap($today, date('Y-m-d', strtotime('+30 days')));
+        $is_business_day = $this->_isBusinessDay($today, $holiday_map);
+        echo "[TEST] 오늘 {$today}: " . ($is_business_day ? '평일(발송일)' : '주말·공휴일(운영 발송 안 함)')
+            . ", 슬롯 시각: " . implode(', ', $this->_matchStageSlotTimes())
+            . ", 적용 시작: " . $this->_matchStageStartDate() . "\n";
+
+        // 2. 이 회원의 활성 공고/이력서 (발송 대상 조회와 같은 조건)
+        $all_recv = $is_corp ? $this->match_model->getActiveRecruits(true) : $this->match_model->getActiveResumes(true);
+        $my_rows = $this->_filterRowsByMember($all_recv, array($mm_idx => true), true);
+        unset($all_recv);
+        if (empty($my_rows)) {
+            echo "❌ 이 회원의 발송 대상 " . ($is_corp ? '공고' : '이력서') . "가 없습니다. (test_match_by_" . ($is_corp ? 'recruit' : 'resume') . " 로 탈락 원인 확인)\n";
+            return;
+        }
+        $unit_key = $is_corp ? 'rc_idx' : 'ru_idx';
+        $unit_reg = array();
+        foreach ($my_rows as $row) {
+            $unit_reg[$row[$unit_key]] = $row['reg_dt'];
+        }
+        foreach ($unit_reg as $unit_idx => $reg_dt) {
+            echo "  - {$unit_key}={$unit_idx}, 등록일={$reg_dt}\n";
+        }
+
+        // 3. 차수 상태 (운영 발송과 같은 판정 함수)
+        $stage_map = $this->match_model->getMatchStageMap($sender_type);
+        $sets = $this->_buildStageSets($sender_type, $my_rows, $today);
+        if (isset($stage_map[$mm_idx])) {
+            $info = $stage_map[$mm_idx];
+            echo "[TEST] 차수 기록: {$info['stage']}차까지 완료, 다음 예정일=" . ($info['next_due'] === null ? '없음' : $info['next_due']) . "\n";
+        } else {
+            echo "[TEST] 차수 기록: 없음\n";
+        }
+        if (!isset($sets['in_stage'][$mm_idx])) {
+            if (isset($stage_map[$mm_idx])) {
+                echo "✅ 3차까지 끝난 회원 → 기존 일정(설정 요일·시각)으로 받습니다.\n";
+            } else {
+                echo "✅ 차수 대상 아님 → 처음 등록한 건이 적용 시작 시각 이전인 기존 회원이라 기존 일정으로 받습니다.\n";
+            }
+            return;
+        }
+        $done_stage = $sets['in_stage'][$mm_idx];
+        $is_due = isset($sets['due_now'][$mm_idx]);
+        echo "✅ 차수 진행 중 → 다음은 " . ($done_stage + 1) . "차, 오늘 차례: " . ($is_due ? '예' : '아니오(예정일 전)') . "\n";
+
+        if (!$do_send) return;
+
+        // 4. 실제 발송 (send: 오늘 차례 + 평일일 때만 / force: 무시하고 발송)
+        if ($mode === 'send' && (!$is_due || !$is_business_day)) {
+            echo "⚠️  발송 안 함 - 오늘 차례가 아니거나 주말·공휴일입니다. 바로 보내려면 force 모드를 쓰세요.\n";
+            return;
+        }
+
+        // 같은 시각에 운영 발송이 돌고 있으면 중복 발송이 될 수 있으므로 같은 잠금을 쓴다
+        if (!$this->_acquireAlimtalkLock('nowjob_match_alimtalk')) {
+            echo "❌ 매칭 발송이 이미 실행 중이라 중단합니다.\n";
+            return;
+        }
+
+        $ppurioPath = dirname(dirname(APPPATH)) . '/application/common/libraries/PpurioClient.php';
+        if (!file_exists($ppurioPath)) {
+            echo "❌ PpurioClient 파일 없음\n";
+            return;
+        }
+        require_once($ppurioPath);
+        $ppurio = new CI_PpurioClient();
+
+        // 매칭 조건은 운영 차수 발송과 같다 (usual 우선, 없으면 subs)
+        $setting = $this->ppurio_setting_model->getSetting('usual');
+        if (empty($setting)) {
+            $setting = $this->ppurio_setting_model->getSetting('subs');
+        }
+        if (empty($setting)) {
+            echo "❌ 발송 설정 없음\n";
+            return;
+        }
+        $cond_arr = $this->_parseConditions($setting[$is_corp ? 'comp_match_cond' : 'mem_match_cond']);
+        echo "[TEST] 매칭 조건: " . implode(', ', $cond_arr) . "\n";
+
+        // send는 오늘 0시 이후 이미 받았으면 건너뛴다. force는 이 확인을 끈다
+        $window_start_ts = ($mode === 'force') ? 0 : strtotime($today . ' 00:00:00');
+        $stage_ctx = array('done_map' => array($mm_idx => $done_stage), 'holiday_map' => $holiday_map);
+        $sent_map = $this->_loadRecentSentMap($sender_type);
+
+        if ($is_corp) {
+            $resumes = $this->match_model->getActiveResumes(true);
+            $matches = $this->_collectBoundedMatches($resumes, $my_rows, $cond_arr, true, $sent_map);
+            echo "[TEST] 매칭 후보: " . count($matches) . "건\n";
+            $sent = $this->_sendCorpAlimtalk($matches, date('Y-W'), $ppurio, $window_start_ts, $this->match_model->getPaidRecruitIdxMap(), $stage_ctx);
+        } else {
+            $recruits = $this->match_model->getActiveRecruits(true);
+            $matches = $this->_collectBoundedMatches($my_rows, $recruits, $cond_arr, false, $sent_map);
+            echo "[TEST] 매칭 후보: " . count($matches) . "건\n";
+            $sent = $this->_sendMemberAlimtalk($matches, date('Y-W'), $ppurio, $window_start_ts, $stage_ctx);
+        }
+
+        if ($sent > 0) {
+            $after = $this->match_model->getMatchStageMap($sender_type);
+            $after_info = isset($after[$mm_idx]) ? $after[$mm_idx] : array('stage' => '?', 'next_due' => null);
+            echo "✅ 발송 완료 → 현재 {$after_info['stage']}차까지 완료, 다음 예정일=" . ($after_info['next_due'] === null ? '없음(기존 일정으로 전환)' : $after_info['next_due']) . "\n";
+        } else {
+            echo "⚠️  발송 없음 - 보낼 새 매칭이 없거나, 오늘 이미 받았거나(send 모드), 발송이 실패했습니다. 차수는 올라가지 않았습니다. 위 로그를 확인하세요.\n";
+        }
+    }
+
+    /**
      * 테스트용: 개인회원의 이력서(ru_idx)에 게재 중인 공고가 몇 건 매칭되는지,
      * 매칭되지 않은 공고는 어떤 조건에서 탈락했는지 출력 (test_match_by_recruit의 개인 쪽 버전)
      * 발송 대상 조회는 크론 발송과 같은 조건(미응답 포함)을 쓴다
@@ -1675,7 +2315,7 @@ class Cron_proc extends CI_Controller
 
         $recruit_areas_by_rc = array();
         foreach ($recruits_by_rc as $rc_idx => $recruit_data) {
-            $recruit_areas_by_rc[$rc_idx] = $recruit_data['area_keys'];
+            $recruit_areas_by_rc[$rc_idx] = $recruit_data['area_info'];
         }
 
         // 4. 설정 타입별(usual, subs)로 개인 매칭 조건 적용
@@ -1699,16 +2339,18 @@ class Cron_proc extends CI_Controller
                 $recruit = $recruit_data['recruit'];
                 $label = "rc_idx={$rc_idx} ({$recruit['mm_comp_name']} / {$recruit['rc_name']} / {$recruit['rc_work']})";
 
-                $reasons = $this->_getMatchFailReasons($resume, $recruit, $cond_arr, $resume_areas, $recruit_areas_by_rc[$rc_idx]);
+                $reasons = $this->_getMatchFailReasons($resume, $recruit, $cond_arr, $resume_data['area_info'], $recruit_areas_by_rc[$rc_idx]);
                 if (empty($reasons)) {
-                    $matched[] = $label;
+                    $matched[] = $label . $this->_areaTierText($cond_arr, $resume_data['area_info'], $recruit_areas_by_rc[$rc_idx]);
                     continue;
                 }
 
                 foreach ($reasons as $reason) {
                     $fail_count[$reason] = isset($fail_count[$reason]) ? $fail_count[$reason] + 1 : 1;
                 }
-                $fail_lines[] = "  ❌ {$label} - 탈락 사유: " . implode(', ', $reasons);
+                // 지역 탈락이면 어느 단계에서 왜 안 맞았는지 주소·코드·거리를 함께 보여 준다
+                $area_detail = in_array('area', $reasons) ? "\n" . $this->_areaMismatchDetail($resume_data['area_info'], $recruit_areas_by_rc[$rc_idx]) : '';
+                $fail_lines[] = "  ❌ {$label} - 탈락 사유: " . implode(', ', $reasons) . $area_detail;
             }
 
             echo "✅ 매칭 공고: " . count($matched) . "건\n";
@@ -1716,7 +2358,7 @@ class Cron_proc extends CI_Controller
                 echo "  ✅ {$line}\n";
             }
             if (!empty($matched)) {
-                echo "[TEST] 개인 발송 시 대상 공고: 최신순 최대 " . $this->_matchPerReceiverLimit() . "건 → 첫 번째: {$matched[0]}\n";
+                echo "[TEST] 개인 발송 시 대상 공고: 지역 단계 → 최신순 최대 " . $this->_matchPerReceiverLimit() . "건 → 첫 번째: {$matched[0]}\n";
             }
 
             echo "[TEST] 탈락 공고: " . count($fail_lines) . "건\n";
@@ -1874,8 +2516,142 @@ class Cron_proc extends CI_Controller
     }
 
     /**
+     * 두 지역 정보(_group* 함수의 area_info)가 지역 몇 차 기준으로 맞는지 판정 (발송 로직과 같은 기준)
+     * 반환: 1 같은 읍면동 / 2 인접동 / 3 같은 시군구 / 4 같은 시 / 0 안 맞음
+     */
+    private function _pairAreaTier($info_a, $info_b)
+    {
+        $dongs_a = isset($info_a['dong']) ? $info_a['dong'] : array();
+        $dongs_b = isset($info_b['dong']) ? $info_b['dong'] : array();
+
+        if (!empty(array_intersect_key($dongs_a, $dongs_b))) return 1;
+
+        // 인접동: 양쪽 동의 중심 거리 중 하나라도 기준(km) 이내
+        if (!empty($dongs_a) && !empty($dongs_b)) {
+            $coord_map = $this->match_model->getDongCoordMap();
+            $limit_km = $this->_matchNearDongKm();
+            foreach ($dongs_a as $dong_a => $unused_a) {
+                if (!isset($coord_map[$dong_a])) continue;
+                foreach ($dongs_b as $dong_b => $unused_b) {
+                    if (!isset($coord_map[$dong_b])) continue;
+                    $dist = $this->_distanceKm($coord_map[$dong_a]['lat'], $coord_map[$dong_a]['lng'], $coord_map[$dong_b]['lat'], $coord_map[$dong_b]['lng']);
+                    if ($dist <= $limit_km) return 2;
+                }
+            }
+        }
+
+        // 3차: 같은 시군구(코드) 또는 한쪽이라도 코드 없는 주소가 있을 때의 글자 비교 / 4차: 같은 시
+        // array(단계, A쪽 키 종류, B쪽 키 종류) - 발송 로직(_tieredCandidateIds)과 같은 순서
+        $key_steps = array(
+            array(3, 'sigungu', 'sigungu'),
+            array(3, 'nocode', 'text'),
+            array(3, 'text', 'nocode'),
+            array(4, 'city', 'city'),
+        );
+        foreach ($key_steps as $key_step) {
+            list($tier, $type_a, $type_b) = $key_step;
+            if (isset($info_a[$type_a]) && isset($info_b[$type_b]) && !empty(array_intersect_key($info_a[$type_a], $info_b[$type_b]))) {
+                return $tier;
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * 테스트 출력용: 주소 행 하나를 "주소 글자(법정동코드)" 형태로 만든다
+     * 주소 글자는 지번주소 우선, 없으면 도로명주소. 코드가 없으면 "코드없음"
+     */
+    private function _rowAddrLabel($row)
+    {
+        $addr = !empty($row['ad_jibun']) ? $row['ad_jibun'] : (isset($row['ad_addr']) ? $row['ad_addr'] : '');
+        $bcode = isset($row['ad_bcode']) ? trim((string)$row['ad_bcode']) : '';
+        return ($addr !== '' ? $addr : '주소없음') . '(' . ($bcode !== '' ? $bcode : '코드없음') . ')';
+    }
+
+    /**
+     * 테스트 출력용: 지역이 맞지 않은 이력서-공고 1쌍에 대해 1~4차 단계별로 왜 안 맞았는지 설명한다
+     * $resume_info / $recruit_info: _group* 함수가 만든 area_info
+     * 반환: 여러 줄 문자열 (각 줄 앞에 들여쓰기 포함)
+     */
+    private function _areaMismatchDetail($resume_info, $recruit_info)
+    {
+        $pad = '        ';
+        // 키 목록을 "a, b" 글자로 (없으면 '없음')
+        $join = function ($info, $type) {
+            return empty($info[$type]) ? '없음' : implode(', ', array_keys($info[$type]));
+        };
+        $lines = array();
+        $lines[] = $pad . '이력서 주소: ' . $join($resume_info, 'addr');
+        $lines[] = $pad . '공고 주소  : ' . $join($recruit_info, 'addr');
+
+        // 1차: 같은 읍면동 (코드 앞 8자리)
+        $lines[] = $pad . '1차 같은 동(앞 8자리)   - 이력서 [' . $join($resume_info, 'dong') . '] / 공고 [' . $join($recruit_info, 'dong') . '] → 겹치는 동 없음';
+
+        // 2차: 인접동 (가장 가까운 동 쌍의 거리와, 좌표가 없어 계산하지 못한 동)
+        $limit_km = $this->_matchNearDongKm();
+        $coord_map = $this->match_model->getDongCoordMap();
+        $min_dist = null;
+        $min_pair = '';
+        $no_coord = array();
+        $resume_dongs = isset($resume_info['dong']) ? array_keys($resume_info['dong']) : array();
+        $recruit_dongs = isset($recruit_info['dong']) ? array_keys($recruit_info['dong']) : array();
+        foreach (array_merge($resume_dongs, $recruit_dongs) as $dong) {
+            if (!isset($coord_map[$dong])) $no_coord[$dong] = true;
+        }
+        foreach ($resume_dongs as $dong_a) {
+            if (!isset($coord_map[$dong_a])) continue;
+            foreach ($recruit_dongs as $dong_b) {
+                if (!isset($coord_map[$dong_b])) continue;
+                $dist = $this->_distanceKm($coord_map[$dong_a]['lat'], $coord_map[$dong_a]['lng'], $coord_map[$dong_b]['lat'], $coord_map[$dong_b]['lng']);
+                if ($min_dist === null || $dist < $min_dist) {
+                    $min_dist = $dist;
+                    $min_pair = "{$dong_a} ↔ {$dong_b}";
+                }
+            }
+        }
+        if (empty($resume_dongs) || empty($recruit_dongs)) {
+            $near_text = '한쪽에 동 코드가 없어 계산 불가';
+        } elseif ($min_dist === null) {
+            $near_text = '좌표가 없어 계산 불가';
+        } else {
+            $near_text = '가장 가까운 동 ' . $min_pair . ' = ' . round($min_dist, 1) . 'km → 기준 초과';
+        }
+        if (!empty($no_coord)) {
+            $near_text .= ' (좌표 없는 동: ' . implode(', ', array_keys($no_coord)) . ')';
+        }
+        $lines[] = $pad . "2차 인접동({$limit_km}km 이내)  - " . $near_text;
+
+        // 3차: 같은 시군구 (B: 코드 앞 5자리)
+        $lines[] = $pad . '3차 같은 시군구(앞 5자리) - 이력서 [' . $join($resume_info, 'sigungu') . '] / 공고 [' . $join($recruit_info, 'sigungu') . '] → 겹치는 시군구 없음';
+        // 3차 보조: 한쪽이라도 법정동코드 없는 주소가 있으면 주소 글자(시도 시군구)로 비교한다
+        if (!empty($resume_info['nocode']) || !empty($recruit_info['nocode'])) {
+            $lines[] = $pad . '3차 글자 비교(코드 없는 주소) - 이력서 [' . $join($resume_info, 'text') . '] / 공고 [' . $join($recruit_info, 'text') . '] → 같은 글자 없음';
+        }
+
+        // 4차: 같은 시 (구가 있는 시만 키가 있다)
+        if (empty($resume_info['city']) || empty($recruit_info['city'])) {
+            $city_text = '해당 없음 (구가 있는 시가 아님: 서울·광역시·구 없는 시군은 4차가 없다)';
+        } else {
+            $city_text = '겹치는 시 없음';
+        }
+        $lines[] = $pad . '4차 같은 시(앞 4자리)   - 이력서 [' . $join($resume_info, 'city') . '] / 공고 [' . $join($recruit_info, 'city') . '] → ' . $city_text;
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * 테스트 출력용: 지역 조건이 켜져 있으면 " [지역 N차]" 문구, 아니면 빈 문자열
+     */
+    private function _areaTierText($cond_arr, $info_a, $info_b)
+    {
+        if (!in_array('area', $cond_arr)) return '';
+        return ' [지역 ' . $this->_pairAreaTier($info_a, $info_b) . '차]';
+    }
+
+    /**
      * 이력서-공고 1쌍의 탈락 사유 목록 반환 (빈 배열이면 매칭)
      * 조건을 하나씩 따로 검사해서 어떤 조건에서 막혔는지 구분
+     * $resume_areas / $recruit_areas: _group* 함수가 만든 area_info
      */
     private function _getMatchFailReasons($resume, $recruit, $cond_arr, $resume_areas, $recruit_areas)
     {
@@ -1885,9 +2661,8 @@ class Cron_proc extends CI_Controller
             if ($cond === '') continue;
 
             if ($cond == 'area') {
-                // 지역: 이력서와 공고가 시/도+시/군/구 기준으로 하나라도 겹쳐야 함
-                $area_common = array_intersect($resume_areas, $recruit_areas);
-                if (empty($area_common)) {
+                // 지역: 발송 로직과 같은 1~4차 기준 중 하나라도 맞아야 함 (같은 동 / 인접동 / 같은 시군구 / 같은 시)
+                if ($this->_pairAreaTier($resume_areas, $recruit_areas) === 0) {
                     $reasons[] = 'area';
                 }
                 continue;

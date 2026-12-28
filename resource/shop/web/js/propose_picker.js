@@ -13,7 +13,10 @@
    - data-empty      : none / all(등록된 공고 없음) / search(검색 결과 없음)
    - data-more       : true(아래로 더 있음) / false
 
-   제공: window.ProposePicker.open(panel, onReady)
+   공고 한 줄(.pp-row)의 상태
+   - data-proposed   : true(이 인재에게 이미 제안을 보낸 공고 → "이미 제안" 표시)
+
+   제공: window.ProposePicker.open(panel, onReady), window.ProposePicker.markProposed(panel, rc_idx)
    모바일 상세는 팝업으로 여러 번 불러오므로, 이 파일이 다시 실행돼도 이벤트를 한 번만 건다 */
 (function () {
   'use strict';
@@ -53,6 +56,17 @@
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
 
+  // 공고 한 줄에 "이미 제안" 표시를 붙인다. 상태는 줄(label)의 data-proposed 로 둔다
+  // label: 줄(.pp-row), text: 글자 묶음(.pp-tx)
+  function setProposed(label, text) {
+    if (!label || !text || label.getAttribute('data-proposed') === 'true') return;
+    label.setAttribute('data-proposed', 'true');
+    var badge = document.createElement('em');
+    badge.className = 'pp-done';
+    badge.textContent = tr('이미 제안');
+    text.appendChild(badge);
+  }
+
   // 공고 한 줄을 만든다. 공고 이름은 글자로만 넣는다 (태그로 해석하지 않음)
   // 줄 전체가 label 이라 어디를 눌러도 그 공고가 선택된다
   function buildRow(row) {
@@ -82,6 +96,8 @@
 
     text.appendChild(name);
     text.appendChild(period);
+    // 이 인재에게 이미 제안을 보낸 공고면 표시를 붙인다 (고를 수는 있고, 보내면 다시 제안 안내가 나온다)
+    if (row.proposed) setProposed(label, text);
     card.appendChild(check);
     card.appendChild(text);
     label.appendChild(radio);
@@ -164,7 +180,8 @@
       url: LIST_URL,
       dataType: 'json',
       timeout: REQUEST_TIMEOUT,
-      data: { last_idx: s.lastIdx, keyword: s.keyword }
+      // ru_idx: 지금 보고 있는 인재의 이력서 번호 (패널의 data-ru_idx). 공고마다 "이미 제안" 여부를 받는 데 쓴다
+      data: { last_idx: s.lastIdx, keyword: s.keyword, ru_idx: panel.getAttribute('data-ru_idx') || '' }
     }).done(function (ret) {
       if (seq !== s.seq) return; // 더 나중 요청이 있으면 이 응답은 버린다
       if (!ret || ret.code != '00' || !ret.data) {
@@ -255,6 +272,21 @@
   }, true);
 
   window.ProposePicker = {
+    /**
+     * 방금 제안을 보낸 공고 줄에 "이미 제안" 표시를 붙인다 (화면에 그대로 머무르는 모바일에서 쓴다)
+     * @param {Element} panel  패널 (.pp-panel)
+     * @param {string|number} rc_idx 제안을 보낸 공고 번호
+     */
+    markProposed: function (panel, rc_idx) {
+      if (!panel) return;
+      var radios = panel.querySelectorAll('.pp-radio');
+      for (var i = 0; i < radios.length; i++) {
+        if (String(radios[i].value) !== String(rc_idx)) continue;
+        var label = radios[i].closest('.pp-row');
+        setProposed(label, label ? label.querySelector('.pp-tx') : null);
+      }
+    },
+
     /**
      * 패널을 열 준비를 한다. 목록이 준비되면 onReady 를 부른다 (여기서 패널을 여는 것은 화면 쪽 몫)
      * 처음이면 첫 묶음을 받은 뒤에, 이미 받았으면 바로 부른다. 처음 받기에 실패하면 안내만 띄우고 열지 않는다

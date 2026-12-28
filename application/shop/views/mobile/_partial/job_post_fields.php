@@ -96,6 +96,9 @@ if (!function_exists('jobPostFields')) {
     $f["dday_closed"] = $closed;
     $f["dday_txt"] = $closed ? t("마감") : ($dday === null ? "" : "D-" . max(0, $dday));
 
+    // 업무구분: data-field로 채워 언어 전환(JSON 경로)에서도 번역되게 한다
+    $f["work_html"] = jdWorkText($info["rc_work"]);
+
     // 급여: 협의 여부, 대표 급여형태, 나머지 급여형태
     $nego = strpos($info["rc_price_type"], "협의") !== false;
     $ptypes = array_values(array_filter(array_map('trim', explode(",", (string) $info["rc_price_type"])), 'strlen'));

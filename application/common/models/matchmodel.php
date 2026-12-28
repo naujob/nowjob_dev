@@ -3,6 +3,9 @@
 // 매칭 로직 공유 모델
 class Matchmodel extends CI_Model {
 
+    // 법정동 중심 좌표 조회 결과 캐시 (요청 단위, getDongCoordMap에서 사용)
+    private $dong_coord_cache = null;
+
     public function __construct() {
         parent::__construct();
     }
@@ -184,6 +187,116 @@ class Matchmodel extends CI_Model {
         }
 
         return true;
+    }
+
+    /**
+     * 차수 발송(1~3차)에 필요한 테이블이 준비됐는지 확인
+     * 없으면 크론이 차수 발송을 건너뛰고 기존 일정으로만 보낸다 (테이블 생성 전 배포 대비)
+     */
+    public function hasMatchStageTables() {
+        return $this->db->table_exists('st_match_stage') && $this->db->table_exists('st_holiday');
+    }
+
+    /**
+     * 기간 안의 공휴일 목록 (주말은 들어 있지 않음, 호출 쪽에서 요일로 따로 판정)
+     * 반환: array('Y-m-d' => true)
+     */
+    public function getHolidayMap($from_date, $to_date) {
+        $rows = $this->db->query(
+            "SELECT hd_date FROM st_holiday WHERE hd_date >= ? AND hd_date <= ?",
+            array($from_date, $to_date)
+        )->result_array();
+
+        $map = array();
+        foreach ($rows as $row) {
+            $map[$row['hd_date']] = true;
+        }
+        return $map;
+    }
+
+    /**
+     * 회원별 매칭 알림 차수 진행 상태 (3차까지 끝난 회원도 포함)
+     * $sender_type: 'COMP'(기업) / 'MEM'(개인)
+     * 반환: array(mm_idx => array('stage' => 발송을 마친 차수, 'next_due' => 다음 예정일 또는 null))
+     */
+    public function getMatchStageMap($sender_type) {
+        $rows = $this->db->query(
+            "SELECT mm_idx, ms_stage, ms_next_due FROM st_match_stage WHERE sender_type = ?",
+            array($sender_type)
+        )->result_array();
+
+        $map = array();
+        foreach ($rows as $row) {
+            $map[$row['mm_idx']] = array(
+                'stage'    => (int)$row['ms_stage'],
+                'next_due' => $row['ms_next_due'],
+            );
+        }
+        return $map;
+    }
+
+    /**
+     * 후보 회원 중 "가장 처음 등록한 공고/이력서"가 기준 시각 이후인 회원만 돌려준다
+     * (삭제하지 않은 예전 등록 건이 하나라도 있으면 기존 회원으로 보고 제외)
+     * $sender_type: 'COMP'면 st_recruit, 'MEM'이면 st_resume 기준
+     * 반환: array(mm_idx, ...)
+     */
+    public function getFirstRegisteredAfter($sender_type, $mm_idx_list, $start_dt) {
+        $table = ($sender_type === 'COMP') ? 'st_recruit' : 'st_resume';
+        $result = array();
+
+        // IN 목록이 길어지지 않게 500명씩 나눠 조회 (mm_idx 인덱스 사용)
+        foreach (array_chunk($mm_idx_list, 500) as $chunk) {
+            $in_list = implode(',', array_map('intval', $chunk));
+            if ($in_list === '') continue;
+            $rows = $this->db->query(
+                "SELECT mm_idx FROM {$table}
+                 WHERE mm_idx IN ({$in_list})
+                 GROUP BY mm_idx
+                 HAVING MIN(reg_dt) >= ?",
+                array($start_dt)
+            )->result_array();
+            foreach ($rows as $row) {
+                $result[] = (int)$row['mm_idx'];
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * 차수 발송 성공 기록: 차수를 1 올리고 다음 예정일을 적는다 (행이 없으면 1차 완료로 새로 만든다)
+     * $next_due: 다음 차수 예정일(Y-m-d). 3차까지 끝났으면 null
+     */
+    public function advanceMatchStage($sender_type, $mm_idx, $next_due) {
+        $this->db->query(
+            "INSERT INTO st_match_stage (sender_type, mm_idx, ms_stage, ms_next_due, ms_last_sent_dt)
+             VALUES (?, ?, 1, ?, NOW())
+             ON DUPLICATE KEY UPDATE ms_stage = ms_stage + 1, ms_next_due = VALUES(ms_next_due), ms_last_sent_dt = NOW()",
+            array($sender_type, (int)$mm_idx, $next_due)
+        );
+    }
+
+    /**
+     * 법정동(읍면동)별 중심 좌표. 인접동 거리 계산에 쓴다
+     * 반환: array(법정동코드 앞 8자리 => array('lat' => 위도, 'lng' => 경도))
+     */
+    public function getDongCoordMap() {
+        // 한 번 실행에 여러 번 불리므로 요청 단위로 한 번만 조회한다
+        if ($this->dong_coord_cache !== null) return $this->dong_coord_cache;
+
+        $rows = $this->db->query(
+            "SELECT bcode, b_latitude, b_longitude FROM location_data
+             WHERE step = 3 AND bcode <> '' AND b_latitude IS NOT NULL AND b_longitude IS NOT NULL"
+        )->result_array();
+
+        $map = array();
+        foreach ($rows as $row) {
+            $dong = substr((string)$row['bcode'], 0, 8);
+            if (strlen($dong) < 8 || isset($map[$dong])) continue;
+            $map[$dong] = array('lat' => (float)$row['b_latitude'], 'lng' => (float)$row['b_longitude']);
+        }
+        $this->dong_coord_cache = $map;
+        return $map;
     }
 
     /**

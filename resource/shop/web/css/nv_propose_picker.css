@@ -43,6 +43,9 @@
 .layer-panel.pp-panel .pp-tx{flex:1;min-width:0}
 .layer-panel.pp-panel .pp-nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:22px;font-weight:700;line-height:1.4;color:#222;overflow-wrap:anywhere}
 .layer-panel.pp-panel .pp-dt{display:block;margin-top:3px;font-style:normal;font-size:15px;line-height:1.4;color:#6B7773;font-variant-numeric:tabular-nums}
+/* 이미 제안을 보낸 공고: 기간 아래에 작은 표시 (줄의 data-proposed="true" 일 때만 붙는다) */
+.layer-panel.pp-panel .pp-done{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;background:#EEF1F0;font-style:normal;font-size:13px;font-weight:700;line-height:1.5;color:#4A5753}
+.layer-panel.pp-panel .pp-row[data-proposed="true"] .pp-nm{color:#6B7773}
 @media (hover:hover){
   .layer-panel.pp-panel .pp-row:hover .pp-card{border-color:#1B9D7D;background:#F3FAF7}
   .layer-panel.pp-panel .pp .btn-close-panel:hover{background:#F2F5F4}
@@ -98,3 +101,24 @@
   .layer-panel.pp-panel .pp-card,.layer-panel.pp-panel .pp-chk,.layer-panel.pp-panel .pp-in,.layer-panel.pp-panel .pp-foot .btnProcess{transition:none}
   .layer-panel.pp-panel .pp-spin{animation-duration:1.6s}
 }
+
+/* ---------- 제안·지원 안내 (propose_history.js 가 알림창 안에 그린다) — PC·모바일 공용 ---------- */
+.ph{text-align:left}
+.ph .ph-title{margin:0 0 14px;font-size:18px;font-weight:700;line-height:1.4;color:#1F2A27;text-align:center}
+.ph .ph-note{margin:12px 0 0;font-size:14px;line-height:1.5;color:#6B7773;text-align:center}
+/* 제안·지원 한 줄을 눌렀을 때: 공고(이력서)별 묶음. 묶음 전체를 한 번에 스크롤한다 */
+.ph .ph-groups{max-height:52vh;overflow-y:auto;border-top:1px solid #EEF1F0;border-bottom:1px solid #EEF1F0}
+.ph .ph-group{padding:12px 0}
+.ph .ph-group + .ph-group{border-top:1px solid #EEF1F0}
+.ph .ph-job{margin:0 0 4px;font-size:15px;font-weight:700;line-height:1.4;color:#1F2A27;word-break:keep-all}
+.ph .ph-groups .ph-note{margin:4px 0 0;font-size:13px;text-align:left}
+
+/* 제안·지원 버튼 근처 한 줄: 누르면 안내 팝업 */
+.call-history-line{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:36px;margin:0;padding:6px 12px;border:0;background:transparent;font:inherit;font-size:14px;line-height:1.4;color:#4A5753;text-align:center;cursor:pointer}
+.call-history-line[data-visible="false"]{display:none}
+.call-history-line[data-loading="true"]{opacity:.6;pointer-events:none}
+.call-history-line .call-history-arrow{flex:none;font-size:16px;color:#1B9D7D}
+/* 모바일: 플로팅 버튼 묶음 안에서 전화하기 아래에 붙는 작은 알약 모양 */
+.call-history-line.call-history-line--float{width:auto;min-height:32px;padding:5px 12px;border-radius:999px;background:#fff;box-shadow:0 0 12px rgba(20,60,45,.18);font-size:12.5px;font-weight:600;white-space:nowrap}
+#floating-actions[data-state="closed"] .call-history-line{display:none}
+.call-history-line:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(27,157,125,.35);border-radius:8px}

@@ -889,30 +889,21 @@ class Recruit_proc extends CI_Controller
 			return;
 		}
 
-		// 같은 이력서로 같은 공고에 이미 지원했으면 다시 지원할 수 있도록 안내 (code 02 + rm_idx)
+		// 같은 이력서로 같은 공고에 이미 지원했으면 언제 지원했고 어떻게 됐는지 이력을 함께 안내한다 (code 02)
+		// history: 지원 일시·푸시 여부·기업 확인·다시 지원 가능 여부 (화면: propose_history.js)
 		$active_rm_idx = $this->member_model->findActiveRequestRoom("RECRUIT", $mm_idx, $rc_idx, $ru_idx, $this->user->getUserId(), $this->user->getUserPhone());
 		if ($active_rm_idx) {
-			json_return("02", "이미 지원했습니다. 다시 보내시겠습니까.", array("rm_idx" => $active_rm_idx, "ru_idx" => $ru_idx, "exited_before" => "N"));
+			json_return("02", "이미 지원한 공고입니다.", array(
+				"rm_idx" => $active_rm_idx,
+				"ru_idx" => $ru_idx,
+				"exited_before" => "N",
+				"history" => $this->member_model->getApplyHistory($mm_idx, $rc_idx, $ru_idx),
+			));
 			return;
 		}
 
-		// 기업(공고 소유자)이 이미 제안한 공고-이력서 조합인지 확인
-		if (!empty($rc_idx) && !empty($ru_idx)) {
-			// rc_idx의 소유자(mm_idx) 조회
-			$sql_owner = "SELECT mm_idx FROM st_recruit WHERE rc_idx = ?";
-			$result_owner = $this->db->query($sql_owner, array($rc_idx));
-			$owner_row = $result_owner->row_array();
-
-			if ($owner_row) {
-				$owner_mm_idx = $owner_row["mm_idx"];
-				// 그 소유자가 이 이력서에 RESUME(제안)으로 보낸 활성 요청이 있는지 확인
-				$active_rm_idx = $this->member_model->findActiveRequestRoom("RESUME", $owner_mm_idx, $rc_idx, $ru_idx, $this->user->getUserId(), $this->user->getUserPhone());
-				if ($active_rm_idx) {
-					json_return("02", "이미 기업에서 제안한 공고입니다. 다시 지원을 보내시겠습니까.", array("rm_idx" => $active_rm_idx, "ru_idx" => $ru_idx, "exited_before" => "N"));
-					return;
-				}
-			}
-		}
+		// 기업이 먼저 제안한 공고에도 지원할 수 있다 (제안에 대한 응답). 여기서 막지 않는다
+		// 실제 등록과 포인트 제외 처리는 common_proc::member_request 가 한다
 
 		json_return("00", "조회성공", null);
 	}
@@ -943,7 +934,8 @@ class Recruit_proc extends CI_Controller
 		);
 
 		$result = $this->recruit_model->insertCallLog($data);
-		json_return("00", "success");
+
+		json_return("00", "success", null);
 	}
 
 

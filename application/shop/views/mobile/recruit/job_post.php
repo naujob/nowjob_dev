@@ -10,6 +10,8 @@ $isPopup = isset($is_popup) ? $is_popup : false;
 <input type="hidden" name="rc_idx" value="<?= $info["rc_idx"] ?>" />
 <?= getCachCss("/resource/shop/mobile/css/m_detail_v2.css") ?>
 <?= getCachCss("/resource/shop/mobile/css/m_job_post_v2.css") ?><?= getCashJs("/resource/shop/mobile/js/m_detail_v2.js") ?>
+<?php // 지원 이력 팝업: 인재 상세와 같은 스타일·스크립트를 쓴다 (web 폴더의 공용 파일) ?>
+<?= getCachCss("/resource/shop/web/css/nv_propose_picker.css") ?><?= getCashJs("/resource/shop/web/js/propose_history.js") ?>
 <style>
     /* 채용공고 확인 팝업(openPopup modal)은 role=dialog라 alertdialog 전용 크기/여백이 빠져 작게 보임 → 같은 값으로 맞춤 */
     [id^="recruitSubmitConfirm"] .popup-container {
@@ -540,7 +542,7 @@ if (!$isLogin) {
         <section class="jd-sec" id="jdInfo">
             <h3 class="jd-h"><?= t('구인정보') ?></h3>
             <dl class="jd-rows">
-                <div class="jd-row"><dt><?= t('업무구분') ?></dt><dd class="is-list"><?= jdWorkText($info["rc_work"]) ?></dd></div>
+                <div class="jd-row"><dt><?= t('업무구분') ?></dt><dd class="is-list" data-field="work_html"><?= $jdf["work_html"] ?></dd></div>
                 <div class="jd-row"><dt><?= t('급여형태') ?></dt><dd data-field="pay_detail_html"><?= $jdf["pay_detail_html"] ?></dd></div>
                 <div class="jd-row"><dt><?= t('근무형태') ?></dt><dd class="jd-wt" data-field="wt_rows_html"><?= $jdf["wt_rows_html"] ?></dd></div>
                 <?php // 성별·국적 값은 비교는 한국어 원본으로 하고, 화면에 낼 때만 t_list()로 항목별 번역 ?>
@@ -764,9 +766,14 @@ if (!$isLogin) {
                 </a>
             <?php elseif ($userType === 'MEM') : ?>
                 <!-- 개인회원: 정상 동작 -->
-                <a href="#" id="btnRequest" class="floating-action-item btnRequest" data-action="propose" title="제안">
+                <?php
+                // 이미 지원한 공고면 글자를 "이미 지원"으로 보여준다 (서버에서 완성, PC와 같은 값 is_applied)
+                // 버튼은 그대로 누를 수 있고, 누르면 언제 다시 지원할 수 있는지 안내 팝업이 열린다
+                $is_applied = !empty($is_applied);
+                ?>
+                <a href="#" id="btnRequest" class="floating-action-item btnRequest" data-action="propose" data-applied="<?= $is_applied ? 'true' : 'false' ?>" title="제안">
                     <img src="/resource/shop/mobile/img/propose.png" alt="<?= t('지원') ?>">
-                    <span class="action-label"><?= t('지원하기') ?></span>
+                    <span class="action-label"><?= $is_applied ? t('이미 지원') : t('지원하기') ?></span>
                 </a>
             <?php else : ?>
                 <!-- 기업회원: 차단 -->
@@ -1428,40 +1435,13 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
                             $('.btn-close-popup').show();
                         },
                         secondCallback: function() {
-                            var params = {};
-                            var mq_idxs = [];
-                            mq_idxs.push($("[name=rc_idx]").val());
-                            params["mq_idxs"] = mq_idxs;
-                            params["mq_type"] = "RECRUIT";
-                            var rc_idx = $("[name=rc_idx]").val();
-
-                            comAjax("/common_proc/member_request", params, function(ret) {
-                            
-                                $('.btn-close-popup').show();
-
-                                if (ret.code == "00") {
-                                    // 지원하기 클릭 로그 기록
-                                    // 지원 로그는 comAjax를 쓰지 않는다: comAjax 성공 시 모든 팝업을 지워 완료 알림이 사라지므로
-                                    // 결과를 쓰지 않는 기록이라 $.ajax로 보내고 실패해도 지원 흐름에 영향 없음
-                                    $.ajax({ type: "POST", url: "/recruit_proc/call_log", data: { rc_idx: rc_idx, cl_type: "APPLY" } });
-
-                                    // 채팅 기능 중단: 채팅방 이동 없이 완료 안내만 표시, 현재 페이지 유지
-                                    commonAlert(t("지원이 완료되었습니다."), function() {});
-                                } else if (ret.code == "02") {
-                                    // 이미 지원한 공고: 채팅방 이동 없이 안내만 표시
-                                    commonAlert(ret.msg, function() {});
-                                    return;
-                                } else {
-                                    commonAlert(ret.msg, function() {});
-                                    return;
-                                }
-                            });
+                            sendApplyRequest(false);
                         }
                     });
                     $('.btn-close-popup').hide();
                 } else if (ret.code == "02") {
-                    // 이미 지원한 공고: 채팅방 이동 없이 안내만 표시
-                    commonAlert(ret.msg, function() {});
+                    // 이미 지원한 공고: 언제 지원했고 어떻게 됐는지 이력을 보여준다. 다시 지원할 수 있으면 버튼이 함께 나온다
+                    showApplyHistory(ret);
                     return;
                 } else {
                     commonAlert(ret.msg, function() {});
@@ -1469,6 +1449,58 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
                 }
             });
         });
+
+        // 지원 보내기 요청. resend=true 면 "다시 지원"으로 보낸다 (허용 여부는 서버가 다시 판단)
+        // applySending: 요청 중 다시 눌러 두 번 보내는 것을 막는다
+        var applySending = false;
+        function sendApplyRequest(resend) {
+            if (applySending) return;
+            applySending = true;
+
+            var rc_idx = $("[name=rc_idx]").val();
+            var params = {};
+            params["mq_idxs"] = [rc_idx];
+            params["mq_type"] = "RECRUIT";
+            if (resend) {
+                params["resend"] = "Y";
+            }
+
+            comAjax("/common_proc/member_request", params, function(ret) {
+                applySending = false;
+                $('.btn-close-popup').show();
+
+                if (ret.code == "00") {
+                    // 지원하기 클릭 로그 기록
+                    // 지원 로그는 comAjax를 쓰지 않는다: comAjax 성공 시 모든 팝업을 지워 완료 알림이 사라지므로
+                    // 결과를 쓰지 않는 기록이라 $.ajax로 보내고 실패해도 지원 흐름에 영향 없음
+                    $.ajax({ type: "POST", url: "/recruit_proc/call_log", data: { rc_idx: rc_idx, cl_type: "APPLY" } });
+
+                    // 이 화면에 그대로 머무르므로 버튼 글자를 바로 "이미 지원"으로 바꾼다
+                    $('#btnRequest').attr('data-applied', 'true').find('.action-label').text(t('이미 지원'));
+
+                    // 채팅 기능 중단: 채팅방 이동 없이 완료 안내만 표시, 현재 페이지 유지
+                    commonAlert(resend ? t("다시 지원했습니다.") : t("지원이 완료되었습니다."), function() {});
+                } else if (ret.code == "02") {
+                    // 이미 지원한 공고(그 사이 조건이 바뀐 경우 포함): 이력만 다시 안내한다
+                    showApplyHistory(ret);
+                } else {
+                    commonAlert(ret.msg, function() {});
+                }
+            });
+            // comAjax 가 실패 콜백을 주지 않으므로, 응답이 없을 때를 대비해 잠금을 풀어 둔다
+            setTimeout(function() { applySending = false; }, 10000);
+        }
+
+        // 지원 이력 팝업 (propose_history.js): 다시 지원하기를 누르면 resend 로 다시 보낸다
+        function showApplyHistory(ret) {
+            if (!window.ProposeHistory) {
+                commonAlert(ret.msg, function() {});
+                return;
+            }
+            ProposeHistory.show(ret, function() {
+                sendApplyRequest(true);
+            });
+        }
 
         // 이력서 작성 버튼 클릭 이벤트 20250919
         $("#btnResume").click(function(e) {
@@ -1513,7 +1545,8 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
             //     my_analytics.goal('recruit_call');
             // }
             var rc_idx = $(this).data('rc_idx');
-            comAjax("/recruit_proc/call_log", { rc_idx: rc_idx }, function(ret) {});
+            // 기록만 남긴다 (응답으로 화면을 바꾸지 않는다)
+            comAjax("/recruit_proc/call_log", { rc_idx: rc_idx }, function() {});
         });
 
         // 재등록/마감/삭제 바텀시트 트리거
