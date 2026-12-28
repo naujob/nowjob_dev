@@ -149,7 +149,7 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
 
 <?= getCachCss(RES_PATH . "/css/recruit_card.css") ?>
 <?= getCachCss(RES_PATH . "/css/job_post.css") ?><?= getCachCss(RES_PATH . "/css/nv_reco.css") ?>
-<?php // 지원 이력·전화 시도 내역 팝업: 인재 상세와 같은 스타일·스크립트를 쓴다 ?>
+<?php // 지원 이력 팝업: 인재 상세와 같은 스타일·스크립트를 쓴다 ?>
 <?= getCachCss(RES_PATH . "/css/nv_propose_picker.css") ?><?= getCashJs(RES_PATH . "/js/propose_history.js") ?>
 <style>
   :root {
@@ -1289,27 +1289,16 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
                 <?php if ($this->user->getUserType() == "COMP") { ?>
                   <button id="btnRecruit" type="button" aria-haspopup="dialog" class="btn-request btn-primary" style="background-color:#ccc;" disabled><?= t('지원하기') ?></button>
                 <?php } else { ?>
-                  <button id="btnRecruit" type="button" aria-haspopup="dialog" class="btn-request btn-primary"><?= t('지원하기') ?></button>
                   <?php
-                  // 지원 이력 한 줄: 이 공고에 마지막으로 지원한 시각과 횟수 (서버에서 완성, 지원한 적이 없으면 숨김)
-                  // 누르면 지원 내역 팝업이 열린다 (propose_history.js → /recruit_proc/apply_history)
-                  $apply_text = isset($apply_text) ? (string) $apply_text : '';
+                  // 이미 지원한 공고면 버튼 글자를 "이미 지원"으로 보여준다 (서버에서 완성)
+                  // 버튼은 그대로 누를 수 있고, 누르면 언제 다시 지원할 수 있는지 안내 팝업이 열린다
+                  $is_applied = !empty($is_applied);
                   ?>
-                  <button type="button" class="call-history-line js-propose-history" data-visible="<?= $apply_text !== '' ? 'true' : 'false' ?>" data-loading="false" data-url="/recruit_proc/apply_history" data-rc_idx="<?= (int) $info["rc_idx"] ?>">
-                    <span class="call-history-text"><?= htmlspecialchars($apply_text, ENT_QUOTES, 'UTF-8') ?></span><span class="call-history-arrow" aria-hidden="true">›</span>
-                  </button>
+                  <button id="btnRecruit" type="button" aria-haspopup="dialog" class="btn-request btn-primary" data-applied="<?= $is_applied ? 'true' : 'false' ?>"><?= $is_applied ? t('이미 지원') : t('지원하기') ?></button>
                 <?php } ?>
                 <!-- 전화하기 버튼: 누구나 클릭 가능 (이미 공개된 기업 연락처를 그대로 표시, 서버 호출 없음) -->
                 <button type="button" id="btnCallRecruit" class="btn-request btn-primary" data-state="idle" data-phone="<?= htmlspecialchars(formatPhoneNumber($mem_info["mm_phone"]), ENT_QUOTES, 'UTF-8') ?>">
                   <span class="call-text"><?= t('전화하기') ?></span>
-                </button>
-                <?php
-                // 전화 이력 한 줄: 이 공고에 전화하기를 누른 마지막 시각과 횟수 (로그인 회원만, 서버에서 완성, 기록이 없으면 숨김)
-                // 누르면 시도 내역 팝업이 열린다 (propose_history.js). 전화하기 뒤에는 call_log 응답의 call_text 로 문구만 바꾼다
-                $call_text = isset($call_text) ? (string) $call_text : '';
-                ?>
-                <button type="button" class="call-history-line js-call-history" data-visible="<?= $call_text !== '' ? 'true' : 'false' ?>" data-loading="false" data-url="/recruit_proc/call_history" data-rc_idx="<?= (int) $info["rc_idx"] ?>">
-                  <span class="call-history-text"><?= htmlspecialchars($call_text, ENT_QUOTES, 'UTF-8') ?></span><span class="call-history-arrow" aria-hidden="true">›</span>
                 </button>
               <?php } ?>
 
@@ -1782,7 +1771,7 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
       $btn.attr('data-state', 'revealed');
       $btn.find('.call-text').text(phone);
 
-      // 전화하기 클릭 기록 (모바일과 같은 주소). 연락처 표시는 기다리지 않고, 응답이 오면 전화 이력 한 줄만 갱신한다
+      // 전화하기 클릭 기록 (모바일과 같은 주소). 연락처 표시는 기다리지 않는다
       // comAjax 는 성공 시 열려 있는 팝업을 지우므로 $.ajax 로 보낸다. 실패해도 화면 동작에는 영향 없음
       $.ajax({
         type: "POST",
@@ -1790,10 +1779,6 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
         data: { rc_idx: $("[name=rc_idx]").val() },
         dataType: "json",
         timeout: 10000
-      }).done(function(ret) {
-        if (window.ProposeHistory && ret && ret.data && ret.data.call_text) {
-          ProposeHistory.setCallText(ret.data.call_text);
-        }
       });
 
       return false;

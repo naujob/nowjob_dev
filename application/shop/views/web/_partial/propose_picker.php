@@ -18,8 +18,10 @@
 $pp_id = isset($pp_id) ? $pp_id : 'selectPanel';
 $pp_submit_controls = isset($pp_submit_controls) ? $pp_submit_controls : $pp_id;
 $pp_id_attr = htmlspecialchars($pp_id, ENT_QUOTES, 'UTF-8');
+// 지금 보고 있는 인재의 이력서 번호: 목록을 받을 때 함께 보내 "이미 제안" 표시를 받는다
+$pp_ru_idx = isset($info["ru_idx"]) ? (int) $info["ru_idx"] : 0;
 ?>
-<div id="<?= $pp_id_attr ?>" class="layer-panel card-type pp-panel" tabindex="-1" data-disable-form-reset="true" data-list-state="idle" data-empty="none" data-more="false">
+<div id="<?= $pp_id_attr ?>" class="layer-panel card-type pp-panel" tabindex="-1" data-disable-form-reset="true" data-list-state="idle" data-empty="none" data-more="false" data-ru_idx="<?= $pp_ru_idx ?>">
   <div class="panel-container pp">
     <div class="pp-h">
       <h2 class="pp-title"><?= t('진행중인 채용공고') ?><b class="pp-n" data-lang-skip></b></h2>

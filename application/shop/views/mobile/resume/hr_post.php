@@ -672,14 +672,6 @@ if (!$isLogin) {
                     <img src="/resource/shop/mobile/img/call-post.png" alt="<?= t('전화') ?>">
                     <span class="action-label"><?= t('전화하기') ?></span>
                 </a>
-                <?php
-                // 전화 이력 한 줄: 이 인재에게 전화하기를 누른 마지막 시각과 횟수 (서버에서 완성, 기록이 없으면 숨김)
-                // 누르면 시도 내역 팝업이 열린다 (propose_history.js). 전화하기 뒤에는 응답의 call_text 로 문구만 바꾼다
-                $call_text = isset($call_text) ? (string) $call_text : '';
-                ?>
-                <button type="button" class="call-history-line call-history-line--float js-call-history" data-visible="<?= $call_text !== '' ? 'true' : 'false' ?>" data-loading="false" data-ru_idx="<?= (int) $info["ru_idx"] ?>">
-                    <span class="call-history-text"><?= htmlspecialchars($call_text, ENT_QUOTES, 'UTF-8') ?></span><span class="call-history-arrow" aria-hidden="true">›</span>
-                </button>
             <?php endif; ?>
         </div><!-- //#floating-actions -->
         <?php endif; ?>
@@ -974,6 +966,10 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
             proposeSending = false;
             $("#selectPanel_hrPost").removeClass("on");
             if (ret.code == "00") {
+                // 이 화면에 그대로 머무르므로, 제안 팝업 목록의 그 공고에 바로 "이미 제안" 표시를 붙인다
+                if (window.ProposePicker) {
+                    ProposePicker.markProposed(document.getElementById('selectPanel_hrPost'), rc_idx);
+                }
                 // 채팅방으로 이동하지 않고 완료 안내만 표시, 현재 페이지 유지
                 commonAlert(resend ? t("다시 제안했습니다.") : t("제안이 완료되었습니다."), function() {});
             } else if (ret.code == "02") {
@@ -1170,10 +1166,6 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
                 return;
             }
         if (ret.code == "00" && ret.data && ret.data.vn) {
-                // 전화 이력 한 줄을 방금 누른 것까지 반영된 문구로 바꾼다
-                if (window.ProposeHistory) {
-                    ProposeHistory.setCallText(ret.data.call_text || '');
-                }
                 location.href = "tel:" + ret.data.vn;
             } else {
                 commonAlert(ret.msg || t("전화 연결에 실패했습니다."), function() {});

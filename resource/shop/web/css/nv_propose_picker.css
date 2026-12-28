@@ -43,6 +43,9 @@
 .layer-panel.pp-panel .pp-tx{flex:1;min-width:0}
 .layer-panel.pp-panel .pp-nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:22px;font-weight:700;line-height:1.4;color:#222;overflow-wrap:anywhere}
 .layer-panel.pp-panel .pp-dt{display:block;margin-top:3px;font-style:normal;font-size:15px;line-height:1.4;color:#6B7773;font-variant-numeric:tabular-nums}
+/* 이미 제안을 보낸 공고: 기간 아래에 작은 표시 (줄의 data-proposed="true" 일 때만 붙는다) */
+.layer-panel.pp-panel .pp-done{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;background:#EEF1F0;font-style:normal;font-size:13px;font-weight:700;line-height:1.5;color:#4A5753}
+.layer-panel.pp-panel .pp-row[data-proposed="true"] .pp-nm{color:#6B7773}
 @media (hover:hover){
   .layer-panel.pp-panel .pp-row:hover .pp-card{border-color:#1B9D7D;background:#F3FAF7}
   .layer-panel.pp-panel .pp .btn-close-panel:hover{background:#F2F5F4}
@@ -99,27 +102,18 @@
   .layer-panel.pp-panel .pp-spin{animation-duration:1.6s}
 }
 
-/* ---------- 제안 이력·전화 시도 내역 (propose_history.js 가 알림창 안에 그린다) — PC·모바일 공용 ---------- */
+/* ---------- 제안·지원 안내 (propose_history.js 가 알림창 안에 그린다) — PC·모바일 공용 ---------- */
 .ph{text-align:left}
 .ph .ph-title{margin:0 0 14px;font-size:18px;font-weight:700;line-height:1.4;color:#1F2A27;text-align:center}
-.ph .ph-list{margin:0;padding:6px 0;list-style:none;border-top:1px solid #EEF1F0;border-bottom:1px solid #EEF1F0;max-height:46vh;overflow-y:auto}
-.ph .ph-row{display:flex;align-items:flex-start;gap:12px;padding:8px 2px;font-size:15px;line-height:1.5}
-.ph .ph-label{flex:none;min-width:64px;font-weight:700;color:#1B9D7D}
-.ph .ph-value{flex:1;min-width:0;color:#1F2A27;word-break:keep-all}
-.ph .ph-sub{display:block;font-size:13.5px;color:#6B7773}
-/* 지원: 아직 없으면 흐리게, 지원했으면 강조 */
-.ph .ph-row[data-done="false"] .ph-label,.ph .ph-row[data-done="false"] .ph-value{color:#6B7773}
-.ph .ph-row[data-done="true"] .ph-value{font-weight:700}
 .ph .ph-note{margin:12px 0 0;font-size:14px;line-height:1.5;color:#6B7773;text-align:center}
-/* 제안 내역 팝업: 공고별 묶음. 묶음 전체를 한 번에 스크롤하고, 묶음 안의 목록은 따로 스크롤하지 않는다 */
+/* 제안·지원 한 줄을 눌렀을 때: 공고(이력서)별 묶음. 묶음 전체를 한 번에 스크롤한다 */
 .ph .ph-groups{max-height:52vh;overflow-y:auto;border-top:1px solid #EEF1F0;border-bottom:1px solid #EEF1F0}
 .ph .ph-group{padding:12px 0}
 .ph .ph-group + .ph-group{border-top:1px solid #EEF1F0}
 .ph .ph-job{margin:0 0 4px;font-size:15px;font-weight:700;line-height:1.4;color:#1F2A27;word-break:keep-all}
-.ph .ph-groups .ph-list{max-height:none;overflow:visible;padding:0;border:0}
 .ph .ph-groups .ph-note{margin:4px 0 0;font-size:13px;text-align:left}
 
-/* 전화하기 버튼 근처 한 줄: 누르면 시도 내역 팝업 */
+/* 제안·지원 버튼 근처 한 줄: 누르면 안내 팝업 */
 .call-history-line{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:36px;margin:0;padding:6px 12px;border:0;background:transparent;font:inherit;font-size:14px;line-height:1.4;color:#4A5753;text-align:center;cursor:pointer}
 .call-history-line[data-visible="false"]{display:none}
 .call-history-line[data-loading="true"]{opacity:.6;pointer-events:none}

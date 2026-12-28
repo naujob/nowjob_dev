@@ -935,52 +935,7 @@ class Recruit_proc extends CI_Controller
 
 		$result = $this->recruit_model->insertCallLog($data);
 
-		// call_text: 전화하기 근처 한 줄 문구 (방금 누른 것까지 반영). 로그인 회원의 전화하기 기록에만 돌려준다
-		$call_text = "";
-		if ($mm_idx && $cl_type == "CALL") {
-			$call_text = $this->member_model->getRecruitCallText($mm_idx, $rc_idx);
-		}
-		json_return("00", "success", array("call_text" => $call_text));
-	}
-
-	# 공고 전화 시도 내역: 로그인 회원이 이 공고의 전화하기를 누른 시각 목록 (전화 한 줄 문구를 누를 때 요청, PC·모바일 공용)
-	function call_history()
-	{
-		// 보안: 로그인한 회원 본인의 기록만 돌려준다 (회원 번호는 요청값이 아니라 로그인 정보에서 읽는다)
-		if (!$this->user->isLogin()) {
-			json_return("90", "로그인이 필요합니다.");
-			return;
-		}
-
-		// 입력값 정리: 공고 번호는 숫자만 받는다
-		$rc_idx = max(0, (int) input_post("rc_idx", 0));
-		if ($rc_idx === 0) {
-			json_return("99", "잘못된 요청입니다.");
-			return;
-		}
-
-		$result = $this->member_model->getRecruitCallLogList($this->user->getUserIdx(), $rc_idx, 20);
-		json_return("00", "조회성공", $result);
-	}
-
-	# 지원 내역: 로그인 회원이 이 공고에 언제 지원했고 어떻게 됐는지 (지원 한 줄 문구를 누를 때 요청, PC·모바일 공용)
-	function apply_history()
-	{
-		// 보안: 로그인한 회원 본인의 지원만 돌려준다 (회원 번호는 요청값이 아니라 로그인 정보에서 읽는다)
-		if (!$this->user->isLogin()) {
-			json_return("90", "로그인이 필요합니다.");
-			return;
-		}
-
-		// 입력값 정리: 공고 번호는 숫자만 받는다
-		$rc_idx = max(0, (int) input_post("rc_idx", 0));
-		if ($rc_idx === 0) {
-			json_return("99", "잘못된 요청입니다.");
-			return;
-		}
-
-		$result = $this->member_model->getApplyHistoryByRecruit($this->user->getUserIdx(), $rc_idx);
-		json_return("00", "조회성공", $result);
+		json_return("00", "success", null);
 	}
 
 

@@ -631,6 +631,8 @@ class Resume_proc extends CI_Controller
     $mm_idx = $this->user->getUserIdx();
     $last_idx = max(0, (int) input_post("last_idx", 0));
     $keyword = mb_substr(trim((string) input_post("keyword", "")), 0, 50, "UTF-8");
+    // ru_idx: 지금 보고 있는 인재의 이력서 번호 (숫자만). 있으면 공고마다 "이미 제안" 여부를 함께 돌려준다
+    $ru_idx = max(0, (int) input_post("ru_idx", 0));
 
     // 공고 번호 최신순으로 20건씩. 값은 공고 전체 값을 그대로 돌려준다
     $result = $this->member_model->getRecruitActaiveListPage($mm_idx, $last_idx, $keyword, 20);
@@ -638,9 +640,15 @@ class Resume_proc extends CI_Controller
     // 웹·모바일 중국어 페이지: 공고명을 자동번역문으로 바꾼다 (한국어 페이지에서는 원문 그대로)
     $result["list"] = translate_rows($result["list"], array('rc_name' => 'T'));
 
-    // 화면 표시용 기간(2026.01.01 ~ 2026.01.31)을 period 로 덧붙인다
+    // 이 묶음의 공고 중 이 인재에게 이미 제안을 보낸 공고 (본인이 보낸 제안만 확인한다)
+    $proposed_map = ($ru_idx > 0)
+      ? $this->member_model->getProposedRecruitMap($mm_idx, $ru_idx, array_column($result["list"], "rc_idx"))
+      : array();
+
+    // 화면 표시용 기간(2026.01.01 ~ 2026.01.31)을 period 로, 이미 제안 여부를 proposed 로 덧붙인다
     foreach ($result["list"] as $key => $row) {
       $result["list"][$key]["period"] = get_yyyymmdd((string) $row["rc_sdate"]) . " ~ " . get_yyyymmdd((string) $row["rc_edate"]);
+      $result["list"][$key]["proposed"] = isset($proposed_map[(int) $row["rc_idx"]]);
     }
 
     // 전체 건수는 첫 묶음을 받을 때만 센다 (스크롤로 이어 받을 때는 다시 세지 않음)
@@ -777,11 +785,9 @@ class Resume_proc extends CI_Controller
     $realNumber = preg_replace('/[^0-9]/', '', $phone);
 
     // 기존 유효한 번호가 있으면 재사용
-    // call_text: 전화하기 버튼 근처 한 줄 문구 (방금 누른 것까지 반영된 횟수·시각)
-    $call_text = $this->member_model->getResumeCallText($mm_idx, $ru_idx);
     $vn = $this->member_model->getActiveVirtualNumber($ru_idx);
     if ($vn) {
-      json_return("00", "success", array("vn" => $vn, "call_text" => $call_text));
+      json_return("00", "success", array("vn" => $vn));
       return;
     }
 
@@ -806,31 +812,7 @@ class Resume_proc extends CI_Controller
     }
 
     $this->member_model->upsertAssignedVirtualNumber($vn, $ru_idx, $realNumber, $expireHours);
-    json_return("00", "success", array("vn" => $vn, "call_text" => $call_text));
-  }
-
-  # 전화 시도 내역: 기업회원이 이 인재에게 전화하기를 누른 시각 목록 (전화 한 줄 문구를 누를 때 요청, PC·모바일 공용)
-  function call_history()
-  {
-    // 보안: 로그인한 기업회원 본인의 기록만 돌려준다 (회원 번호는 요청값이 아니라 로그인 정보에서 읽는다)
-    if (!$this->user->isLogin()) {
-      json_return("90", "로그인이 필요합니다.");
-      return;
-    }
-    if ($this->user->getUserType() != "COMP") {
-      json_return("97", "기업회원만 이용 가능합니다.");
-      return;
-    }
-
-    // 입력값 정리: 이력서 번호는 숫자만 받는다
-    $ru_idx = max(0, (int) input_post("ru_idx", 0));
-    if ($ru_idx === 0) {
-      json_return("99", "잘못된 요청입니다.");
-      return;
-    }
-
-    $result = $this->member_model->getResumeCallLogList($this->user->getUserIdx(), $ru_idx, 20);
-    json_return("00", "조회성공", $result);
+    json_return("00", "success", array("vn" => $vn));
   }
 
   # 제안 내역: 기업회원이 이 인재에게 어떤 공고로 언제 제안했는지 (제안 한 줄 문구를 누를 때 요청, PC·모바일 공용)

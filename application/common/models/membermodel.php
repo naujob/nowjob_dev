@@ -6882,7 +6882,7 @@ LIMIT 0 , 200
 		";
 		$result = $this->db->query($sql, array((int)$mm_idx, (int)$ru_idx));
 
-		// 시도 시각 이력 1행 (전화 시도 내역 팝업용). 공고 전화 로그와 같은 테이블에 cl_type='RU_CALL' 로 쌓는다
+		// 시도 시각 이력 1행. 공고 전화 로그와 같은 테이블에 cl_type='RU_CALL' 로 쌓는다 (화면 표시는 없고 기록만 남긴다)
 		// 합계와 이력이 어긋나지 않도록 기록 지점을 이 함수 한 곳에 둔다
 		$this->db->query(
 			"INSERT INTO st_call_log (rc_idx, ru_idx, cl_type, mm_idx, mm_type, cl_ip, cl_session_id, reg_dt)
@@ -6899,138 +6899,6 @@ LIMIT 0 , 200
 		$sql = "SELECT COALESCE(SUM(cnt), 0) AS total FROM st_resume_call_count WHERE mm_idx = ?";
 		$result = $this->db->query($sql, array((int)$mm_idx))->row_array();
 		return isset($result["total"]) ? (int)$result["total"] : 0;
-	}
-
-	# 기업회원(mm_idx)이 이 이력서(ru_idx)에 전화하기를 누른 합계와 마지막 시각 (없으면 null)
-	function getResumeCallInfo($mm_idx, $ru_idx)
-	{
-		$sql = "SELECT cnt, last_dt FROM st_resume_call_count WHERE mm_idx = ? AND ru_idx = ? LIMIT 1";
-		$row = $this->db->query($sql, array((int)$mm_idx, (int)$ru_idx))->row_array();
-		if (!$row || (int)$row["cnt"] <= 0) {
-			return null;
-		}
-		return array("cnt" => (int)$row["cnt"], "last_dt" => $row["last_dt"]);
-	}
-
-	# 전화하기 버튼 근처 한 줄 문구 (예: 최근 전화 시도 12.20 14:30 · 총 3회). 기록이 없으면 빈 문자열
-	# PC·모바일 상세 화면과 get_call_number 응답이 같은 문구를 쓰도록 한곳에서 만든다
-	function getResumeCallText($mm_idx, $ru_idx)
-	{
-		$info = $this->getResumeCallInfo($mm_idx, $ru_idx);
-		if (!$info) {
-			return "";
-		}
-		return $this->formatCallText($info["cnt"], $info["last_dt"]);
-	}
-
-	# 전화 한 줄 문구 만들기 (인재 전화·공고 전화 공용): 횟수가 0이면 빈 문자열
-	function formatCallText($cnt, $last_dt)
-	{
-		if ((int)$cnt <= 0) {
-			return "";
-		}
-		$last_ts = !empty($last_dt) ? strtotime($last_dt) : false;
-		$last_text = $last_ts ? date("m.d H:i", $last_ts) . " · " : "";
-		return t("최근 전화 시도") . " " . $last_text . t("총") . " " . number_format((int)$cnt) . t("회");
-	}
-
-	# 전화 시도 내역 팝업 데이터 만들기 (인재 전화·공고 전화 공용)
-	# $rows: 최신순 시각 목록, $total: 누른 횟수 합계, $logged: 시각이 기록된 시도 수
-	function formatCallLogResult($rows, $total, $logged)
-	{
-		$yoil = array("일", "월", "화", "수", "목", "금", "토");
-		$list = array();
-		foreach ($rows as $i => $row) {
-			$ts = strtotime($row["reg_dt"]);
-			$list[] = array(
-				"no" => ($total - $i) . t("회차"), // 합계에서 거꾸로 매긴 회차
-				"date" => date("Y.m.d", $ts) . " (" . t($yoil[(int)date("w", $ts)]) . ") " . date("H:i", $ts),
-			);
-		}
-
-		$more_cnt = max(0, $logged - count($rows));  // 시각은 있지만 목록에 다 담지 못한 시도
-		$older_cnt = max(0, $total - $logged);       // 시각 기록이 없는 배포 전 시도
-
-		return array(
-			"title" => t("전화 시도 내역") . " (" . t("총") . " " . number_format($total) . t("회") . ")",
-			"list" => $list,
-			"more_text" => $more_cnt > 0 ? t("외") . " " . number_format($more_cnt) . t("회") : "",
-			"older_text" => $older_cnt > 0 ? t("이전 기록") . " " . number_format($older_cnt) . t("회") . " (" . t("시각 기록 없음") . ")" : "",
-			"empty_text" => $total <= 0 ? t("전화 시도 내역이 없습니다.") : "",
-		);
-	}
-
-	# 회원(mm_idx)이 이 공고(rc_idx)의 전화하기를 누른 횟수와 마지막 시각 (st_call_log, cl_type='CALL')
-	function getRecruitCallInfo($mm_idx, $rc_idx)
-	{
-		$row = $this->db->query(
-			"SELECT COUNT(*) AS cnt, MAX(reg_dt) AS last_dt FROM st_call_log
-			 WHERE mm_idx = ? AND rc_idx = ? AND cl_type = 'CALL'",
-			array((int)$mm_idx, (int)$rc_idx)
-		)->row_array();
-		return array("cnt" => $row ? (int)$row["cnt"] : 0, "last_dt" => $row ? $row["last_dt"] : null);
-	}
-
-	# 공고 상세의 전화하기 근처 한 줄 문구. 기록이 없으면 빈 문자열 (PC·모바일 화면과 call_log 응답 공용)
-	function getRecruitCallText($mm_idx, $rc_idx)
-	{
-		if (empty($mm_idx) || empty($rc_idx)) {
-			return "";
-		}
-		$info = $this->getRecruitCallInfo($mm_idx, $rc_idx);
-		return $this->formatCallText($info["cnt"], $info["last_dt"]);
-	}
-
-	# 공고 전화 시도 내역 팝업용: 회원(mm_idx)이 이 공고(rc_idx)의 전화하기를 누른 시각 목록 (최신순)
-	function getRecruitCallLogList($mm_idx, $rc_idx, $limit = 20)
-	{
-		$mm_idx = (int)$mm_idx;
-		$rc_idx = (int)$rc_idx;
-		$limit = max(1, (int)$limit);
-
-		$info = $this->getRecruitCallInfo($mm_idx, $rc_idx);
-		$rows = $this->db->query(
-			"SELECT reg_dt FROM st_call_log
-			 WHERE mm_idx = ? AND rc_idx = ? AND cl_type = 'CALL'
-			 ORDER BY reg_dt DESC
-			 LIMIT " . $limit,
-			array($mm_idx, $rc_idx)
-		)->result_array();
-
-		// 공고 전화는 누를 때마다 시각이 쌓여 왔으므로 합계와 기록 수가 같다
-		return $this->formatCallLogResult($rows, $info["cnt"], $info["cnt"]);
-	}
-
-	# 전화 시도 내역 팝업용: 기업회원(mm_idx)이 이 이력서(ru_idx)에 전화하기를 누른 시각 목록 (최신순)
-	# - 시각은 st_call_log(cl_type='RU_CALL'), 합계는 st_resume_call_count 에서 읽는다
-	# - 기능 배포 전에 누른 시도는 시각 기록이 없어 older_cnt(횟수)로만 돌려준다
-	function getResumeCallLogList($mm_idx, $ru_idx, $limit = 20)
-	{
-		$mm_idx = (int)$mm_idx;
-		$ru_idx = (int)$ru_idx;
-		$limit = max(1, (int)$limit);
-
-		$info = $this->getResumeCallInfo($mm_idx, $ru_idx);
-		$total = $info ? $info["cnt"] : 0; // 누른 횟수 합계
-
-		// 시각이 기록된 시도 수 (idx_mm_ru_dt 인덱스 사용)
-		$cnt_row = $this->db->query(
-			"SELECT COUNT(*) AS cnt FROM st_call_log WHERE mm_idx = ? AND ru_idx = ? AND cl_type = 'RU_CALL'",
-			array($mm_idx, $ru_idx)
-		)->row_array();
-		$logged = $cnt_row ? (int)$cnt_row["cnt"] : 0;
-		// 합계보다 이력이 많을 수는 없지만, 어긋난 경우에도 회차 번호가 음수가 되지 않게 맞춘다
-		$total = max($total, $logged);
-
-		$rows = $this->db->query(
-			"SELECT reg_dt FROM st_call_log
-			 WHERE mm_idx = ? AND ru_idx = ? AND cl_type = 'RU_CALL'
-			 ORDER BY reg_dt DESC
-			 LIMIT " . $limit,
-			array($mm_idx, $ru_idx)
-		)->result_array();
-
-		return $this->formatCallLogResult($rows, $total, $logged);
 	}
 
 	// ===== 제안 발송 이력 (st_member_request_send: 제안을 보낼 때마다 1행) =====
@@ -7161,31 +7029,15 @@ LIMIT 0 , 200
 		);
 	}
 
-	# 이력서(ru_idx) 소유자가 이 공고(rc_idx)에 지원한 시각 (지원 취소 제외, 없으면 null)
-	function getApplyDtByResumeOwner($rc_idx, $ru_idx)
-	{
-		$row = $this->db->query(
-			"SELECT mq.reg_dt
-			 FROM st_resume ru
-			 JOIN st_member_request mq ON mq.mm_idx = ru.mm_idx
-			 WHERE ru.ru_idx = ? AND mq.rc_idx = ? AND mq.mq_type = 'RECRUIT'
-			   AND (mq.mq_status IS NULL OR mq.mq_status != 'cancel')
-			 ORDER BY mq.mq_idx DESC
-			 LIMIT 1",
-			array((int)$ru_idx, (int)$rc_idx)
-		)->row_array();
-		return $row ? $row["reg_dt"] : null;
-	}
-
-	# 제안 이력 팝업용 데이터: 기업(comp_mm_idx)이 이 공고(rc_idx)로 이 이력서(ru_idx)에 보낸 제안 전체 + 지원 여부 + 다시 제안 가능 여부
-	# 화면(propose_history.js)이 그대로 그리도록 날짜와 문구를 여기서 완성한다 (PC·모바일 공용)
+	# 제안 이력 팝업용 데이터: 기업(comp_mm_idx)이 이 공고(rc_idx)로 이 이력서(ru_idx)에 제안한 적이 있는지 + 언제 다시 제안할 수 있는지
+	# 화면(propose_history.js)이 그대로 그리도록 문구를 여기서 완성한다 (PC·모바일 공용)
 	# 보안: comp_mm_idx 는 반드시 로그인 정보에서 읽은 값을 넘긴다. 개인회원의 이름·연락처는 담지 않는다
 	function getProposeHistory($comp_mm_idx, $rc_idx, $ru_idx)
 	{
 		return $this->getRequestSendHistory("RESUME", $comp_mm_idx, $rc_idx, $ru_idx);
 	}
 
-	# 지원 이력 팝업용 데이터: 개인(mem_mm_idx)이 이 이력서(ru_idx)로 이 공고(rc_idx)에 보낸 지원 전체 + 다시 지원 가능 여부
+	# 지원 이력 팝업용 데이터: 개인(mem_mm_idx)이 이 이력서(ru_idx)로 이 공고(rc_idx)에 지원한 적이 있는지 + 언제 다시 지원할 수 있는지
 	# 보안: mem_mm_idx 는 반드시 로그인 정보에서 읽은 값을 넘긴다. 기업의 심사 결과(합격·불합격)와 메모는 담지 않는다
 	function getApplyHistory($mem_mm_idx, $rc_idx, $ru_idx)
 	{
@@ -7199,71 +7051,28 @@ LIMIT 0 , 200
 		$mq_type = $is_apply ? "RECRUIT" : "RESUME";
 		$word = $is_apply ? "지원" : "제안";   // 문구에 쓰는 말
 
-		$rows = $this->db->query(
-			"SELECT ms_no, ms_push_yn, ms_sms_yn, ms_view_dt, reg_dt
+		// 보낸 횟수와 마지막으로 보낸 시각만 읽는다 (회차별 내역·푸시·열람 정보는 화면에 보여주지 않는다)
+		$row = $this->db->query(
+			"SELECT COUNT(*) AS cnt, MAX(reg_dt) AS last_dt
 			 FROM st_member_request_send
-			 WHERE mq_type = ? AND mm_idx = ? AND rc_idx = ? AND ru_idx = ?
-			 ORDER BY ms_no ASC",
+			 WHERE mq_type = ? AND mm_idx = ? AND rc_idx = ? AND ru_idx = ?",
 			array($mq_type, (int)$sender_mm_idx, (int)$rc_idx, (int)$ru_idx)
-		)->result_array();
+		)->row_array();
+		$send_cnt = $row ? (int)$row["cnt"] : 0;                                   // 보낸 횟수
+		$last_ts = ($row && !empty($row["last_dt"])) ? (int)strtotime($row["last_dt"]) : 0; // 마지막으로 보낸 시각
 
-		$sends = array();
-		$last_ts = 0; // 마지막 제안 시각
-		foreach ($rows as $row) {
-			$ts = strtotime($row["reg_dt"]);
-			$last_ts = max($last_ts, (int)$ts);
-
-			// 푸시·확인 정보는 기능 배포 후 제안(ms_push_yn 이 Y/N)에만 있다
-			// 배포 전 제안(NULL)을 "아직 열지 않음"으로 잘못 보여주지 않도록 빈 값으로 둔다
-			$push = "";
-			$view = "";
-			if ($row["ms_push_yn"] !== null && $row["ms_push_yn"] !== "") {
-				$push = ($row["ms_push_yn"] === "Y") ? t("푸시 발송됨") : t("푸시 알림 꺼짐");
-				// 문자(LMS) 여부를 이어 붙인다. 아직 기록 전(NULL: 발송 중이거나 문자 기록 기능 이전)이면 푸시 문구만 보여준다
-				if ($row["ms_sms_yn"] === "Y") {
-					$push .= " · " . t("문자 발송됨");
-				} else if ($row["ms_sms_yn"] === "N") {
-					$push .= " · " . t("문자 미발송");
-				}
-				// 제안: 개인회원이 공고를 연 시각 / 지원: 기업이 이력서를 연 시각
-				// 누가 무엇을 열었는지 문구에 드러낸다 ("확인"만으로는 무엇을 확인했는지 알 수 없다)
-				$view_done = $is_apply ? t("기업이 이력서 열람") : t("회원이 공고 열람");
-				$view_wait = $is_apply ? t("기업이 아직 이력서를 열지 않음") : t("회원이 아직 공고를 열지 않음");
-				$view = !empty($row["ms_view_dt"])
-					? date("m.d H:i", strtotime($row["ms_view_dt"])) . " " . $view_done
-					: $view_wait;
-			}
-
-			$sends[] = array(
-				"title" => (int)$row["ms_no"] . t("차 " . $word),
-				"date" => $ts ? date("m.d H:i", $ts) : "",
-				"push" => $push,
-				"view" => $view,
-			);
-		}
-
-		// 제안 이력에만: 이력서 소유자가 이 공고에 지원했는지 (지원했으면 다시 제안할 필요가 없다)
-		$apply = null;
-		$apply_dt = null;
-		if (!$is_apply) {
-			$apply_dt = $this->getApplyDtByResumeOwner($rc_idx, $ru_idx);
-			$apply = array(
-				"done" => !empty($apply_dt),
-				"text" => !empty($apply_dt) ? date("m.d H:i", strtotime($apply_dt)) . " " . t("지원함") : t("아직 없음"),
-			);
-		}
-
-		// 다시 보내기 가능 여부 (실제 허용은 claimProposeResend 가 다시 판단한다)
+		// 다시 보내기 가능 여부: 횟수 미만 + 마지막 발송 후 대기 기간 경과 (claimProposeResend 와 같은 조건, 실제 허용은 그쪽이 다시 판단한다)
+		// 상대가 이미 지원했는지는 보지 않는다
 		$can_resend = false;
-		$resend_text = "";
-		$send_cnt = count($rows);
-		if ($send_cnt > 0 && empty($apply_dt)) {
+		$resend_text = ""; // 언제 다시 보낼 수 있는지 안내 문구
+		if ($send_cnt > 0) {
 			if ($send_cnt >= self::PROPOSE_MAX_SEND) {
 				$resend_text = t("다시 " . $word . "은") . " " . (self::PROPOSE_MAX_SEND - 1) . t("회까지 가능합니다");
 			} else {
 				$open_ts = $last_ts + (self::PROPOSE_RESEND_WAIT_DAYS * 86400); // 다시 보낼 수 있게 되는 시각
 				if (time() >= $open_ts) {
 					$can_resend = true;
+					$resend_text = t("지금 다시 " . $word . "할 수 있습니다");
 				} else {
 					$resend_text = date("m.d H:i", $open_ts) . t("부터 다시 " . $word . "할 수 있습니다");
 				}
@@ -7271,13 +7080,33 @@ LIMIT 0 , 200
 		}
 
 		return array(
-			"sends" => $sends,
-			"apply_label" => t("지원"),
-			"apply" => $apply,
+			"sent" => $send_cnt > 0, // 보낸 적이 있는지
 			"can_resend" => $can_resend,
 			"resend_text" => $resend_text,
 			"resend_label" => t("다시 " . $word . "하기"), // 다시 보내기 버튼 문구
 		);
+	}
+
+	# 기업(comp_mm_idx)이 이 이력서(ru_idx)에 이미 제안을 보낸 공고 번호 모음 (제안 팝업 목록의 "이미 제안" 표시용)
+	# $rc_idxs: 확인할 공고 번호들 (화면에 그릴 한 묶음, 20건). 반환: array(rc_idx => true)
+	# 인덱스: uk_send(mq_type, mm_idx, rc_idx, ru_idx)를 그대로 탄다
+	function getProposedRecruitMap($comp_mm_idx, $ru_idx, $rc_idxs)
+	{
+		$rc_idxs = array_values(array_unique(array_filter(array_map('intval', (array)$rc_idxs))));
+		if (empty($comp_mm_idx) || empty($ru_idx) || empty($rc_idxs)) {
+			return array();
+		}
+		$rows = $this->db->query(
+			"SELECT DISTINCT rc_idx FROM st_member_request_send
+			 WHERE mq_type = 'RESUME' AND mm_idx = ? AND rc_idx IN (" . implode(",", $rc_idxs) . ") AND ru_idx = ?",
+			array((int)$comp_mm_idx, (int)$ru_idx)
+		)->result_array();
+
+		$map = array();
+		foreach ($rows as $row) {
+			$map[(int)$row["rc_idx"]] = true;
+		}
+		return $map;
 	}
 
 	const PROPOSE_LIST_LIMIT = 10; // 제안 내역 팝업에 보여줄 공고 수 (최근 제안 순)
@@ -7344,76 +7173,27 @@ LIMIT 0 , 200
 		}
 
 		return array(
-			"title" => t("제안 내역") . " (" . t("공고") . " " . $total . t("건") . ")",
+			"title" => t("이미 제안한 인재입니다."),
 			"jobs" => $list,
 			"more_text" => ($total > count($list)) ? t("외") . " " . ($total - count($list)) . t("건") : "",
 			"empty_text" => ($total === 0) ? t("제안한 내역이 없습니다.") : "",
 		);
 	}
 
-	# 개인(mem_mm_idx)이 이 공고(rc_idx)에 지원할 때 쓴 이력서 목록 (최근에 지원한 이력서가 먼저)
-	# 반환 행: ru_idx, ru_name(지워진 이력서면 null), last_dt(마지막 지원 시각), send_cnt(지원 횟수)
-	# 인덱스: uk_send 앞 세 칸(mq_type, mm_idx, rc_idx)으로 바로 찾는다
-	function getApplyResumeList($mem_mm_idx, $rc_idx)
+	# 개인(mem_mm_idx)이 이 공고(rc_idx)에 지원한 적이 있는지 (지원하기 버튼을 "이미 지원"으로 바꿀 때 쓴다)
+	# 인덱스: uk_send 앞 세 칸(mq_type, mm_idx, rc_idx)으로 한 줄만 찾는다
+	function hasAppliedRecruit($mem_mm_idx, $rc_idx)
 	{
 		if (empty($mem_mm_idx) || empty($rc_idx)) {
-			return array();
+			return false;
 		}
-		return $this->db->query(
-			"SELECT ms.ru_idx, ru.ru_name, MAX(ms.reg_dt) AS last_dt, COUNT(*) AS send_cnt
-			 FROM st_member_request_send ms
-			 LEFT JOIN st_resume ru ON ru.ru_idx = ms.ru_idx
-			 WHERE ms.mq_type = 'RECRUIT' AND ms.mm_idx = ? AND ms.rc_idx = ?
-			 GROUP BY ms.ru_idx, ru.ru_name
-			 ORDER BY last_dt DESC",
+		$row = $this->db->query(
+			"SELECT 1 FROM st_member_request_send
+			 WHERE mq_type = 'RECRUIT' AND mm_idx = ? AND rc_idx = ?
+			 LIMIT 1",
 			array((int)$mem_mm_idx, (int)$rc_idx)
-		)->result_array();
-	}
-
-	# 지원하기 버튼 아래 한 줄 문구 (예: 최근 지원 12.20 14:30 · 총 2회). 지원한 적이 없으면 빈 문자열
-	function getApplySummaryText($mem_mm_idx, $rc_idx)
-	{
-		$resumes = $this->getApplyResumeList($mem_mm_idx, $rc_idx);
-		if (empty($resumes)) {
-			return "";
-		}
-		$last_ts = !empty($resumes[0]["last_dt"]) ? strtotime($resumes[0]["last_dt"]) : false;
-		$total = 0; // 이 공고에 지원한 횟수 합계 (다시 지원 포함)
-		foreach ($resumes as $resume) {
-			$total += (int)$resume["send_cnt"];
-		}
-
-		$text = t("최근 지원") . ($last_ts ? " " . date("m.d H:i", $last_ts) : "");
-		if ($total > 1) {
-			$text .= " · " . t("총") . " " . $total . t("회");
-		}
-		return $text;
-	}
-
-	# 지원 내역 팝업 데이터: 이 공고에 지원한 이력서별 이력 (한 줄 문구를 누를 때 요청, PC·모바일 공용)
-	# 제안 내역(getProposeHistoryByResume)과 같은 모양으로 돌려주어 화면이 같은 함수로 그린다
-	# 보안: mem_mm_idx 는 반드시 로그인 정보에서 읽은 값을 넘긴다
-	function getApplyHistoryByRecruit($mem_mm_idx, $rc_idx)
-	{
-		$resumes = $this->getApplyResumeList($mem_mm_idx, $rc_idx);
-		$total = 0;
-
-		$list = array();
-		foreach ($resumes as $resume) {
-			$total += (int)$resume["send_cnt"];
-			$name = trim((string)$resume["ru_name"]);
-			$list[] = array(
-				"name" => ($name !== "") ? $name : t("이력서"),
-				"history" => $this->getRequestSendHistory("RECRUIT", $mem_mm_idx, $rc_idx, $resume["ru_idx"]),
-			);
-		}
-
-		return array(
-			"title" => t("지원 내역") . " (" . t("총") . " " . $total . t("회") . ")",
-			"jobs" => $list,
-			"more_text" => "",
-			"empty_text" => ($total === 0) ? t("지원한 내역이 없습니다.") : "",
-		);
+		)->row_array();
+		return !empty($row);
 	}
 
 	// 5분 제한: 최근 5분 이내 중복 제안/지원 여부 확인

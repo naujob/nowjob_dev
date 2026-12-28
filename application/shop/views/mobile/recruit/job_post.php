@@ -10,7 +10,7 @@ $isPopup = isset($is_popup) ? $is_popup : false;
 <input type="hidden" name="rc_idx" value="<?= $info["rc_idx"] ?>" />
 <?= getCachCss("/resource/shop/mobile/css/m_detail_v2.css") ?>
 <?= getCachCss("/resource/shop/mobile/css/m_job_post_v2.css") ?><?= getCashJs("/resource/shop/mobile/js/m_detail_v2.js") ?>
-<?php // 지원 이력·전화 시도 내역 팝업: 인재 상세와 같은 스타일·스크립트를 쓴다 (web 폴더의 공용 파일) ?>
+<?php // 지원 이력 팝업: 인재 상세와 같은 스타일·스크립트를 쓴다 (web 폴더의 공용 파일) ?>
 <?= getCachCss("/resource/shop/web/css/nv_propose_picker.css") ?><?= getCashJs("/resource/shop/web/js/propose_history.js") ?>
 <style>
     /* 채용공고 확인 팝업(openPopup modal)은 role=dialog라 alertdialog 전용 크기/여백이 빠져 작게 보임 → 같은 값으로 맞춤 */
@@ -766,9 +766,14 @@ if (!$isLogin) {
                 </a>
             <?php elseif ($userType === 'MEM') : ?>
                 <!-- 개인회원: 정상 동작 -->
-                <a href="#" id="btnRequest" class="floating-action-item btnRequest" data-action="propose" title="제안">
+                <?php
+                // 이미 지원한 공고면 글자를 "이미 지원"으로 보여준다 (서버에서 완성, PC와 같은 값 is_applied)
+                // 버튼은 그대로 누를 수 있고, 누르면 언제 다시 지원할 수 있는지 안내 팝업이 열린다
+                $is_applied = !empty($is_applied);
+                ?>
+                <a href="#" id="btnRequest" class="floating-action-item btnRequest" data-action="propose" data-applied="<?= $is_applied ? 'true' : 'false' ?>" title="제안">
                     <img src="/resource/shop/mobile/img/propose.png" alt="<?= t('지원') ?>">
-                    <span class="action-label"><?= t('지원하기') ?></span>
+                    <span class="action-label"><?= $is_applied ? t('이미 지원') : t('지원하기') ?></span>
                 </a>
             <?php else : ?>
                 <!-- 기업회원: 차단 -->
@@ -806,14 +811,6 @@ if (!$isLogin) {
                 <img src="/resource/shop/mobile/img/call-post.png" alt="<?= t('전화') ?>">
                 <span class="action-label"><?= t('전화하기') ?></span>
             </a>
-            <?php
-            // 전화 이력 한 줄: 이 공고에 전화하기를 누른 마지막 시각과 횟수 (로그인 회원만, 서버에서 완성, 기록이 없으면 숨김)
-            // 누르면 시도 내역 팝업이 열린다 (propose_history.js). 전화하기 뒤에는 call_log 응답의 call_text 로 문구만 바꾼다
-            $call_text = isset($call_text) ? (string) $call_text : '';
-            ?>
-            <button type="button" class="call-history-line call-history-line--float js-call-history" data-visible="<?= $call_text !== '' ? 'true' : 'false' ?>" data-loading="false" data-url="/recruit_proc/call_history" data-rc_idx="<?= (int) $info["rc_idx"] ?>">
-                <span class="call-history-text"><?= htmlspecialchars($call_text, ENT_QUOTES, 'UTF-8') ?></span><span class="call-history-arrow" aria-hidden="true">›</span>
-            </button>
             <?php endif; ?>
         </div><!-- //#floating-actions -->
         <?php endif; ?>
@@ -1478,6 +1475,9 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
                     // 결과를 쓰지 않는 기록이라 $.ajax로 보내고 실패해도 지원 흐름에 영향 없음
                     $.ajax({ type: "POST", url: "/recruit_proc/call_log", data: { rc_idx: rc_idx, cl_type: "APPLY" } });
 
+                    // 이 화면에 그대로 머무르므로 버튼 글자를 바로 "이미 지원"으로 바꾼다
+                    $('#btnRequest').attr('data-applied', 'true').find('.action-label').text(t('이미 지원'));
+
                     // 채팅 기능 중단: 채팅방 이동 없이 완료 안내만 표시, 현재 페이지 유지
                     commonAlert(resend ? t("다시 지원했습니다.") : t("지원이 완료되었습니다."), function() {});
                 } else if (ret.code == "02") {
@@ -1545,12 +1545,8 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
             //     my_analytics.goal('recruit_call');
             // }
             var rc_idx = $(this).data('rc_idx');
-            comAjax("/recruit_proc/call_log", { rc_idx: rc_idx }, function(ret) {
-                // 전화 이력 한 줄을 방금 누른 것까지 반영된 문구로 바꾼다 (비로그인은 빈 값이라 그대로 숨김)
-                if (window.ProposeHistory && ret && ret.data && ret.data.call_text) {
-                    ProposeHistory.setCallText(ret.data.call_text);
-                }
-            });
+            // 기록만 남긴다 (응답으로 화면을 바꾸지 않는다)
+            comAjax("/recruit_proc/call_log", { rc_idx: rc_idx }, function() {});
         });
 
         // 재등록/마감/삭제 바텀시트 트리거
