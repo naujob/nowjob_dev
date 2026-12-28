@@ -111,6 +111,13 @@
 .ph .ph-row[data-done="false"] .ph-label,.ph .ph-row[data-done="false"] .ph-value{color:#6B7773}
 .ph .ph-row[data-done="true"] .ph-value{font-weight:700}
 .ph .ph-note{margin:12px 0 0;font-size:14px;line-height:1.5;color:#6B7773;text-align:center}
+/* 제안 내역 팝업: 공고별 묶음. 묶음 전체를 한 번에 스크롤하고, 묶음 안의 목록은 따로 스크롤하지 않는다 */
+.ph .ph-groups{max-height:52vh;overflow-y:auto;border-top:1px solid #EEF1F0;border-bottom:1px solid #EEF1F0}
+.ph .ph-group{padding:12px 0}
+.ph .ph-group + .ph-group{border-top:1px solid #EEF1F0}
+.ph .ph-job{margin:0 0 4px;font-size:15px;font-weight:700;line-height:1.4;color:#1F2A27;word-break:keep-all}
+.ph .ph-groups .ph-list{max-height:none;overflow:visible;padding:0;border:0}
+.ph .ph-groups .ph-note{margin:4px 0 0;font-size:13px;text-align:left}
 
 /* 전화하기 버튼 근처 한 줄: 누르면 시도 내역 팝업 */
 .call-history-line{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:36px;margin:0;padding:6px 12px;border:0;background:transparent;font:inherit;font-size:14px;line-height:1.4;color:#4A5753;text-align:center;cursor:pointer}

@@ -906,6 +906,7 @@ class Common_proc extends CI_Controller
 			$resend_key = null;  // 다시 보내기로 처리할 대상 (공고 번호 rc_idx + 이력서 번호 ru_idx)
 			$resend_ms_idx = 0;  // 다시 보내기로 등록한 발송 이력 번호 (st_member_request_send.ms_idx)
 			$dup_rc_idx = null;  // 이미 보낸 요청의 공고 번호 (이력 안내용)
+			$proposal_reply_idxs = array(); // 기업이 먼저 제안한 공고에 지원하는 건 (제안에 대한 응답 → 포인트 차감 제외)
 			foreach ($mq_idxs as $idx) {
 				$data["mq_type"] = $mq_type;
 				$data["mm_idx"] = $mm_idx;
@@ -920,11 +921,11 @@ class Common_proc extends CI_Controller
 					}
 					$owner_mm_idx = $recruit_row["mm_idx"];
 
-					// 기업이 이미 이 이력서로 제안한 적이 있는지 확인
+					// 기업이 이미 이 이력서로 제안한 공고인지 확인
+					// 제안받은 공고에도 지원할 수 있다 (제안에 대한 응답). 막지 않고, 포인트 차감 대상에서만 뺀다
 					$proposal_rm_idx = $this->member_model->findActiveRequestRoom("RESUME", $owner_mm_idx, $data["rc_idx"], $data["ru_idx"], $user_id, $user_phone);
 					if ($proposal_rm_idx) {
-						// exited_before: 옛 채팅방 나가기 이력 값. 화면이 읽으므로 항상 "N"으로 내려준다
-						json_return("02", "이미 기업에서 제안한 공고입니다.", array("rm_idx" => $proposal_rm_idx, "exited_before" => "N"));
+						$proposal_reply_idxs[] = $idx;
 					}
 				} else if ($mq_type == "RESUME") {
 					$data["ru_idx"] = $idx;
@@ -989,13 +990,14 @@ class Common_proc extends CI_Controller
 			if (!$is_direct_chat) {
 				$point_data = [];
 				$point_data["mq_type"] = $mq_type;
-				$point_data["mq_idxs"] = $mq_idxs;
+				// 제안받은 공고에 지원하는 건은 포인트를 계산하지 않는다 (기업의 제안에 응답하는 것이므로)
+				$point_data["mq_idxs"] = array_values(array_diff($mq_idxs, $proposal_reply_idxs));
 				$point_data["mm_idx"] = $mm_idx;
 
 				# 제안갯수 확인및 과금 포인트 갯수 확인
 				$point_price = 0;
 				$point_yn = "Y";
-				$point_cnt = $this->member_model->checkMemberRequestPoint($point_data);
+				$point_cnt = empty($point_data["mq_idxs"]) ? 0 : $this->member_model->checkMemberRequestPoint($point_data);
 
 				# 회원 포인트 확인
 				if ($point_cnt > 0) {

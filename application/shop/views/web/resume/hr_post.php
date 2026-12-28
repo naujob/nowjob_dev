@@ -1038,6 +1038,14 @@ function fRemoveBigAdrPHP($arg)
                     <button type="button" aria-haspopup="dialog" data-ru_idx="<?= $info["ru_idx"] ?>" id="btnPropose" class="btn-request btn-primary" style="background-color:#ccc;" disabled><?= t('제안하기') ?></button>
                   <?php } else { ?>
                     <button type="button" aria-haspopup="dialog" data-ru_idx="<?= $info["ru_idx"] ?>" id="btnPropose" class="btn-request btn-primary"><?= t('제안하기') ?></button>
+                    <?php
+                    // 제안 이력 한 줄: 이 인재에게 마지막으로 제안한 시각과 공고 (서버에서 완성, 제안한 적이 없으면 숨김)
+                    // 누르면 공고별 제안 내역 팝업이 열린다 (propose_history.js → /resume_proc/propose_history)
+                    $propose_text = isset($propose_text) ? (string) $propose_text : '';
+                    ?>
+                    <button type="button" class="call-history-line js-propose-history" data-visible="<?= $propose_text !== '' ? 'true' : 'false' ?>" data-loading="false" data-ru_idx="<?= (int) $info["ru_idx"] ?>">
+                      <span class="call-history-text"><?= htmlspecialchars($propose_text, ENT_QUOTES, 'UTF-8') ?></span><span class="call-history-arrow" aria-hidden="true">›</span>
+                    </button>
                     <?php // 채팅하기 버튼은 채팅 기능 제거(2026-11-23)로 삭제 ?>
                   <?php } ?>
                 <!-- 전화하기 버튼: 기업회원만 사용 가능 (일반회원/비로그인은 클릭 시 안내 팝업) -->

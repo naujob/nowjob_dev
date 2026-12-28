@@ -902,23 +902,8 @@ class Recruit_proc extends CI_Controller
 			return;
 		}
 
-		// 기업(공고 소유자)이 이미 제안한 공고-이력서 조합인지 확인
-		if (!empty($rc_idx) && !empty($ru_idx)) {
-			// rc_idx의 소유자(mm_idx) 조회
-			$sql_owner = "SELECT mm_idx FROM st_recruit WHERE rc_idx = ?";
-			$result_owner = $this->db->query($sql_owner, array($rc_idx));
-			$owner_row = $result_owner->row_array();
-
-			if ($owner_row) {
-				$owner_mm_idx = $owner_row["mm_idx"];
-				// 그 소유자가 이 이력서에 RESUME(제안)으로 보낸 활성 요청이 있는지 확인
-				$active_rm_idx = $this->member_model->findActiveRequestRoom("RESUME", $owner_mm_idx, $rc_idx, $ru_idx, $this->user->getUserId(), $this->user->getUserPhone());
-				if ($active_rm_idx) {
-					json_return("02", "이미 기업에서 제안한 공고입니다.", array("rm_idx" => $active_rm_idx, "ru_idx" => $ru_idx, "exited_before" => "N"));
-					return;
-				}
-			}
-		}
+		// 기업이 먼저 제안한 공고에도 지원할 수 있다 (제안에 대한 응답). 여기서 막지 않는다
+		// 실제 등록과 포인트 제외 처리는 common_proc::member_request 가 한다
 
 		json_return("00", "조회성공", null);
 	}

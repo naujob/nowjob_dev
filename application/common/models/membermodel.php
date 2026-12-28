@@ -7280,6 +7280,77 @@ LIMIT 0 , 200
 		);
 	}
 
+	const PROPOSE_LIST_LIMIT = 10; // 제안 내역 팝업에 보여줄 공고 수 (최근 제안 순)
+
+	# 기업(comp_mm_idx)이 이 이력서(ru_idx)에 제안을 보낸 공고 목록 (최근에 보낸 공고가 먼저)
+	# 반환 행: rc_idx, rc_name(지워진 공고면 null), last_dt(그 공고로 보낸 마지막 시각), send_cnt(보낸 횟수)
+	# 인덱스: idx_ru(ru_idx) 로 이 이력서의 발송 행만 찾는다. 없으면 uk_send 앞 두 칸(mq_type, mm_idx)으로 찾는다
+	function getProposeJobList($comp_mm_idx, $ru_idx)
+	{
+		if (empty($comp_mm_idx) || empty($ru_idx)) {
+			return array();
+		}
+		return $this->db->query(
+			"SELECT ms.rc_idx, rc.rc_name, MAX(ms.reg_dt) AS last_dt, COUNT(*) AS send_cnt
+			 FROM st_member_request_send ms
+			 LEFT JOIN st_recruit rc ON rc.rc_idx = ms.rc_idx
+			 WHERE ms.mq_type = 'RESUME' AND ms.mm_idx = ? AND ms.ru_idx = ?
+			 GROUP BY ms.rc_idx, rc.rc_name
+			 ORDER BY last_dt DESC",
+			array((int)$comp_mm_idx, (int)$ru_idx)
+		)->result_array();
+	}
+
+	# 제안하기 버튼 아래 한 줄 문구 (예: 최근 제안 12.20 14:30 · 생산직 모집 외 1건). 제안한 적이 없으면 빈 문자열
+	function getProposeSummaryText($comp_mm_idx, $ru_idx)
+	{
+		$jobs = $this->getProposeJobList($comp_mm_idx, $ru_idx);
+		if (empty($jobs)) {
+			return "";
+		}
+		$last = $jobs[0]; // 가장 최근에 제안한 공고
+		$last_ts = !empty($last["last_dt"]) ? strtotime($last["last_dt"]) : false;
+
+		// 공고 이름은 한 줄에 들어가도록 줄인다
+		$name = trim((string)$last["rc_name"]);
+		if ($name === "") {
+			$name = t("삭제된 공고");
+		} else if (mb_strlen($name, "UTF-8") > 14) {
+			$name = mb_substr($name, 0, 14, "UTF-8") . "…";
+		}
+
+		$text = t("최근 제안") . " " . ($last_ts ? date("m.d H:i", $last_ts) . " · " : "") . $name;
+		if (count($jobs) > 1) {
+			$text .= " " . t("외") . " " . (count($jobs) - 1) . t("건");
+		}
+		return $text;
+	}
+
+	# 제안 내역 팝업 데이터: 이 인재에게 제안을 보낸 공고별 이력 (한 줄 문구를 누를 때 요청, PC·모바일 공용)
+	# 공고별 이력은 중복 안내 팝업과 같은 함수(getRequestSendHistory)로 만들어 문구가 서로 같다
+	# 보안: comp_mm_idx 는 반드시 로그인 정보에서 읽은 값을 넘긴다
+	function getProposeHistoryByResume($comp_mm_idx, $ru_idx)
+	{
+		$jobs = $this->getProposeJobList($comp_mm_idx, $ru_idx);
+		$total = count($jobs);
+
+		$list = array();
+		foreach (array_slice($jobs, 0, self::PROPOSE_LIST_LIMIT) as $job) {
+			$name = trim((string)$job["rc_name"]);
+			$list[] = array(
+				"name" => ($name !== "") ? $name : t("삭제된 공고"),
+				"history" => $this->getRequestSendHistory("RESUME", $comp_mm_idx, $job["rc_idx"], $ru_idx),
+			);
+		}
+
+		return array(
+			"title" => t("제안 내역") . " (" . t("공고") . " " . $total . t("건") . ")",
+			"jobs" => $list,
+			"more_text" => ($total > count($list)) ? t("외") . " " . ($total - count($list)) . t("건") : "",
+			"empty_text" => ($total === 0) ? t("제안한 내역이 없습니다.") : "",
+		);
+	}
+
 	// 5분 제한: 최근 5분 이내 중복 제안/지원 여부 확인
 	function checkDuplicateRequestWithinFiveMin($mq_type, $rc_idx, $ru_idx)
 	{

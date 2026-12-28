@@ -607,26 +607,8 @@ class Resume_proc extends CI_Controller
       return;
     }
 
-    // 회원(이력서 소유자)이 이미 지원한 공고-이력서 조합인지 확인 (rc_idx가 있을 때만)
-    if (!empty($rc_idx) && !empty($ru_idx)) {
-      // ru_idx의 소유자(mm_idx) 조회
-      $sql_owner = "SELECT mm_idx FROM st_resume WHERE ru_idx = ?";
-      $result_owner = $this->db->query($sql_owner, array($ru_idx));
-      $owner_row = $result_owner->row_array();
-
-      if ($owner_row) {
-        $owner_mm_idx = $owner_row["mm_idx"];
-        // 그 소유자가 이 공고에 RECRUIT(지원)으로 보낸 활성 요청이 있는지 확인
-        $active_rm_idx = $this->member_model->findActiveRequestRoom("RECRUIT", $owner_mm_idx, $rc_idx, $ru_idx, $this->user->getUserId(), $this->user->getUserPhone());
-        if ($active_rm_idx) {
-          // 회원이 먼저 지원한 공고: 제안 이력이 없으므로 언제 지원했는지만 문구에 붙여 안내한다
-          $apply_dt = $this->member_model->getApplyDtByResumeOwner($rc_idx, $ru_idx);
-          $apply_text = !empty($apply_dt) ? "<br>(" . date("m.d H:i", strtotime($apply_dt)) . " " . t("지원함") . ")" : "";
-          json_return("02", t("이미 회원이 지원한 공고입니다.") . $apply_text, array("rm_idx" => $active_rm_idx, "exited_before" => "N"));
-          return;
-        }
-      }
-    }
+    // 회원이 먼저 지원한 공고에도 기업이 제안할 수 있다. 여기서 막지 않는다
+    // (반대로 제안받은 공고에 회원이 지원하는 것도 recruit_proc::todayapply 에서 막지 않는다)
 
     json_return("00", "조회성공");
   }
@@ -848,6 +830,30 @@ class Resume_proc extends CI_Controller
     }
 
     $result = $this->member_model->getResumeCallLogList($this->user->getUserIdx(), $ru_idx, 20);
+    json_return("00", "조회성공", $result);
+  }
+
+  # 제안 내역: 기업회원이 이 인재에게 어떤 공고로 언제 제안했는지 (제안 한 줄 문구를 누를 때 요청, PC·모바일 공용)
+  function propose_history()
+  {
+    // 보안: 로그인한 기업회원 본인이 보낸 제안만 돌려준다 (회원 번호는 요청값이 아니라 로그인 정보에서 읽는다)
+    if (!$this->user->isLogin()) {
+      json_return("90", "로그인이 필요합니다.");
+      return;
+    }
+    if ($this->user->getUserType() != "COMP") {
+      json_return("97", "기업회원만 이용 가능합니다.");
+      return;
+    }
+
+    // 입력값 정리: 이력서 번호는 숫자만 받는다
+    $ru_idx = max(0, (int) input_post("ru_idx", 0));
+    if ($ru_idx === 0) {
+      json_return("99", "잘못된 요청입니다.");
+      return;
+    }
+
+    $result = $this->member_model->getProposeHistoryByResume($this->user->getUserIdx(), $ru_idx);
     json_return("00", "조회성공", $result);
   }
 } //class

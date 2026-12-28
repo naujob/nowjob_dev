@@ -714,8 +714,11 @@ class Resume extends CI_Controller
     $data["chat_tab"] = "2"; // PC에서 기본값: 탭2(제안한 인재)
     // 전화하기 버튼 근처 한 줄 문구 (예: 최근 전화 시도 12.20 14:30 · 총 3회). 기업회원이 이 인재에게 누른 기록이 없으면 빈 값
     $data["call_text"] = "";
+    // 제안하기 버튼 아래 한 줄 문구 (예: 최근 제안 12.20 14:30 · 생산직 모집 외 1건). 이 인재에게 제안한 적이 없으면 빈 값
+    $data["propose_text"] = "";
     if ($this->user->getUserType() == "COMP") {
       $data["call_text"] = $this->member_model->getResumeCallText($this->mm_idx, $ru_idx);
+      $data["propose_text"] = $this->member_model->getProposeSummaryText($this->mm_idx, $ru_idx);
       // 정식 ru_idx + 더미 ru_idx 둘 다 조회
       $dummy_ru_idx_row = $this->db->query(
         "SELECT ru_idx FROM st_resume WHERE mm_idx = ? AND ru_auto_yn = 'Y'",
