@@ -259,6 +259,24 @@ function mobileAdBannerHtml()
 	static $script_done = false;
 	if ($list === null) {
 		$list = getBannerList("BN00990001", 10);
+		// 기본 배너 (관리자 등록 배너와 함께 노출)
+		$default_banners = [
+			["def_nyang1", "냥타일", "nyangtile1.jpg", "https://play.google.com/store/apps/details?id=smile.nyangtile"],
+			["def_nyang2", "냥타일", "nyangtile2.jpg", "https://play.google.com/store/apps/details?id=smile.nyangtile"],
+			["def_nyang3", "냥타일", "nyangtile3.jpg", "https://play.google.com/store/apps/details?id=smile.nyangtile"],
+			["def_tteok1", "떡도쿠", "tteokdoku1.jpg", "https://play.google.com/store/apps/details?id=smile.tteokdoku"],
+			["def_tteok2", "떡도쿠", "tteokdoku2.jpg", "https://play.google.com/store/apps/details?id=smile.tteokdoku"],
+		];
+		foreach ($default_banners as $d) {
+			$list[] = [
+				"bd_idx" => $d[0],
+				"bn_name" => $d[1],
+				"bn_link_yn" => "Y",
+				"bn_link_type" => "_blank",
+				"bn_link" => $d[3],
+				"bg_img" => "/resource/shop/mobile/img/ad/" . $d[2],
+			];
+		}
 		// 아이폰 앱에서는 플레이스토어 링크 배너 제외
 		if (!empty($list) && get_app_os_type() === "ios") {
 			$list = array_values(array_filter($list, function ($b) {
@@ -282,7 +300,7 @@ function mobileAdBannerHtml()
 	$img_tag = '<img src="' . $img . '" alt="' . $alt . '" loading="lazy" style="display:block;width:100%;height:auto;border-radius:8px;">';
 	if ($bn["bn_link_yn"] === "Y") {
 		$href = htmlspecialchars($bn["bn_link"], ENT_QUOTES, "UTF-8");
-		$html = '<a href="' . $href . '" target="' . $bn["bn_link_type"] . '" class="js-m-ad-banner" data-bn="' . (int) $bn["bd_idx"] . '" style="display:block;">' . $img_tag . '</a>';
+		$html = '<a href="' . $href . '" target="' . $bn["bn_link_type"] . '" class="js-m-ad-banner" data-bn="' . htmlspecialchars((string) $bn["bd_idx"], ENT_QUOTES, "UTF-8") . '" style="display:block;">' . $img_tag . '</a>';
 	} else {
 		$html = $img_tag;
 	}
