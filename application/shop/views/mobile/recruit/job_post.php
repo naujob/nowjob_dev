@@ -542,7 +542,7 @@ if (!$isLogin) {
         <section class="jd-sec" id="jdInfo">
             <h3 class="jd-h"><?= t('구인정보') ?></h3>
             <dl class="jd-rows">
-                <div class="jd-row"><dt><?= t('업무구분') ?></dt><dd class="is-list"><?= jdWorkText($info["rc_work"]) ?></dd></div>
+                <div class="jd-row"><dt><?= t('업무구분') ?></dt><dd class="is-list" data-field="work_html"><?= $jdf["work_html"] ?></dd></div>
                 <div class="jd-row"><dt><?= t('급여형태') ?></dt><dd data-field="pay_detail_html"><?= $jdf["pay_detail_html"] ?></dd></div>
                 <div class="jd-row"><dt><?= t('근무형태') ?></dt><dd class="jd-wt" data-field="wt_rows_html"><?= $jdf["wt_rows_html"] ?></dd></div>
                 <?php // 성별·국적 값은 비교는 한국어 원본으로 하고, 화면에 낼 때만 t_list()로 항목별 번역 ?>
