@@ -7351,6 +7351,71 @@ LIMIT 0 , 200
 		);
 	}
 
+	# 개인(mem_mm_idx)이 이 공고(rc_idx)에 지원할 때 쓴 이력서 목록 (최근에 지원한 이력서가 먼저)
+	# 반환 행: ru_idx, ru_name(지워진 이력서면 null), last_dt(마지막 지원 시각), send_cnt(지원 횟수)
+	# 인덱스: uk_send 앞 세 칸(mq_type, mm_idx, rc_idx)으로 바로 찾는다
+	function getApplyResumeList($mem_mm_idx, $rc_idx)
+	{
+		if (empty($mem_mm_idx) || empty($rc_idx)) {
+			return array();
+		}
+		return $this->db->query(
+			"SELECT ms.ru_idx, ru.ru_name, MAX(ms.reg_dt) AS last_dt, COUNT(*) AS send_cnt
+			 FROM st_member_request_send ms
+			 LEFT JOIN st_resume ru ON ru.ru_idx = ms.ru_idx
+			 WHERE ms.mq_type = 'RECRUIT' AND ms.mm_idx = ? AND ms.rc_idx = ?
+			 GROUP BY ms.ru_idx, ru.ru_name
+			 ORDER BY last_dt DESC",
+			array((int)$mem_mm_idx, (int)$rc_idx)
+		)->result_array();
+	}
+
+	# 지원하기 버튼 아래 한 줄 문구 (예: 최근 지원 12.20 14:30 · 총 2회). 지원한 적이 없으면 빈 문자열
+	function getApplySummaryText($mem_mm_idx, $rc_idx)
+	{
+		$resumes = $this->getApplyResumeList($mem_mm_idx, $rc_idx);
+		if (empty($resumes)) {
+			return "";
+		}
+		$last_ts = !empty($resumes[0]["last_dt"]) ? strtotime($resumes[0]["last_dt"]) : false;
+		$total = 0; // 이 공고에 지원한 횟수 합계 (다시 지원 포함)
+		foreach ($resumes as $resume) {
+			$total += (int)$resume["send_cnt"];
+		}
+
+		$text = t("최근 지원") . ($last_ts ? " " . date("m.d H:i", $last_ts) : "");
+		if ($total > 1) {
+			$text .= " · " . t("총") . " " . $total . t("회");
+		}
+		return $text;
+	}
+
+	# 지원 내역 팝업 데이터: 이 공고에 지원한 이력서별 이력 (한 줄 문구를 누를 때 요청, PC·모바일 공용)
+	# 제안 내역(getProposeHistoryByResume)과 같은 모양으로 돌려주어 화면이 같은 함수로 그린다
+	# 보안: mem_mm_idx 는 반드시 로그인 정보에서 읽은 값을 넘긴다
+	function getApplyHistoryByRecruit($mem_mm_idx, $rc_idx)
+	{
+		$resumes = $this->getApplyResumeList($mem_mm_idx, $rc_idx);
+		$total = 0;
+
+		$list = array();
+		foreach ($resumes as $resume) {
+			$total += (int)$resume["send_cnt"];
+			$name = trim((string)$resume["ru_name"]);
+			$list[] = array(
+				"name" => ($name !== "") ? $name : t("이력서"),
+				"history" => $this->getRequestSendHistory("RECRUIT", $mem_mm_idx, $rc_idx, $resume["ru_idx"]),
+			);
+		}
+
+		return array(
+			"title" => t("지원 내역") . " (" . t("총") . " " . $total . t("회") . ")",
+			"jobs" => $list,
+			"more_text" => "",
+			"empty_text" => ($total === 0) ? t("지원한 내역이 없습니다.") : "",
+		);
+	}
+
 	// 5분 제한: 최근 5분 이내 중복 제안/지원 여부 확인
 	function checkDuplicateRequestWithinFiveMin($mq_type, $rc_idx, $ru_idx)
 	{

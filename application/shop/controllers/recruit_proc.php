@@ -963,6 +963,26 @@ class Recruit_proc extends CI_Controller
 		json_return("00", "조회성공", $result);
 	}
 
+	# 지원 내역: 로그인 회원이 이 공고에 언제 지원했고 어떻게 됐는지 (지원 한 줄 문구를 누를 때 요청, PC·모바일 공용)
+	function apply_history()
+	{
+		// 보안: 로그인한 회원 본인의 지원만 돌려준다 (회원 번호는 요청값이 아니라 로그인 정보에서 읽는다)
+		if (!$this->user->isLogin()) {
+			json_return("90", "로그인이 필요합니다.");
+			return;
+		}
+
+		// 입력값 정리: 공고 번호는 숫자만 받는다
+		$rc_idx = max(0, (int) input_post("rc_idx", 0));
+		if ($rc_idx === 0) {
+			json_return("99", "잘못된 요청입니다.");
+			return;
+		}
+
+		$result = $this->member_model->getApplyHistoryByRecruit($this->user->getUserIdx(), $rc_idx);
+		json_return("00", "조회성공", $result);
+	}
+
 
 	# 캐시 테이블 갱신 (Cron 용)
 	function refreshRecruitCache()

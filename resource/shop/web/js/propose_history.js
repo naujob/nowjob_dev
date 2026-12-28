@@ -12,7 +12,9 @@
        onClose  : [확인]·[닫기]를 눌렀을 때 실행
    - ProposeHistory.setCallText(text) : 전화하기 버튼 근처 한 줄 문구를 바꾼다 (빈 값이면 숨김)
 
-   - 제안 한 줄(.js-propose-history)을 누르면 이 인재에게 제안을 보낸 공고별 내역 팝업을 띄운다 (/resume_proc/propose_history)
+   - 제안·지원 한 줄(.js-propose-history)을 누르면 내역 팝업을 띄운다
+       인재 상세: 이 인재에게 제안을 보낸 공고별 내역 (/resume_proc/propose_history)
+       공고 상세: 이 공고에 지원한 내역 (data-url="/recruit_proc/apply_history")
 
    전화 한 줄(.js-call-history)·제안 한 줄(.js-propose-history)의 상태는 data-* 속성으로 둔다
    - data-visible : true / false (기록이 없으면 false)
@@ -187,12 +189,12 @@
     if (line.getAttribute('data-loading') === 'true') return; // 받는 중에는 다시 보내지 않는다
     line.setAttribute('data-loading', 'true');
 
-    // isPropose: true=제안 내역 줄(.js-propose-history), false=전화 시도 줄(.js-call-history)
+    // isPropose: true=제안·지원 내역 줄(.js-propose-history), false=전화 시도 줄(.js-call-history)
     var isPropose = line.classList.contains('js-propose-history');
     var buildHtml = isPropose ? buildProposeListHtml : buildCallsHtml;
-    var failText = isPropose ? tr('제안 내역을 불러오지 못했습니다.') : tr('전화 시도 내역을 불러오지 못했습니다.');
+    var failText = isPropose ? tr('내역을 불러오지 못했습니다.') : tr('전화 시도 내역을 불러오지 못했습니다.');
 
-    // 인재 상세는 data-ru_idx, 공고 상세는 data-rc_idx + data-url(/recruit_proc/call_history)을 쓴다
+    // 인재 상세는 data-ru_idx, 공고 상세는 data-rc_idx + data-url(/recruit_proc/call_history, /recruit_proc/apply_history)을 쓴다
     $.ajax({
       type: 'POST',
       url: line.getAttribute('data-url') || (isPropose ? PROPOSE_HISTORY_URL : CALL_HISTORY_URL),

@@ -1089,6 +1089,8 @@ class Recruit extends CI_Controller
     // 전화하기 근처 한 줄 문구 (예: 최근 전화 시도 12.20 14:30 · 총 3회). 로그인 회원이 이 공고에 누른 기록이 없으면 빈 값
     // 언어 전환용 데이터 요청(format=data·pcdata)에서는 쓰지 않으므로 조회하지 않는다
     $data["call_text"] = ($this->user->isLogin() == true && !$is_data_request && !$is_pc_data) ? $this->member_model->getRecruitCallText($this->mm_idx, $rc_idx) : "";
+    // 지원하기 버튼 아래 한 줄 문구 (예: 최근 지원 12.20 14:30 · 총 2회). 개인회원이 이 공고에 지원한 적이 없으면 빈 값
+    $data["apply_text"] = ($this->user->isLogin() == true && $this->user->getUserType() != "COMP" && !$is_data_request && !$is_pc_data) ? $this->member_model->getApplySummaryText($this->mm_idx, $rc_idx) : "";
 
     // PC 언어 전환: 번역되는 칸만 JSON으로 돌려준다 (format=pcdata). PC 뷰와 같은 함수(web/_partial/job_post_fields.php)로 값을 만든다
     if ($is_pc_data) {

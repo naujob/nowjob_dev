@@ -1290,6 +1290,14 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
                   <button id="btnRecruit" type="button" aria-haspopup="dialog" class="btn-request btn-primary" style="background-color:#ccc;" disabled><?= t('지원하기') ?></button>
                 <?php } else { ?>
                   <button id="btnRecruit" type="button" aria-haspopup="dialog" class="btn-request btn-primary"><?= t('지원하기') ?></button>
+                  <?php
+                  // 지원 이력 한 줄: 이 공고에 마지막으로 지원한 시각과 횟수 (서버에서 완성, 지원한 적이 없으면 숨김)
+                  // 누르면 지원 내역 팝업이 열린다 (propose_history.js → /recruit_proc/apply_history)
+                  $apply_text = isset($apply_text) ? (string) $apply_text : '';
+                  ?>
+                  <button type="button" class="call-history-line js-propose-history" data-visible="<?= $apply_text !== '' ? 'true' : 'false' ?>" data-loading="false" data-url="/recruit_proc/apply_history" data-rc_idx="<?= (int) $info["rc_idx"] ?>">
+                    <span class="call-history-text"><?= htmlspecialchars($apply_text, ENT_QUOTES, 'UTF-8') ?></span><span class="call-history-arrow" aria-hidden="true">›</span>
+                  </button>
                 <?php } ?>
                 <!-- 전화하기 버튼: 누구나 클릭 가능 (이미 공개된 기업 연락처를 그대로 표시, 서버 호출 없음) -->
                 <button type="button" id="btnCallRecruit" class="btn-request btn-primary" data-state="idle" data-phone="<?= htmlspecialchars(formatPhoneNumber($mem_info["mm_phone"]), ENT_QUOTES, 'UTF-8') ?>">
