@@ -892,12 +892,17 @@ class Recruit_proc extends CI_Controller
 		// 같은 이력서로 같은 공고에 이미 지원했으면 code 02 로 안내한다
 		$active_rm_idx = $this->member_model->findActiveRequestRoom("RECRUIT", $mm_idx, $rc_idx, $ru_idx, $this->user->getUserId(), $this->user->getUserPhone());
 		if ($active_rm_idx) {
-			json_return("02", "이미 지원한 공고입니다.", array(
-				"rm_idx" => $active_rm_idx,
-				"ru_idx" => $ru_idx,
-				"exited_before" => "N",
-			));
-			return;
+			// 재지원 대기 기간이 지났으면 다시 지원할 수 있다. 그 전이면 중복으로 막고 언제 가능한지 안내한다
+			$apply_status = $this->member_model->getRequestStatus("RECRUIT", $mm_idx, $rc_idx, $ru_idx);
+			if (!$apply_status || !$apply_status["can_reapply"]) {
+				$wait_text = $apply_status ? "<br/>" . $apply_status["text"] : "";
+				json_return("02", "이미 지원한 공고입니다." . $wait_text, array(
+					"rm_idx" => $active_rm_idx,
+					"ru_idx" => $ru_idx,
+					"exited_before" => "N",
+				));
+				return;
+			}
 		}
 
 		// 기업이 먼저 제안한 공고에도 지원할 수 있다 (제안에 대한 응답). 여기서 막지 않는다

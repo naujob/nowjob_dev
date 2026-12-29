@@ -595,14 +595,18 @@ class Resume_proc extends CI_Controller
     $ru_idx = input_post("ru_idx", "");
     $rc_idx = input_post("rc_idx", "");
 
-    // 같은 공고로 같은 이력서에 이미 제안했으면 code 02 로 안내한다
+    // 같은 공고로 같은 이력서에 이미 제안했으면 code 02 로 막는다. 재발송 대기 기간이 지났으면 다시 제안할 수 있다
     $active_rm_idx = $this->member_model->findActiveRequestRoom("RESUME", $mm_idx, $rc_idx, $ru_idx, $this->user->getUserId(), $this->user->getUserPhone());
     if ($active_rm_idx) {
-      json_return("02", t("이미 제안한 인재입니다."), array(
-        "rm_idx" => $active_rm_idx,
-        "exited_before" => "N",
-      ));
-      return;
+      $propose_status = $this->member_model->getRequestStatus("RESUME", $mm_idx, $rc_idx, $ru_idx);
+      if (!$propose_status || !$propose_status["can_reapply"]) {
+        $wait_text = $propose_status ? "<br/>" . $propose_status["text"] : "";
+        json_return("02", t("이미 제안한 인재입니다.") . $wait_text, array(
+          "rm_idx" => $active_rm_idx,
+          "exited_before" => "N",
+        ));
+        return;
+      }
     }
 
     // 회원이 먼저 지원한 공고에도 기업이 제안할 수 있다. 여기서 막지 않는다
@@ -629,6 +633,8 @@ class Resume_proc extends CI_Controller
     $mm_idx = $this->user->getUserIdx();
     $last_idx = max(0, (int) input_post("last_idx", 0));
     $keyword = mb_substr(trim((string) input_post("keyword", "")), 0, 50, "UTF-8");
+    // ru_idx: 지금 보고 있는 인재의 이력서 번호 (숫자만). 있으면 공고마다 "이미 제안" 여부와 재제안 가능 시각을 함께 돌려준다
+    $ru_idx = max(0, (int) input_post("ru_idx", 0));
 
     // 공고 번호 최신순으로 20건씩. 값은 공고 전체 값을 그대로 돌려준다
     $result = $this->member_model->getRecruitActaiveListPage($mm_idx, $last_idx, $keyword, 20);
@@ -636,9 +642,17 @@ class Resume_proc extends CI_Controller
     // 웹·모바일 중국어 페이지: 공고명을 자동번역문으로 바꾼다 (한국어 페이지에서는 원문 그대로)
     $result["list"] = translate_rows($result["list"], array('rc_name' => 'T'));
 
-    // 화면 표시용 기간(2026.01.01 ~ 2026.01.31)을 period 로 덧붙인다
+    // 이 묶음의 공고 중 이 인재에게 이미 제안을 보낸 공고 (본인이 보낸 제안만 확인한다)
+    $proposed_map = ($ru_idx > 0)
+      ? $this->member_model->getProposedStatusMap($mm_idx, $ru_idx, array_column($result["list"], "rc_idx"))
+      : array();
+
+    // 화면 표시용 기간(2026.01.01 ~ 2026.01.31)을 period 로, 이미 제안 여부와 재제안 안내를 proposed·proposed_text 로 덧붙인다
     foreach ($result["list"] as $key => $row) {
+      $rc = (int) $row["rc_idx"];
       $result["list"][$key]["period"] = get_yyyymmdd((string) $row["rc_sdate"]) . " ~ " . get_yyyymmdd((string) $row["rc_edate"]);
+      $result["list"][$key]["proposed"] = isset($proposed_map[$rc]);
+      $result["list"][$key]["proposed_text"] = isset($proposed_map[$rc]) ? $proposed_map[$rc]["text"] : "";
     }
 
     // 전체 건수는 첫 묶음을 받을 때만 센다 (스크롤로 이어 받을 때는 다시 세지 않음)

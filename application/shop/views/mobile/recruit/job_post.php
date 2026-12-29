@@ -765,9 +765,13 @@ if (!$isLogin) {
                 </a>
             <?php elseif ($userType === 'MEM') : ?>
                 <!-- 개인회원: 정상 동작 -->
-                <a href="#" id="btnRequest" class="floating-action-item btnRequest" data-action="propose" title="제안">
+                <?php
+                // 이미 지원한 공고면 글자를 "이미 지원"으로 보여준다 (apply_status: 서버에서 완성, 누르면 재지원 가능 시각을 안내한다)
+                $is_applied = isset($apply_status) && !empty($apply_status);
+                ?>
+                <a href="#" id="btnRequest" class="floating-action-item btnRequest" data-action="propose" data-applied="<?= $is_applied ? 'true' : 'false' ?>" title="제안">
                     <img src="/resource/shop/mobile/img/propose.png" alt="<?= t('지원') ?>">
-                    <span class="action-label"><?= t('지원하기') ?></span>
+                    <span class="action-label"><?= $is_applied ? t('이미 지원') : t('지원하기') ?></span>
                 </a>
             <?php else : ?>
                 <!-- 기업회원: 차단 -->
@@ -1465,6 +1469,9 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
                     // 지원 로그는 comAjax를 쓰지 않는다: comAjax 성공 시 모든 팝업을 지워 완료 알림이 사라지므로
                     // 결과를 쓰지 않는 기록이라 $.ajax로 보내고 실패해도 지원 흐름에 영향 없음
                     $.ajax({ type: "POST", url: "/recruit_proc/call_log", data: { rc_idx: rc_idx, cl_type: "APPLY" } });
+
+                    // 이 화면에 그대로 머무르므로 버튼 글자를 바로 "이미 지원"으로 바꾼다
+                    $('#btnRequest').attr('data-applied', 'true').find('.action-label').text(t('이미 지원'));
 
                     // 채팅 기능 중단: 채팅방 이동 없이 완료 안내만 표시, 현재 페이지 유지
                     commonAlert(t("지원이 완료되었습니다."), function() {});

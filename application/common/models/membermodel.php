@@ -6901,6 +6901,73 @@ LIMIT 0 , 200
 		return isset($result["total"]) ? (int)$result["total"] : 0;
 	}
 
+	// 재발송 대기 기간 (일): 마지막 지원·제안 후 이 기간이 지나야 같은 공고에 다시 보낼 수 있다
+	const RESEND_WAIT_DAYS = 7;
+
+	# 마지막 발송 시각(reg_dt)으로 재발송 가능 여부와 안내 문구를 만든다 (지원·제안 공용)
+	# $word: "지원" 또는 "제안". 반환: array(can_reapply, text)
+	function buildResendStatus($reg_dt, $word)
+	{
+		$last_ts = !empty($reg_dt) ? (int)strtotime($reg_dt) : 0;
+		$open_ts = $last_ts + (self::RESEND_WAIT_DAYS * 86400); // 다시 보낼 수 있게 되는 시각
+		$can_reapply = (time() >= $open_ts);
+		return array(
+			"can_reapply" => $can_reapply,
+			"text" => $can_reapply
+				? t("지금 다시 " . $word . "할 수 있습니다.")
+				: date("m.d H:i", $open_ts) . t("부터 다시 " . $word . "할 수 있습니다."),
+		);
+	}
+
+	# 발송 상태: 같은 공고(rc_idx)에 이 회원(mm_idx)이 보낸 마지막 기록(st_member_request, 취소 제외)을 본다
+	# $mq_type: RECRUIT(지원) / RESUME(제안). $ru_idx 가 null 이면 이력서는 가리지 않는다 (상세 화면 표시용)
+	# 기록이 없으면 null. 있으면 array(can_reapply, text). 다시 보내면 setMemberRequest 가 행을 새로 넣어 reg_dt 가 갱신된다
+	function getRequestStatus($mq_type, $mm_idx, $rc_idx, $ru_idx = null)
+	{
+		if (empty($mm_idx) || empty($rc_idx)) {
+			return null;
+		}
+		$word = ($mq_type === "RECRUIT") ? "지원" : "제안";
+		$ru_sql = ($ru_idx !== null) ? " AND ru_idx = " . (int)$ru_idx : "";
+		$row = $this->db->query(
+			"SELECT reg_dt FROM st_member_request
+			 WHERE mq_type = ? AND mm_idx = ? AND rc_idx = ?" . $ru_sql . "
+			   AND (mq_status IS NULL OR mq_status != 'cancel')
+			 ORDER BY mq_idx DESC LIMIT 1",
+			array($word === "지원" ? "RECRUIT" : "RESUME", (int)$mm_idx, (int)$rc_idx)
+		)->row_array();
+		if (!$row) {
+			return null;
+		}
+		return $this->buildResendStatus($row["reg_dt"], $word);
+	}
+
+	# 제안하기 목록용: 이 이력서(ru_idx)에 이 회원(comp_mm_idx)이 제안한 공고들의 상태
+	# 반환: array(rc_idx => array(can_reapply, text)). 제안한 적이 없는 공고는 키가 없다
+	function getProposedStatusMap($comp_mm_idx, $ru_idx, $rc_idxs)
+	{
+		$rc_idxs = array_values(array_unique(array_filter(array_map('intval', (array)$rc_idxs))));
+		if (empty($comp_mm_idx) || empty($ru_idx) || empty($rc_idxs)) {
+			return array();
+		}
+		$rows = $this->db->query(
+			"SELECT rc_idx, reg_dt FROM st_member_request
+			 WHERE mq_type = 'RESUME' AND mm_idx = ? AND ru_idx = ? AND rc_idx IN (" . implode(",", $rc_idxs) . ")
+			   AND (mq_status IS NULL OR mq_status != 'cancel')
+			 ORDER BY mq_idx DESC",
+			array((int)$comp_mm_idx, (int)$ru_idx)
+		)->result_array();
+
+		$map = array();
+		foreach ($rows as $row) {
+			$rc = (int)$row["rc_idx"];
+			if (!isset($map[$rc])) {
+				$map[$rc] = $this->buildResendStatus($row["reg_dt"], "제안");
+			}
+		}
+		return $map;
+	}
+
 	// 5분 제한: 최근 5분 이내 중복 제안/지원 여부 확인
 	function checkDuplicateRequestWithinFiveMin($mq_type, $rc_idx, $ru_idx)
 	{

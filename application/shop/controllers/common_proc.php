@@ -933,9 +933,16 @@ class Common_proc extends CI_Controller
 				// 같은 공고 + 같은 이력서로 이미 보낸 요청이면 다시 등록하지 않고 기존 채팅방으로 안내
 				$active_rm_idx = $this->member_model->findActiveRequestRoom($mq_type, $mm_idx, $data["rc_idx"], $data["ru_idx"], $user_id, $user_phone);
 				if ($active_rm_idx) {
-					$dup_rm_idx = $active_rm_idx;
-					$dup_ru_idx = $data["ru_idx"];
-					continue;
+					// 재발송 대기 기간이 지났으면 다시 보낼 수 있다 (그 전이면 중복으로 막고 언제 가능한지 안내한다)
+					$apply_status = $this->member_model->getRequestStatus($mq_type, $mm_idx, $data["rc_idx"], $data["ru_idx"]);
+					if (!$apply_status || !$apply_status["can_reapply"]) {
+						$dup_rm_idx = $active_rm_idx;
+						$dup_ru_idx = $data["ru_idx"];
+						if ($apply_status) {
+							$dup_wait_text = "<br/>" . $apply_status["text"];
+						}
+						continue;
+					}
 				}
 
 				$request_idxs[] = $idx;
@@ -943,10 +950,11 @@ class Common_proc extends CI_Controller
 
 			// 중복 안내 문구 (제안·지원)
 			$dup_msg = ($mq_type == "RECRUIT") ? "이미 지원한 공고입니다." : "이미 제안한 인재입니다.";
+			$dup_msg .= isset($dup_wait_text) ? $dup_wait_text : "";
 
 			// 모든 대상이 이미 보낸 요청이면 기록/포인트/메시지 없이 기존 채팅방 번호만 반환
 			if (empty($request_idxs)) {
-				json_return("02", $dup_msg, ["rm_idx" => $dup_rm_idx, "ru_idx" => $dup_ru_idx, "exited_before" => $dup_exited_before]);
+				json_return("02", $dup_msg,["rm_idx" => $dup_rm_idx, "ru_idx" => $dup_ru_idx, "exited_before" => $dup_exited_before]);
 			}
 			// 여러 대상(웹 일괄 제안) 중 일부만 중복이면 남은 대상만 처리 (포인트도 남은 대상 기준으로 계산)
 			$mq_idxs = $request_idxs;

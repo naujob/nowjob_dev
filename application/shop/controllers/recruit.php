@@ -1080,6 +1080,8 @@ class Recruit extends CI_Controller
     $data["mem_info"] = agencyMemInfo($this->member_model->getMember(["mm_idx" => $info["mm_idx"]]), $info);
     $data["mm_type"] = $this->mm_type;
     $data["is_popup"] = $is_ajax;
+    // apply_status: 개인회원이 이 공고에 지원한 기록이 있으면 {can_reapply, text} (지원하기 버튼 "이미 지원" + 재지원 가능 시각 안내), 없으면 null
+    $data["apply_status"] = ($this->user->isLogin() == true && $this->user->getUserType() != "COMP" && !$is_data_request && !$is_pc_data) ? $this->member_model->getRequestStatus("RECRUIT", $this->mm_idx, $rc_idx) : null;
 
     // PC 언어 전환: 번역되는 칸만 JSON으로 돌려준다 (format=pcdata). PC 뷰와 같은 함수(web/_partial/job_post_fields.php)로 값을 만든다
     if ($is_pc_data) {
