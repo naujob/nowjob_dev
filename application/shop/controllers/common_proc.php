@@ -949,10 +949,10 @@ class Common_proc extends CI_Controller
 			}
 
 			// 중복 안내 문구 (제안·지원)
-			// 지원(RECRUIT) 중복 안내는 재지원 가능 날짜만 보여주고, 제안은 기존 문구 뒤에 날짜를 붙인다
+			// 중복 안내 문구 아래에 재발송 가능 날짜만 붙인다 (date_text: 시각 제외, 지원·제안 공통)
 			$dup_msg = ($mq_type == "RECRUIT") ? "이미 지원한 공고입니다." : "이미 제안한 인재입니다.";
 			if (isset($dup_wait_text)) {
-				$dup_msg = ($mq_type == "RECRUIT") ? $dup_wait_text : $dup_msg . "<br/>" . $dup_wait_text;
+				$dup_msg .= "<br/>" . $dup_wait_text;
 			}
 
 			// 모든 대상이 이미 보낸 요청이면 기록/포인트/메시지 없이 기존 채팅방 번호만 반환
