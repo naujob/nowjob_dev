@@ -325,7 +325,7 @@ if (!$isLogin) {
 <?= getCachCss("/resource/shop/mobile/css/m_detail_v2.css") ?>
 <?= getCachCss("/resource/shop/mobile/css/m_hr_post_v2.css") ?><?= getCashJs("/resource/shop/mobile/js/m_detail_v2.js") ?>
 <?php // 제안할 공고 고르기 패널: PC와 같은 스타일·스크립트를 쓴다 (web 폴더의 공용 파일) ?>
-<?= getCachCss("/resource/shop/web/css/nv_propose_picker.css") ?><?= getCashJs("/resource/shop/web/js/propose_picker.js") ?>
+<?= getCachCss("/resource/shop/web/css/nv_propose_picker.css") ?><?= getCachCss("/resource/shop/web/css/bizcall_call_log.css") ?><?= getCashJs("/resource/shop/web/js/propose_picker.js") ?><?= getCashJs("/resource/shop/web/js/bizcall_call_log.js") ?>
 <div class="post page page-view jd-page">
     <div class="jd-top">
         <a href="#" class="jd-top-btn" aria-label="<?= t('이전으로') ?>" onclick="<?= $isPopup ? 'closeHrPostPopup(event)' : 'goBackToEdit(event)' ?>"><?= jdIcon("back") ?></a>
@@ -673,6 +673,8 @@ if (!$isLogin) {
                     <span class="action-label"><?= t('전화하기') ?></span>
                 </a>
             <?php endif; ?>
+            <?php // 전화하기 실제 통화 기록 (기업회원 본인이 건 통화만, 기록이 없으면 아무것도 그리지 않음) ?>
+            <?= $call_log_html ?>
         </div><!-- //#floating-actions -->
         <?php endif; ?>
 

@@ -15,9 +15,9 @@ class Bizcall_webhook extends CI_Controller
 		$seq    = input_post("seq", "");
 		$sdt    = input_post("sdt", ""); // 통화 시작 시각(YYYYMMDDHHMMSS)
 		$vn     = input_post("vn", ""); // 050 가상번호
-		$fromn  = input_post("fromn", ""); // 전화를 건 개인회원의 진짜 휴대폰 번호
-		$ton    = input_post("ton", ""); // 전화를 받은 회사의 번호
-		$memo   = input_post("memo", ""); // 처음에 우리가 넘겨줬던 공고 번호
+		$fromn  = input_post("fromn", ""); // 전화를 건 회사(기업회원)의 번호 → bizcall_logs.caller_number (전화하기 기록 조회 기준)
+		$ton    = input_post("ton", ""); // 전화를 받은 구직자의 진짜 휴대폰 번호 → bizcall_logs.callee_number (화면에 노출하지 않음)
+		$memo   = input_post("memo", ""); // 처음에 우리가 넘겨줬던 이력서(ru_idx) 번호 → bizcall_logs.job_post_id
 		$outdur = (int) input_post("outdur", 0); // 기업이 실제로 통화한 시간 (초 단위)
 
 		header('Content-Type: application/json; charset=utf-8');

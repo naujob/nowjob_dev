@@ -6869,6 +6869,36 @@ LIMIT 0 , 200
 		return $this->db_insert("bizcall_logs", $data);
 	}
 
+	# 이 이력서(ru_idx)에 이 기업(회사 전화번호)이 실제로 건 통화 기록 (통화 시간 1초 이상, 최근순)
+	# bizcall_logs 에는 mm_idx 가 없으므로 발신번호(caller_number)를 회사 등록 번호와 숫자만 비교해 기업을 가린다.
+	# job_post_id 는 웹훅이 memo(=ru_idx)를 저장한 값이다. 구직자 번호(callee_number)는 조회하지 않는다.
+	# 회사 번호가 없으면 DB를 치지 않고 빈 결과를 돌려준다 (빈 값끼리 맞아 다른 기업 기록이 나오는 것을 막는다).
+	# 반환: array("total" => 전체 건수, "rows" => 최근 $limit건의 call_start_at, duration)
+	function getBizcallCallLog($ru_idx, $comp_phone, $limit = 20)
+	{
+		$comp_digits = preg_replace('/[^0-9]/', '', (string)$comp_phone);
+		if ($comp_digits === '') {
+			return array("total" => 0, "rows" => array());
+		}
+
+		$where = "job_post_id = ?
+			AND duration > 0
+			AND REPLACE(REPLACE(REPLACE(caller_number, '-', ''), ' ', ''), '.', '') = ?";
+		// job_post_id 는 int(11) 컬럼이므로 정수로 바인드한다
+		$binds = array((int)$ru_idx, $comp_digits);
+
+		$count_row = $this->db->query("SELECT COUNT(*) AS cnt FROM bizcall_logs WHERE " . $where, $binds)->row_array();
+		$rows = $this->db->query(
+			"SELECT call_start_at, duration FROM bizcall_logs WHERE " . $where . " ORDER BY call_start_at DESC LIMIT " . (int)$limit,
+			$binds
+		)->result_array();
+
+		return array(
+			"total" => isset($count_row["cnt"]) ? (int)$count_row["cnt"] : 0,
+			"rows" => $rows,
+		);
+	}
+
 	# 기업회원이 이력서(ru_idx)의 전화하기를 누를 때마다 st_resume_call_count 에 횟수 1 증가
 	# 회사+이력서 쌍이 없으면 1로 새로 만들고, 있으면 cnt 에 1 더한다 (PRIMARY KEY(mm_idx, ru_idx) 기준)
 	function insertResumeCallCount($mm_idx, $ru_idx)
