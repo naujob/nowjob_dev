@@ -9,8 +9,7 @@ if (isset($recruit_list) && is_array($recruit_list)) {
 ?>
 <?= getCachCss(RES_PATH . "/css/card_v2.css") ?>
 <?= getCashJs(RES_PATH . "/js/card_v2.js") ?>
-<?php // 제안 이력 팝업: 인재 상세와 같은 스타일·스크립트를 쓴다 ?>
-<?= getCachCss(RES_PATH . "/css/nv_propose_picker.css") ?><?= getCashJs(RES_PATH . "/js/propose_history.js") ?>
+<?= getCachCss(RES_PATH . "/css/nv_propose_picker.css") ?>
 <div id="content" class="page page-mypage">
   <main class="page-content">
     <div class="container">
@@ -102,48 +101,41 @@ if (isset($recruit_list) && is_array($recruit_list)) {
     // 오늘 같은 공고로 제안했는지 확인 → 포인트 확인 → 제안
     comAjax("/resume_proc/todayapply", { ru_idx: ru_idx, rc_idx: rc_idx }, function(ret) {
       if (ret.code == "02") {
-        // 이미 제안한 인재: 언제 보냈고 어떻게 됐는지 이력을 보여준다. 다시 제안할 수 있으면 버튼이 함께 나온다
-        showProposeHistory(ret, ru_idx, rc_idx);
+        // 이미 제안한 인재: 안내만 표시
+        commonAlert(ret.msg, function() {});
         return;
       }
       if (ret.code != "00") {
         commonAlert(ret.msg, function() {});
         return;
       }
-      checkAndSendPropose(ru_idx, rc_idx, false);
+      checkAndSendPropose(ru_idx, rc_idx);
     });
   });
 
-  // 제안 보내기: 차감 포인트 확인 → 확인 팝업 → 제안 요청. resend=true 면 "다시 제안"으로 보낸다 (허용 여부는 서버가 다시 판단)
+  // 제안 보내기: 차감 포인트 확인 → 확인 팝업 → 제안 요청
   // proposeSending: 요청 중 다시 눌러 두 번 보내는 것을 막는다
   var proposeSending = false;
-  var checkAndSendPropose = function(ru_idx, rc_idx, resend) {
+  var checkAndSendPropose = function(ru_idx, rc_idx) {
     var params = {};
     params["mq_idxs"] = [ru_idx];
     params["rc_idx"] = rc_idx;
     params["mq_type"] = "RESUME";
-    if (resend) {
-      params["resend"] = "Y";
-    }
     comAjax("/common_proc/member_request_check", params, function(ret_1) {
       if (ret_1.code != "00") {
         commonAlert(ret_1.msg, function() {});
         return;
       }
       var add_text = (ret_1.data.point_yn == "Y" ? "<br/>" + ret_1.data.point_price + t("P 포인트가 차감됩니다.") : "");
-      var ask_text = resend ? t('로 다시 제안을 보내시겠습니까?') : t('로 제안을 보내시겠습니까?');
       openPopup('confirm', {
-        content: '<em>' + t('해당공고') + '</em><br> ' + ask_text + add_text,
+        content: '<em>' + t('해당공고') + '</em><br> ' + t('로 제안을 보내시겠습니까?') + add_text,
         secondCallback: function() {
           if (proposeSending) return;
           proposeSending = true;
           comAjax("/common_proc/member_request", params, function(ret_2) {
             proposeSending = false;
             if (ret_2.code == "00") {
-              goWithToast("/compage/bookmark_person3", resend ? t("다시 제안했습니다.") : t("제안이 완료되었습니다."));
-            } else if (ret_2.code == "02") {
-              // 이미 제안한 인재(그 사이 조건이 바뀐 경우 포함): 이력만 다시 안내한다
-              showProposeHistory(ret_2, ru_idx, rc_idx);
+              goWithToast("/compage/bookmark_person3", t("제안이 완료되었습니다."));
             } else {
               commonAlert(ret_2.msg, function() {});
             }
@@ -155,14 +147,4 @@ if (isset($recruit_list) && is_array($recruit_list)) {
     });
   };
 
-  // 제안 이력 팝업 (propose_history.js): 다시 제안하기를 누르면 같은 흐름을 resend 로 다시 탄다
-  var showProposeHistory = function(ret, ru_idx, rc_idx) {
-    if (!window.ProposeHistory) {
-      commonAlert(ret.msg, function() {});
-      return;
-    }
-    ProposeHistory.show(ret, function() {
-      checkAndSendPropose(ru_idx, rc_idx, true);
-    });
-  };
 </script>

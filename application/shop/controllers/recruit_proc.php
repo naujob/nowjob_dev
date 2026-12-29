@@ -889,15 +889,13 @@ class Recruit_proc extends CI_Controller
 			return;
 		}
 
-		// 같은 이력서로 같은 공고에 이미 지원했으면 언제 지원했고 어떻게 됐는지 이력을 함께 안내한다 (code 02)
-		// history: 지원 일시·푸시 여부·기업 확인·다시 지원 가능 여부 (화면: propose_history.js)
+		// 같은 이력서로 같은 공고에 이미 지원했으면 code 02 로 안내한다
 		$active_rm_idx = $this->member_model->findActiveRequestRoom("RECRUIT", $mm_idx, $rc_idx, $ru_idx, $this->user->getUserId(), $this->user->getUserPhone());
 		if ($active_rm_idx) {
 			json_return("02", "이미 지원한 공고입니다.", array(
 				"rm_idx" => $active_rm_idx,
 				"ru_idx" => $ru_idx,
 				"exited_before" => "N",
-				"history" => $this->member_model->getApplyHistory($mm_idx, $rc_idx, $ru_idx),
 			));
 			return;
 		}

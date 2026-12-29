@@ -706,8 +706,6 @@ class Resume extends CI_Controller
     $data["chat_rm_idx"] = "";
     $data["chat_rc_idx"] = "";
     $data["chat_tab"] = "2"; // PC에서 기본값: 탭2(제안한 인재)
-    // 제안하기 버튼 아래 한 줄 문구는 st_member_request_send 를 읽는데 운영 DB에 그 테이블이 없어 상세 화면이 500으로 실패하므로 비워 둔다
-    $data["propose_text"] = "";
     if ($this->user->getUserType() == "COMP") {
       // 정식 ru_idx + 더미 ru_idx 둘 다 조회
       $dummy_ru_idx_row = $this->db->query(

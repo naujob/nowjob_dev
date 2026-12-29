@@ -595,14 +595,12 @@ class Resume_proc extends CI_Controller
     $ru_idx = input_post("ru_idx", "");
     $rc_idx = input_post("rc_idx", "");
 
-    // 같은 공고로 같은 이력서에 이미 제안했으면 언제 보냈고 어떻게 됐는지 이력을 함께 안내한다 (code 02)
-    // history: 제안 일시·푸시 여부·공고 확인·지원 여부·다시 제안 가능 여부 (화면: propose_history.js)
+    // 같은 공고로 같은 이력서에 이미 제안했으면 code 02 로 안내한다
     $active_rm_idx = $this->member_model->findActiveRequestRoom("RESUME", $mm_idx, $rc_idx, $ru_idx, $this->user->getUserId(), $this->user->getUserPhone());
     if ($active_rm_idx) {
       json_return("02", t("이미 제안한 인재입니다."), array(
         "rm_idx" => $active_rm_idx,
         "exited_before" => "N",
-        "history" => $this->member_model->getProposeHistory($mm_idx, $rc_idx, $ru_idx),
       ));
       return;
     }
@@ -631,8 +629,6 @@ class Resume_proc extends CI_Controller
     $mm_idx = $this->user->getUserIdx();
     $last_idx = max(0, (int) input_post("last_idx", 0));
     $keyword = mb_substr(trim((string) input_post("keyword", "")), 0, 50, "UTF-8");
-    // ru_idx: 지금 보고 있는 인재의 이력서 번호 (숫자만). 있으면 공고마다 "이미 제안" 여부를 함께 돌려준다
-    $ru_idx = max(0, (int) input_post("ru_idx", 0));
 
     // 공고 번호 최신순으로 20건씩. 값은 공고 전체 값을 그대로 돌려준다
     $result = $this->member_model->getRecruitActaiveListPage($mm_idx, $last_idx, $keyword, 20);
@@ -640,15 +636,9 @@ class Resume_proc extends CI_Controller
     // 웹·모바일 중국어 페이지: 공고명을 자동번역문으로 바꾼다 (한국어 페이지에서는 원문 그대로)
     $result["list"] = translate_rows($result["list"], array('rc_name' => 'T'));
 
-    // 이 묶음의 공고 중 이 인재에게 이미 제안을 보낸 공고 (본인이 보낸 제안만 확인한다)
-    $proposed_map = ($ru_idx > 0)
-      ? $this->member_model->getProposedRecruitMap($mm_idx, $ru_idx, array_column($result["list"], "rc_idx"))
-      : array();
-
-    // 화면 표시용 기간(2026.01.01 ~ 2026.01.31)을 period 로, 이미 제안 여부를 proposed 로 덧붙인다
+    // 화면 표시용 기간(2026.01.01 ~ 2026.01.31)을 period 로 덧붙인다
     foreach ($result["list"] as $key => $row) {
       $result["list"][$key]["period"] = get_yyyymmdd((string) $row["rc_sdate"]) . " ~ " . get_yyyymmdd((string) $row["rc_edate"]);
-      $result["list"][$key]["proposed"] = isset($proposed_map[(int) $row["rc_idx"]]);
     }
 
     // 전체 건수는 첫 묶음을 받을 때만 센다 (스크롤로 이어 받을 때는 다시 세지 않음)
@@ -813,29 +803,5 @@ class Resume_proc extends CI_Controller
 
     $this->member_model->upsertAssignedVirtualNumber($vn, $ru_idx, $realNumber, $expireHours);
     json_return("00", "success", array("vn" => $vn));
-  }
-
-  # 제안 내역: 기업회원이 이 인재에게 어떤 공고로 언제 제안했는지 (제안 한 줄 문구를 누를 때 요청, PC·모바일 공용)
-  function propose_history()
-  {
-    // 보안: 로그인한 기업회원 본인이 보낸 제안만 돌려준다 (회원 번호는 요청값이 아니라 로그인 정보에서 읽는다)
-    if (!$this->user->isLogin()) {
-      json_return("90", "로그인이 필요합니다.");
-      return;
-    }
-    if ($this->user->getUserType() != "COMP") {
-      json_return("97", "기업회원만 이용 가능합니다.");
-      return;
-    }
-
-    // 입력값 정리: 이력서 번호는 숫자만 받는다
-    $ru_idx = max(0, (int) input_post("ru_idx", 0));
-    if ($ru_idx === 0) {
-      json_return("99", "잘못된 요청입니다.");
-      return;
-    }
-
-    $result = $this->member_model->getProposeHistoryByResume($this->user->getUserIdx(), $ru_idx);
-    json_return("00", "조회성공", $result);
   }
 } //class

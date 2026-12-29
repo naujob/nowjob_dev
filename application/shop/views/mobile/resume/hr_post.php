@@ -325,7 +325,7 @@ if (!$isLogin) {
 <?= getCachCss("/resource/shop/mobile/css/m_detail_v2.css") ?>
 <?= getCachCss("/resource/shop/mobile/css/m_hr_post_v2.css") ?><?= getCashJs("/resource/shop/mobile/js/m_detail_v2.js") ?>
 <?php // 제안할 공고 고르기 패널: PC와 같은 스타일·스크립트를 쓴다 (web 폴더의 공용 파일) ?>
-<?= getCachCss("/resource/shop/web/css/nv_propose_picker.css") ?><?= getCashJs("/resource/shop/web/js/propose_picker.js") ?><?= getCashJs("/resource/shop/web/js/propose_history.js") ?>
+<?= getCachCss("/resource/shop/web/css/nv_propose_picker.css") ?><?= getCashJs("/resource/shop/web/js/propose_picker.js") ?>
 <div class="post page page-view jd-page">
     <div class="jd-top">
         <a href="#" class="jd-top-btn" aria-label="<?= t('이전으로') ?>" onclick="<?= $isPopup ? 'closeHrPostPopup(event)' : 'goBackToEdit(event)' ?>"><?= jdIcon("back") ?></a>
@@ -947,10 +947,10 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
 
     });
 
-    // 제안 보내기 요청. resend=true 면 "다시 제안"으로 보낸다 (허용 여부는 서버가 다시 판단)
+    // 제안 보내기 요청
     // proposeSending: 요청 중 다시 눌러 두 번 보내는 것을 막는다
     var proposeSending = false;
-    var sendMemberRequest = function(rc_idx, resend) {
+    var sendMemberRequest = function(rc_idx) {
         if (proposeSending) return;
         proposeSending = true;
 
@@ -958,51 +958,19 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
         params["mq_idxs"] = [$("[name='ru_idx']").val()];
         params["rc_idx"] = rc_idx;
         params["mq_type"] = "RESUME";
-        if (resend) {
-            params["resend"] = "Y";
-        }
 
         comAjax("/common_proc/member_request", params, function(ret) {
             proposeSending = false;
             $("#selectPanel_hrPost").removeClass("on");
             if (ret.code == "00") {
-                // 이 화면에 그대로 머무르므로, 제안 팝업 목록의 그 공고에 바로 "이미 제안" 표시를 붙인다
-                if (window.ProposePicker) {
-                    ProposePicker.markProposed(document.getElementById('selectPanel_hrPost'), rc_idx);
-                }
                 // 채팅방으로 이동하지 않고 완료 안내만 표시, 현재 페이지 유지
-                commonAlert(resend ? t("다시 제안했습니다.") : t("제안이 완료되었습니다."), function() {});
-            } else if (ret.code == "02") {
-                // 이미 제안한 인재(그 사이 조건이 바뀐 경우 포함): 이력만 다시 안내한다
-                showProposeHistory(ret, rc_idx);
+                commonAlert(t("제안이 완료되었습니다."), function() {});
             } else {
                 commonAlert(ret.msg, function() {});
             }
         });
         // comAjax 가 실패 콜백을 주지 않으므로, 응답이 없을 때를 대비해 잠금을 풀어 둔다
         setTimeout(function() { proposeSending = false; }, 10000);
-    };
-
-    // 제안 이력 팝업 (propose_history.js). 상세가 팝업(#hrPostPopup)으로 열려 있어도 이력 팝업이 그 위에 보이게 한다
-    var showProposeHistory = function(ret, rc_idx) {
-        var restoreZ = function() { $('#hrPostPopup').css('z-index', '1000'); };
-        if (!window.ProposeHistory) {
-            commonAlert(ret.msg, function() {});
-            return;
-        }
-        $('#hrPostPopup').css('z-index', '200');
-        ProposeHistory.show(ret, function() {
-            restoreZ();
-            sendMemberRequest(rc_idx, true);
-        }, restoreZ);
-        // 닫기(X) 버튼이나 배경을 눌러 닫을 때도 원래대로 되돌린다
-        setTimeout(function() {
-            var $popup = $('.layer-popup.in').last();
-            $popup.find('.btn-close-popup').one('click', restoreZ);
-            $popup.one('click', function(e) {
-                if (e.target === this) restoreZ();
-            });
-        }, 50);
     };
 
     // 제안 공통 처리: 채팅방으로 이동하지 않고 완료 안내만 표시 (채팅 기능 일시 중단)
@@ -1047,14 +1015,14 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
                     },
                     secondCallback: function() {
                         restoreZIndex();
-                        sendMemberRequest(rc_idx, false);
+                        sendMemberRequest(rc_idx);
                     }
                 });
                 $('.btn-close-popup').hide();
             } else if (ret.code == "02") {
-                // 이미 제안한 인재: 언제 보냈고 어떻게 됐는지 이력을 보여준다. 다시 제안할 수 있으면 버튼이 함께 나온다
+                // 이미 제안한 인재: 채팅방 이동 없이 안내만 표시
                 $("#selectPanel_hrPost").removeClass("on");
-                showProposeHistory(ret, rc_idx);
+                commonAlert(ret.msg, function() {});
                 return;
             } else {
                 commonAlert(ret.msg, function() {

@@ -149,8 +149,7 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
 
 <?= getCachCss(RES_PATH . "/css/recruit_card.css") ?>
 <?= getCachCss(RES_PATH . "/css/job_post.css") ?><?= getCachCss(RES_PATH . "/css/nv_reco.css") ?>
-<?php // 지원 이력 팝업: 인재 상세와 같은 스타일·스크립트를 쓴다 ?>
-<?= getCachCss(RES_PATH . "/css/nv_propose_picker.css") ?><?= getCashJs(RES_PATH . "/js/propose_history.js") ?>
+<?= getCachCss(RES_PATH . "/css/nv_propose_picker.css") ?>
 <style>
   :root {
 
@@ -1290,11 +1289,8 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
                   <button id="btnRecruit" type="button" aria-haspopup="dialog" class="btn-request btn-primary" style="background-color:#ccc;" disabled><?= t('지원하기') ?></button>
                 <?php } else { ?>
                   <?php
-                  // 이미 지원한 공고면 버튼 글자를 "이미 지원"으로 보여준다 (서버에서 완성)
-                  // 버튼은 그대로 누를 수 있고, 누르면 언제 다시 지원할 수 있는지 안내 팝업이 열린다
-                  $is_applied = !empty($is_applied);
                   ?>
-                  <button id="btnRecruit" type="button" aria-haspopup="dialog" class="btn-request btn-primary" data-applied="<?= $is_applied ? 'true' : 'false' ?>"><?= $is_applied ? t('이미 지원') : t('지원하기') ?></button>
+                  <button id="btnRecruit" type="button" aria-haspopup="dialog" class="btn-request btn-primary"><?= t('지원하기') ?></button>
                 <?php } ?>
                 <!-- 전화하기 버튼: 누구나 클릭 가능 (이미 공개된 기업 연락처를 그대로 표시, 서버 호출 없음) -->
                 <button type="button" id="btnCallRecruit" class="btn-request btn-primary" data-state="idle" data-phone="<?= htmlspecialchars(formatPhoneNumber($mem_info["mm_phone"]), ENT_QUOTES, 'UTF-8') ?>">
@@ -1568,13 +1564,13 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
           openPopup('confirm', {
             content: '<em>“' + $("[name=rc_name]").val() + '”</em>' + t('으로') + '<br> ' + t('지원하시겠습니까?'),
             secondCallback: function() {
-              sendApplyRequest(false);
+              sendApplyRequest();
             }
           });
 
         } else if (ret.code == "02") {
-          // 이미 지원한 공고: 언제 지원했고 어떻게 됐는지 이력을 보여준다. 다시 지원할 수 있으면 버튼이 함께 나온다
-          showApplyHistory(ret);
+          // 이미 지원한 공고: 안내만 표시
+          commonAlert(ret.msg, function() {});
           return;
         } else if (ret.code == "01") {
           commonAlert("<em>" + t("5분 후") + "</em> " + t("다시 지원이 가능합니다."), function() {});
@@ -1591,45 +1587,31 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
 
     });
 
-    // 지원 보내기 요청. resend=true 면 "다시 지원"으로 보낸다 (허용 여부는 서버가 다시 판단)
+    // 지원 보내기 요청
     // applySending: 요청 중 다시 눌러 두 번 보내는 것을 막는다
     var applySending = false;
-    function sendApplyRequest(resend) {
+    function sendApplyRequest() {
       if (applySending) return;
       applySending = true;
 
       var params = {};
       params["mq_idxs"] = [$("[name=rc_idx]").val()];
       params["mq_type"] = "RECRUIT";
-      if (resend) {
-        params["resend"] = "Y";
-      }
 
       comAjax("/common_proc/member_request", params, function(ret) {
         applySending = false;
         if (ret.code == "00") {
           // 지원 완료 후 "지원한 공고" 목록으로 이동
-          goWithToast("/mypage/recruit_list", resend ? t("다시 지원했습니다.") : t("지원이 완료되었습니다."));
+          goWithToast("/mypage/recruit_list", t("지원이 완료되었습니다."));
         } else if (ret.code == "02") {
-          // 이미 지원한 공고(그 사이 조건이 바뀐 경우 포함): 이력만 다시 안내한다
-          showApplyHistory(ret);
+          // 이미 지원한 공고: 안내만 표시
+          commonAlert(ret.msg, function() {});
         } else {
           commonAlert(ret.msg, function() {});
         }
       });
       // comAjax 가 실패 콜백을 주지 않으므로, 응답이 없을 때를 대비해 잠금을 풀어 둔다
       setTimeout(function() { applySending = false; }, 10000);
-    }
-
-    // 지원 이력 팝업 (propose_history.js): 다시 지원하기를 누르면 resend 로 다시 보낸다
-    function showApplyHistory(ret) {
-      if (!window.ProposeHistory) {
-        commonAlert(ret.msg, function() {});
-        return;
-      }
-      ProposeHistory.show(ret, function() {
-        sendApplyRequest(true);
-      });
     }
 
     // 언어 전환(onLangSwitch): 새로고침 없이 번역되는 칸만 JSON(format=pcdata)으로 받아 같은 칸에 채운다. 실패하면 새로고침한다

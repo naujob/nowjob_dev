@@ -1038,14 +1038,6 @@ function fRemoveBigAdrPHP($arg)
                     <button type="button" aria-haspopup="dialog" data-ru_idx="<?= $info["ru_idx"] ?>" id="btnPropose" class="btn-request btn-primary" style="background-color:#ccc;" disabled><?= t('제안하기') ?></button>
                   <?php } else { ?>
                     <button type="button" aria-haspopup="dialog" data-ru_idx="<?= $info["ru_idx"] ?>" id="btnPropose" class="btn-request btn-primary"><?= t('제안하기') ?></button>
-                    <?php
-                    // 제안 이력 한 줄: 이 인재에게 마지막으로 제안한 시각과 공고 (서버에서 완성, 제안한 적이 없으면 숨김)
-                    // 누르면 공고별 제안 내역 팝업이 열린다 (propose_history.js → /resume_proc/propose_history)
-                    $propose_text = isset($propose_text) ? (string) $propose_text : '';
-                    ?>
-                    <button type="button" class="call-history-line js-propose-history" data-visible="<?= $propose_text !== '' ? 'true' : 'false' ?>" data-loading="false" data-ru_idx="<?= (int) $info["ru_idx"] ?>">
-                      <span class="call-history-text"><?= htmlspecialchars($propose_text, ENT_QUOTES, 'UTF-8') ?></span><span class="call-history-arrow" aria-hidden="true">›</span>
-                    </button>
                     <?php // 채팅하기 버튼은 채팅 기능 제거(2026-11-23)로 삭제 ?>
                   <?php } ?>
                 <!-- 전화하기 버튼: 기업회원만 사용 가능 (일반회원/비로그인은 클릭 시 안내 팝업) -->
@@ -1154,7 +1146,7 @@ $pp_id = 'selectPanel';
 $pp_submit_controls = ''; // PC는 보내기를 눌러도 패널을 열어 둔다
 include APPPATH . 'views/web/_partial/propose_picker.php';
 ?>
-<?= getCashJs(RES_PATH . "/js/propose_picker.js") ?><?= getCashJs(RES_PATH . "/js/propose_history.js") ?>
+<?= getCashJs(RES_PATH . "/js/propose_picker.js") ?>
 <!-- //제안 리스트 -->
 
 <script>
@@ -1329,17 +1321,14 @@ include APPPATH . 'views/web/_partial/propose_picker.php';
     location.href = url;
   };
 
-  // 제안 보내기: 차감 포인트 확인 → 확인 팝업 → 제안 요청. resend=true 면 "다시 제안"으로 보낸다 (허용 여부는 서버가 다시 판단)
+  // 제안 보내기: 차감 포인트 확인 → 확인 팝업 → 제안 요청
   // proposeSending: 요청 중 다시 눌러 두 번 보내는 것을 막는다
   var proposeSending = false;
-  var checkAndSendPropose = function(rc_idx, resend) {
+  var checkAndSendPropose = function(rc_idx) {
     var params = {};
     params["mq_idxs"] = [$("[name='ru_idx']").val()];
     params["rc_idx"] = rc_idx;
     params["mq_type"] = "RESUME";
-    if (resend) {
-      params["resend"] = "Y";
-    }
 
     comAjax("/common_proc/member_request_check", params, function(ret_1) {
       if (ret_1.code != "00") {
@@ -1347,9 +1336,8 @@ include APPPATH . 'views/web/_partial/propose_picker.php';
         return;
       }
       var add_text = (ret_1.data.point_yn == "Y" ? "<br/>" + ret_1.data.point_price + t("P 포인트가 차감됩니다.") : "");
-      var ask_text = resend ? t('로 다시 제안을 보내시겠습니까?') : t('로 제안을 보내시겠습니까?');
       openPopup('confirm', {
-        content: '<em>' + t('해당공고') + '</em><br> ' + ask_text + add_text,
+        content: '<em>' + t('해당공고') + '</em><br> ' + t('로 제안을 보내시겠습니까?') + add_text,
         secondCallback: function() {
           if (proposeSending) return;
           proposeSending = true;
@@ -1357,10 +1345,11 @@ include APPPATH . 'views/web/_partial/propose_picker.php';
             proposeSending = false;
             if (ret.code == "00") {
               // 제안 완료 후 "제안보낸 인재" 목록(bookmark_person3)으로 이동
-              goAfterPropose("/compage/bookmark_person3", resend ? t("다시 제안했습니다.") : t("제안이 완료되었습니다."));
+              goAfterPropose("/compage/bookmark_person3", t("제안이 완료되었습니다."));
             } else if (ret.code == "02") {
-              // 이미 제안한 인재(그 사이 조건이 바뀐 경우 포함): 이력만 다시 안내한다
-              showProposeHistory(ret, rc_idx);
+              // 이미 제안한 인재: 안내만 표시
+              $("#selectPanel").removeClass("on");
+              commonAlert(ret.msg, function() {});
             } else {
               commonAlert(ret.msg, function() {
                 $("#selectPanel").removeClass("on");
@@ -1371,18 +1360,6 @@ include APPPATH . 'views/web/_partial/propose_picker.php';
           setTimeout(function() { proposeSending = false; }, 10000);
         }
       });
-    });
-  };
-
-  // 제안 이력 팝업 (propose_history.js): 다시 제안하기를 누르면 같은 흐름을 resend 로 다시 탄다
-  var showProposeHistory = function(ret, rc_idx) {
-    $("#selectPanel").removeClass("on");
-    if (!window.ProposeHistory) {
-      commonAlert(ret.msg, function() {});
-      return;
-    }
-    ProposeHistory.show(ret, function() {
-      checkAndSendPropose(rc_idx, true);
     });
   };
 
@@ -1402,10 +1379,12 @@ include APPPATH . 'views/web/_partial/propose_picker.php';
 
       if (ret.code == "00") {
         //제안가능
-        checkAndSendPropose(rc_idx, false);
+        checkAndSendPropose(rc_idx);
       } else if (ret.code == "02") {
-        // 이미 제안한 인재: 언제 보냈고 어떻게 됐는지 이력을 보여준다. 다시 제안할 수 있으면 버튼이 함께 나온다
-        showProposeHistory(ret, rc_idx);
+        // 이미 제안한 인재: 안내만 표시
+        commonAlert(ret.msg, function() {
+          $("#selectPanel").removeClass("on");
+        });
       } else if (ret.code == "01") {
         commonAlert("<em>" + t("5분 후") + "</em> " + t("다시 제안이 가능합니다."), function() {
           // 알림 후 패널 닫기
