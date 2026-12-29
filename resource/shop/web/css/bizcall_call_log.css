@@ -58,6 +58,43 @@
   color: #888;
 }
 
+/* 실제 통화 기록 팝업 (openPopup 이 id 뒤에 번호를 붙이므로 ^= 로 찾는다)
+   기본 팝업은 너무 작아서 너비·글자·간격을 키운다. 닫기 X 와 글자가 겹치지 않게 위쪽 여백을 둔다 */
+.layer-popup[id^="callLogPopup"] .popup-container {
+  width: min(360px, 90vw);
+  max-width: calc(100% - 32px);
+}
+/* 공용 팝업은 제목(h4)을 화면 낭독용으로 숨긴다. 이 팝업만 제목을 보이게 한다 (닫기 X 와 겹치지 않도록 오른쪽 여백) */
+.layer-popup[id^="callLogPopup"] .popup-container > h4.sr-text {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0 0 12px;
+  padding: 0 40px 0 0;
+  clip: auto;
+  overflow: visible;
+  white-space: normal;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #222;
+  text-align: left;
+}
+.layer-popup[id^="callLogPopup"] .popup-content {
+  padding: 0 20px 8px;
+}
+.layer-popup[id^="callLogPopup"] .call-log-list li {
+  padding: 14px 4px;
+  font-size: 17px;
+}
+.layer-popup[id^="callLogPopup"] .call-log-more {
+  font-size: 14px;
+}
+.layer-popup[id^="callLogPopup"] .popup-footer .btn {
+  min-height: 52px;
+  font-size: 17px;
+}
+
 /* 모바일 플로팅 열: 항목 폭(110px)에 맞춰 줄인다. 라벨은 숨기고 시각·건수만 보인다 */
 #floating-actions .call-log {
   margin-top: 0;
