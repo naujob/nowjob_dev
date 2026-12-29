@@ -950,7 +950,7 @@ class Common_proc extends CI_Controller
 
 			// 중복 안내 문구 (제안·지원)
 			// 중복 안내 문구 아래에 재발송 가능 날짜만 붙인다 (date_text: 시각 제외, 지원·제안 공통)
-			$dup_msg = ($mq_type == "RECRUIT") ? "이미 지원한 공고입니다." : "이미 제안한 인재입니다.";
+			$dup_msg = ($mq_type == "RECRUIT") ? t("이미 지원한 공고입니다.") : t("이미 제안한 인재입니다.");
 			if (isset($dup_wait_text)) {
 				$dup_msg .= "<br/>" . $dup_wait_text;
 			}

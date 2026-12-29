@@ -897,7 +897,7 @@ class Recruit_proc extends CI_Controller
 			if (!$apply_status || !$apply_status["can_reapply"]) {
 				// 팝업: 안내 문구 아래에 재지원 가능 날짜만 붙인다 (date_text: 시각 제외)
 				$wait_text = $apply_status ? "<br/>" . $apply_status["date_text"] : "";
-				json_return("02", "이미 지원한 공고입니다." . $wait_text, array(
+				json_return("02", t("이미 지원한 공고입니다.") . $wait_text, array(
 					"rm_idx" => $active_rm_idx,
 					"ru_idx" => $ru_idx,
 					"exited_before" => "N",
