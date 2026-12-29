@@ -45,9 +45,11 @@ class Bizcall_webhook extends CI_Controller
 			"call_start_at" => $sdt,
 		);
 
+		// insertBizcallLog는 항상 배열을 돌려주므로 성공 여부는 code로 판단한다 (배열 자체는 항상 true)
 		$insert_result = $this->member_model->insertBizcallLog($log_data);
+		$insert_ok = isset($insert_result['code']) && $insert_result['code'] === '00';
 		if (function_exists('log_message')) {
-			log_message('info', '[BIZCALL][CDR] 통화기록 저장 완료 - vn=' . $vn . ', result=' . ($insert_result ? 'success' : 'fail'));
+			log_message('info', '[BIZCALL][CDR] 통화기록 저장 완료 - vn=' . $vn . ', result=' . ($insert_ok ? 'success' : 'fail'));
 		}
 
 		// 통화 발생 → 만료시간 연장 (실패해도 웹훅 응답은 항상 SUCCESS로 반환해 델피콤 재전송 방지)
