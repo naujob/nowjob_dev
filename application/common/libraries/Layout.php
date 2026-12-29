@@ -88,7 +88,18 @@ class Layout {
         # 알림 카운트: 종 모양 알림 제거(2026-11-23)로 항상 0 (옛 화면이 변수를 참조하므로 값만 남김)
         $view_data["g_alarm_cnt"] = 0;
 
-		# 채용공고 등록 여부 확인 (COMP 사용자용 말풍선 표시)
+		# 개인회원 이력서 등록 말풍선용: 현재 노출 중인 본인 이력서 ID 목록 (main_menu.php가 저장된 ID와 대조)
+			# 목록 화면과 같은 조건(ru_status='Y', ru_auto_yn!='Y')을 써서, 삭제·비공개된 이력서는 목록에서 빠진다
+			$view_data["my_resume_idx_list"] = [];
+			if($this->CI->user->isLogin() && $this->CI->user->getUserType() === "MEM") {
+				$resume_rows = $this->CI->db->query(
+					"SELECT ru_idx FROM st_resume WHERE mm_idx = ? AND ru_status = 'Y' AND ru_auto_yn != 'Y'",
+					[$this->CI->user->getUserIdx()]
+				)->result_array();
+				$view_data["my_resume_idx_list"] = array_map('intval', array_column($resume_rows, 'ru_idx'));
+			}
+
+			# 채용공고 등록 여부 확인 (COMP 사용자용 말풍선 표시)
 		$view_data["show_recruit_bubble"] = false;
 		if($this->CI->user->isLogin() && $this->CI->user->getUserType() === "COMP") {
 			$this->CI->load->model('recruitmodel', 'recruit_model');

@@ -44,6 +44,8 @@ if (!function_exists('_nav_active')) {
 // 채용공고 등록 여부 확인 (COMP 사용자만)
 // 주의: 이 데이터는 컨트롤러에서 전달되어야 함 (뷰에서는 데이터 렌더링만 담당)
 $_show_recruit_bubble = isset($show_recruit_bubble) ? $show_recruit_bubble : false;
+// 개인회원 본인의 노출 중인 이력서 ID 목록 (Layout.php가 서버에서 조회해 내려준다)
+$_my_resume_ids = (isset($my_resume_idx_list) && is_array($my_resume_idx_list)) ? $my_resume_idx_list : [];
 ?>
 <?= getCachCss("/resource/shop/mobile/css/m_nav_v2.css") ?>
 
@@ -112,7 +114,8 @@ $_show_recruit_bubble = isset($show_recruit_bubble) ? $show_recruit_bubble : fal
       <?= _nav_icon_svg('write') ?>
       <span><?= t('이력서등록') ?></span>
     </button>
-    <!-- 이력서 등록 안내 말풍선 (MEM) -->
+    <!-- 이력서 등록 안내 말풍선 (MEM): 표시 여부는 아래 스크립트가 서버 목록과 대조해 결정 -->
+    <script>window.NOWJOB_MY_RESUME_IDS = <?= json_encode($_my_resume_ids) ?>;</script>
     <svg id="resumeRegisteredBubble" class="nav-speech-bubble" data-visible="false" viewBox="0 0 500 150" xmlns="http://www.w3.org/2000/svg" style="position: absolute; bottom: 52px; left: calc(87.5% - 226px); right: auto; transform: none; width: 260px; height: auto; z-index: 200; cursor: pointer;">
       <rect x="20" y="15" width="460" height="75" rx="28" ry="28" fill="white" stroke="#57CCAF" stroke-width="2"/>
       <path d="M 401 90 L 441 90 L 421 120 Z" fill="white" stroke="#57CCAF" stroke-width="2"/>
@@ -333,18 +336,35 @@ renderSelectBottomSheet(
    * 배경 클릭 시 패널 닫기 로직도 main.js의 setTogglePanel() 내부에 이미 구현되어 있습니다.
    */
 
-  // 이력서 등록 안내 말풍선 (MEM)
-  $(document).on('click', '#resumeRegisteredBubble', function() {
+  /**
+   * 이력서 등록 말풍선이 가리킬 이력서 ID (MEM) - 없으면 0
+   * - 가입 때 저장한 ID(localStorage)가 서버가 내려준 본인 노출 이력서 목록(NOWJOB_MY_RESUME_IDS)에 있을 때만 유효
+   * - 삭제·비공개·다른 회원 로그인이면 목록에 없으므로 무효 → 저장값도 함께 지운다
+   */
+  function getResumeBubbleTargetId() {
     try {
-      var resumeId = localStorage.getItem('nowjob_resume_registered_id') || '';
+      var flag = localStorage.getItem('nowjob_resume_registered_bubble');
+      var storedId = parseInt(localStorage.getItem('nowjob_resume_registered_id') || '', 10);
+      var ids = window.NOWJOB_MY_RESUME_IDS || [];
+      if (flag === '1' && storedId && ids.indexOf(storedId) !== -1) {
+        return storedId;
+      }
       localStorage.removeItem('nowjob_resume_registered_bubble');
       localStorage.removeItem('nowjob_resume_registered_id');
-      var navigationUrl = resumeId ? ('/mypage/resume_view/' + resumeId) : '/mypage/resume_view/';
-      location.href = navigationUrl;
-    } catch (e) {
-      location.href = '/mypage/resume_view/';
-    }
+    } catch (e) {}
+    return 0;
+  }
+
+  // 이력서 등록 안내 말풍선 (MEM) 클릭: 해당 이력서 상세로 이동 후 말풍선 상태 정리
+  $(document).on('click', '#resumeRegisteredBubble', function() {
+    var targetId = getResumeBubbleTargetId();
     $('#resumeRegisteredBubble').attr('data-visible', 'false');
+    if (!targetId) return;
+    try {
+      localStorage.removeItem('nowjob_resume_registered_bubble');
+      localStorage.removeItem('nowjob_resume_registered_id');
+    } catch (e) {}
+    location.href = '/mypage/resume_view/' + targetId;
   });
 
   // 채용공고 등록 안내 말풍선 (COMP) - 미인증이면 인증 저장 후 바로 등록 페이지 이동
@@ -359,15 +379,11 @@ renderSelectBottomSheet(
     goWrite();
   });
 
-  // DOMContentLoaded: MEM 사용자의 이력서 등록 말풍선 상태 복구
+  // DOMContentLoaded: MEM 사용자의 이력서 등록 말풍선은 서버 목록에 가리킬 이력서가 있을 때만 표시
   window.addEventListener('DOMContentLoaded', function() {
     var resumeBubble = document.getElementById('resumeRegisteredBubble');
-    if (resumeBubble) {
-      try {
-        if (localStorage.getItem('nowjob_resume_registered_bubble') === '1') {
-          resumeBubble.setAttribute('data-visible', 'true');
-        }
-      } catch (e) {}
+    if (resumeBubble && getResumeBubbleTargetId()) {
+      resumeBubble.setAttribute('data-visible', 'true');
     }
   });
 </script>
