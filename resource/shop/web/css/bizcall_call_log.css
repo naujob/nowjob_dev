@@ -63,6 +63,10 @@
 .layer-popup[id^="callLogPopup"] .popup-container {
   width: min(360px, 90vw);
   max-width: calc(100% - 32px);
+  padding: 20px 0 0;
+  background: #fff;
+  border-radius: 16px;
+  overflow: hidden;
 }
 /* 공용 팝업은 제목(h4)을 화면 낭독용으로 숨긴다. 이 팝업만 제목을 보이게 한다 (닫기 X 와 겹치지 않도록 오른쪽 여백) */
 .layer-popup[id^="callLogPopup"] .popup-container > h4.sr-text {
@@ -70,7 +74,7 @@
   width: auto;
   height: auto;
   margin: 0 0 12px;
-  padding: 0 40px 0 0;
+  padding: 0 48px 0 20px;
   clip: auto;
   overflow: visible;
   white-space: normal;
