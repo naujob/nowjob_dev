@@ -616,20 +616,6 @@ if (!function_exists('bizcallCallTimeText')) {
 	}
 }
 
-// 전화하기 실제 통화 기록: 통화 시간(초)을 "3분 10초" 형태로 바꾼다 (분 단위가 없으면 "45초", 초가 0이면 "3분")
-if (!function_exists('bizcallDurationText')) {
-	function bizcallDurationText($sec)
-	{
-		$sec = max(0, (int) $sec);
-		$min = intdiv($sec, 60);
-		$rest = $sec % 60;
-		if ($min === 0) {
-			return $rest . t('초');
-		}
-		return $min . t('분') . ($rest > 0 ? ' ' . $rest . t('초') : '');
-	}
-}
-
 // 전화하기 실제 통화 기록 HTML (PC·모바일 공용)
 // 최근 통화 1줄 요약 버튼 + 상세 목록(template). 상세는 js/bizcall_call_log.js 가 팝업으로 띄운다
 // 기록이 없으면 빈 문자열을 돌려 화면에 아무것도 그리지 않는다
@@ -643,7 +629,7 @@ if (!function_exists('bizcallCallLogHtml')) {
 		}
 
 		$latest = $rows[0];
-		$latest_text = bizcallCallTimeText($latest['call_start_at']) . ' · ' . bizcallDurationText($latest['duration']);
+		$latest_text = bizcallCallTimeText($latest['call_start_at']);
 
 		$html = '<div class="call-log" data-field="call_log">';
 		$html .= '<button type="button" class="call-log-summary js-call-log-open">';
@@ -655,8 +641,7 @@ if (!function_exists('bizcallCallLogHtml')) {
 		// 상세 목록은 template 에 담아 두고, 버튼을 누를 때 팝업 내용으로 복사한다
 		$html .= '<template class="call-log-tpl"><ul class="call-log-list">';
 		foreach ($rows as $row) {
-			$html .= '<li><span class="when">' . htmlspecialchars(bizcallCallTimeText($row['call_start_at']), ENT_QUOTES, 'UTF-8') . '</span>';
-			$html .= '<span class="dur">' . htmlspecialchars(bizcallDurationText($row['duration']), ENT_QUOTES, 'UTF-8') . '</span></li>';
+			$html .= '<li><span class="when">' . htmlspecialchars(bizcallCallTimeText($row['call_start_at']), ENT_QUOTES, 'UTF-8') . '</span></li>';
 		}
 		$html .= '</ul>';
 		if ($total > count($rows)) {

@@ -6873,7 +6873,7 @@ LIMIT 0 , 200
 	# bizcall_logs 에는 mm_idx 가 없으므로 발신번호(caller_number)를 회사 등록 번호와 숫자만 비교해 기업을 가린다.
 	# job_post_id 는 웹훅이 memo(=ru_idx)를 저장한 값이다. 구직자 번호(callee_number)는 조회하지 않는다.
 	# 회사 번호가 없으면 DB를 치지 않고 빈 결과를 돌려준다 (빈 값끼리 맞아 다른 기업 기록이 나오는 것을 막는다).
-	# 반환: array("total" => 전체 건수, "rows" => 최근 $limit건의 call_start_at, duration)
+	# 반환: array("total" => 전체 건수, "rows" => 최근 $limit건의 call_start_at) (통화 시간은 화면에 쓰지 않는다)
 	function getBizcallCallLog($ru_idx, $comp_phone, $limit = 20)
 	{
 		$comp_digits = preg_replace('/[^0-9]/', '', (string)$comp_phone);
@@ -6889,7 +6889,7 @@ LIMIT 0 , 200
 
 		$count_row = $this->db->query("SELECT COUNT(*) AS cnt FROM bizcall_logs WHERE " . $where, $binds)->row_array();
 		$rows = $this->db->query(
-			"SELECT call_start_at, duration FROM bizcall_logs WHERE " . $where . " ORDER BY call_start_at DESC LIMIT " . (int)$limit,
+			"SELECT call_start_at FROM bizcall_logs WHERE " . $where . " ORDER BY call_start_at DESC LIMIT " . (int)$limit,
 			$binds
 		)->result_array();
 

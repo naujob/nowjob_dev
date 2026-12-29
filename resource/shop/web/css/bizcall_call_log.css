@@ -52,11 +52,6 @@
   font-size: 14px;
   color: #222;
 }
-.call-log-list .dur {
-  color: #1B9D7D;
-  font-weight: 600;
-  white-space: nowrap;
-}
 .call-log-more {
   margin: 10px 0 0;
   font-size: 12px;
