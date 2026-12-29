@@ -73,13 +73,16 @@
                     <option value="total_cnt_asc">전체 클릭수 (낮음순)</option>
                     <option value="call_mem_cnt_desc">전화-회원 클릭수 (높음순)</option>
                     <option value="call_nonmem_cnt_desc">전화-비회원 클릭수 (높음순)</option>
+                    <?php if ($apply_style === '') : ?>
                     <option value="apply_cnt_desc">지원 클릭수 (높음순)</option>
+                    <?php endif; ?>
                     <option value="last_dt_desc">최근 클릭일 (최신순)</option>
                     <option value="last_dt_asc">최근 클릭일 (오래된순)</option>
                     <option value="comp_name_asc">회사명 (가나다순)</option>
                 </select>
             </div>
         </div>
+        <?php $apply_style = (isset($search["cl_type"]) && $search["cl_type"] == "CALL") ? ' style="display:none"' : ''; // 전화하기 탭에서는 지원 열을 숨긴다 (셀 개수는 유지해 정렬 번호를 맞춘다) ?>
         <table class="table-type2">
             <colgroup>
                 <col width="60" />
@@ -87,7 +90,7 @@
                 <col width="*" />
                 <col width="100" />
                 <col width="100" />
-                <col width="80" />
+                <col width="80"<?=$apply_style?> />
                 <col width="120" />
                 <col width="160" />
             </colgroup>
@@ -98,7 +101,7 @@
                 <th scope="col">채용공고 제목</th>
                 <th scope="col">전화-회원</th>
                 <th scope="col">전화-비회원</th>
-                <th scope="col">지원</th>
+                <th scope="col"<?=$apply_style?>>지원</th>
                 <th scope="col">전체 클릭수</th>
                 <th scope="col">최근 클릭일시</th>
                 <th scope="col">관리</th>
@@ -113,7 +116,7 @@
                     <td><?php echo $row["rc_name"]; ?></td>
                     <td class="tc"><?php echo $row["call_mem_cnt"]; ?></td>
                     <td class="tc"><?php echo $row["call_nonmem_cnt"]; ?></td>
-                    <td class="tc"><?php echo $row["apply_cnt"]; ?></td>
+                    <td class="tc"<?=$apply_style?>><?php echo $row["apply_cnt"]; ?></td>
                     <td class="tc"><strong><?php echo $row["total_cnt"]; ?></strong></td>
                     <td class="tc"><?php echo $row["last_dt"]; ?></td>
                     <td class="tc">
