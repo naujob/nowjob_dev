@@ -653,7 +653,8 @@ class Resume_proc extends CI_Controller
       $rc = (int) $row["rc_idx"];
       $result["list"][$key]["period"] = get_yyyymmdd((string) $row["rc_sdate"]) . " ~ " . get_yyyymmdd((string) $row["rc_edate"]);
       $result["list"][$key]["proposed"] = isset($proposed_map[$rc]);
-      $result["list"][$key]["proposed_text"] = isset($proposed_map[$rc]) ? $proposed_map[$rc]["text"] : "";
+      // 재제안 안내는 날짜만 보낸다 (date_text: 시각 제외)
+      $result["list"][$key]["proposed_text"] = isset($proposed_map[$rc]) ? $proposed_map[$rc]["date_text"] : "";
     }
 
     // 전체 건수는 첫 묶음을 받을 때만 센다 (스크롤로 이어 받을 때는 다시 세지 않음)
