@@ -895,8 +895,9 @@ class Recruit_proc extends CI_Controller
 			// 재지원 대기 기간이 지났으면 다시 지원할 수 있다. 그 전이면 중복으로 막고 언제 가능한지 안내한다
 			$apply_status = $this->member_model->getRequestStatus("RECRUIT", $mm_idx, $rc_idx, $ru_idx);
 			if (!$apply_status || !$apply_status["can_reapply"]) {
-				$wait_text = $apply_status ? "<br/>" . $apply_status["text"] : "";
-				json_return("02", "이미 지원한 공고입니다." . $wait_text, array(
+				// 팝업에는 재지원 가능 날짜만 보여준다 (date_text: 시각 제외, 기록이 없을 때만 기본 문구)
+				$wait_text = $apply_status ? $apply_status["date_text"] : "이미 지원한 공고입니다.";
+				json_return("02", $wait_text, array(
 					"rm_idx" => $active_rm_idx,
 					"ru_idx" => $ru_idx,
 					"exited_before" => "N",

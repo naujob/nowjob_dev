@@ -1289,13 +1289,10 @@ $isPreview = isset($_GET['preview']) && $_GET['preview'] == '1';
                   <button id="btnRecruit" type="button" aria-haspopup="dialog" class="btn-request btn-primary" style="background-color:#ccc;" disabled><?= t('지원하기') ?></button>
                 <?php } else { ?>
                   <?php
-                  // 이미 지원한 공고면 버튼 글자를 "이미 지원"으로 보여주고, 아래에 재지원 가능 시각을 적는다 (apply_status: 서버에서 완성)
+                  // 이미 지원한 공고여도 버튼 글자는 "지원하기"로 둔다 (클릭하면 팝업에서 재지원 가능 날짜를 안내한다)
                   $is_applied = isset($apply_status) && !empty($apply_status);
                   ?>
-                  <button id="btnRecruit" type="button" aria-haspopup="dialog" class="btn-request btn-primary" data-applied="<?= $is_applied ? 'true' : 'false' ?>"><?= $is_applied ? t('이미 지원') : t('지원하기') ?></button>
-                  <?php if ($is_applied) { ?>
-                    <p id="applyStatusText" style="margin:6px 0 0;font-size:13px;color:#777;text-align:center;"><?= htmlspecialchars($apply_status["text"], ENT_QUOTES, 'UTF-8') ?></p>
-                  <?php } ?>
+                  <button id="btnRecruit" type="button" aria-haspopup="dialog" class="btn-request btn-primary" data-applied="<?= $is_applied ? 'true' : 'false' ?>"><?= t('지원하기') ?></button>
                 <?php } ?>
                 <!-- 전화하기 버튼: 누구나 클릭 가능 (이미 공개된 기업 연락처를 그대로 표시, 서버 호출 없음) -->
                 <button type="button" id="btnCallRecruit" class="btn-request btn-primary" data-state="idle" data-phone="<?= htmlspecialchars(formatPhoneNumber($mem_info["mm_phone"]), ENT_QUOTES, 'UTF-8') ?>">

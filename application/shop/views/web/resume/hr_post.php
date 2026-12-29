@@ -1,5 +1,5 @@
 <?= getCachCss(RES_PATH . "/css/resume_list.css") ?>
-<?= getCachCss(RES_PATH . "/css/hr_post.css") ?><?= getCachCss(RES_PATH . "/css/nv_reco.css") ?><?= getCachCss(RES_PATH . "/css/nv_propose_picker.css") ?><?= getCachCss(RES_PATH . "/css/bizcall_call_log.css") ?>
+<?= getCachCss(RES_PATH . "/css/hr_post.css") ?><?= getCachCss(RES_PATH . "/css/nv_reco.css") ?><?= getCachCss(RES_PATH . "/css/nv_propose_picker.css") ?>
 <input type="hidden" name="ru_idx" value="<?= $info["ru_idx"] ?>" />
 <?php
 // 언어에 따라 바뀌는 칸의 값 (JSON 언어 전환과 같은 함수로 만든다)
@@ -1044,8 +1044,6 @@ function fRemoveBigAdrPHP($arg)
                 <button type="button" id="btnCallResume" class="btn-request btn-primary" data-state="idle">
                   <span class="call-text"><?= t('전화하기') ?></span>
                 </button>
-                <?php // 전화하기 실제 통화 기록 (기업회원 본인이 건 통화만, 기록이 없으면 아무것도 그리지 않음) ?>
-                <?= $call_log_html ?>
                 <?php } ?>
 
                 <?php if ($isPreview) { ?>
@@ -1149,7 +1147,6 @@ $pp_submit_controls = ''; // PC는 보내기를 눌러도 패널을 열어 둔�
 include APPPATH . 'views/web/_partial/propose_picker.php';
 ?>
 <?= getCashJs(RES_PATH . "/js/propose_picker.js") ?>
-<?= getCashJs(RES_PATH . "/js/bizcall_call_log.js") ?>
 <!-- //제안 리스트 -->
 
 <script>

@@ -10,11 +10,6 @@ return array(
     '카카오맵으로 길찾기' => '用Kakao地图导航',
     '티맵으로 길찾기' => '用T map导航',
     '위치 정보가 없습니다.' => '没有位置信息。',
-    // 전화하기 실제 통화 기록 (common_helper.php bizcallCallLogHtml, js/bizcall_call_log.js, 번역 초안)
-    '실제 통화' => '实际通话',
-    '실제 통화 기록' => '实际通话记录',
-    '최근' => '最近',
-    '건만 표시합니다.' => '条记录。',
     '오류: preview 모드가 아닙니다.' => '错误：不是预览模式。',
     // 검색 팝업 (_partial/keyword_search_popup.php)
     '최근 검색어' => '最近搜索',

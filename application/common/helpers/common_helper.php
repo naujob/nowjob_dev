@@ -599,60 +599,6 @@ function is_internal_request()
 	return ($server_ip !== '' && $client_ip === $server_ip);
 }
 
-// 전화하기 실제 통화 기록: 통화 시작 시각을 "2026.12.20 14:03" 형태로 바꾼다
-// call_start_at 은 웹훅이 받은 YYYYMMDDHHMMSS 문자열이거나 DATETIME 값일 수 있어 둘 다 읽는다. 못 읽으면 빈 문자열
-if (!function_exists('bizcallCallTimeText')) {
-	function bizcallCallTimeText($raw)
-	{
-		$raw = trim((string) $raw);
-		if ($raw === '') {
-			return '';
-		}
-		if (preg_match('/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/', $raw, $m)) {
-			return $m[1] . '.' . $m[2] . '.' . $m[3] . ' ' . $m[4] . ':' . $m[5];
-		}
-		$ts = strtotime($raw);
-		return ($ts === false) ? '' : date('Y.m.d H:i', $ts);
-	}
-}
-
-// 전화하기 실제 통화 기록 HTML (PC·모바일 공용)
-// 최근 통화 1줄 요약 버튼 + 상세 목록(template). 상세는 js/bizcall_call_log.js 가 팝업으로 띄운다
-// 기록이 없으면 빈 문자열을 돌려 화면에 아무것도 그리지 않는다
-if (!function_exists('bizcallCallLogHtml')) {
-	function bizcallCallLogHtml($call_log)
-	{
-		$rows = (isset($call_log['rows']) && is_array($call_log['rows'])) ? $call_log['rows'] : array();
-		$total = isset($call_log['total']) ? (int) $call_log['total'] : 0;
-		if ($total <= 0 || empty($rows)) {
-			return '';
-		}
-
-		$latest = $rows[0];
-		$latest_text = bizcallCallTimeText($latest['call_start_at']);
-
-		$html = '<div class="call-log" data-field="call_log">';
-		$html .= '<button type="button" class="call-log-summary js-call-log-open">';
-		$html .= '<span class="call-log-label">' . htmlspecialchars(t('실제 통화'), ENT_QUOTES, 'UTF-8') . '</span>';
-		$html .= '<span class="call-log-text">' . htmlspecialchars($latest_text, ENT_QUOTES, 'UTF-8') . '</span>';
-		$html .= '<span class="call-log-count">' . $total . t('건') . '</span>';
-		$html .= '</button>';
-
-		// 상세 목록은 template 에 담아 두고, 버튼을 누를 때 팝업 내용으로 복사한다
-		$html .= '<template class="call-log-tpl"><ul class="call-log-list">';
-		foreach ($rows as $row) {
-			$html .= '<li><span class="when">' . htmlspecialchars(bizcallCallTimeText($row['call_start_at']), ENT_QUOTES, 'UTF-8') . '</span></li>';
-		}
-		$html .= '</ul>';
-		if ($total > count($rows)) {
-			$html .= '<p class="call-log-more">' . t('최근') . ' ' . count($rows) . t('건만 표시합니다.') . '</p>';
-		}
-		$html .= '</template></div>';
-
-		return $html;
-	}
-}
-
 // 서버 내부 요청이 아니면 403으로 끝낸다. 크론·배치·진단용 주소의 맨 앞에서 부른다
 // 차단한 사실은 경로만 로그에 남긴다 (IP는 웹 서버 접속 로그에 있다)
 function require_internal_request()

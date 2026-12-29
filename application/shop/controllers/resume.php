@@ -673,20 +673,10 @@ class Resume extends CI_Controller
     $data["certi_list"] = $certi_list;
     $data["is_popup"] = $is_ajax;
 
-    // 전화하기 실제 통화 기록: 로그인한 기업회원이 이 이력서에 건 통화만 (구직자 번호는 조회하지 않음)
-    // 미리보기·표시값 JSON 요청(format=data)에서는 조회하지 않는다. 언어 전환 JSON(pcdata)은 번역 문구가 바뀌므로 다시 만든다
-    $data["call_log_html"] = "";
-    if (!$isPreview && !$is_data_request && $this->user->isLogin() == true && $this->user->getUserType() === "COMP") {
-      $call_log = $this->member_model->getBizcallCallLog($ru_idx, $this->user->getUserPhone());
-      $data["call_log_html"] = bizcallCallLogHtml($call_log);
-    }
-
     // PC 언어 전환: 번역되는 칸만 JSON으로 돌려준다 (format=pcdata). PC 뷰와 같은 함수(web/_partial/resume_hr_post_fields.php)로 값을 만든다
     if ($is_pc_data) {
       require_once(APPPATH . 'views/web/_partial/resume_hr_post_fields.php');
-      $pc_fields = hrPostPcFields($info, $data["mem_info"], $addr, $career_list, $certi_list, $view_list, $data["auto_notice_text"]);
-      $pc_fields["call_log"] = $data["call_log_html"];
-      json_return("00", "", $pc_fields);
+      json_return("00", "", hrPostPcFields($info, $data["mem_info"], $addr, $career_list, $certi_list, $view_list, $data["auto_notice_text"]));
     }
 
     // 언어 전환: 화면 표시값만 JSON으로 돌려준다 (format=data). 뷰와 같은 함수(_partial/hr_post_fields.php)로 값을 만든다

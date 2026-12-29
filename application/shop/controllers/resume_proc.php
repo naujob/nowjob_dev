@@ -600,7 +600,8 @@ class Resume_proc extends CI_Controller
     if ($active_rm_idx) {
       $propose_status = $this->member_model->getRequestStatus("RESUME", $mm_idx, $rc_idx, $ru_idx);
       if (!$propose_status || !$propose_status["can_reapply"]) {
-        $wait_text = $propose_status ? "<br/>" . $propose_status["text"] : "";
+        // 팝업에는 재제안 가능 날짜만 보여준다 (date_text: 시각 제외)
+        $wait_text = $propose_status ? "<br/>" . $propose_status["date_text"] : "";
         json_return("02", t("이미 제안한 인재입니다.") . $wait_text, array(
           "rm_idx" => $active_rm_idx,
           "exited_before" => "N",
