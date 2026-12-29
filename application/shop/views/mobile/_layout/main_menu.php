@@ -204,11 +204,12 @@ $_my_resume_ids = (isset($my_resume_idx_list) && is_array($my_resume_idx_list)) 
   }
 
   /* 말풍선 스타일 */
-  .nav-speech-bubble {
+  /* 페이지별 svg 공통 규칙(예: .nv-mypage svg {display:block})보다 특이도를 높여 숨김 상태가 유지되도록 .bottom-nav로 한정 */
+  .bottom-nav .nav-speech-bubble {
     display: none;
   }
 
-  .nav-speech-bubble[data-visible="true"] {
+  .bottom-nav .nav-speech-bubble[data-visible="true"] {
     display: block;
     animation: speechBubblePopIn 0.3s ease-out;
   }
