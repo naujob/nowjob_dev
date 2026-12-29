@@ -611,6 +611,14 @@ $share_url = $protocol . $domain . '/resume/hr_post/' . $info["ru_idx"];
                         sessionStorage.removeItem("resume_draft_" + ru_idx + "_step4");
                         sessionStorage.removeItem("resume_from_preview");
                     } catch (e) {}
+                    // 삭제한 이력서가 자동 등록 말풍선(main_menu.php)의 대상이면 저장값도 지워,
+                    // 마이페이지에서 말풍선을 눌렀을 때 삭제된 이력서 상세로 이동하지 않게 한다
+                    try {
+                        if (localStorage.getItem('nowjob_resume_registered_id') === String(ru_idx)) {
+                            localStorage.removeItem('nowjob_resume_registered_id');
+                            localStorage.removeItem('nowjob_resume_registered_bubble');
+                        }
+                    } catch (e) {}
                     location.replace('/mypage/resume_list');
                 } else {
                     commonAlert(ret.msg, function() {});

@@ -1232,6 +1232,13 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
                         sessionStorage.removeItem("resume_draft_" + ru_idx + "_step4");
                         sessionStorage.removeItem("resume_from_preview");
                     } catch (e) {}
+                    // 삭제한 이력서가 자동 등록 말풍선(main_menu.php)의 대상이면 저장값도 지운다 (resume_view.php와 동일 처리)
+                    try {
+                        if (localStorage.getItem('nowjob_resume_registered_id') === String(ru_idx)) {
+                            localStorage.removeItem('nowjob_resume_registered_id');
+                            localStorage.removeItem('nowjob_resume_registered_bubble');
+                        }
+                    } catch (e) {}
                     location.href = '/mypage/resume_list';
                 } else {
                     commonAlert(ret.msg, function() {});
