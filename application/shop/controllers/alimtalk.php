@@ -63,7 +63,22 @@ class Alimtalk extends CI_Controller
 		$this->load->view('mobile/alimtalk/bridge', array('web_url' => $web_path));
 	}
 
-	// 쿼리스트링의 양의 정수 id만 받는다 (없거나 잘못되면 0)
+	// 로그인하지 않은 회원은 브릿지 화면을 거치지 않고 로그인 화면으로 보낸다
+		// 로그인 후 원래 주소(브릿지 주소)로 돌아오도록 목적지를 저장한다
+		private function _redirect_login_if_guest()
+		{
+			if ($this->user->isLogin()) {
+				return;
+			}
+
+			if (isset($_SERVER['REQUEST_URI'])) {
+				set_login_return_url($_SERVER['REQUEST_URI']);
+			}
+			// redirect(302): 브릿지 화면을 히스토리에 남기지 않고 로그인 화면으로 바로 보낸다
+			redirect('/member/login');
+		}
+
+		// 쿼리스트링의 양의 정수 id만 받는다 (없거나 잘못되면 0)
 	private function _int_param($name)
 	{
 		$value = $this->input->get($name);
@@ -112,6 +127,8 @@ class Alimtalk extends CI_Controller
 	// ?ru_idx=N 이면 추천 이력서 상세, 없으면 매칭 목록으로 연결
 	function send_match_corp_bridge()
 	{
+		$this->_redirect_login_if_guest();
+
 		$ru_idx = $this->_int_param('ru_idx');
 		$web_path = $ru_idx ? '/resume/hr_post/' . $ru_idx . '?from=match' : '/compage/match_list?from=match';
 
@@ -123,6 +140,8 @@ class Alimtalk extends CI_Controller
 	// ?rc_idx=N 이면 추천 공고 상세, 없으면 매칭 목록으로 연결
 	function send_match_per_bridge()
 	{
+		$this->_redirect_login_if_guest();
+
 		$rc_idx = $this->_int_param('rc_idx');
 		$web_path = $rc_idx ? '/recruit/job_post/' . $rc_idx . '?from=match' : '/mypage/match_list?from=match';
 
