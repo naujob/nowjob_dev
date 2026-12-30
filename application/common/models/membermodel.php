@@ -6877,14 +6877,12 @@ LIMIT 0 , 200
 	{
 		$ru_idx = (int) $ru_idx;
 		$limit = max(1, min(100, (int) $limit));
-		// 숫자만 남긴 번호 (예: 01012345678)
-		$digits = preg_replace('/[^0-9]/', '', (string) $caller_phone);
-		if ($ru_idx <= 0 || strlen($digits) < 9) {
+		// 저장된 번호 모양(숫자만 / 하이픈 포함)이 달라도 찾도록 두 모양을 함께 비교한다 (컬럼에 함수를 씌우지 않는다)
+		$phones = $this->_callerPhoneForms($caller_phone);
+		if ($ru_idx <= 0 || empty($phones)) {
 			return array();
 		}
-
-		// 저장된 번호 모양(숫자만 / 하이픈 포함)이 달라도 찾도록 두 모양을 함께 비교한다 (컬럼에 함수를 씌우지 않는다)
-		$hyphen = preg_replace('/^(\d{2,3})(\d{3,4})(\d{4})$/', '$1-$2-$3', $digits);
+		list($digits, $hyphen) = $phones;
 
 		// job_post_id 인덱스로 그 이력서의 통화만 읽은 뒤 건 번호로 거른다
 		$sql = "
@@ -6934,7 +6932,7 @@ LIMIT 0 , 200
 	const RESEND_WAIT_DAYS = 7;
 
 	# 마지막 발송 시각(reg_dt)으로 재발송 가능 여부와 안내 문구를 만든다 (지원·제안 공용)
-	# $word: "지원" 또는 "제안". 반환: array(can_reapply, text)
+	# $word: "지원" 또는 "제안". 반환: array(can_reapply, text, date_text, sent_text, dup_text)
 	function buildResendStatus($reg_dt, $word)
 	{
 		$last_ts = !empty($reg_dt) ? (int)strtotime($reg_dt) : 0;
@@ -6942,6 +6940,14 @@ LIMIT 0 , 200
 		$can_reapply = (time() >= $open_ts);
 		return array(
 			"can_reapply" => $can_reapply,
+			// 보낸 날짜 문구 (시각 제외): 예) 12.28에 제안을 보냈습니다. 보낸 시각을 모르면 빈 값
+			"sent_text" => $last_ts > 0
+				? date("m.d", $last_ts) . t("에 " . $word . "을 보냈습니다.")
+				: "",
+			// 팝업 첫 줄: 보낸 날짜와 "이미 보냈다"를 한 문장으로 합친 문구. 예) 12.28에 이미 지원한 공고입니다.
+			"dup_text" => $last_ts > 0
+				? date("m.d", $last_ts) . t($word === "지원" ? "에 이미 지원한 공고입니다." : "에 이미 제안한 인재입니다.")
+				: t($word === "지원" ? "이미 지원한 공고입니다." : "이미 제안한 인재입니다."),
 			"text" => $can_reapply
 				? t("지금 다시 " . $word . "할 수 있습니다.")
 				: date("m.d H:i", $open_ts) . t("부터 다시 " . $word . "할 수 있습니다."),
@@ -6999,6 +7005,118 @@ LIMIT 0 , 200
 			}
 		}
 		return $map;
+	}
+
+	# 인재 목록 카드용: 로그인한 기업회원이 이 묶음의 인재에게 제안·통화한 기록을 행마다 act_badges 로 붙인다 (PC·모바일 공용)
+	# 목록을 먼저 뽑은 뒤, 화면에 나온 이력서 번호에만 조회한다 (목록 쿼리에 조인하지 않는다)
+	# 인자: $list 인재 목록(ru_idx 포함), $mm_type 회원 종류, $mm_idx 로그인 회원 번호, $user_phone 기업회원 전화번호(통화 기록 확인용)
+	# 반환: 각 행에 act_badges = array(array(type: propose|call, date: "12.28"), ...) 를 더한 목록. 기업회원이 아니면 빈 배열
+	function addResumeActivityBadges($list, $mm_type, $mm_idx, $user_phone)
+	{
+		if (empty($list) || !is_array($list)) {
+			return $list;
+		}
+		$ru_idxs = array_values(array_unique(array_filter(array_map('intval', array_column($list, "ru_idx")))));
+
+		$propose_map = array(); // ru_idx => 마지막 제안 시각
+		$call_map = array();    // ru_idx => 마지막 통화 시각
+		if ($mm_type === "COMP" && (int) $mm_idx > 0 && !empty($ru_idxs)) {
+			$in = implode(",", $ru_idxs);
+
+			// 제안: 본인이 보낸 제안 중 취소하지 않은 것의 마지막 시각 (getProposedStatusMap 과 같은 조건)
+			$rows = $this->db->query(
+				"SELECT ru_idx, MAX(reg_dt) AS last_dt FROM st_member_request
+				 WHERE mq_type = 'RESUME' AND mm_idx = ? AND ru_idx IN (" . $in . ")
+				   AND (mq_status IS NULL OR mq_status != 'cancel')
+				 GROUP BY ru_idx",
+				array((int) $mm_idx)
+			)->result_array();
+			foreach ($rows as $row) {
+				$propose_map[(int) $row["ru_idx"]] = $row["last_dt"];
+			}
+
+			// 통화: 안심번호 통화 기록 중 건 번호가 이 기업회원 번호인 것의 마지막 시각 (getResumeCallLogs 와 같은 기준)
+			$phones = $this->_callerPhoneForms($user_phone);
+			if (!empty($phones)) {
+				$rows = $this->db->query(
+					"SELECT job_post_id, MAX(created_at) AS last_dt FROM bizcall_logs
+					 WHERE job_post_id IN (" . $in . ") AND caller_number IN (?, ?)
+					 GROUP BY job_post_id",
+					$phones
+				)->result_array();
+				foreach ($rows as $row) {
+					$call_map[(int) $row["job_post_id"]] = $row["last_dt"];
+				}
+			}
+		}
+
+		foreach ($list as $key => $row) {
+			$ru = isset($row["ru_idx"]) ? (int) $row["ru_idx"] : 0;
+			$badges = array();
+			if (isset($propose_map[$ru])) {
+				$badges[] = $this->_activityBadge("propose", $propose_map[$ru]);
+			}
+			if (isset($call_map[$ru])) {
+				$badges[] = $this->_activityBadge("call", $call_map[$ru]);
+			}
+			$list[$key]["act_badges"] = array_values(array_filter($badges));
+		}
+		return $list;
+	}
+
+	# 공고 목록 카드용: 로그인한 개인회원이 이 묶음의 공고에 지원한 기록을 행마다 act_badges 로 붙인다 (PC·모바일 공용)
+	# 개인회원의 전화하기는 안심번호를 쓰지 않아 기록이 없으므로 전화 표시는 하지 않는다
+	# 인자: $list 공고 목록(rc_idx 포함), $mm_type 회원 종류, $mm_idx 로그인 회원 번호
+	# 반환: 각 행에 act_badges = array(array(type: apply, date: "12.28")) 를 더한 목록. 개인회원이 아니면 빈 배열
+	function addRecruitActivityBadges($list, $mm_type, $mm_idx)
+	{
+		if (empty($list) || !is_array($list)) {
+			return $list;
+		}
+		$rc_idxs = array_values(array_unique(array_filter(array_map('intval', array_column($list, "rc_idx")))));
+
+		$apply_map = array(); // rc_idx => 마지막 지원 시각
+		if ($mm_type === "MEM" && (int) $mm_idx > 0 && !empty($rc_idxs)) {
+			// 지원: 본인이 보낸 지원 중 취소하지 않은 것의 마지막 시각 (getRequestStatus 와 같은 조건)
+			$rows = $this->db->query(
+				"SELECT rc_idx, MAX(reg_dt) AS last_dt FROM st_member_request
+				 WHERE mq_type = 'RECRUIT' AND mm_idx = ? AND rc_idx IN (" . implode(",", $rc_idxs) . ")
+				   AND (mq_status IS NULL OR mq_status != 'cancel')
+				 GROUP BY rc_idx",
+				array((int) $mm_idx)
+			)->result_array();
+			foreach ($rows as $row) {
+				$apply_map[(int) $row["rc_idx"]] = $row["last_dt"];
+			}
+		}
+
+		foreach ($list as $key => $row) {
+			$rc = isset($row["rc_idx"]) ? (int) $row["rc_idx"] : 0;
+			$badge = isset($apply_map[$rc]) ? $this->_activityBadge("apply", $apply_map[$rc]) : null;
+			$list[$key]["act_badges"] = $badge ? array($badge) : array();
+		}
+		return $list;
+	}
+
+	// 목록 카드 표시 한 개를 만든다. $type: propose(제안) / apply(지원) / call(통화), $dt: 마지막 시각
+	// 반환: array(type, date "12.28"). 시각을 읽을 수 없으면 null
+	private function _activityBadge($type, $dt)
+	{
+		$ts = !empty($dt) ? strtotime((string) $dt) : false;
+		if ($ts === false || $ts <= 0) {
+			return null;
+		}
+		return array("type" => $type, "date" => date("m.d", $ts));
+	}
+
+	// 전화번호를 통화 기록에 저장된 두 모양(숫자만, 하이픈 포함)으로 돌려준다. 번호가 너무 짧으면 빈 배열
+	private function _callerPhoneForms($phone)
+	{
+		$digits = preg_replace('/[^0-9]/', '', (string) $phone);
+		if (strlen($digits) < 9) {
+			return array();
+		}
+		return array($digits, preg_replace('/^(\d{2,3})(\d{3,4})(\d{4})$/', '$1-$2-$3', $digits));
 	}
 
 	// 5분 제한: 최근 5분 이내 중복 제안/지원 여부 확인

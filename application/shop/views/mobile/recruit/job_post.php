@@ -766,12 +766,14 @@ if (!$isLogin) {
             <?php elseif ($userType === 'MEM') : ?>
                 <!-- 개인회원: 정상 동작 -->
                 <?php
-                // 이미 지원한 공고여도 글자는 "지원하기"로 둔다 (apply_status: 서버에서 완성, 누르면 팝업에서 재지원 가능 날짜를 안내한다)
+                // 이미 지원했고 아직 다시 지원할 수 없으면 글자를 "이미 지원"으로 보여준다 (apply_status: 서버에서 완성, 누르면 팝업에서 지원한 날짜와 재지원 가능 날짜를 안내한다)
+                // 재지원 대기 기간이 지나면 다시 "지원하기"로 보인다
                 $is_applied = isset($apply_status) && !empty($apply_status);
+                $is_applied_wait = $is_applied && empty($apply_status["can_reapply"]);
                 ?>
                 <a href="#" id="btnRequest" class="floating-action-item btnRequest" data-action="propose" data-applied="<?= $is_applied ? 'true' : 'false' ?>" title="제안">
                     <img src="/resource/shop/mobile/img/propose.png" alt="<?= t('지원') ?>">
-                    <span class="action-label"><?= t('지원하기') ?></span>
+                    <span class="action-label"><?= $is_applied_wait ? t('이미 지원') : t('지원하기') ?></span>
                 </a>
             <?php else : ?>
                 <!-- 기업회원: 차단 -->
@@ -1470,8 +1472,9 @@ $is_closed = (!empty($info["rc_edate"]) && strtotime($info["rc_edate"]) <= time(
                     // 결과를 쓰지 않는 기록이라 $.ajax로 보내고 실패해도 지원 흐름에 영향 없음
                     $.ajax({ type: "POST", url: "/recruit_proc/call_log", data: { rc_idx: rc_idx, cl_type: "APPLY" } });
 
-                    // 버튼 글자는 "지원하기"로 그대로 둔다 (data-applied 상태만 갱신)
+                    // 이 화면에 그대로 머무르므로 버튼 상태와 글자를 "이미 지원"으로 바꾼다
                     $('#btnRequest').attr('data-applied', 'true');
+                    $('#btnRequest .action-label').text(t('이미 지원'));
 
                     // 채팅 기능 중단: 채팅방 이동 없이 완료 안내만 표시, 현재 페이지 유지
                     commonAlert(t("지원이 완료되었습니다."), function() {});

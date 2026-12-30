@@ -472,6 +472,8 @@ class Recruit extends CI_Controller
           $this->user->getUserPhone()
         );
       }
+      // 카드 표시용: 개인회원이 이 묶음의 공고에 지원한 기록 (AJAX getRecruitList 와 같은 함수, PC·모바일 공용)
+      $initial_recruits['list'] = $this->member_model->addRecruitActivityBadges($initial_recruits['list'], $this->user->getUserType(), $this->mm_idx);
     }
 
     // PC 첫 화면 추천공고 (주소 조건 없음 — PC JS getRecoList()와 같은 조건, limit 8)

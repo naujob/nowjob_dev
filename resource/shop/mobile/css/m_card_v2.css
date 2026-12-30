@@ -82,3 +82,11 @@
 
 /* 선택한 카드 (관심공고 지원하기) */
 #ajaxList .content-li.on,#ajaxList .content-li.recomm.on,#mapListAll .content-li.on,#mapListAll .content-li.recomm.on{border:1px solid #1B9D7D;box-shadow:0 0 0 1px #1B9D7D;background:#EFFAF6}
+/* 내가 한 일 딱지 (제안·지원·통화): 카드 왼쪽 위 모서리에 붙는 진한 색 딱지. 글자 + 날짜 (예: 지원 12.28)
+   마크업은 web/_partial/activity_badges.php (PC와 같은 조각). 딱지가 있는 카드는 data-act="true" 이고, 그 높이만큼 위 여백을 둔다
+   누르는 버튼이 아니라 기록이다. 종류는 data-type 으로 구분한다. 왼쪽 위 모서리는 카드(overflow:hidden)가 둥글게 잘라 준다 */
+#ajaxList .content-li[data-act="true"] .content-info,#mapListAll .content-li[data-act="true"] .content-info{padding-top:34px}
+#ajaxList .content-li .act-tabs,#mapListAll .content-li .act-tabs{position:absolute;top:0;left:0;z-index:2;display:flex;overflow:hidden;border-radius:0 0 10px 0;pointer-events:none}
+#ajaxList .content-li .act-tab,#mapListAll .content-li .act-tab{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 11px;background:#1B9D7D;color:#fff;font-size:14px;font-weight:700;line-height:1;letter-spacing:-0.2px;white-space:nowrap}
+#ajaxList .content-li .act-tab b,#mapListAll .content-li .act-tab b{font-weight:700}
+#ajaxList .content-li .act-tab[data-type="call"],#mapListAll .content-li .act-tab[data-type="call"]{background:#2563EB}

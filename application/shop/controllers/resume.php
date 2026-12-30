@@ -128,6 +128,9 @@ class Resume extends CI_Controller
       if (!$is_web && $this->user->getUserType() == "COMP") {
         $initial_resumes = $this->member_model->addResumeChatBadgeInfo($initial_resumes, $this->mm_idx, $this->user->getUserId(), $this->user->getUserPhone());
       }
+
+      // 카드 표시용: 기업회원이 이 묶음의 인재에게 제안·통화한 기록 (AJAX search_list2025 와 같은 함수, PC·모바일 공용)
+      $initial_resumes = $this->member_model->addResumeActivityBadges($initial_resumes, $this->user->getUserType(), $this->mm_idx, $this->user->getUserPhone());
     }
 
     // 조건이 없을 때의 전체 개수 (마퀴 배너 "전체이력서"용, 필터와 무관한 값)

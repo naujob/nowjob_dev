@@ -4,7 +4,7 @@
  * 채용목록 첫 화면과 recruit_proc 목록 AJAX(render=html) 응답도 이 파일로 그린다
  *
  * 사용 전 설정 변수:
- *   $card_list   - formatRecruitListRows() 결과
+ *   $card_list   - formatRecruitListRows() 결과 (채용목록은 member_model->addRecruitActivityBadges()로 act_badges 를 더한다)
  *   $mm_type     - 회원 유형 (MEM만 즐겨찾기 하트)
  *   $card_select - 'multi'이면 사진 위 체크로 고르는 화면 (관심공고·지원한 공고)
  *   $card_value  - 체크 값 필드 (기본 rc_idx, 지원한 공고는 mq_idx)
@@ -44,8 +44,11 @@ foreach ($card_list as $card) :
   $card_nego = (strpos((string) $card['rc_price_type'], '협의') !== false);
   $card_types = array_values(array_filter(array_map('trim', explode(',', (string) $card['rc_price_type'])), 'strlen'));
   $card_rep = (isset($card['rc_price_rep']) && in_array($card['rc_price_rep'], $card_types)) ? $card['rc_price_rep'] : end($card_types);
+  // 내가 지원한 기록: 있으면 카드 왼쪽 위 모서리에 딱지를 붙인다 (data-act 로 위 여백을 만든다)
+  $act_badges = (isset($card['act_badges']) && is_array($card['act_badges'])) ? $card['act_badges'] : array();
 ?>
-<li class="nc-card<?= $card_is_reco ? ' is-reco' : '' ?>" data-rc_idx="<?= $card_id ?>" data-href="<?= htmlspecialchars(lang_url('/recruit/job_post/' . $card['rc_idx']), ENT_QUOTES, 'UTF-8') ?>">
+<li class="nc-card<?= $card_is_reco ? ' is-reco' : '' ?>" data-act="<?= !empty($act_badges) ? 'true' : 'false' ?>" data-rc_idx="<?= $card_id ?>" data-href="<?= htmlspecialchars(lang_url('/recruit/job_post/' . $card['rc_idx']), ENT_QUOTES, 'UTF-8') ?>">
+  <?php include APPPATH . 'views/web/_partial/activity_badges.php'; ?>
   <div class="nc-ph">
     <img src="<?= htmlspecialchars($card['rt_recruit_img'], ENT_QUOTES, 'UTF-8') ?>" alt="<?= $card_name ?> <?= t('공고 이미지') ?>" loading="lazy">
     <?php if ($card_select) : ?>

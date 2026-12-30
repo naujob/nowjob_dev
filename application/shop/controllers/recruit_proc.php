@@ -440,6 +440,8 @@ class Recruit_proc extends CI_Controller
 				$this->user->getUserId(),
 				$this->user->getUserPhone()
 			);
+			// 카드 표시용: 개인회원이 이 묶음의 공고에 지원한 기록 (아이콘 + 날짜, 개인회원이 아니면 빈 값)
+			$result["list"] = $this->member_model->addRecruitActivityBadges($result["list"], $this->user->getUserType(), $this->user->getUserIdx());
 			// JavaScript 페이지네이션용 total 필드 추가
 			$result["total"] = isset($result["count"]) ? $result["count"] : 0;
 
@@ -895,9 +897,11 @@ class Recruit_proc extends CI_Controller
 			// 재지원 대기 기간이 지났으면 다시 지원할 수 있다. 그 전이면 중복으로 막고 언제 가능한지 안내한다
 			$apply_status = $this->member_model->getRequestStatus("RECRUIT", $mm_idx, $rc_idx, $ru_idx);
 			if (!$apply_status || !$apply_status["can_reapply"]) {
-				// 팝업: 안내 문구 아래에 재지원 가능 날짜만 붙인다 (date_text: 시각 제외)
-				$wait_text = $apply_status ? "<br/>" . $apply_status["date_text"] : "";
-				json_return("02", t("이미 지원한 공고입니다.") . $wait_text, array(
+				// 팝업 두 줄: 지원한 날짜를 합친 안내(dup_text: 12.28에 이미 지원한 공고입니다.) + 재지원 가능 날짜(date_text). 둘 다 시각 제외
+				$dup_msg = $apply_status
+					? $apply_status["dup_text"] . "<br/>" . $apply_status["date_text"]
+					: t("이미 지원한 공고입니다.");
+				json_return("02", $dup_msg, array(
 					"rm_idx" => $active_rm_idx,
 					"ru_idx" => $ru_idx,
 					"exited_before" => "N",

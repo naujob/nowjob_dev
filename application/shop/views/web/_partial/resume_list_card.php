@@ -4,7 +4,7 @@
  * 인재목록 첫 화면과 resume_proc::search_list2025(render=html) 응답도 이 파일로 그린다
  *
  * 사용 전 설정 변수:
- *   $card_list   - formatResumeListRows() 결과
+ *   $card_list   - formatResumeListRows() 결과 (인재목록은 member_model->addResumeActivityBadges()로 act_badges 를 더한다)
  *   $mm_type     - 회원 유형 (COMP만 즐겨찾기 하트)
  *   $card_select - 'single'(한 명 골라 제안) | 'multi'(여러 명 골라 제안 취소)
  */
@@ -46,8 +46,11 @@ foreach ($card_list as $card) :
   $card_meta = array();
   if (trim((string) $card['mm_nation']) !== '') $card_meta[] = t_list($card['mm_nation']);
   if (!empty($card['mm_age'])) $card_meta[] = $card['mm_age'] . t('대');
+  // 내가 제안·통화한 기록: 있으면 카드 왼쪽 위 모서리에 딱지를 붙인다 (data-act 로 위 여백을 만든다)
+  $act_badges = (isset($card['act_badges']) && is_array($card['act_badges'])) ? $card['act_badges'] : array();
 ?>
-<li class="nc-card<?= $card_is_reco ? ' is-reco' : '' ?>" data-ru_idx="<?= $card_id ?>" data-rc_idx="<?= htmlspecialchars(isset($card['rc_idx']) ? $card['rc_idx'] : '', ENT_QUOTES, 'UTF-8') ?>" data-href="<?= htmlspecialchars(lang_url('/resume/hr_post/' . $card['ru_idx']), ENT_QUOTES, 'UTF-8') ?>">
+<li class="nc-card<?= $card_is_reco ? ' is-reco' : '' ?>" data-act="<?= !empty($act_badges) ? 'true' : 'false' ?>" data-ru_idx="<?= $card_id ?>" data-rc_idx="<?= htmlspecialchars(isset($card['rc_idx']) ? $card['rc_idx'] : '', ENT_QUOTES, 'UTF-8') ?>" data-href="<?= htmlspecialchars(lang_url('/resume/hr_post/' . $card['ru_idx']), ENT_QUOTES, 'UTF-8') ?>">
+  <?php include APPPATH . 'views/web/_partial/activity_badges.php'; ?>
   <div class="nc-ph">
     <img src="<?= htmlspecialchars($card['ru_resume_img'], ENT_QUOTES, 'UTF-8') ?>" alt="<?= $card_name ?> <?= t('프로필 이미지') ?>" loading="lazy">
     <?php if ($card_select) : ?>

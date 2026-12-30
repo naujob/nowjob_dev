@@ -716,3 +716,45 @@
     transition: none;
   }
 }
+
+/* 내가 한 일 딱지 (제안·지원·통화): 카드 왼쪽 위 모서리에 붙는 진한 색 딱지. 글자 + 날짜 (예: 지원 12.28)
+   마크업은 web/_partial/activity_badges.php. 딱지가 있는 카드는 data-act="true" 이고, 그 높이만큼 위 여백을 둔다
+   누르는 버튼이 아니라 기록이다. 종류는 data-type 으로 구분한다 */
+.nc-card[data-act="true"] {
+  padding-top: 40px;
+}
+
+.nc-card .act-tabs {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  z-index: 2;
+  display: flex;
+  overflow: hidden;
+  border-radius: 16px 0 12px 0; /* 왼쪽 위는 카드 모서리와 같게, 오른쪽 아래만 둥글게 */
+  pointer-events: none;
+}
+
+.nc-card .act-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 14px;
+  background: #1B9D7D; /* 눈에 띄는 주황 (사이트 초록·추천 빨강과 겹치지 않는 색) */
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+}
+
+.nc-card .act-tab b {
+  font-weight: 700;
+}
+
+/* 통화 기록은 제안·지원과 구분되게 선명한 파랑으로 */
+.nc-card .act-tab[data-type="call"] {
+  background: #2563EB;
+}

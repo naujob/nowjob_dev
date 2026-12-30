@@ -58,13 +58,20 @@
 
   // 공고 한 줄에 "이미 제안" 표시와 재제안 가능 시각(waitText)을 붙인다. 상태는 줄(label)의 data-proposed 로 둔다
   // label: 줄(.pp-row), text: 글자 묶음(.pp-tx), waitText: 서버가 만든 안내 문구 (없으면 생략)
-  function setProposed(label, text, waitText) {
+  // sentText: 서버가 만든 "언제 보냈는지" 문구 (없으면 생략). 재제안 안내보다 먼저 보여준다
+  function setProposed(label, text, waitText, sentText) {
     if (!label || !text || label.getAttribute('data-proposed') === 'true') return;
     label.setAttribute('data-proposed', 'true');
     var badge = document.createElement('em');
     badge.className = 'pp-done';
     badge.textContent = tr('이미 제안');
     text.appendChild(badge);
+    if (sentText) {
+      var sent = document.createElement('span');
+      sent.className = 'pp-wait pp-sent';
+      sent.textContent = sentText;
+      text.appendChild(sent);
+    }
     if (waitText) {
       var wait = document.createElement('span');
       wait.className = 'pp-wait';
@@ -103,7 +110,7 @@
     text.appendChild(name);
     text.appendChild(period);
     // 이 인재에게 이미 제안을 보낸 공고면 표시를 붙인다 (고를 수는 있고, 보내면 다시 제안 안내가 나온다)
-    if (row.proposed) setProposed(label, text, row.proposed_text);
+    if (row.proposed) setProposed(label, text, row.proposed_text, row.proposed_sent_text);
     card.appendChild(check);
     card.appendChild(text);
     label.appendChild(radio);

@@ -22,11 +22,15 @@ foreach ($card_list as $row) :
   $card_info = array();
   if ($row['mm_nation'] !== '' && $row['mm_nation'] !== null) $card_info[] = t_list($row['mm_nation']); // 국적 표시는 항목별로 번역 (사전에 없으면 원문 그대로)
   if ($row['mm_age'] > 0) $card_info[] = $row['mm_age'] . t('대');
+  // 내가 제안·통화한 기록: 있으면 카드 왼쪽 위 모서리에 딱지를 붙인다 (PC와 같은 조각, data-act 로 위 여백을 만든다)
+  $act_badges = (isset($row['act_badges']) && is_array($row['act_badges'])) ? $row['act_badges'] : array();
 ?>
 <li class="list-item">
   <div class="content-li<?= $card_is_recomm ? ' recomm' : '' ?>"
+       data-act="<?= !empty($act_badges) ? 'true' : 'false' ?>"
        data-ru_idx="<?= htmlspecialchars($row['ru_idx'], ENT_QUOTES, 'UTF-8') ?>"
        data-mm_idx="<?= htmlspecialchars($row['mm_idx'], ENT_QUOTES, 'UTF-8') ?>">
+    <?php include APPPATH . 'views/web/_partial/activity_badges.php'; ?>
     <div class="content-info">
       <div class="content-body">
         <div class="desc">

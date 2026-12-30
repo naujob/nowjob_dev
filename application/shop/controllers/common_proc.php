@@ -939,6 +939,8 @@ class Common_proc extends CI_Controller
 						$dup_rm_idx = $active_rm_idx;
 						$dup_ru_idx = $data["ru_idx"];
 						if ($apply_status) {
+							// 첫 줄: 보낸 날짜를 합친 안내(dup_text), 둘째 줄: 다시 보낼 수 있는 날짜(date_text)
+							$dup_head_text = $apply_status["dup_text"];
 							$dup_wait_text = $apply_status["date_text"];
 						}
 						continue;
@@ -950,7 +952,10 @@ class Common_proc extends CI_Controller
 
 			// 중복 안내 문구 (제안·지원)
 			// 중복 안내 문구 아래에 재발송 가능 날짜만 붙인다 (date_text: 시각 제외, 지원·제안 공통)
-			$dup_msg = ($mq_type == "RECRUIT") ? t("이미 지원한 공고입니다.") : t("이미 제안한 인재입니다.");
+			// 보낸 날짜를 알면 "12.28에 이미 지원한 공고입니다."처럼 한 문장으로 보여준다
+			$dup_msg = isset($dup_head_text)
+				? $dup_head_text
+				: (($mq_type == "RECRUIT") ? t("이미 지원한 공고입니다.") : t("이미 제안한 인재입니다."));
 			if (isset($dup_wait_text)) {
 				$dup_msg .= "<br/>" . $dup_wait_text;
 			}

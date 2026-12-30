@@ -19,9 +19,12 @@ foreach ($card_list as $row) :
   $card_chat_rm_idx = isset($row['chat_rm_idx']) ? $row['chat_rm_idx'] : '';
   $card_badge = isset($row['rt_work_badge']) ? $row['rt_work_badge'] : $row['rt_work_img'];
   $card_pay = preg_replace('/\s+(\S+)$/', '<small>$1</small>', trim($row['rt_price_pay']));
+  // 내가 지원한 기록: 있으면 카드 왼쪽 위 모서리에 딱지를 붙인다 (PC와 같은 조각, data-act 로 위 여백을 만든다)
+  $act_badges = (isset($row['act_badges']) && is_array($row['act_badges'])) ? $row['act_badges'] : array();
 ?>
 <li class="list-item">
-  <div class="content-li<?= !empty($row['pm_idx']) ? ' recomm' : '' ?>" data-rc_idx="<?= htmlspecialchars($row['rc_idx'], ENT_QUOTES, 'UTF-8') ?>">
+  <div class="content-li<?= !empty($row['pm_idx']) ? ' recomm' : '' ?>" data-act="<?= !empty($act_badges) ? 'true' : 'false' ?>" data-rc_idx="<?= htmlspecialchars($row['rc_idx'], ENT_QUOTES, 'UTF-8') ?>">
+    <?php include APPPATH . 'views/web/_partial/activity_badges.php'; ?>
     <div class="content-info">
       <div class="content-body">
         <div class="desc">

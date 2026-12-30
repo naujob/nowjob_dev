@@ -63,6 +63,9 @@ class Resume_proc extends CI_Controller
       $result["list"] = $this->member_model->addResumeChatBadgeInfo($result["list"], $mm_idx, $this->user->getUserId(), $this->user->getUserPhone());
     }
 
+    // 카드 표시용: 기업회원이 이 묶음의 인재에게 제안·통화한 기록 (아이콘 + 날짜, 기업회원이 아니면 빈 값)
+    $result["list"] = $this->member_model->addResumeActivityBadges($result["list"], $this->user->getUserType(), $mm_idx, $this->user->getUserPhone());
+
     $result["total"] = isset($result["count"]) ? $result["count"] : 0;
 
     // render=html이면 첫 화면과 같은 카드 파셜로 그린 HTML을 돌려준다 (다른 호출처는 기존 JSON 그대로)
@@ -600,9 +603,11 @@ class Resume_proc extends CI_Controller
     if ($active_rm_idx) {
       $propose_status = $this->member_model->getRequestStatus("RESUME", $mm_idx, $rc_idx, $ru_idx);
       if (!$propose_status || !$propose_status["can_reapply"]) {
-        // 팝업에는 재제안 가능 날짜만 보여준다 (date_text: 시각 제외)
-        $wait_text = $propose_status ? "<br/>" . $propose_status["date_text"] : "";
-        json_return("02", t("이미 제안한 인재입니다.") . $wait_text, array(
+        // 팝업 두 줄: 보낸 날짜를 합친 안내(dup_text: 12.28에 이미 제안한 인재입니다.) + 재제안 가능 날짜(date_text). 둘 다 시각 제외
+        $dup_msg = $propose_status
+          ? $propose_status["dup_text"] . "<br/>" . $propose_status["date_text"]
+          : t("이미 제안한 인재입니다.");
+        json_return("02", $dup_msg, array(
           "rm_idx" => $active_rm_idx,
           "exited_before" => "N",
         ));
@@ -655,6 +660,8 @@ class Resume_proc extends CI_Controller
       $result["list"][$key]["proposed"] = isset($proposed_map[$rc]);
       // 재제안 안내는 날짜만 보낸다 (date_text: 시각 제외)
       $result["list"][$key]["proposed_text"] = isset($proposed_map[$rc]) ? $proposed_map[$rc]["date_text"] : "";
+      // 언제 제안을 보냈는지 (sent_text: 날짜만)
+      $result["list"][$key]["proposed_sent_text"] = isset($proposed_map[$rc]) ? $proposed_map[$rc]["sent_text"] : "";
     }
 
     // 전체 건수는 첫 묶음을 받을 때만 센다 (스크롤로 이어 받을 때는 다시 세지 않음)
