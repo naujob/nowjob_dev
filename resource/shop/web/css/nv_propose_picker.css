@@ -126,8 +126,9 @@
 
 /* ---------- 통화 기록 팝업 (resume_call_history.js 가 알림창 안에 그린다) — PC·모바일 공용 ---------- */
 /* 통화 한 건: 왼쪽 날짜·시각, 오른쪽 통화 시간 (받지 않은 통화는 data-connected="false" → 회색 "부재중") */
-.ph .ch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px;font-size:15px;line-height:1.4}
+/* 오른쪽 여백 8px: 내역이 길어 스크롤 막대가 생겨도 통화 시간 글자에 붙지 않게 한다. 날짜·통화 시간은 줄바꿈하지 않는다 */
+.ph .ch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 8px 11px 2px;font-size:15px;line-height:1.4}
 .ph .ch-row + .ch-row{border-top:1px solid #EEF1F0}
-.ph .ch-date{color:#1F2A27;font-variant-numeric:tabular-nums}
-.ph .ch-status{flex:none;font-weight:700;color:#1B9D7D}
+.ph .ch-date{color:#1F2A27;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ph .ch-status{flex:none;font-weight:700;color:#1B9D7D;white-space:nowrap}
 .ph .ch-status[data-connected="false"]{font-weight:500;color:#8A9591}
