@@ -140,3 +140,5 @@ reflect-system/
 # 법정동코드 적재 입력 파일(덤프·행안부 자료, 재다운로드 가능)
 tools/location_bcode/input/
 CLAUDE.md
+# 내부 설계·스펙 문서
+/docs/
