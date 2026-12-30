@@ -645,7 +645,9 @@ class Cron_proc extends CI_Controller
         $item = array('resume' => $resume_row, 'recruit' => $recruit_row, 'reg_ts' => $reg_ts, 'tier' => $tier);
 
         if (isset($bucket[$target_id])) {
-            if ($tier < $bucket[$target_id]['tier']) {
+            // 같은 단계면 등록이 더 최신인 것으로 바꾼다 (개인 매칭: 같은 기업의 공고 중 최신 공고를 고른다)
+            $cur = $bucket[$target_id];
+            if ($tier < $cur['tier'] || ($tier == $cur['tier'] && $reg_ts > $cur['reg_ts'])) {
                 $bucket[$target_id] = $item;
             }
             return;
@@ -695,6 +697,7 @@ class Cron_proc extends CI_Controller
      *   → 3차 같은 시군구(앞 5자리) → 4차 같은 시(구가 있는 시만, 앞 4자리)
      * - 묶음 단위: 개인 매칭은 수신인(mm_idx), 기업 매칭은 공고(rc_idx)
      *   (기업은 발송 때 공고 1개를 골라야 하므로 공고마다 후보를 따로 남긴다)
+     * - 묶음 안의 칸: 기업 매칭은 이력서(ru_idx), 개인 매칭은 공고를 올린 기업(mm_idx) → 개인 매칭은 같은 기업 공고 1건만 남는다
      * - $is_corp: true면 수신인=기업(공고 쪽), 대상=개인(이력서 쪽)
      * 반환: array(array('resume' => 행, 'recruit' => 행, 'tier' => 지역 단계), ...)
      */
@@ -784,7 +787,9 @@ class Cron_proc extends CI_Controller
                     if (!$this->_isMatched($resume_row, $recruit_row, $cond_arr)) continue;
 
                     $reg_ts = (int)strtotime($tgt_row['reg_dt']);
-                    $this->_addBoundedCandidate($buckets[$bucket_key], $tid, $resume_row, $recruit_row, $reg_ts, $tier, $per_limit);
+                    // 묶음 안의 키: 기업 매칭은 대상(ru_idx), 개인 매칭은 공고를 올린 기업(mm_idx)이라 같은 기업의 공고는 1건만 남는다
+                    $cand_key = $is_corp ? $tid : $tgt_row['mm_idx'];
+                    $this->_addBoundedCandidate($buckets[$bucket_key], $cand_key, $resume_row, $recruit_row, $reg_ts, $tier, $per_limit);
                 }
             }
         }
@@ -948,6 +953,7 @@ class Cron_proc extends CI_Controller
     /**
      * 개인회원에게 매칭 공고 알림 발송
      * - 개인마다 발송 구간에 메시지 1통, 아직 안 보낸 추천 공고를 최신순 최대 5건 한꺼번에 기록
+     * - 같은 기업(공고를 올린 mm_idx)의 공고는 1건만 담는다 → 5건은 서로 다른 기업 5곳
      * - 광고 동의(Y): 알림톡 + 푸시 + 정보형 SMS / 미응답(빈값): (광고) SMS만
      * $window_start_ts: 이번 발송 구간 시작 시각
      * 반환: 발송 성공한 개인 수
@@ -1016,6 +1022,7 @@ class Cron_proc extends CI_Controller
                 'target_name'   => $target[$cfg['target_name']],
                 'reg_ts'        => strtotime($target['reg_dt']),
                 'source_reg_ts' => strtotime($receiver['reg_dt']), // 수신 쪽(공고/이력서) 등록 시각
+                'owner_idx'     => $target['mm_idx'],              // 대상 쪽 회원 번호 (개인 매칭: 공고를 올린 기업)
             );
         }
 
@@ -1059,6 +1066,21 @@ class Cron_proc extends CI_Controller
                 }
             }
             if (empty($items)) continue;
+
+            // 3-0) 개인 매칭: 같은 기업(공고를 올린 mm_idx)의 공고는 1건만 남긴다 (지역 단계 앞선 것 → 최신 공고)
+            //      안 보낸 것만 추린 뒤에 고르므로, 최근 보낸 공고는 건너뛰고 같은 기업의 다른 공고가 대신 들어갈 수 있다
+            if (!$single_source) {
+                $by_owner = array();
+                foreach ($items as $item) {
+                    $owner = $item['owner_idx'];
+                    if (!isset($by_owner[$owner])
+                        || $item['tier'] < $by_owner[$owner]['tier']
+                        || ($item['tier'] == $by_owner[$owner]['tier'] && $item['reg_ts'] > $by_owner[$owner]['reg_ts'])) {
+                        $by_owner[$owner] = $item;
+                    }
+                }
+                $items = array_values($by_owner);
+            }
 
             // 3-1) 기업: 공고 1개만 고른다 (유료광고 공고 → 최신 등록 순, 보낼 대상이 남아 있는 첫 공고)
             if ($single_source) {
