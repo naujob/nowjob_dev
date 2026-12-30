@@ -326,6 +326,8 @@ if (!$isLogin) {
 <?= getCachCss("/resource/shop/mobile/css/m_hr_post_v2.css") ?><?= getCashJs("/resource/shop/mobile/js/m_detail_v2.js") ?>
 <?php // 제안할 공고 고르기 패널: PC와 같은 스타일·스크립트를 쓴다 (web 폴더의 공용 파일) ?>
 <?= getCachCss("/resource/shop/web/css/nv_propose_picker.css") ?><?= getCashJs("/resource/shop/web/js/propose_picker.js") ?>
+<?php // 최근 통화 한 줄(web/_partial/resume_call_history.php)의 누름·팝업·통화 뒤 갱신 (PC와 같은 파일) ?>
+<?= getCashJs("/resource/shop/web/js/resume_call_history.js") ?>
 <div class="post page page-view jd-page">
     <div class="jd-top">
         <a href="#" class="jd-top-btn" aria-label="<?= t('이전으로') ?>" onclick="<?= $isPopup ? 'closeHrPostPopup(event)' : 'goBackToEdit(event)' ?>"><?= jdIcon("back") ?></a>
@@ -672,6 +674,12 @@ if (!$isLogin) {
                     <img src="/resource/shop/mobile/img/call-post.png" alt="<?= t('전화') ?>">
                     <span class="action-label"><?= t('전화하기') ?></span>
                 </a>
+                <?php
+                // 최근 통화 한 줄: 이 기업이 이 인재에게 건 통화가 있을 때만 보인다 (누르면 통화 기록 팝업). PC와 같은 조각을 쓴다
+                $ch_ru_idx = $info["ru_idx"];
+                $ch_float = true;
+                include APPPATH . 'views/web/_partial/resume_call_history.php';
+                ?>
             <?php endif; ?>
         </div><!-- //#floating-actions -->
         <?php endif; ?>
@@ -1134,6 +1142,8 @@ include(APPPATH . 'views/mobile/_partial/hr_post_sheets.php');
                 return;
             }
         if (ret.code == "00" && ret.data && ret.data.vn) {
+                // 통화를 마치고 이 화면으로 돌아오면 "최근 통화" 한 줄을 새로 받는다
+                if (window.ResumeCallHistory) window.ResumeCallHistory.markCalled();
                 location.href = "tel:" + ret.data.vn;
             } else {
                 commonAlert(ret.msg || t("전화 연결에 실패했습니다."), function() {});

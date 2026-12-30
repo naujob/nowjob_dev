@@ -737,6 +737,14 @@ class Resume extends CI_Controller
       }
     }
 
+    // 최근 통화 한 줄: 로그인한 기업이 이 인재에게 안심번호로 건 가장 최근 통화 (전화하기 버튼 아래에 서버가 그린다)
+    // 첫 화면은 최근 1건만 읽는다. 전체 내역은 한 줄을 누를 때 /resume_proc/call_history 로 받는다
+    $call_rows = array();
+    if (!$isPreview && $this->user->isLogin() && $this->user->getUserType() === "COMP") {
+      $call_rows = $this->member_model->getResumeCallLogs($ru_idx, $this->user->getUserPhone(), 1);
+    }
+    $data["call_history"] = buildResumeCallHistory($call_rows, 1);
+
     if ($is_ajax) {
       $this->load->view('mobile/resume/hr_post', $data);
     } else {

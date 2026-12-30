@@ -2366,3 +2366,66 @@ if (!function_exists('withdrawn_message')) {
 		return t("탈퇴한 회원입니다.") . "\n(" . $rejoin_dt . t(" 이후 재가입 가능합니다.)");
 	}
 }
+
+/**
+ * 안심번호 통화 기록(bizcall_logs 행)을 화면 표시값으로 바꾼다.
+ * 인재 상세의 "최근 통화" 한 줄(첫 화면)과 통화 기록 팝업(/resume_proc/call_history)이 같이 쓴다. PC·모바일 공용.
+ *
+ * @param array $rows  membermodel::getResumeCallLogs() 결과 (최근 순, $limit 보다 한 건 더 들어올 수 있다)
+ * @param int   $limit 보여 줄 최대 건수
+ * @return array visible(기록 있음), line_date(가장 최근 통화 "12.30 14:05"),
+ *               items[](date_text "2026.12.30 14:05", connected 연결 여부, status_text "2분 13초" 또는 "부재중"), more(더 있음)
+ */
+if (!function_exists('buildResumeCallHistory')) {
+	function buildResumeCallHistory($rows, $limit = 30)
+	{
+		$rows = is_array($rows) ? array_values($rows) : array();
+		$limit = max(1, (int) $limit);
+		$more = count($rows) > $limit;
+		$rows = array_slice($rows, 0, $limit);
+
+		$items = array();
+		$line_date = "";
+		foreach ($rows as $row) {
+			// 통화 시작 시각: 비즈콜이 보낸 YYYYMMDDHHMMSS. 모양이 다르면 우리가 기록한 시각(created_at)을 쓴다
+			$start = isset($row["call_start_at"]) ? (string) $row["call_start_at"] : "";
+			$ts = false;
+			if (preg_match('/^\d{14}$/', $start)) {
+				$dt = DateTime::createFromFormat('YmdHis', $start);
+				$ts = $dt ? $dt->getTimestamp() : false;
+			}
+			if ($ts === false && !empty($row["created_at"])) {
+				$ts = strtotime((string) $row["created_at"]);
+			}
+			if ($ts === false) {
+				continue;
+			}
+
+			// 통화 시간(초): 0초는 상대가 받지 않은 통화
+			$sec = isset($row["duration"]) ? max(0, (int) $row["duration"]) : 0;
+			if ($sec <= 0) {
+				$status_text = t("부재중");
+			} else if ($sec < 60) {
+				$status_text = $sec . t("초");
+			} else {
+				$status_text = intdiv($sec, 60) . t("분") . " " . ($sec % 60) . t("초");
+			}
+
+			if ($line_date === "") {
+				$line_date = date("m.d H:i", $ts);
+			}
+			$items[] = array(
+				"date_text" => date("Y.m.d H:i", $ts),
+				"connected" => $sec > 0,
+				"status_text" => $status_text,
+			);
+		}
+
+		return array(
+			"visible" => !empty($items),
+			"line_date" => $line_date,
+			"items" => $items,
+			"more" => $more,
+		);
+	}
+}

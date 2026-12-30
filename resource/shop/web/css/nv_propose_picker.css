@@ -123,3 +123,11 @@
 .call-history-line.call-history-line--float{width:auto;min-height:32px;padding:5px 12px;border-radius:999px;background:#fff;box-shadow:0 0 12px rgba(20,60,45,.18);font-size:12.5px;font-weight:600;white-space:nowrap}
 #floating-actions[data-state="closed"] .call-history-line{display:none}
 .call-history-line:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(27,157,125,.35);border-radius:8px}
+
+/* ---------- 통화 기록 팝업 (resume_call_history.js 가 알림창 안에 그린다) — PC·모바일 공용 ---------- */
+/* 통화 한 건: 왼쪽 날짜·시각, 오른쪽 통화 시간 (받지 않은 통화는 data-connected="false" → 회색 "부재중") */
+.ph .ch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px;font-size:15px;line-height:1.4}
+.ph .ch-row + .ch-row{border-top:1px solid #EEF1F0}
+.ph .ch-date{color:#1F2A27;font-variant-numeric:tabular-nums}
+.ph .ch-status{flex:none;font-weight:700;color:#1B9D7D}
+.ph .ch-status[data-connected="false"]{font-weight:500;color:#8A9591}

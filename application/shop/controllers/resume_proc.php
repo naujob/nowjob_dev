@@ -820,4 +820,30 @@ class Resume_proc extends CI_Controller
     $this->member_model->upsertAssignedVirtualNumber($vn, $ru_idx, $realNumber, $expireHours);
     json_return("00", "success", array("vn" => $vn));
   }
+
+  # 통화 기록: 로그인한 기업이 이 인재(ru_idx)에게 안심번호로 건 통화 내역 (인재 상세의 "최근 통화" 팝업)
+  # 응답 data: buildResumeCallHistory() 모양 (날짜·통화 시간만 담고 전화번호는 담지 않는다)
+  function call_history()
+  {
+    // 권한 확인: 로그인 + 기업회원
+    if (!$this->user->isLogin()) {
+      json_return("90", "로그인이 필요합니다.");
+    }
+    if ($this->user->getUserType() !== "COMP") {
+      json_return("97", "기업회원만 이용 가능합니다.");
+    }
+
+    // 입력값 정리
+    $ru_idx = max(0, (int) input_post("ru_idx", 0));
+    if ($ru_idx <= 0) {
+      json_return("99", "잘못된 요청입니다.");
+    }
+
+    // 모델 호출: 건 번호는 요청값이 아니라 로그인한 기업회원의 가입 전화번호로 비교한다 (다른 기업의 통화는 나오지 않는다)
+    $CALL_HISTORY_LIMIT = 30; // 팝업에 보여 줄 최대 건수
+    $rows = $this->member_model->getResumeCallLogs($ru_idx, $this->user->getUserPhone(), $CALL_HISTORY_LIMIT);
+
+    // 표시값 가공 → 응답
+    json_return("00", "", buildResumeCallHistory($rows, $CALL_HISTORY_LIMIT));
+  }
 } //class

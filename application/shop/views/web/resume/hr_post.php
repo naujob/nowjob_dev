@@ -1044,6 +1044,12 @@ function fRemoveBigAdrPHP($arg)
                 <button type="button" id="btnCallResume" class="btn-request btn-primary" data-state="idle">
                   <span class="call-text"><?= t('전화하기') ?></span>
                 </button>
+                <?php
+                // 최근 통화 한 줄: 이 기업이 이 인재에게 건 통화가 있을 때만 보인다 (누르면 통화 기록 팝업)
+                $ch_ru_idx = $info["ru_idx"];
+                $ch_float = false;
+                include APPPATH . 'views/web/_partial/resume_call_history.php';
+                ?>
                 <?php } ?>
 
                 <?php if ($isPreview) { ?>
@@ -1148,6 +1154,8 @@ include APPPATH . 'views/web/_partial/propose_picker.php';
 ?>
 <?= getCashJs(RES_PATH . "/js/propose_picker.js") ?>
 <!-- //제안 리스트 -->
+<?php // 최근 통화 한 줄(_partial/resume_call_history.php)의 누름·팝업·통화 뒤 갱신 ?>
+<?= getCashJs("/resource/shop/web/js/resume_call_history.js") ?>
 
 <script>
   var check_user_type = "<?= $this->user->getUserType(); ?>";
@@ -1280,6 +1288,8 @@ include APPPATH . 'views/web/_partial/propose_picker.php';
         else if (vn.length == 11) vn = vn.replace(/^(\d{3})(\d{4})(\d{4})$/, "$1-$2-$3");
         else vn = ret.data.vn;
         $btn.find('.call-text').text(vn);
+        // 통화를 마치고 이 화면으로 돌아오면 "최근 통화" 한 줄을 새로 받는다
+        if (window.ResumeCallHistory) window.ResumeCallHistory.markCalled();
       } else {
         $btn.attr('data-state', 'idle');
         commonAlert(ret.msg || t("전화 연결에 실패했습니다."), function() {});

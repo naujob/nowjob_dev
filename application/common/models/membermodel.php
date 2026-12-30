@@ -6869,6 +6869,35 @@ LIMIT 0 , 200
 		return $this->db_insert("bizcall_logs", $data);
 	}
 
+	# 한 기업이 한 인재(이력서)에게 건 안심번호 통화 기록을 최근 순으로 돌려준다 (인재 상세의 "최근 통화" 표시용)
+	# bizcall_logs 에는 기업 회원번호가 없어, 건 번호(caller_number)가 기업회원의 가입 전화번호와 같은 행만 그 기업의 통화로 본다
+	# 인자: $ru_idx 이력서 번호(job_post_id 에 저장됨), $caller_phone 기업회원 전화번호, $limit 읽을 건수
+	# 반환: array(array(id, duration, call_start_at, created_at), ...) — 전화번호는 돌려주지 않는다. 한 건 더 읽어 "더 있음" 판단은 호출부가 한다
+	function getResumeCallLogs($ru_idx, $caller_phone, $limit = 30)
+	{
+		$ru_idx = (int) $ru_idx;
+		$limit = max(1, min(100, (int) $limit));
+		// 숫자만 남긴 번호 (예: 01012345678)
+		$digits = preg_replace('/[^0-9]/', '', (string) $caller_phone);
+		if ($ru_idx <= 0 || strlen($digits) < 9) {
+			return array();
+		}
+
+		// 저장된 번호 모양(숫자만 / 하이픈 포함)이 달라도 찾도록 두 모양을 함께 비교한다 (컬럼에 함수를 씌우지 않는다)
+		$hyphen = preg_replace('/^(\d{2,3})(\d{3,4})(\d{4})$/', '$1-$2-$3', $digits);
+
+		// job_post_id 인덱스로 그 이력서의 통화만 읽은 뒤 건 번호로 거른다
+		$sql = "
+			SELECT id, duration, call_start_at, created_at
+			FROM bizcall_logs
+			WHERE job_post_id = ?
+			AND caller_number IN (?, ?)
+			ORDER BY id DESC
+			LIMIT " . ($limit + 1) . "
+		";
+		return $this->db->query($sql, array($ru_idx, $digits, $hyphen))->result_array();
+	}
+
 	# 기업회원이 이력서(ru_idx)의 전화하기를 누를 때마다 st_resume_call_count 에 횟수 1 증가
 	# 회사+이력서 쌍이 없으면 1로 새로 만들고, 있으면 cnt 에 1 더한다 (PRIMARY KEY(mm_idx, ru_idx) 기준)
 	function insertResumeCallCount($mm_idx, $ru_idx)
