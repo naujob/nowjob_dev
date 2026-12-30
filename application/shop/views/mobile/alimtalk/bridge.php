@@ -2,6 +2,10 @@
 // 공용 앱 브릿지 화면: 컨트롤러가 넘긴 웹 경로($web_url)를 앱 딥링크(nowjob://)로 바꿔 앱을 먼저 열고, 실패하면 웹으로 보낸다
 // 필요 변수: $web_url (예: /resume/hr_post/1?from=match)
 $bridge_web_url = isset($web_url) ? $web_url : '/';
+// 비로그인이면 앱 딥링크(nowjob://member/login)와 웹 목적지 모두 로그인 화면으로 바꾼다 (is_login을 안 넘긴 bridge는 그대로)
+if (isset($is_login) && !$is_login) {
+	$bridge_web_url = '/member/login';
+}
 $bridge_app_url = 'nowjob://' . ltrim($bridge_web_url, '/');
 ?>
 <!DOCTYPE html>
@@ -135,7 +139,7 @@ $bridge_app_url = 'nowjob://' . ltrim($bridge_web_url, '/');
 
 	<script>
 		window.addEventListener('DOMContentLoaded', function() {
-			var userAgent = navigator.userAgent.toLowerCase();
+				var userAgent = navigator.userAgent.toLowerCase();
 			var isAndroid = /android/i.test(userAgent);
 			var isIos = /iphone|ipad|ipod/i.test(userAgent);
 
@@ -167,7 +171,7 @@ $bridge_app_url = 'nowjob://' . ltrim($bridge_web_url, '/');
 					setTimeout(function() {
 						if (!document.hidden) {
 							window.location.href = appStoreUrl;
-							setTimeout(function() { window.location.replace(webUrl); }, 500);
+							setTimeout(function() { if (!document.hidden) { window.location.replace(webUrl); } }, 3000);
 						}
 						else {
 							// 앱이 열렸으면 브릿지 화면을 목적지로 교체 (인앱 브라우저에 스피너 화면이 남지 않도록)
@@ -183,7 +187,7 @@ $bridge_app_url = 'nowjob://' . ltrim($bridge_web_url, '/');
 						setTimeout(function() {
 							if (!document.hidden) {
 								window.location.href = appStoreUrl;
-								setTimeout(function() { window.location.replace(webUrl); }, 500);
+								setTimeout(function() { if (!document.hidden) { window.location.replace(webUrl); } }, 3000);
 							}
 						}, 1500);
 					});
@@ -197,7 +201,7 @@ $bridge_app_url = 'nowjob://' . ltrim($bridge_web_url, '/');
 				setTimeout(function() {
 					if (!document.hidden) {
 						window.location.href = appStoreUrl;
-						setTimeout(function() { window.location.replace(webUrl); }, 500);
+						setTimeout(function() { if (!document.hidden) { window.location.replace(webUrl); } }, 3000);
 					}
 					else {
 						// 앱이 열렸으면 브릿지 화면을 목적지로 교체 (인앱 브라우저에 스피너 화면이 남지 않도록)

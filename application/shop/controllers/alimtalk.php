@@ -58,24 +58,24 @@ class Alimtalk extends CI_Controller
 	}
 
 	// 공용 앱 브릿지 뷰 출력: $web_path(웹 경로)를 앱 딥링크(nowjob://)로 바꿔 앱을 먼저 연다
-	private function _render_bridge($web_path)
+	private function _render_bridge($web_path, $is_login = true)
 	{
-		$this->load->view('mobile/alimtalk/bridge', array('web_url' => $web_path));
+		$this->load->view('mobile/alimtalk/bridge', array('web_url' => $web_path, 'is_login' => $is_login));
 	}
 
-	// 로그인하지 않은 회원은 브릿지 화면을 거치지 않고 로그인 화면으로 보낸다
-		// 로그인 후 원래 주소(브릿지 주소)로 돌아오도록 목적지를 저장한다
-		private function _redirect_login_if_guest()
+	// 비로그인 회원의 로그인 후 복귀 주소를 저장하고, 로그인 여부를 돌려준다 (브릿지 화면은 그대로 거친다)
+		// 로그인 상태면 true, 비로그인이면 false (로그인 화면 이동은 브릿지 뷰가 처리)
+		private function _save_login_return_if_guest()
 		{
 			if ($this->user->isLogin()) {
-				return;
+				return true;
 			}
 
 			if (isset($_SERVER['REQUEST_URI'])) {
 				set_login_return_url($_SERVER['REQUEST_URI']);
 			}
-			// redirect(302): 브릿지 화면을 히스토리에 남기지 않고 로그인 화면으로 바로 보낸다
-			redirect('/member/login');
+			// 비로그인이면 false를 돌려주고, 뷰 JS가 로그인 화면으로 보낸다
+			return false;
 		}
 
 		// 쿼리스트링의 양의 정수 id만 받는다 (없거나 잘못되면 0)
@@ -127,26 +127,26 @@ class Alimtalk extends CI_Controller
 	// ?ru_idx=N 이면 추천 이력서 상세, 없으면 매칭 목록으로 연결
 	function send_match_corp_bridge()
 	{
-		$this->_redirect_login_if_guest();
+		$is_login = $this->_save_login_return_if_guest();
 
 		$ru_idx = $this->_int_param('ru_idx');
 		$web_path = $ru_idx ? '/resume/hr_post/' . $ru_idx . '?from=match' : '/compage/match_list?from=match';
 
 		$this->_go_web_if_plain_browser($web_path);
-		$this->_render_bridge($web_path);
+		$this->_render_bridge($web_path, $is_login);
 	}
 
 	// 개인 매칭용 브릿지
 	// ?rc_idx=N 이면 추천 공고 상세, 없으면 매칭 목록으로 연결
 	function send_match_per_bridge()
 	{
-		$this->_redirect_login_if_guest();
+		$is_login = $this->_save_login_return_if_guest();
 
 		$rc_idx = $this->_int_param('rc_idx');
 		$web_path = $rc_idx ? '/recruit/job_post/' . $rc_idx . '?from=match' : '/mypage/match_list?from=match';
 
 		$this->_go_web_if_plain_browser($web_path);
-		$this->_render_bridge($web_path);
+		$this->_render_bridge($web_path, $is_login);
 	}
 
 	// 지원 알림 브릿지 (기업이 받는 지원): ?ru_idx=N 지원 이력서 상세

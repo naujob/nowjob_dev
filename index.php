@@ -162,8 +162,8 @@ ini_set('session.use_cookies', 1); // 세션 쿠키 사용
 ini_set('session.cookie_domain', $cookie_domain); // 세션 쿠키 도메인 설정
 ini_set('session.cookie_path', '/'); // 세션 쿠키 경로 설정
 ini_set('session.cookie_lifetime', 3600 * 24 * 365); // 세션 쿠키 만료 시간 1년
-// 세션 데이터 보관 기간 48시간 (자동로그아웃 기준과 맞춤). CI 세션 라이브러리는 로드되지 않아 여기서 직접 지정한다
-ini_set('session.gc_maxlifetime', 3600 * 48);
+// 세션 데이터 보관 기간 7일 (자동로그아웃 기준과 맞춤). CI 세션 라이브러리는 로드되지 않아 여기서 직접 지정한다
+ini_set('session.gc_maxlifetime', 3600 * 24 * 7);
 // [2026-11-26 추가] session_start()가 자체적으로 내보내는 1차 Set-Cookie에도 HttpOnly 적용
 // (기존엔 7번 블록의 수동 header()가 2차로 덮어써야만 HttpOnly가 걸리는 구조였음)
 ini_set('session.cookie_httponly', 1);
@@ -250,20 +250,20 @@ if (session_status() === PHP_SESSION_NONE) { // PHP에서 세션의 현재 상�
 
 /**
  * ------------------------------------------------------------
- * 6-1. 자동로그아웃 (마지막 요청 후 48시간)
+ * 6-1. 자동로그아웃 (마지막 요청 후 7일)
  * ------------------------------------------------------------
  * 세션 파일 삭제(GC)는 확률로 실행되므로 시간 기준을 여기서 직접 확인한다.
  * 로그인 정보(USER_INFO)가 있을 때만 마지막 요청 시각(LAST_ACTIVITY_AT)을 검사·갱신한다.
  * 기록이 없는 기존 로그인 세션은 이번 요청을 시작 시각으로 삼는다(배포 직후 바로 풀리지 않게).
  */
 if (!defined('LOGIN_IDLE_LIMIT_SECONDS')) {
-    define('LOGIN_IDLE_LIMIT_SECONDS', 3600 * 48); // 자동로그아웃 기준: 48시간
+    define('LOGIN_IDLE_LIMIT_SECONDS', 3600 * 24 * 7); // 자동로그아웃 기준: 7일
 }
 if (!empty($_SESSION['USER_INFO'])) {
     $now_at = time(); // 현재 요청 시각
     $last_at = isset($_SESSION['LAST_ACTIVITY_AT']) ? (int) $_SESSION['LAST_ACTIVITY_AT'] : 0; // 직전 요청 시각
     if ($last_at > 0 && ($now_at - $last_at) > LOGIN_IDLE_LIMIT_SECONDS) {
-        // 48시간 넘게 요청이 없었다 → 로그인 정보 제거 (User::removeSession과 같은 방식)
+        // 7일 넘게 요청이 없었다 → 로그인 정보 제거 (User::removeSession과 같은 방식)
         $_SESSION['USER_INFO'] = null;
         unset($_SESSION['LAST_ACTIVITY_AT']);
     } else {
